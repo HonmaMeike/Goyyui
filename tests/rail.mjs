@@ -44,7 +44,14 @@ const ui = (id) => select('[data-ui="' + id + '"]')
 const act = (id) => select('[data-act="' + id + '"]')
 const cdp = touch ? await page.context().newCDPSession(page) : null
 let held
-const touchInput = (type, touchPoints = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+let touching = false
+async function touchInput(type, touchPoints = []) {
+  // If a skill ended the leg, both fingers were already lifted. Chromium
+  // rejects a second touchEnd without an intervening touchStart.
+  if (type === 'touchEnd' && !touching) return
+  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  touching = type === 'touchStart'
+}
 const center = async (id, index) => {
   const { x, y, width: w, height: h } = await page.locator('[data-act="' + id + '"]:visible').boundingBox()
   const { width, height } = page.viewportSize()
@@ -53,6 +60,7 @@ const center = async (id, index) => {
 }
 const press = async (k) => {
   if (!touch) return key(k)
+  if (!touching) return
   const name = { w: 'turbo', q: 'shock', e: 'arc' }[k]
   const button = await center(name, 2)
   await touchInput('touchStart', [held, button])
