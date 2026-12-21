@@ -1,0 +1,25 @@
+{
+  "name": "goyyui-last-train",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && npm run test:unit && node tests/resume.mjs && npm run touch && npm run playtest",
+    "playtest": "node tests/rail.mjs --resume --beacon --aim",
+    "touch": "node tests/touch.mjs",
+    "test:alternate": "node tests/rail.mjs --south --touch",
+    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1"
+  },
+  "version": "0.2.0",
+  "description": "末日列车 · 破晓岔路 · 离线网页版",
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,43 @@
+const paths = {
+  journal: 'M5 4a2 2 0 0 1 2-2h12v20H7a2 2 0 0 1-2-2z M5 19a2 2 0 0 1 2-2h12 M10 2v9l2.5-2L15 11V2',
+  save: 'M5 3h11l5 5v13H3V3h2z M8 3v6h8V3 M7 21v-7h10v7',
+  exportFile: 'M4 15v5h16v-5 M12 3v12m-5-5 5 5 5-5',
+  importFile: 'M4 15v5h16v-5 M12 16V3m-5 5 5-5 5 5',
+  award: '<circle cx="12" cy="9" r="6"/><path d="m8 14-2 8 6-3 6 3-2-8 M12 6v6M9 9h6"/>',
+  route: 'M4 21V10l7-7m-6 0h6v6 M20 21v-5l-5-5m0 0h5m-5 0v5',
+  play: '<path d="M5 3.7a1 1 0 0 1 1.5-.86L21 11.13a1 1 0 0 1 0 1.74l-14.5 8.3a1 1 0 0 1-1.5-.87Z" stroke="none" fill="currentColor"/>',
+  pause: '<path stroke-width="4" d="M7 5v14M17 5v14"/>',
+  full: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
+  restore: 'M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5',
+  sound: 'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8m2.5-11q7 7 0 14',
+  mute: 'M2 9h4l5-5v16l-5-5H2z M16 9l6 6m0-6-6 6',
+  help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.7 2.5Q12 12.5 12 14m0 3h.01"/>',
+  pad: 'M8 6h8q4 0 5 5l1 5q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-5q1-5 5-5Zm-2 5h4m-2-2v4m7-1h.03m2.5-2h.03',
+  close: 'M6 6l12 12m0-12L6 18',
+  check: 'M4 12l5 5L20 6',
+  arrow: 'M3 12h17m-6-6 6 6-6 6',
+  back: 'M21 12H4m6-6-6 6 6 6',
+  home: 'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
+  reset: 'M4 5v6h6M4 11a8 8 0 1 1 2 7',
+  metal: 'M3 13l4-8 14-2-4 8zM3 13l1 7 14-2-1-7m1 7 4-8-1-7',
+  user: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/>',
+  shield: 'M12 2 3 6v5q1 7 9 11 8-4 9-11V6z M12 7v9m-4-5h8',
+  chest: 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9M7 6l9 5v4',
+  gear: 'M7 4a6 6 0 0 0 6.7 8.8L21 20l-2 2-7.5-7.5A6 6 0 0 1 3 7l4 4 3-3z',
+  cannon: 'M5 17v-6l6-2 3 4v4zM11 9l9-6 2 3-9 6M3 17h13v4H3z',
+  ice: 'M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M7 19l1-4-4-1M17 5l-1 4 4 1',
+  power: 'M13 2 3 14h7l-1 8 12-13h-8z',
+  shot: '<circle cx="12" cy="12" r="8"/><path d="M2 12h6m8 0h6M12 2v6m0 8v6"/><circle cx="12" cy="12" r="1"/>',
+  pulse: 'M2 12h5l3-8 4 16 3-8h5M6 4a10 10 0 0 0 0 16M18 4a10 10 0 0 1 0 16',
+  speed: 'M3 7l5 5-5 5m6-10 5 5-5 5m6-10 5 5-5 5',
+  train:
+    'M5 15V6q0-3 3-3h8q3 0 3 3v9q0 2-2 2H7q-2 0-2-2ZM5 10h14m-7-7v7m-4 4h1m6 0h1M8 17l-4 5m12-5 4 5M6 20h12',
+  star: 'M12 2q1 9 10 10-9 1-10 10Q11 13 2 12 11 11 12 2Z',
+  herb: 'M3 21q2-6 10-11M8 16Q2 6 14 5q4-.4 7-3 0 21-13 14Z',
+  wing: 'M12 21V11L2 3l2 7 5 3-4 1 2 3zM12 11l10-8-2 7-5 3 4 1-2 3-5 4',
+  flame: 'M13 2C12 9 2 10 5 17c1 3 4 5 7 5 9 0 11-9 5-15l-2 4zM9 21q-2-4 3-7 4 3 2 7',
+}
+export function icon(name, size = 20) {
+  let path = paths[name] || paths.star
+  return `<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path[0] === '<' ? path : `<path d="${path}"/>`}</svg>`
+}

@@ -1,0 +1,202 @@
+import { validMarks } from './mementos.js'
+// Each title owns its own versioned slot. The browser can disable storage for
+// file URLs, so the in-memory copy and export always work independently.
+const VERSION = 1
+export const MAX_SAVE_SIZE = 96 * 1024
+const record = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
+const cleanText = (s, max) => typeof s === 'string' && s.length <= max && !/[<>\p{Cc}]/u.test(s)
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+function safeTree(value, depth = 0) {
+  if (depth > 12) return false
+  if (value == null || typeof value === 'boolean') return true
+  if (typeof value === 'number') return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER
+  if (typeof value === 'string') return cleanText(value, 256)
+  if (Array.isArray(value)) return value.length <= 512 && value.every((x) => safeTree(x, depth + 1))
+  return (
+    record(value) &&
+    Object.entries(value).every(
+      ([k, x]) =>
+        !['__proto__', 'constructor', 'prototype'].includes(k) && cleanText(k, 100) && safeTree(x, depth + 1),
+    )
+  )
+}
+function validWin(w) {
+  return (
+    w === null ||
+    (record(w) &&
+      cleanText(w.title, 48) &&
+      Number.isSafeInteger(w.at) &&
+      Array.isArray(w.stats) &&
+      w.stats.length <= 8 &&
+      w.stats.every(
+        (pair) =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          cleanText(pair[0], 32) &&
+          (cleanText(pair[1], 48) || Number.isFinite(pair[1])),
+      ))
+  )
+}
+function empty(game) {
+  return { version: VERSION, game, at: 0, run: null, wins: 0, lastWin: null, marks: [] }
+}
+
+export function decodeSave(raw, game, valid) {
+  if (typeof raw !== 'string' || raw.length > MAX_SAVE_SIZE) return { problem: 'bad' }
+  try {
+    const x = JSON.parse(raw)
+    if (!record(x) || !safeTree(x)) return { problem: 'bad' }
+    if (x.game !== game) return { problem: 'different' }
+    if (x.version > VERSION) return { problem: 'newer' }
+    if (
+      x.version !== VERSION ||
+      !Number.isSafeInteger(x.at) ||
+      x.at < 1 ||
+      !Number.isSafeInteger(x.wins) ||
+      x.wins < 0 ||
+      !validWin(x.lastWin) ||
+      (x.wins === 0) !== (x.lastWin === null)
+    )
+      return { problem: 'bad' }
+    if (x.marks === undefined) x.marks = []
+    if (!validMarks(game, x.marks) || (!x.wins && x.marks.length)) return { problem: 'bad' }
+    const r = x.run
+    if (
+      r !== null &&
+      !(record(r) && cleanText(r.label, 64) && cleanText(r.detail, 128) && record(r.data) && valid(r.data))
+    )
+      return { problem: 'bad' }
+    if (!r && !x.lastWin) return { problem: 'bad' }
+    return { value: x }
+  } catch {
+    return { problem: 'bad' }
+  }
+}
+
+export function browserStorage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+export class SaveSlot {
+  constructor(game, validate, storage = browserStorage()) {
+    this.key = 'goyyui.' + game + '.progress'
+    this.backup = this.key + '.bak'
+    this.game = game
+    this.validate = validate
+    this.storage = storage
+    this.localOnly = !storage
+    this.value = empty(game)
+    this.status = ''
+    this.raw = null
+    this.load()
+  }
+  parse(raw) {
+    return decodeSave(raw, this.game, this.validate)
+  }
+  load() {
+    if (!this.storage) return
+    let back
+    try {
+      this.raw = this.storage.getItem(this.key)
+      back = this.storage.getItem(this.backup)
+    } catch {
+      this.localOnly = true
+      return
+    }
+    this.status = ''
+    this.value = empty(this.game)
+    const primary = this.parse(this.raw)
+    if (primary.value) this.value = primary.value
+    else if (primary.problem === 'newer') this.status = 'newer'
+    else if (back !== null || this.raw !== null) {
+      const prior = this.parse(back)
+      if (prior.value) {
+        this.value = prior.value
+        this.status = 'recovered'
+      } else this.status = prior.problem === 'newer' ? 'newer' : 'bad'
+    }
+  }
+  get playable() {
+    return this.status !== 'newer'
+  }
+  get message() {
+    if (this.status === 'newer') return '该存档来自更新版本，需用新版游戏读取。'
+    if (this.status === 'conflict') return '其他窗口更新了存档。本局仅暂存，可先导出，再刷新页面。'
+    if (this.status === 'bad') return '本地存档损坏。可以导入备份，或开启新局。'
+    if (this.status === 'recovered') return '已从上一次备份恢复进度。'
+    if (this.localOnly) return '浏览器无法保存到本机。关闭前请导出存档。'
+    return ''
+  }
+  // Only replace a previous good copy with a fully validated new record.
+  commit(next) {
+    if (!this.playable) return false
+    const raw = JSON.stringify(next)
+    const parsed = this.parse(raw)
+    if (!parsed.value) return false
+    this.value = parsed.value
+    if (!this.storage || this.status === 'conflict') return true
+    try {
+      // A second tab may own the same game. Never silently replace its run.
+      if (this.storage.getItem(this.key) !== this.raw) {
+        this.status = 'conflict'
+        return true
+      }
+      if (this.raw !== null && this.parse(this.raw).value) this.storage.setItem(this.backup, this.raw)
+      this.storage.setItem(this.key, raw)
+      this.raw = raw
+      this.localOnly = false
+      this.status = ''
+    } catch {
+      this.localOnly = true
+      if (this.status !== 'recovered') this.status = ''
+    }
+    return true
+  }
+  save(run) {
+    if (!run || same(this.value.run, run)) return true
+    return this.commit({ ...this.value, at: Date.now(), run })
+  }
+  clearRun(title, stats, earned = []) {
+    const at = Date.now()
+    const marks = [...new Set([...this.value.marks, ...earned])]
+    return this.commit({
+      ...empty(this.game),
+      at,
+      wins: this.value.wins + 1,
+      lastWin: { title, stats, at },
+      marks,
+    })
+  }
+  serialize() {
+    return JSON.stringify(this.value)
+  }
+  replace(data) {
+    // User-confirmed import. Parsing a second time keeps writing and reading symmetric.
+    const incoming = this.parse(data)
+    if (!incoming.value) return false
+    return this.commit({ ...incoming.value, at: Date.now() })
+  }
+}
+
+export function downloadSave(slot) {
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(new Blob([slot.serialize()], { type: 'application/json' }))
+  link.download =
+    'Goyyui-' +
+    slot.game +
+    '-' +
+    new Date()
+      .toISOString()
+      .replace(/[^0-9]/g, '')
+      .slice(0, 14) +
+    '.json'
+  link.href = url
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 30000)
+}

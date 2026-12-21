@@ -1,0 +1,179 @@
+// Every sound is synthesized locally. The transport is tied to the active scene.
+const scales = {
+  rail: [38, 38, 50, 45, 41, 41, 53, 48, 43, 43, 50, 55, 36, 43, 48, 41],
+  titan: [
+    38, 50, 45, 38, 39, 50, 45, 38, 34, 46, 41, 34, 36, 43, 48, 49, 38, 50, 45, 53, 52, 50, 45, 38, 34, 46,
+    48, 50, 33, 45, 49, 52,
+  ],
+  library: [57, 64, 69, 71, 72, 67, 64, 60, 55, 62, 67, 69, 71, 67, 62, 59],
+}
+let ctx, master, noiseBuffer
+export const audio = {
+  on: true,
+  scene: 'library',
+  step: 0,
+  next: 0,
+  unlock() {
+    if (!this.on) return
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext
+      if (!AC) return
+      ctx = new AC()
+      master = ctx.createGain()
+      master.gain.value = 0.48
+      master.connect(ctx.destination)
+      noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate)
+      const data = noiseBuffer.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  },
+  toggle() {
+    this.on = !this.on
+    this.unlock()
+    if (master) master.gain.setTargetAtTime(this.on ? 0.48 : 0, ctx.currentTime, 0.03)
+    if (this.on) this.fx('ding')
+  },
+  mode(name) {
+    this.scene = name
+    this.arrangement = name
+    this.step = 0
+    this.next = 0
+  },
+  tick(driving = false, chapter = this.scene) {
+    if (!ctx || !this.on || ctx.state !== 'running') return
+    const t = ctx.currentTime
+    if (chapter !== this.arrangement) {
+      this.arrangement = chapter
+      this.step = 0
+      this.next = t + 0.045
+    }
+    if (t < this.next - 0.1) return
+    if (t > this.next + 0.25) this.next = t + 0.04
+    const i = this.step++,
+      scale = scales[chapter],
+      rail = this.scene === 'rail'
+    const p = 440 * 2 ** ((scale[i % scale.length] - 69) / 12)
+    const delay = Math.max(0, this.next - t)
+    if (chapter === 'titan') {
+      // Double strokes evoke a piston, with a low brass pulse on each downbeat.
+      this.next += driving ? 0.195 : 0.36
+      tone(p, p * 0.995, 0.355, 'triangle', 0.079, delay, 0.015)
+      if (i % 4 === 0) {
+        tone(122, 33, 0.31, 'sine', 0.225, delay)
+        tone(p * 2, p * 2, 1.28, 'triangle', 0.083, delay, 0.08)
+        tone(p * 3, p * 2.99, 1.15, 'sine', 0.043, delay, 0.1)
+      }
+      if (i % 4 === 2) noise(0.19, 0.112, 1570, delay)
+      if (driving && i % 2 === 1) {
+        noise(0.082, 0.046, 4300, delay)
+        noise(0.065, 0.025, 3450, delay + 0.085)
+      }
+      return
+    }
+    this.next += rail ? (driving ? 0.235 : 0.38) : 0.49
+    if (rail) {
+      tone(p, p * 0.999, 0.55, 'triangle', 0.065, delay, 0.025)
+      if (i % 4 === 0) tone(105, 38, 0.28, 'sine', 0.18, delay)
+      if (i % 4 === 2 || driving) noise(0.13, 0.045, i % 4 === 2 ? 1900 : 4200, delay)
+      if (i % 8 === 0) tone(p * 2, p * 2, 3, 'sine', 0.047, delay, 0.35)
+    } else {
+      if (i % 8 === 0) {
+        tone(p / 2, p / 2, 4, 'sine', 0.07, delay, 0.28)
+        tone(p * 0.749, p * 0.75, 4, 'sine', 0.048, delay, 0.28)
+      }
+      if (![3, 6, 7].includes(i % 8)) {
+        tone(p * 1.01, p, 1.62, 'sine', 0.079, delay, 0.012)
+        tone(p * 2, p * 2, 0.31, 'triangle', 0.018, delay)
+        tone(p, p, 1.3, 'sine', 0.023, delay + 0.32)
+      }
+    }
+  },
+  fx(name) {
+    if (!ctx || !this.on) return
+    switch (name) {
+      case 'tap':
+        tone(595, 420, 0.09, 'sine', 0.09)
+        break
+      case 'ding':
+        tone(880, 887, 0.35, 'sine', 0.12)
+        tone(1318, 1320, 0.62, 'sine', 0.096, 0.085)
+        break
+      case 'load':
+        noise(0.12, 0.35, 1500)
+        tone(310, 120, 0.18, 'triangle', 0.2)
+        noise(0.13, 0.29, 2550, 0.15)
+        break
+      case 'go':
+        for (const f of [186, 221, 278]) tone(f, f * 0.94, 1.55, 'triangle', 0.097, 0.02, 0.14)
+        noise(1.3, 0.18, 386)
+        break
+      case 'shot':
+        noise(0.16, 0.19, 1700)
+        tone(135, 47, 0.135, 'triangle', 0.2)
+        break
+      case 'boom':
+        noise(0.63, 0.33, 640)
+        tone(95, 32, 0.59, 'sine', 0.34)
+        break
+      case 'impact':
+        noise(0.19, 0.29, 740)
+        tone(115, 61, 0.25, 'triangle', 0.24)
+        break
+      case 'pulse':
+        tone(145, 20, 0.76, 'sine', 0.3)
+        tone(960, 130, 0.59, 'triangle', 0.065)
+        noise(0.66, 0.32, 2900)
+        break
+      case 'storm':
+        noise(1, 0.26, 2200)
+        ;[587, 880, 1174, 1760].forEach((p, i) => tone(p, p * 0.96, 0.8, 'sine', 0.065, i * 0.05))
+        break
+      case 'win':
+      case 'lose':
+      case 'level':
+        ;(name === 'win'
+          ? [392, 494, 587, 784, 988, 1175, 1568]
+          : name === 'lose'
+            ? [294, 279, 220, 147]
+            : [440, 660, 880, 1320]
+        ).forEach((p, i) => tone(p, p, 1.38, 'sine', 0.14, i * 0.13, 0.022))
+        break
+    }
+  },
+  blur(flag) {
+    if (ctx) master.gain.setTargetAtTime(flag || !this.on ? 0 : 0.48, ctx.currentTime, 0.05)
+  },
+}
+function env(length, v, delay, attack) {
+  const t = ctx.currentTime + delay,
+    g = ctx.createGain()
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(v, t + attack)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + length)
+  g.connect(master)
+  return [t, g]
+}
+function tone(f, end, length, type, v, delay = 0, attack = 0.005) {
+  const [t, g] = env(length, v, delay, attack),
+    osc = ctx.createOscillator()
+  osc.type = type
+  osc.frequency.setValueAtTime(f, t)
+  osc.frequency.exponentialRampToValueAtTime(end, t + length)
+  osc.connect(g)
+  osc.start(t)
+  osc.stop(t + length + 0.02)
+}
+function noise(length, v, hz, delay = 0) {
+  const [t, g] = env(length, v, delay, 0.009),
+    node = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(hz, t)
+  filter.frequency.exponentialRampToValueAtTime(hz * 0.16, t + length)
+  node.buffer = noiseBuffer
+  node.connect(filter)
+  filter.connect(g)
+  node.start(t)
+  node.stop(t + length + 0.005)
+}

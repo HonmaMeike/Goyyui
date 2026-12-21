@@ -1,0 +1,520 @@
+import { Rail } from './rail.js'
+import { $, tools, choices } from './ui.js'
+import {
+  info,
+  home,
+  btn,
+  howto,
+  statsRow,
+  logPage,
+  savedRun,
+  saveStatus,
+  startText,
+  escapeText,
+  collection,
+  inspectMark,
+} from './home.js'
+import { awardsFor } from './mementos.js'
+import { SaveSlot, downloadSave, browserStorage, MAX_SAVE_SIZE } from './saves.js'
+import { audio } from './audio.js'
+
+const gameId = 'rail',
+  homeTitle = document.title
+const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
+let current = null
+let panel = '',
+  panelId,
+  onChoice,
+  pendingSave,
+  opener,
+  waiting = false
+let completed = false,
+  captureFailed = false,
+  nextSave = 0
+const keys = new Set(),
+  pointers = new Map()
+const game = $('#game')
+const homeLabel = () => '返回主菜单'
+const playing = () => !!current && !panel
+const storeKey = 'goyyui.rail.sound'
+
+function blurKeys() {
+  keys.clear()
+  pointers.clear()
+  current?.release()
+}
+function capture() {
+  if (!current || completed) return
+  const slot = slotData
+  const point = current.savePoint()
+  if (point) captureFailed = !slot.save(point)
+}
+
+function modal(id, tag, title, content, buttons, kind) {
+  if (!panel) opener = document.activeElement
+  blurKeys()
+  panel = kind
+  panelId = id
+  $('#veil').className = id
+  $('#veil').dataset.panel = kind
+  const sheet = $('#sheet')
+  sheet.innerHTML = `<div class="eyebrow">${escapeText(tag)}</div><h2 id="panelTitle">${escapeText(title)}</h2>${content}${buttons ? `<div class="dialogBtns">${buttons}</div>` : ''}`
+  $('#veil').hidden = false
+  sheet.scrollTop = 0
+  game.inert = true
+  $('#library').inert = true
+  const focus = sheet.querySelector('.option, .dialogBtns button')
+  focus?.focus({ preventScroll: true })
+}
+function close() {
+  panel = ''
+  panelId = null
+  onChoice = undefined
+  pendingSave = null
+  $('#veil').hidden = true
+  game.inert = false
+  $('#library').inert = false
+  $('#sheet').replaceChildren()
+  blurKeys()
+  if (!current && opener?.isConnected) opener.focus({ preventScroll: true })
+  opener = null
+}
+function resetStage() {
+  close()
+  current?.destroy()
+  current = null
+  for (const s of ['#stage', '#hud', '#numbers', '#marks']) $(s).replaceChildren()
+  $('#notice').className = ''
+  $('#harm').className = ''
+  $('#hud').hidden = false
+  $('#marks').hidden = false
+  $('#marks').inert = false
+  completed = captureFailed = false
+  nextSave = 0
+}
+function menu() {
+  const lastId = current?.id
+  capture()
+  resetStage()
+  game.hidden = true
+  $('#library').hidden = false
+  home(slotData)
+  audio.mode('library')
+  document.title = homeTitle
+  if (lastId) $(`[data-ui="start-${lastId}"]`)?.focus({ preventScroll: true })
+}
+const host = {
+  keys,
+  get paused() {
+    return !!panel
+  },
+  choose(tag, title, options, cb) {
+    modal(current.id, tag, title, choices(options), '', 'choice')
+    onChoice = cb
+    capture()
+  },
+  outcome(won, tag, summary, stats, checkpoint = false) {
+    const id = current.id
+    let gained = ''
+    if (won) {
+      completed = true
+      const awards = awardsFor(id, current.state)
+      const fresh = awards.filter((k) => !slotData.value.marks.includes(k))
+      captureFailed = !slotData.clearRun(tag, stats, awards)
+      if (!captureFailed) gained = collection(id, slotData.value.marks, fresh)
+    } else capture()
+    audio.fx(won ? 'win' : 'lose')
+    modal(
+      id,
+      info[id].title,
+      tag,
+      `<p class="copy">${escapeText(summary)}</p>${statsRow(stats)}` +
+        gained +
+        saveStatus(captureFailed ? '进度写入失败，已保留原存档。' : slotData.message),
+      (checkpoint ? btn('retry', '从本段重试', 'reset') : '') +
+        btn('restart', won ? '再玩一局' : '重新开始', 'reset', checkpoint ? 'secondary' : 'primary') +
+        btn('menu', homeLabel(), 'home', 'inline'),
+      'over',
+    )
+  },
+}
+
+function pause() {
+  if (!current || panel || current.victory !== undefined) return
+  capture()
+  const id = current.id,
+    slot = slotData
+  const issue = captureFailed ? '进度写入失败，已保留原存档。' : slot.message
+  modal(
+    id,
+    info[id].title,
+    '暂停中',
+    `<p class="copy">${escapeText(current.objective())}</p>` +
+      saveStatus(issue) +
+      (slot.value.run
+        ? `<div class="pauseSave"><span>${slot.localOnly || slot.status === 'conflict' ? '当前进度' : '自动存档'} · ${escapeText(slot.value.run.label)}</span>${btn('export-' + id, '导出', 'exportFile', 'inline')}</div>`
+        : ''),
+    btn('resume', '继续游戏') +
+      btn('help-' + id, '操作指南', 'pad', 'secondary') +
+      `<div class="dialogRow">${btn('confirm', '重新开始', 'reset', 'secondary')}${btn('menu', homeLabel(), 'home', 'secondary')}</div>`,
+    'pause',
+  )
+}
+function launch(id, checkpoint) {
+  if (waiting || id !== gameId) return
+  waiting = true
+  resetStage()
+  $('#library').hidden = true
+  game.className = id
+  game.hidden = false
+  document.title = `${info[id].title} · ${info[id].chapter}`
+  audio.mode(id)
+  try {
+    current = new Rail(host, checkpoint)
+    current.resize()
+    current.draw(0)
+    if (!panel) document.activeElement?.blur()
+    capture()
+  } catch (error) {
+    console.error(error)
+    current?.destroy()
+    current = null
+    modal(
+      id,
+      'GOYYUI',
+      '无法启动 3D 场景',
+      '<p class="copy">请使用开启硬件加速、支持 WebGL 2 的新版浏览器打开完整的 HTML 文件。原来的存档仍可在菜单中导出。</p>',
+      btn('menu', '返回', 'back'),
+      'error',
+    )
+  } finally {
+    waiting = false
+    previous = performance.now()
+  }
+}
+function book(id, message) {
+  const [content, buttons] = logPage(id, slotData, message)
+  modal(id, info[id].title, info[id].book, content, buttons, 'log')
+}
+function confirmNew(id, fromGame) {
+  modal(
+    id,
+    info[id].title,
+    '重新开始？',
+    '<p class="copy">新局会替换这款游戏的当前进度，通关记录保留。</p>',
+    btn(fromGame ? 'back' : 'log-' + id, '取消', 'back', 'secondary') +
+      btn(fromGame ? 'restart' : 'fresh-' + id, '重新开始', 'reset'),
+    fromGame ? 'confirm' : 'new',
+  )
+}
+const invalidMessages = {
+  bad: '无法读取这个文件。请选择本游戏导出的 JSON 存档。',
+  different: '存档属于另一款游戏，请检查文件名。',
+  newer: '存档来自更新版本，请用新版游戏导入。',
+}
+$('#importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0]
+  e.target.value = ''
+  const id = panelId
+  if (!file || panel !== 'log') return
+  if (file.size > MAX_SAVE_SIZE) return book(id, invalidMessages.bad)
+  let raw
+  try {
+    raw = await file.text()
+  } catch {
+    if (panel === 'log' && panelId === id) book(id, invalidMessages.bad)
+    return
+  }
+  if (panel !== 'log' || id !== panelId) return
+  const { value, problem } = slotData.parse(raw)
+  if (problem) return book(id, invalidMessages[problem])
+  pendingSave = raw
+  modal(
+    id,
+    info[id].title,
+    '导入存档？',
+    savedRun(value, '文件中的进度') +
+      `<p class="copy">通关 ${value.wins} 次。导入将替换这款游戏的本地进度和通关记录。</p>`,
+    btn('log-' + id, '取消', 'back', 'secondary') + btn('accept-' + id, '确认导入', 'importFile'),
+    'import',
+  )
+})
+
+function ui(action) {
+  audio.unlock()
+  if (action !== 'sound') audio.fx('tap')
+  const [a, id] = action.split('-')
+  switch (a) {
+    case 'sound':
+      audio.toggle()
+      try {
+        browserStorage()?.setItem(storeKey, audio.on ? '1' : '0')
+      } catch {
+        /* A muted session still works. */
+      }
+      tools()
+      break
+    case 'full':
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
+      else document.exitFullscreen().catch(() => {})
+      break
+    case 'pause':
+      pause()
+      break
+    case 'menu':
+      menu()
+      break
+    case 'back':
+      close()
+      pause()
+      break
+    case 'resume':
+      close()
+      break
+    case 'start':
+      if (!slotData.playable) return book(id)
+      if (slotData.status === 'bad') return confirmNew(id, false)
+      launch(id, slotData.value.run?.data)
+      break
+    case 'log':
+      book(id)
+      break
+    case 'inspect':
+      inspectMark(panelId, Number(id))
+      break
+    case 'import':
+      $('#importFile').click()
+      break
+    case 'export':
+      downloadSave(slotData)
+      break
+    case 'accept': {
+      const ok = slotData.replace(pendingSave)
+      pendingSave = null
+      home(slotData)
+      book(id, ok ? '存档已导入。' : invalidMessages.bad)
+      break
+    }
+    case 'new':
+      confirmNew(id, false)
+      break
+    case 'fresh':
+      launch(id)
+      break
+    case 'help':
+      modal(
+        id,
+        info[id].title,
+        '操作指南',
+        howto(id),
+        current
+          ? btn('resume', '继续游戏')
+          : btn('start-' + id, startText(slotData)) + btn('resume', homeLabel(), 'back', 'inline'),
+        'help',
+      )
+      break
+    case 'confirm':
+      confirmNew(current.id, true)
+      break
+    case 'restart':
+      launch(current.id)
+      break
+    case 'retry':
+      launch(current.id, current.checkpoint)
+      break
+    case 'choice': {
+      const cb = onChoice
+      if (cb) {
+        close()
+        cb(Number(id))
+        capture()
+      }
+      break
+    }
+  }
+}
+
+function dismiss() {
+  if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
+  else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
+  else if (['pause', 'help', 'log'].includes(panel)) ui('resume')
+  else if (panel === 'error') ui('menu')
+}
+
+document.addEventListener('fullscreenchange', tools)
+// An upgrade dialog may appear underneath a thumb that is still firing.
+// Only activate a dialog button if the pointer also went down on that button.
+// Keyboard and assistive-technology clicks use detail 0 without a pointer.
+const pressed = new WeakSet()
+let backdropDown = false
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    backdropDown = !!panel && e.target === $('#veil')
+    const button = e.target.closest('#sheet [data-ui]')
+    if (button) pressed.add(button)
+  },
+  true,
+)
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-ui]')
+  if (button && panel && e.detail > 0 && !pressed.delete(button)) return
+  if (button && !button.disabled) return ui(button.dataset.ui)
+  const card = e.target.closest('.cover')
+  if (card && !panel) return ui('start-' + card.dataset.id)
+  if (e.target === $('#veil')) {
+    if (backdropDown) dismiss()
+    backdropDown = false
+    return
+  }
+  const act = e.target.closest('[data-act]')
+  if (!panel && act && e.detail === 0 && !act.disabled) {
+    current?.action(act.dataset.act, true)
+    current?.action(act.dataset.act, false)
+  }
+})
+
+function focusNext(e) {
+  const buttons = [...document.querySelectorAll(panel ? '#sheet button:enabled' : '#library button:enabled')]
+  const from = buttons.indexOf(document.activeElement)
+  if (!buttons.length) return
+  e.preventDefault()
+  const dir = e.shiftKey || e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1
+  const i = from === -1 ? (dir > 0 ? 0 : buttons.length - 1) : (from + dir + buttons.length) % buttons.length
+  buttons[i].focus({ preventScroll: true })
+  if (panel) buttons[i].scrollIntoView({ block: 'nearest' })
+}
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const k = e.code
+  if (e.repeat) {
+    if (k === 'Space' || k === 'Enter') e.preventDefault()
+    return
+  }
+  if (!panel && k === 'Escape' && current?.slotsOpen) return current.action('closePanel', true)
+  if (k === 'Escape' || k === 'KeyP') {
+    if (!panel && current) ui('pause')
+    else dismiss()
+    return
+  }
+  if ((panel || !current) && (k === 'Tab' || k.startsWith('Arrow'))) return focusNext(e)
+  if (panel) {
+    if (onChoice && /^Digit[1-9]$/.test(k)) {
+      const b = $('[data-ui="choice-' + (Number(k.at(-1)) - 1) + '"]')
+      b?.click()
+    }
+    return
+  }
+  if (!current) {
+    if (k === 'Digit1') ui('start-' + gameId)
+    else if ((k === 'Enter' || k === 'Space') && !e.target.matches('button')) {
+      e.preventDefault()
+      ui('start-' + gameId)
+    }
+    return
+  }
+  if (e.target.matches('button') && k === 'Enter' && e.target.matches(':focus-visible')) return
+  if (k === 'Space' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault()
+  audio.unlock()
+  keys.add(k)
+  current.key(k)
+})
+window.addEventListener('keyup', (e) => keys.delete(e.code))
+
+game.addEventListener('contextmenu', (e) => e.preventDefault())
+game.addEventListener('pointerdown', (e) => {
+  if (!playing() || e.target.closest('[data-ui]')) return
+  const button = e.target.closest('[data-act]')
+  if (button?.disabled) return
+  audio.unlock()
+  e.preventDefault()
+  const a = button?.dataset.act || (e.target.closest('[data-stick]') ? 'stick' : 'world')
+  game.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId, a)
+  if (a === 'world' || a === 'stick') current.pointer('start', e, a)
+  else current.action(a, true)
+})
+function lift(e) {
+  const a = pointers.get(e.pointerId)
+  if (!a) return
+  pointers.delete(e.pointerId)
+  if (!playing()) return
+  if (a === 'stick' || a === 'world') current.pointer('end', e, a)
+  else if (!Array.from(pointers.values()).includes(a)) current.action(a, false)
+}
+game.addEventListener('pointermove', (e) => {
+  if (!playing()) return
+  const a = pointers.get(e.pointerId)
+  if (a === 'world' || a === 'stick') current.pointer('move', e, a)
+  else if (!a && e.pointerType === 'mouse') current.pointer('hover', e, 'world')
+})
+game.addEventListener('pointerup', lift)
+game.addEventListener('pointercancel', lift)
+game.addEventListener('lostpointercapture', lift)
+function resize() {
+  current?.resize()
+  if (panel) current?.draw(0)
+}
+window.addEventListener('resize', resize)
+window.addEventListener('blur', blurKeys)
+window.addEventListener('pagehide', capture)
+document.addEventListener('visibilitychange', () => {
+  audio.blur(document.hidden)
+  if (document.hidden) {
+    capture()
+    pause()
+  }
+  previous = performance.now()
+})
+window.addEventListener('storage', (event) => {
+  if (current || panel) return
+  if (event.key === slotData.key && !slotData.localOnly && slotData.status !== 'conflict') {
+    slotData.load()
+    home(slotData)
+  }
+})
+let previous = performance.now()
+function frame(t) {
+  const dt = Math.min(0.125, Math.max(0, (t - previous) / 1000))
+  previous = t
+  const active = playing()
+  const score = current?.boss?.kind === 'titan' ? 'titan' : current?.id
+  audio.tick(active && current.phase === 'run', score)
+  if (active) {
+    for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))
+    current.draw(dt)
+    if (t >= nextSave || panel) {
+      capture()
+      nextSave = t + 1800
+    }
+  }
+  requestAnimationFrame(frame)
+}
+function boot() {
+  try {
+    audio.on = browserStorage()?.getItem(storeKey) !== '0'
+  } catch {
+    /* muted preferences are optional */
+  }
+  home(slotData)
+  tools()
+  requestAnimationFrame(frame)
+  if (new URLSearchParams(location.search).has('inspect')) {
+    window.inspectGame = () => ({
+      panel,
+      ...current?.snapshot(),
+      graphics: current?.view.info(),
+      saves: {
+        [gameId]: {
+          label: slotData.value.run?.label,
+          wins: slotData.value.wins,
+          marks: [...slotData.value.marks],
+          issue: slotData.message,
+        },
+      },
+      captureFailed,
+    })
+  }
+}
+
+boot()

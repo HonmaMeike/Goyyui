@@ -1,0 +1,7 @@
+src/** text eol=lf
+scripts/** text eol=lf
+tests/** text eol=lf
+assets/*.txt text eol=lf
+assets/*.woff binary
+assets/*.webp binary
+dist/*.html text eol=lf -diff linguist-generated=true
