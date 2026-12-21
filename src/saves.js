@@ -1,7 +1,9 @@
 import { validMarks } from './mementos.js'
 // Each title owns its own versioned slot. The browser can disable storage for
 // file URLs, so the in-memory copy and export always work independently.
-const VERSION = 1
+// Version 1 archives from 0.2 are read as-is. On the first new write, mark
+// the record as version 2 so older builds will leave the newer file alone.
+const VERSION = 2
 export const MAX_SAVE_SIZE = 96 * 1024
 const record = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const cleanText = (s, max) => typeof s === 'string' && s.length <= max && !/[<>\p{Cc}]/u.test(s)
@@ -49,7 +51,7 @@ export function decodeSave(raw, game, valid) {
     if (x.game !== game) return { problem: 'different' }
     if (x.version > VERSION) return { problem: 'newer' }
     if (
-      x.version !== VERSION ||
+      ![1, VERSION].includes(x.version) ||
       !Number.isSafeInteger(x.at) ||
       x.at < 1 ||
       !Number.isSafeInteger(x.wins) ||
@@ -134,7 +136,7 @@ export class SaveSlot {
   // Only replace a previous good copy with a fully validated new record.
   commit(next) {
     if (!this.playable) return false
-    const raw = JSON.stringify(next)
+    const raw = JSON.stringify({ ...next, version: VERSION })
     const parsed = this.parse(raw)
     if (!parsed.value) return false
     this.value = parsed.value

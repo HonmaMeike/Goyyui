@@ -1,3 +1,5 @@
+import { validEscorts } from './railRescue.js'
+
 // The entire campaign is described in five legs. Branch rewards are granted on
 // safe arrival, once. Only station snapshots cross the save boundary.
 export const routes = {
@@ -137,6 +139,7 @@ export function initial(seed) {
     scrap: 14,
     team: 0,
     jobs: [],
+    escorts: [],
     cars: ['loco', 'coach'],
     built: false,
     level: 0,
@@ -157,7 +160,7 @@ export function rewards(s, rnd) {
 }
 export function checkpoint(state, supplies) {
   return {
-    version: 2,
+    version: 3,
     state: structuredClone(state),
     supplies: supplies.map(({ kind, slot, value }) => ({ kind, slot, value })),
   }
@@ -171,14 +174,22 @@ function keys(o, names) {
   return object(o) && Object.keys(o).length === names.length && names.every((k) => Object.hasOwn(o, k))
 }
 const stateKeys = Object.keys(initial(1))
+const legacyKeys = stateKeys.filter((key) => key !== 'escorts')
+export function restoreState(save) {
+  const state = structuredClone(save.state)
+  if (save.version === 2) state.escorts = []
+  return state
+}
 export function validSave(save) {
-  if (!keys(save, ['version', 'state', 'supplies']) || save.version !== 2) return false
+  if (!keys(save, ['version', 'state', 'supplies']) || ![2, 3].includes(save.version)) return false
   const { state: s, supplies } = save
+  const fields = save.version === 2 ? legacyKeys : stateKeys
   const beacon = object(s) && s.beacon === true
   if (beacon && s.stage !== 4) return false
   if (
-    !keys(s, beacon ? [...stateKeys, 'beacon'] : stateKeys) ||
+    !keys(s, beacon ? [...fields, 'beacon'] : fields) ||
     !range(s.stage, 0, 4) ||
+    (save.version === 3 && !validEscorts(s.escorts, s.stage)) ||
     !list(s.path, 5) ||
     s.path.length !== 5
   )

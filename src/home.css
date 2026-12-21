@@ -697,10 +697,13 @@
   }
 }
 #veil.rail .markRow {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#veil.rail .token:nth-child(5) {
+  color: #ffe09d;
 }
 #veil.rail .token:last-child {
-  color: #ffe09d;
+  color: #99f5da;
 }
 @media (max-width: 480px), (max-height: 580px) {
   #veil.rail .token {

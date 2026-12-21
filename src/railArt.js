@@ -1,3 +1,4 @@
+import { chibiHead } from './railPeople.js'
 import { Batch, PI, T, random, place, glow, group } from './scene.js'
 const black = 0x202431,
   tyre = 0x181d27,
@@ -322,16 +323,16 @@ export function depot(scene) {
 export function loot(scene, rescue = false) {
   const b = new Batch()
   if (rescue) {
-    for (const i of S) b.box(black, i * 0.154, 0.45, 0, 0.19, 0.9, 0.23)
-    b.box(0x366d78, 0, 1.025, 0, 0.66, 0.75, 0.5)
-    b.box(red, 0, 1.323, 0, 0.64, 0.19, 0.59)
-    b.ball(0xdd9d73, 0, 1.65, 0.035, 0.296, 0.33, 0.31)
-    b.cyl(0xe88223, 0, 1.89, 0, 0.21, 0.355, 0.262)
-    b.box(0xe88223, 0, 1.83, 0.28, 0.48, 0.065, 0.43)
-    b.box(black, 0, 1.699, 0.304, 0.376, 0.11, 0.04)
-    b.bar(0x38616a, -0.33, 1.196, 0, -0.488, 0.68, 0.088, 0.179)
-    b.bar(0x39636d, 0.33, 1.196, 0, 0.656, 1.829, 0.097, 0.19)
-    b.box(tin, 0.66, 1.93, 0.106, 0.19, 0.23, 0.24)
+    for (const s of S) {
+      b.box(black, s * 0.169, 0.29, 0, 0.245, 0.44, 0.28)
+      b.ball(tyre, s * 0.175, 0.116, 0.085, 0.189, 0.128, 0.233)
+    }
+    b.ball(0x358a97, 0, 0.746, 0, 0.428, 0.369, 0.329)
+    b.box(red, 0, 1.061, 0, 0.82, 0.18, 0.72)
+    chibiHead(b, 'station')
+    b.bar(0x38616a, -0.33, 0.949, 0, -0.488, 0.638, 0.088, 0.213)
+    b.bar(0x39636d, 0.33, 0.939, 0, 0.736, 1.372, 0.097, 0.225)
+    b.ball(tin, 0.795, 1.46, 0.126, 0.127, 0.144, 0.147)
     b.shade(0, 0, 0.9, 0.66).cast(0, 0, 0.22, 0.158, 1.85)
   } else {
     b.box(0xeab440, 0, 0.625, 0, 1.53, 1.25, 1.28)

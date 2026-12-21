@@ -1,4 +1,5 @@
 import { Batch, PI, group, place, random, rand } from './scene.js'
+import { seaBridge, stormWeather } from './railStorm.js'
 import { TILE, desert, tracks } from './railArt.js'
 const sides = [-1, 1],
   steel = 0x404359,
@@ -335,8 +336,11 @@ export function corridor(scene, key, seed) {
       b = new Batch(),
       l = new Batch(),
       r = random(seed + i * 3943)
-    ground(b, r, key)
-    styles[key](b, l, r, i, root)
+    if (key === 'storm') seaBridge(b, l, r, i, root)
+    else {
+      ground(b, r, key)
+      styles[key](b, l, r, i, root)
+    }
     const base = place(root, b.build())
     base.castShadow = false
     if (l.p.length) place(root, l.build('light'))
@@ -353,6 +357,7 @@ export function removeScenery(root) {
 export function weather(game, dt) {
   const v = game.view,
     key = game.biome
+  if (key === 'storm') return stormWeather(game, dt)
   if (key === 'city') {
     if (game.state.beacon && game.phase === 'arrival') {
       for (const tile of game.tiles) {

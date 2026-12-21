@@ -1,87 +1,44 @@
-import { chromium } from 'playwright'
-import { fileURLToPath } from 'node:url'
-import { existsSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-const root = process.env.RAIL_HTML || fileURLToPath(new URL('../dist/Rail.html', import.meta.url))
-const dir = process.env.PLAY_OUTPUT || 'playtest-output'
-await mkdir(dir, { recursive: true })
-const exe = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
-const browser = await chromium.launch({ executablePath: exe, args: ['--enable-unsafe-swiftshader'] })
-const errors = []
-const touch = process.argv.includes('--touch')
-const page = await browser.newPage({
-  viewport: touch ? { width: 390, height: 844 } : { width: 1080, height: 660 },
-  offline: true,
-  hasTouch: touch,
-  isMobile: touch,
-})
-const p = page
-page.on('pageerror', (e) => errors.push(String(e.stack)))
-page.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text())
-})
-page.on('requestfailed', (r) => errors.push('request failed ' + r.url().slice(0, 85)))
-// Serve a single HTML response from disk. Fail any attempt to fetch other assets.
-await page.route('**/*', (route) => {
-  if (route.request().url() === 'http://127.0.0.1/?inspect')
-    return route.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
-  return route.abort()
-})
-const state = () => p.evaluate(() => window.inspectGame())
-const wait = async (expr, t = 10000) =>
-  p.waitForFunction('(()=>{const s=window.inspectGame();return ' + expr + '})()', null, { timeout: t })
-const key = async (k) => p.keyboard.press(k)
-const select = async (sel) => {
-  const loc = p.locator(sel + ':visible').first()
-  if (touch && sel.includes('^="loot"')) {
-    const rect = await loc.boundingBox({ timeout: 9000 })
-    await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2)
-  } else if (touch) await loc.tap({ timeout: 9000 })
-  else await loc.click({ timeout: 9000 })
+import { play } from './play.mjs'
+const {
+  browser,
+  p,
+  dir,
+  errors,
+  touch,
+  state,
+  wait,
+  key,
+  ui,
+  act,
+  select,
+  shot,
+  press,
+  startFire,
+  endFire,
+  signal,
+} = await play()
+const rescue = process.argv.includes('--rescue')
+async function verifyPhoto(from) {
+  await ui('photo')
+  await p.locator('#album[open]').waitFor()
+  await p.locator('#album img').evaluate((image) => image.decode())
+  await checkpoint('photo-' + from)
+  if (from === 'book') {
+    const event = p.waitForEvent('download')
+    await ui('keepsake')
+    const downloaded = await event
+    assert.match(downloaded.suggestedFilename(), /\.webp$/)
+    const data = await readFile(await downloaded.path())
+    assert.equal(data.toString('ascii', 8, 12), 'WEBP')
+    assert(data.length > 10000)
+  }
+  if (touch) await ui('putaway')
+  else await key('Escape')
+  await p.locator('#album').waitFor({ state: 'hidden' })
+  assert.equal((await state()).panel, from === 'book' ? 'log' : 'over')
 }
-const ui = (id) => select('[data-ui="' + id + '"]')
-const act = (id) => select('[data-act="' + id + '"]')
-const cdp = touch ? await page.context().newCDPSession(page) : null
-let held
-let touching = false
-async function touchInput(type, touchPoints = []) {
-  // If a skill ended the leg, both fingers were already lifted. Chromium
-  // rejects a second touchEnd without an intervening touchStart.
-  if (type === 'touchEnd' && !touching) return
-  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
-  touching = type === 'touchStart'
-}
-const center = async (id, index) => {
-  const { x, y, width: w, height: h } = await page.locator('[data-act="' + id + '"]:visible').boundingBox()
-  const { width, height } = page.viewportSize()
-  assert(x >= -0.8 && y >= -0.8 && x + w <= width + 0.8 && y + h <= height + 0.8, 'out of bounds ' + id)
-  return { x: x + w / 2, y: y + h / 2, id: index }
-}
-const press = async (k) => {
-  if (!touch) return key(k)
-  if (!touching) return
-  const name = { w: 'turbo', q: 'shock', e: 'arc' }[k]
-  const button = await center(name, 2)
-  await touchInput('touchStart', [held, button])
-  await touchInput('touchEnd')
-  const current = await state()
-  if (current.phase === 'run' && !current.panel) await touchInput('touchStart', [held])
-}
-async function log(id) {
-  const s = await state()
-  await writeFile(dir + '/' + id + '.json', JSON.stringify(s, null, 2))
-  console.log(
-    id,
-    JSON.stringify({ ...s, near: undefined, foes: undefined, targets: undefined, graphics: s.graphics?.fps }),
-  )
-}
-async function shot(id) {
-  if ((await state()).panel) await p.waitForTimeout(280)
-  await p.screenshot({ path: dir + '/' + id + '.jpg', quality: 91 })
-  await log(id)
-}
-
 const second = process.argv.includes('--south')
 const beacon = process.argv.includes('--beacon')
 const resume = process.argv.includes('--resume')
@@ -97,6 +54,7 @@ async function restore(tag, fields) {
   await checkpoint('resume-' + tag)
 }
 const equipment = [
+  'escorts',
   'seed',
   'stage',
   'perks',
@@ -150,6 +108,15 @@ async function provision(i) {
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(390)
     await checkpoint('loot-' + i)
+    const blocked = await p.locator('.reward').evaluateAll((nodes) =>
+      nodes
+        .filter((el) => {
+          const r = el.getBoundingClientRect()
+          return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        })
+        .map((el) => el.dataset.act),
+    )
+    assert.deepEqual(blocked, [], 'station supply covered')
     for (let j = 0; j < 3; j++) await select('[data-act^="loot"]')
   } else for (let j = 0; j < 3; j++) await key('f')
   assert.equal((await state()).loot, 0)
@@ -160,6 +127,15 @@ async function provision(i) {
   const s = await state()
   if (s.hp < s.maxHp - 20 && s.scrap >= 6) await (touch ? act('fix') : key('Digit4'))
   if ((await state()).scrap >= 10) await (touch ? act('up') : key('Digit3'))
+  if (rescue && (i === 0 || i === 1 || i === 2 || i === 4)) {
+    await (touch ? act('radio') : key('v'))
+    await wait('s.slotsOpen==="radio"')
+    await checkpoint('radio-' + i)
+    assert.equal(await p.locator('#portraitGallery[open]').count(), 0, 'radio tapped through into gallery')
+    assert.equal(await p.locator('.radioFiles .rescued').count(), (await state()).escorts.length)
+    await (touch ? select('.rpDone') : key('Escape'))
+    await wait('!s.slotsOpen')
+  }
   if (i === 0 || i === 4) {
     await act('crew')
     await wait('s.slotsOpen==="crew"')
@@ -201,6 +177,14 @@ async function provision(i) {
     assert.equal((await state()).beacon, true)
   }
   await checkpoint('station-' + i)
+  if (rescue && i === 4) {
+    await ui('pause')
+    const file = p.waitForEvent('download')
+    await ui('export-rail')
+    const station = await file
+    await station.saveAs(dir + '/rescue-checkpoint.json')
+    await ui('resume')
+  }
   await act('depart')
   if (i === 1) {
     await wait('s.panel==="choice"')
@@ -225,18 +209,30 @@ async function fight(i) {
     await wait('s.shots>0')
     await p.mouse.up()
   }
-  if (touch) {
-    held = await center('auto', 1)
-    await touchInput('touchStart', [held])
-  } else await p.keyboard.down('Space')
+  await startFire()
   await press('w')
   let start = Date.now(),
     midway = false,
     boss = false,
     windup = false
+  const seen = new Set()
+  let maxRecovered = 0,
+    maxShield = 0,
+    maxSalvos = 0
   while (Date.now() - start < 200000) {
     const s = await state()
     if (s.panel || s.phase !== 'run') break
+    maxRecovered = Math.max(maxRecovered, s.recovered)
+    maxShield = Math.max(maxShield, s.barrier)
+    maxSalvos = Math.max(maxSalvos, s.salvos)
+    if (rescue && s.rescue) {
+      const r = s.rescue
+      await signal(r)
+      if (!seen.has(r.phase) && (r.phase !== 'transfer' || r.age > 0.89)) {
+        seen.add(r.phase)
+        await checkpoint('signal-' + r.id + '-' + r.phase)
+      }
+    }
     if ((s.enemies >= 5 || s.barrage) && s.shock <= 0) await press('q')
     if (s.turbo <= 0) await press('w')
     if (s.windup > 0 && s.charge >= 100) {
@@ -267,10 +263,9 @@ async function fight(i) {
       boss = true
       await checkpoint(s.bossKind)
     }
-    await p.waitForTimeout(420)
+    await p.waitForTimeout(rescue && s.rescue ? 85 : 390)
   }
-  if (touch) await touchInput('touchEnd')
-  else await p.keyboard.up('Space')
+  await endFire()
   if (i === 4 && (await state()).phase === 'arrival') {
     await p.waitForTimeout(beacon ? 1930 : 1100)
     if ((await state()).phase === 'arrival') await checkpoint('dawn')
@@ -279,6 +274,14 @@ async function fight(i) {
   await checkpoint('end-' + i)
   const s = await state()
   assert(s.hp > 0, 'Lost on leg ' + (i + 1))
+  const expected = ['kite', 'shield', 'salvo'].filter((_, j) => rescue && i >= [0, 1, 3][j])
+  assert.deepEqual(s.escorts, expected)
+  if (rescue) {
+    console.log('Equipment', i, maxRecovered, maxShield, maxSalvos)
+    if (i > 0) assert(maxRecovered > 0, 'drone picked up cargo')
+    if (i >= 1) assert(maxShield > 0, 'barrier charged')
+    if (i >= 3) assert(maxSalvos > 0, 'twin rockets fired')
+  }
   if (i < 4) {
     assert.equal(s.panel, 'choice')
     assert.equal(s.pending.length, 3)
@@ -309,23 +312,29 @@ async function fight(i) {
       'end actions clipped: ' + JSON.stringify(fit),
     )
     const saved = s.saves.rail
+    if (rescue) await verifyPhoto('win')
     assert.equal(saved.wins, 1)
     assert.equal(saved.label, undefined)
-    assert.deepEqual(saved.marks, [path[1], path[3], ...(beacon ? ['beacon'] : [])])
+    assert.deepEqual(saved.marks, [
+      path[1],
+      path[3],
+      ...(beacon ? ['beacon'] : []),
+      ...(rescue ? ['reunion'] : []),
+    ])
     assert(
       await p
         .locator('#sheet')
-        .getByText(beacon ? '万家灯火' : '抵达曙光城', { exact: true })
+        .getByText(rescue && beacon ? '全员归队' : beacon ? '万家灯火' : '抵达曙光城', { exact: true })
         .isVisible(),
     )
   }
 }
 try {
-  await page.goto('http://127.0.0.1/?inspect')
+  await p.goto('http://127.0.0.1/?inspect')
   await ui('start-rail')
   await wait('s.phase==="stop"')
   await checkpoint('intro')
-  if (!second && !touch) await failAndRetry()
+  if (!second && !touch && !rescue) await failAndRetry()
   for (let i = 0; i < 5; i++) {
     await provision(i)
     await fight(i)
@@ -333,9 +342,14 @@ try {
   await ui('menu')
   await p.reload()
   await ui('log-rail')
-  assert.equal(await p.locator('#sheet .token.earned').count(), beacon ? 3 : 2)
+  assert.equal(await p.locator('#sheet .token.earned').count(), 2 + Number(beacon) + Number(rescue))
   await ui(beacon ? 'inspect-4' : second ? 'inspect-1' : 'inspect-0')
   assert.match(await p.locator('#markHint').textContent(), beacon ? /火种/ : second ? /熔炉/ : /冰封湖/)
+  if (rescue) {
+    await verifyPhoto('book')
+    await ui('inspect-5')
+    assert.match(await p.locator('#markHint').textContent(), /乔禾/)
+  }
   await shot('rail-tickets')
   await ui('resume')
   assert.deepEqual(errors, [])

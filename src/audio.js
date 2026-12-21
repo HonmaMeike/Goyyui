@@ -99,6 +99,40 @@ export const audio = {
         tone(880, 887, 0.35, 'sine', 0.12)
         tone(1318, 1320, 0.62, 'sine', 0.096, 0.085)
         break
+      case 'signal':
+        noise(0.45, 0.14, 3900)
+        for (const d of [0, 0.38]) {
+          tone(740, 740, 0.19, 'triangle', 0.13, d)
+          tone(988, 988, 0.23, 'triangle', 0.15, d + 0.12)
+        }
+        break
+      case 'inRange':
+        tone(1480, 1480, 0.14, 'sine', 0.085)
+        break
+      case 'latched':
+        noise(0.097, 0.34, 2200)
+        tone(260, 105, 0.16, 'triangle', 0.24)
+        tone(740, 1108, 0.23, 'sine', 0.12, 0.06)
+        break
+      case 'winch':
+        noise(0.63, 0.18, 3300)
+        tone(95, 455, 0.78, 'triangle', 0.11)
+        tone(554, 1108, 0.54, 'sine', 0.07, 0.35)
+        break
+      case 'slip':
+        tone(330, 120, 0.25, 'triangle', 0.17)
+        noise(0.13, 0.12, 1120, 0.08)
+        break
+      case 'absorb':
+        tone(740, 202, 0.29, 'sine', 0.14)
+        tone(1108, 277, 0.22, 'triangle', 0.087)
+        break
+      case 'rocket':
+        for (const d of [0, 0.16]) {
+          noise(0.36, 0.25, 2100, d)
+          tone(113, 720, 0.44, 'triangle', 0.073, d)
+        }
+        break
       case 'load':
         noise(0.12, 0.35, 1500)
         tone(310, 120, 0.18, 'triangle', 0.2)
@@ -124,6 +158,10 @@ export const audio = {
         tone(145, 20, 0.76, 'sine', 0.3)
         tone(960, 130, 0.59, 'triangle', 0.065)
         noise(0.66, 0.32, 2900)
+        break
+      case 'thunder':
+        noise(0.87, 0.37, 259)
+        tone(74, 34, 1.3, 'sine', 0.26, 0.15, 0.09)
         break
       case 'storm':
         noise(1, 0.26, 2200)

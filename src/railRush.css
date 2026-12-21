@@ -1,0 +1,264 @@
+/* The one-minute channel is separate from the campaign's continue button. */
+#library .rushLink {
+  position: absolute;
+  right: max(3.8vw, var(--safe));
+  bottom: max(5.3vh, var(--safe));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 59px;
+  padding: 10px 15px;
+  background: linear-gradient(112deg, #15494eed, #101824f0);
+  border: 1px solid #93f6e8ac;
+  border-radius: 7px;
+  color: #90f8eb;
+  box-shadow: 0 6px 26px #05131a3b;
+  text-align: left;
+}
+#library .rushLink:hover {
+  background: #155156;
+  border-color: #bcffec;
+}
+.rushLink b {
+  display: block;
+  color: #fffbeb;
+  font-size: clamp(15px, 1.12vw, 20px);
+  line-height: 1.3;
+}
+.rushLink small {
+  display: block;
+  font: 600 clamp(11px, 0.88vw, 14px)/1.2 system-ui;
+  margin-top: 3px;
+  letter-spacing: 0.08em;
+}
+.rushLink svg:last-child {
+  margin-left: 7px;
+}
+#game.rush #scrap.lastTen {
+  color: #ff977c;
+}
+#game.rush .railRoute #station {
+  color: #9ffbdf;
+}
+#game.rush .railRoute .routeText {
+  gap: 15px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+#game.rush #track b {
+  background: #1d2735;
+  transform: rotate(0);
+  border-radius: 100%;
+}
+#game.rush #track b.reached,
+#game.rush #track i {
+  background: #9df2df;
+}
+#game.rush .stores span:first-child svg {
+  color: #ffda8a;
+}
+.rushInstructions {
+  margin: 14px 0;
+}
+.rushInstructions p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: #edefef;
+  line-height: 1.6;
+  margin-top: 9px;
+}
+.rushInstructions svg {
+  color: #86e5e9;
+  margin-top: 3px;
+}
+.rushCrew {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 13px;
+}
+.rushCrew > button {
+  height: clamp(104px, 19vh, 166px);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #ffffff3d;
+}
+.rushCrew b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, #070f1dd9 78%);
+  padding: 19px 2px 6px;
+  font-size: 13px;
+  text-align: center;
+}
+.rushBest {
+  color: #a7f3e5;
+  text-align: center;
+  font-size: 13px;
+  margin: 12px 0 2px;
+  font-weight: 600;
+}
+.rushResult {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.rushResult strong {
+  height: 66px;
+  width: 66px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, #ceffe1, #6bcbd6);
+  color: #102031;
+  font: italic 1000 43px/1 Arial;
+  border-radius: 9px;
+  box-shadow: 0 0 22px #73f5f127;
+}
+.rushResult b {
+  display: block;
+  color: #ffcf80;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.rushResult span {
+  font-size: 13px;
+  color: #e4eedf;
+}
+#veil[data-panel='rushOver'] .copy {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+@media (max-aspect-ratio: 9/10) {
+  #library .rushLink {
+    top: calc(max(4.3vh, env(safe-area-inset-top), 18px) + 60px);
+    bottom: auto;
+    min-height: 46px;
+    gap: 7px;
+    padding: 7px 10px;
+  }
+  .rushLink svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  #library .rushLink {
+    min-height: 44px;
+    gap: 6px;
+    padding: 7px 9px;
+  }
+  .rushLink svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rushLink svg:last-child {
+    display: none;
+  }
+  .rushLink b {
+    font-size: 13px;
+  }
+  .rushLink small {
+    font-size: 10px;
+  }
+  #game.rush .stores {
+    padding-left: 5px;
+    gap: 4px;
+  }
+  #game.rush .stores span {
+    gap: 2px;
+  }
+  #game.rush .railRoute .routeText {
+    gap: 4px;
+  }
+  #game.rush .railRoute {
+    width: min(60vw, 238px);
+  }
+  .rushInstructions p {
+    font-size: 13px;
+  }
+  .rushCrew b {
+    font-size: 12px;
+  }
+}
+@media (max-height: 610px) {
+  .rushCrew > button {
+    height: 93px;
+  }
+  .rushInstructions {
+    margin-block: 9px;
+  }
+  .rushBest {
+    font-size: 12px;
+  }
+  .rushInstructions p {
+    font-size: 12px;
+  }
+  .rushResult strong {
+    width: 50px;
+    height: 50px;
+    font-size: 35px;
+  }
+  .rushResult b {
+    font-size: 20px;
+  }
+}
+@media (max-height: 495px) {
+  #veil:is([data-panel='rushOver'], [data-panel='sprint']) .dialogBtns {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-top: 11px;
+  }
+  #veil:is([data-panel='rushOver'], [data-panel='sprint']) #sheet {
+    width: min(580px, 95vw);
+    padding-block: 11px;
+  }
+  #veil:is([data-panel='rushOver'], [data-panel='sprint']) #sheet h2 {
+    margin-block: 3px 6px;
+  }
+  #veil:is([data-panel='rushOver'], [data-panel='sprint']) .dialogBtns button {
+    font-size: 14px;
+    padding-inline: 5px;
+    letter-spacing: 0.03em;
+  }
+  #veil[data-panel='rushOver'] .result {
+    margin-top: 7px;
+    padding-block: 5px;
+  }
+  .rushBest,
+  #veil[data-panel='rushOver'] .copy {
+    margin: 6px 0;
+  }
+  .rushInstructions p {
+    margin-top: 5px;
+  }
+}
+@media (max-height: 495px) and (orientation: landscape) {
+  .rushCrew {
+    position: absolute;
+    top: 11px;
+    right: 16px;
+    margin: 0;
+  }
+  .rushCrew > button {
+    width: clamp(32px, 10vh, 46px);
+    aspect-ratio: 1;
+    height: auto;
+    border-radius: 50%;
+  }
+  .rushCrew b {
+    display: none;
+  }
+}
+@media (max-height: 360px) {
+  #library .rushLink {
+    right: var(--safe);
+  }
+  #veil:is([data-panel='rushOver'], [data-panel='sprint']) .eyebrow {
+    display: none;
+  }
+}

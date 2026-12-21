@@ -16,7 +16,12 @@ import {
   rewards,
   checkpoint,
   validSave,
+  restoreState,
 } from './railJourney.js'
+import { Rush, storm, rushTrain } from './railRush.js'
+import { Convoy } from './railConvoy.js'
+import { radioPanel, radioControls } from './railRadio.js'
+import { completeTeam } from './railRescue.js'
 import { corridor, removeScenery, weather } from './railScenery.js'
 import { titan, animateTitan, arcCoil, lightning } from './railTitan.js'
 const kindHP = { bug: 37, brute: 96, fly: 28, queen: 1500, titan: 4950 }
@@ -58,41 +63,53 @@ export class Rail {
   skyTimer = 0
   slotsOpen = false
   bossPan = 0
-  constructor(host, save) {
+  constructor(host, save, rushMode = false) {
+    this.rush = rushMode ? new Rush() : null
     this.host = host
     const loaded = save && validSave(save) ? save : undefined
-    const s = (this.state = loaded ? structuredClone(loaded.state) : initial(Math.floor(rand(1, 900000))))
+    const s = (this.state = this.rush
+      ? rushTrain()
+      : loaded
+        ? restoreState(loaded)
+        : initial(Math.floor(rand(1, 900000))))
     this.station = depot(this.view.scene)
     this.cars = s.cars.map((type) => vehicle(this.view.scene, type))
     this.coil = arcCoil(this.cars[1].body)
     this.makeHud()
-    this.stop(true, loaded?.supplies)
-    this.deferredChoice = s.pending.length > 0
+    this.convoy = new Convoy(this)
+    if (this.rush) {
+      this.convoy.reset()
+      this.updateJobs()
+      this.depart()
+    } else {
+      this.stop(true, loaded?.supplies)
+      this.deferredChoice = s.pending.length > 0
+    }
   }
   get route() {
     const s = this.state
-    return routes[s.path[s.stage]]
+    return this.rush ? storm : routes[s.path[s.stage]]
   }
   get briefing() {
     const s = this.state
     return s.path[s.stage] ? this.route.dest : '选择岔路'
   }
   savePoint() {
-    if (this.victory !== undefined) return null
+    if (this.rush || this.victory !== undefined) return null
     const data = this.phase === 'stop' ? checkpoint(this.state, this.loot) : this.checkpoint
     if (!data) return null
     const s = data.state
     return {
       data,
       label: `第${s.stage + 1}程 · ${stationName(s)}`,
-      detail: `${s.cars.length} 节列车 · ${s.team} 名乘员 · 车体 ${s.hp}/${s.maxHp}`,
+      detail: `${s.cars.length} 节列车 · ${s.team} 名乘员${s.escorts.length ? ' · ' + s.escorts.length + ' 人归队' : ''} · 车体 ${s.hp}/${s.maxHp}`,
     }
   }
   configure(key) {
     if (this.biome === key) return
     this.biome = key
     const v = this.view,
-      m = routes[key]
+      m = this.rush ? storm : routes[key]
     this.tiles?.forEach(removeScenery)
     this.tiles = corridor(v.scene, key, this.state.seed)
     this.scroll = 0
@@ -110,8 +127,8 @@ export class Rail {
     $('#hud').innerHTML = `
       <div class="healthbox railhp">
         <div class="portrait">${icon('train', 27)}</div>
-        <div class="vitals"><div class="hpRow"><strong>车体</strong><b id="hpnum"></b></div><div class="meter"><i id="hpbar"></i></div></div>
-        <div class="stores"><span title="废铁">${icon('metal')}<b id="scrap"></b></span><span title="幸存者">${icon('user')}<b id="crew"></b></span></div>
+        <div class="vitals"><div class="hpRow"><strong>车体</strong><span id="guardNum" hidden>${icon('shield', 13)}<b></b></span><b id="hpnum"></b></div><div class="meter"><i id="hpbar"></i></div></div>
+        <div class="stores"><span title="${this.rush ? '倒计时' : '废铁'}">${icon(this.rush ? 'timer' : 'metal')}<b id="scrap"></b></span><span title="${this.rush ? '救援' : '幸存者'}">${icon(this.rush ? 'radio' : 'user')}<b id="crew"></b></span></div>
       </div>
       <button class="railRoute" data-act="route" aria-label="查看路线与改装"><div class="routeText"><span id="station"></span><b id="leg"></b></div>
         <div id="track"><i></i>${Array.from({ length: 6 }, (_, i) => `<b class="${[1, 3].includes(i) ? 'fork' : ''}"></b>`).join('')}</div>
@@ -121,6 +138,7 @@ export class Rail {
         <span id="crewStats"></span>
       </button>
       <button id="railBeacon" data-act="beacon" hidden>${icon('flame', 18)} <span>火种委托</span><kbd>R</kbd></button>
+      ${radioControls()}
       <div id="raid" class="bossbar" hidden><span>荒原母巢</span><div class="meter"><i></i></div></div>
       <div id="railAlert" role="status" hidden></div>
       <div class="hintRail" id="objective"></div>
@@ -155,6 +173,7 @@ export class Rail {
   objective() {
     const s = this.state
     if (this.phase === 'stop') {
+      if (this.slotsOpen === 'radio') return '车队电台'
       if (this.slotsOpen) return this.slotsOpen === 'crew' ? '点选岗位可自由换班' : '这里记录本局路线与改装'
       if (this.loot.length)
         return matchMedia('(pointer:coarse)').matches
@@ -166,6 +185,9 @@ export class Rail {
       return '整备完毕，发车前往' + this.briefing
     }
     if (this.victory !== undefined) return '抵达曙光城'
+    if (this.convoy.call?.phase === 'aim')
+      return '指针进入绿区时按 F 或点「抛缆」。暂停时救援倒计时也会停止。'
+    if (this.rush) return '按住自动炮击，绿区抛缆 · 物资箱可修车'
     if (this.boss?.windup > 0) return '打断重击 · 放电或集中射击'
     if (this.barrage) return '提速甩开落弹，或用震荡波拦截'
     if (this.boss)
@@ -201,7 +223,8 @@ export class Rail {
   }
   panel(name) {
     const s = this.state,
-      crew = name === 'crew'
+      crew = name === 'crew',
+      title = crew ? '乘员分工' : name === 'radio' ? '车队电台' : '行车记录'
     this.slotsOpen = name
     const el = $('#railPanel')
     const visible = !!name
@@ -210,16 +233,19 @@ export class Rail {
     $('#marks').inert = visible
     $('#crewBadge').inert = visible
     $('#railBeacon').inert = visible
+    $('#radioBadge').inert = visible
     $('.railRoute').inert = visible
     if (!visible) {
       el.replaceChildren()
       this.refresh()
       return
     }
-    const header = `<header><div><small>${stationName(s)} / 0${s.stage + 1}</small><h2>${crew ? '乘员分工' : '行车记录'}</h2></div>
+    const header = `<header><div><small>${stationName(s)} / 0${s.stage + 1}</small><h2>${title}</h2></div>
       <button data-act="closePanel" class="rpClose" aria-label="返回整备">${icon('close', 21)}</button></header>`
     let body
-    if (crew) {
+    if (name === 'radio') {
+      body = radioPanel(s)
+    } else if (crew) {
       body = `<p class="rpTip">点选岗位即可换班。每人加成可叠加。</p>
         <div class="rpRoles">${uniforms.map((u) => `<div style="color:${u.color}"><b>${icon(u.icon, 18)} ${u.name}</b><span>${u.desc}</span></div>`).join('')}</div>
         <div class="rpRoster">${s.jobs
@@ -258,7 +284,7 @@ export class Rail {
       ${legs[s.stage].length === 2 ? '<button data-act="chooseRoute" class="rpBranch">选择岔路</button>' : ''}`
     }
     el.innerHTML = `<button data-act="closePanel" class="rpBackdrop" tabindex="-1" aria-label="收起"></button>
-      <section role="dialog" aria-label="${crew ? '乘员分工' : '行车记录'}" class="rpSheet" data-act="ignore">
+      <section role="dialog" aria-label="${title}" class="rpSheet" data-act="ignore">
        ${header}${body}<button class="rpDone" data-act="closePanel">返回整备 ${icon('arrow', 16)}</button>
       </section>`
   }
@@ -317,6 +343,7 @@ export class Rail {
   stop(first = false, supplies) {
     const s = this.state
     this.phase = 'stop'
+    this.convoy.reset()
     this.station.visible = true
     this.elapsed = this.turn = 0
     this.boost = this.turbo = this.shock = 0
@@ -359,7 +386,7 @@ export class Rail {
     model.position.set(x, 0.05, z)
     const item = { kind, x, z, value, model, slot, id: 'loot' + this.step++ }
     item.el = makeMark(
-      `${icon(isHelp ? 'user' : 'chest', 17)}${isHelp ? '救援' : this.phase === 'run' ? '+' + value : '搜刮'}`,
+      `${icon(isHelp ? 'user' : 'chest', 17)}${isHelp ? '救援' : this.phase === 'run' ? (this.rush ? '补给' : '+' + value) : '搜刮'}`,
       'reward ' + (isHelp ? 'rescue' : '') + (this.phase === 'run' ? ' railCrate' : ''),
       item.id,
     )
@@ -379,12 +406,15 @@ export class Rail {
     const isHelp = item.kind === 'help',
       s = this.state
     if (isHelp) this.recruit(s.team % 3)
-    else s.scrap += item.value
+    else if (this.rush) {
+      this.rush.collect()
+      this.heal(8)
+    } else s.scrap += item.value
     this.view.number(
       item.x,
       1.9,
       item.z,
-      isHelp ? '乘员 +1' : '废铁 +' + item.value,
+      isHelp ? '乘员 +1' : this.rush ? '补给 +30 分' : '废铁 +' + item.value,
       isHelp ? '#a4ffdb' : '#ffe28b',
       true,
     )
@@ -467,9 +497,10 @@ export class Rail {
   depart() {
     const s = this.state
     if (s.pending.length || !this.route || this.phase !== 'stop') return
-    this.checkpoint = checkpoint(s, this.loot)
+    if (!this.rush) this.checkpoint = checkpoint(s, this.loot)
     this.clearLoot()
     this.phase = 'run'
+    this.convoy.depart()
     this.configure(s.path[s.stage])
     this.rng = random(s.seed + 13337 * s.stage)
     this.spawn = 0.42
@@ -488,29 +519,42 @@ export class Rail {
     show('#shop', false)
     show('#fight', true)
     audio.fx('go')
-    notice(this.route.title + ' · ' + this.route.dest, 2200)
+    notice(this.rush ? '急援开始 · 坚持 60 秒' : this.route.title + ' · ' + this.route.dest, 2200)
     this.refresh()
   }
   refresh() {
     const s = this.state,
       stop = this.phase === 'stop'
     const f = this.route ? clamp(this.elapsed / this.route.length, 0, 1) : 0
-    text('#scrap', s.scrap)
-    text('#crew', s.team)
+    text('#scrap', this.rush ? Math.ceil(Math.max(0, storm.length - this.elapsed)) + 's' : s.scrap)
+    text('#crew', this.rush ? s.escorts.length : s.team)
     text('#hpnum', Math.max(0, s.hp) + ' / ' + s.maxHp)
     meter('#hpbar', s.hp / s.maxHp)
     $('.railhp').classList.toggle('critical', s.hp / s.maxHp < 0.32)
     show('#crewBadge', stop && s.team > 0)
     show('#railBeacon', stop && s.stage === 4)
+    this.convoy.refresh(stop)
     if (stop && s.stage === 4) {
       text('#railBeacon span', s.beacon ? '卸下火种 +36' : '火种委托 · 36')
       $('#railBeacon').classList.toggle('loaded', !!s.beacon)
     }
-    text('#station', stop ? stationName(s) : s.beacon ? '火种 · 曙光城' : '驶往 ' + this.briefing)
-    text('#leg', stop ? '整备 ▤' : Math.floor(f * 100) + '%')
+    if (this.rush) {
+      text('#station', this.rush.score(s) + ' 分')
+      const next = this.convoy.next
+      text(
+        '#leg',
+        next
+          ? '信号 ' + Math.max(0, Math.ceil(next.at - this.elapsed)) + 's'
+          : '归队 ' + s.escorts.length + '/3',
+      )
+      $('#scrap').classList.toggle('lastTen', storm.length - this.elapsed <= 10)
+    } else {
+      text('#station', stop ? stationName(s) : s.beacon ? '火种 · 曙光城' : '驶往 ' + this.briefing)
+      text('#leg', stop ? '整备 ▤' : Math.floor(f * 100) + '%')
+    }
     $('.railRoute').classList.toggle('readOnly', !stop)
     $('.railRoute').tabIndex = stop ? 0 : -1
-    const t = (s.stage + f) / legs.length
+    const t = this.rush ? f : (s.stage + f) / legs.length
     meter('#track i', t)
     document
       .querySelectorAll('#track b')
@@ -530,7 +574,7 @@ export class Rail {
       text('[data-act="up"] b', s.level ? '主炮 Lv.' + (s.level + 1) : '强化主炮')
     }
     text('#objective', this.objective())
-    show('#objective', stop || this.elapsed < 6)
+    show('#objective', stop || this.elapsed < (this.rush ? 3 : 6))
     show('#raid', !!this.boss)
     if (this.boss) {
       const boss = this.boss
@@ -564,7 +608,7 @@ export class Rail {
   }
   key(k) {
     if (this.slotsOpen) {
-      if (k === 'KeyC' || k === 'KeyM' || k === 'Enter') this.panel(false)
+      if (k === 'KeyC' || k === 'KeyM' || k === 'KeyV' || k === 'Enter') this.panel(false)
       else if (this.slotsOpen === 'crew' && /^Digit[1-6]$/.test(k)) {
         const i = Number(k.slice(-1)) - 1
         if (i < this.state.team) this.assign(i, (this.state.jobs[i] + 1) % 3)
@@ -582,9 +626,10 @@ export class Rail {
             Enter: 'depart',
             KeyC: 'crew',
             KeyM: 'route',
+            KeyV: 'radio',
             KeyR: 'beacon',
           }[k]
-        : { KeyQ: 'shock', KeyW: 'turbo', KeyE: 'arc', Space: 'fire' }[k]
+        : { KeyQ: 'shock', KeyW: 'turbo', KeyE: 'arc', KeyF: 'cable', Space: 'fire' }[k]
     if (act) this.action(act, true)
   }
   action(name, on) {
@@ -612,10 +657,12 @@ export class Rail {
         return this.panel('crew')
       }
       if (name === 'route') return this.panel('path')
+      if (name === 'radio') return this.panel('radio')
       if (name === 'beacon') return this.beacon()
       return this.shop(name)
     }
     if (name === 'arc') return this.discharge()
+    if (name === 'cable') return this.convoy.latch()
     if (name === 'fire' || name === 'auto') this.manual()
     if (name === 'turbo' && this.turbo <= 0) {
       this.turbo = 13
@@ -808,7 +855,7 @@ export class Rail {
     if (e.hp > 0) return
     this.state.kills++
     this.gain(4)
-    if (this.state.kills % 3 === 0) this.state.scrap++
+    if (!this.rush && this.state.kills % 3 === 0) this.state.scrap++
     const boss = e === this.boss
     if (boss) {
       this.boss = null
@@ -879,16 +926,20 @@ export class Rail {
     this.enemies.push(e)
     return e
   }
-  hurt(e) {
-    const v = this.view,
-      s = this.state
-    const h = { bug: 4, fly: 3, brute: 9, queen: 14, titan: 9 }[e.kind]
-    s.hp -= h
-    audio.fx('impact')
+  damage(amount, x, shake, sound) {
+    const lost = this.convoy.absorb(amount, x)
+    if (!lost) return
+    this.state.hp -= lost
+    audio.fx(sound)
     harm()
-    v.kick(0.119)
+    this.view.kick(shake)
+    this.view.number(x, 3.8, 0, '−' + lost, '#ff8265', true)
+  }
+  hurt(e) {
+    const v = this.view
     const car = this.cars[e.target].body.position
-    v.number(car.x, 3.8, 0, '−' + h, '#ff8265', true)
+    const h = { bug: 4, fly: 3, brute: 9, queen: 14, titan: 9 }[e.kind]
+    this.damage(h, car.x, 0.119, 'impact')
     v.streak(vec(e.x, e.y, e.z), vec(car.x, 1.5, 0), 0xff452b, 0.096, 0.16)
     v.burst(car.x, 2, 0, 0xff6220, 12, 0.86)
   }
@@ -922,14 +973,10 @@ export class Rail {
       e.chargeIn = s.beacon ? 5.12 : 7.41
       const car = this.cars[e.target].body.position
       const strike = s.perks.includes('guard') ? 23 : 46
-      s.hp -= strike
-      audio.fx('boom')
-      harm()
-      v.kick(0.43)
+      this.damage(strike, car.x, 0.43, 'boom')
       v.streak(vec(e.x, 2.98, e.z + 1), vec(car.x, 1.7, 0), 0xff522a, 0.85, 0.43)
       v.wave(car.x, 0.34, 0, 0xff671e, 3.76, 0.59)
       v.burst(car.x, 1.91, 0, 0xff6e41, 64, 2.29)
-      v.number(car.x, 3.42, 0, '−' + strike, '#ff7050', true)
       return
     }
     e.chargeIn -= dt
@@ -962,6 +1009,8 @@ export class Rail {
   strike(dt) {
     const s = this.state,
       v = this.view
+    // Let the first signal teach timing before introducing incoming shells.
+    if (s.stage === 0 && this.convoy.call) return
     if (!this.barrage && this.elapsed > this.nextStrike) {
       this.nextStrike += this.route.interval
       const index = Math.floor(this.rng(0, this.cars.length)),
@@ -987,11 +1036,7 @@ export class Rail {
       v.streak(vec(x - 6, 19, -10), vec(x, 2, 0), 0xff632d, 0.29, 0.24)
       v.burst(x, 2.7, 0, 0xff6d24, 44, 1.46)
       const strike = s.perks.includes('guard') ? 9 : 18
-      v.number(x, 3.1, 0, '−' + strike, '#ff643e', true)
-      s.hp -= strike
-      v.kick(0.29)
-      audio.fx('boom')
-      harm()
+      this.damage(strike, x, 0.29, 'boom')
     }
   }
   waves(dt) {
@@ -1034,7 +1079,7 @@ export class Rail {
         )
       }
       this.turn++
-      const pace = [1.31, 1.08, 1.05, 0.91, 0.91][level]
+      const pace = this.rush ? mix(1.48, 0.89, f) : [1.31, 1.08, 1.05, 0.91, 0.91][level]
       this.spawn = this.rng(0.88, 1.15) * pace * (f > 0.72 ? 0.84 : 1) * (this.boss ? 1.4 : 1)
     }
     if (!this.bossOut && ((level === 2 && f > 0.47) || (level === 4 && f > 0.45))) {
@@ -1093,6 +1138,7 @@ export class Rail {
       return
     }
     if (f >= 1 && !this.boss) {
+      if (this.rush) return this.end(true)
       if (level === legs.length - 1) {
         this.arrive()
         return
@@ -1107,6 +1153,7 @@ export class Rail {
     this.phase = 'arrival'
     this.victory = 0
     this.cancelBarrage()
+    this.convoy.reset()
     this.clearLoot()
     for (const e of [...this.enemies]) this.recycle(e)
     show('#hud', false)
@@ -1123,19 +1170,23 @@ export class Rail {
     this.phase = 'over'
     this.refresh()
     const s = this.state
+    if (this.rush) return this.host.rushOutcome(this.rush.report(s, success))
+    const reunited = success && s.beacon && completeTeam(s)
     this.host.outcome(
       success,
-      success ? (s.beacon ? '万家灯火' : '抵达曙光城') : '列车失守',
-      success && s.beacon
-        ? '火种接入电网，沉寂许久的楼群亮起一扇扇窗。电台里终于传来回应：“曙光城已通电。欢迎回家。”'
-        : success
-          ? `列车驶过${routes[s.path[1]].title}与${routes[s.path[3]].title}，穿越长夜。${this.interrupts ? '打断巨兽重击 ' + this.interrupts + ' 次。' : '车窗映出曙光城的灯火。'}`
-          : s.stage === 4
-            ? '巨兽蓄力时用电弧炮打断，或按住发亮的红心直瞄连射。重试将保留发车时的装备。'
-            : '优先升级主炮，敌人包围车厢时用震荡波。可在整备站调整分工，本段重试会保留发车时的装备。',
+      reunited ? '全员归队' : success ? (s.beacon ? '万家灯火' : '抵达曙光城') : '列车失守',
+      reunited
+        ? '火种点亮了整座城。乔禾放飞小蜂，程野把电台交给白榆。她按下通话键：“呼叫锈湾。三辆车，三个人，一个没落下。”'
+        : success && s.beacon
+          ? '火种接入电网，沉寂许久的楼群亮起一扇扇窗。电台里终于传来回应：“曙光城已通电。欢迎回家。”'
+          : success
+            ? `列车驶过${routes[s.path[1]].title}与${routes[s.path[3]].title}，穿越长夜。${this.interrupts ? '打断巨兽重击 ' + this.interrupts + ' 次。' : '车窗映出曙光城的灯火。'}`
+            : s.stage === 4
+              ? '巨兽蓄力时用电弧炮打断，或按住发亮的红心直瞄连射。重试将保留发车时的装备。'
+              : '优先升级主炮，敌人包围车厢时用震荡波。可在整备站调整分工，本段重试会保留发车时的装备。',
       [
         ['击退', s.kills],
-        ['营救', s.team],
+        ['营救', s.team + s.escorts.length],
         ['车体', s.hp],
       ],
       !success,
@@ -1207,7 +1258,8 @@ export class Rail {
         item.model.position.x = item.x
         if (item.x < -21) this.removeLoot(item)
       }
-      this.elapsed += dt * (boost ? 1.56 : 1)
+      this.elapsed += dt * (boost && !this.rush ? 1.56 : 1)
+      this.convoy.update(dt)
       this.waves(dt)
     }
     this.smoke -= dt
@@ -1351,6 +1403,7 @@ export class Rail {
       cross.style.left = c.x + 'px'
       cross.style.top = c.y + 'px'
     }
+    this.convoy.draw()
     v.draw(dt)
   }
   resize() {
@@ -1366,6 +1419,8 @@ export class Rail {
       id: this.id,
       phase: this.phase,
       ...s,
+      ...this.convoy.snapshot(),
+      rush: this.rush?.report(s, this.phase === 'over' && s.hp > 0),
       elapsed: this.elapsed,
       shots: this.shots,
       barrage: this.barrage?.sec,

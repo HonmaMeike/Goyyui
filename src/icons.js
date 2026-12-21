@@ -1,4 +1,11 @@
 const paths = {
+  photo: '<path d="M3 6h4l2-3h6l2 3h4v15H3z"/><circle cx="12" cy="13" r="4"/>',
+  timer: '<circle cx="12" cy="14" r="8"/><path d="M12 14l3-4m-3-4V2m-3 0h6m3 6 2-2"/>',
+  radio:
+    '<circle cx="12" cy="10" r="2"/><path d="M12 12 8 22m4-10 4 10M9.6 18h4.8 M8 6q-4 4 0 8m8-8q4 4 0 8M5 3q-7 7 0 14M19 3q7 7 0 14"/>',
+  drone: 'M6 4v5l3 3h6l3-3V4M2 4h8m4 0h8M9 12l-3 3v5m9-8 3 3v5M2 20h8m4 0h8M9 9h6v6H9z',
+  rocket: 'M7 13Q10 3 22 2 21 14 11 17Z M8 10H4l-3 5 7-1m6 2v4l-5 3 1-7M6 17l-3 4m5-2-2 2M15 7l2 2',
+  cable: '<circle cx="12" cy="5" r="3"/><path d="M12 8v7c0 5 8 5 8 0v-3l-3 3M5 2v8l-3-3m3 3 3-3M4 20h16"/>',
   journal: 'M5 4a2 2 0 0 1 2-2h12v20H7a2 2 0 0 1-2-2z M5 19a2 2 0 0 1 2-2h12 M10 2v9l2.5-2L15 11V2',
   save: 'M5 3h11l5 5v13H3V3h2z M8 3v6h8V3 M7 21v-7h10v7',
   exportFile: 'M4 15v5h16v-5 M12 3v12m-5-5 5 5 5-5',

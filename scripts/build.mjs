@@ -24,6 +24,7 @@ let css = (await Promise.all(styles.map((file) => read('src/' + file)))).join('\
 for (const [file, mime] of [
   ['rail.woff', 'font/woff'],
   ['rail.webp', 'image/webp'],
+  ['crew.webp', 'image/webp'],
 ]) {
   const asset = await readFile(resolve(root, 'assets', file))
   css = css.replaceAll(
@@ -32,7 +33,9 @@ for (const [file, mime] of [
   )
 }
 if (css.includes('asset:')) throw new Error('An inline asset is missing.')
+const photo = await readFile(resolve(root, 'assets/reunion.webp'))
 const html = (await read('src/page.html'))
+  .replace('asset:reunion.webp', 'data:image/webp;base64,' + photo.toString('base64'))
   .replace('/*STYLE*/', () => css)
   .replace('/*CODE*/', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
   .replace('<!--LICENSE-->', () => '<!--\n' + license.join('\n').replaceAll('--', '—') + '\n-->')

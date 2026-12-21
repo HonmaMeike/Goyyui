@@ -1,0 +1,289 @@
+/* A 1:2 print shows the complete character. Radio traffic uses a square crop. */
+.homeCast {
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  margin-left: -0.4em;
+}
+.homeCast button {
+  display: block;
+  width: clamp(38px, 2.5em, 62px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid #fff3d4db;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #110c1766;
+}
+@media (hover: hover) {
+  .homeCast button:hover,
+  .homeCast button:focus-visible {
+    transform: translateY(-0.22em);
+    border-color: white;
+  }
+}
+@media (max-width: 355px), (max-height: 420px) {
+  .homeCast button {
+    width: 33px;
+  }
+  .single .genre {
+    gap: 0.77em;
+  }
+  .single .genre i {
+    width: 1.75em;
+  }
+}
+.radioArt {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.radioArt .radioFace {
+  position: absolute;
+  inset: 0;
+}
+.radioArt .zoomHint {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: #fff9ed;
+  background: #0b1528a8;
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+.radioArt:hover .zoomHint {
+  background: #121729ed;
+  color: var(--ink);
+}
+#portraitGallery {
+  padding: 0;
+  border: 1px solid #fff4;
+  border-radius: 14px;
+  max-width: 96vw;
+  max-height: 96dvh;
+  overflow: auto;
+  color: #f8f6ee;
+  background: #151c27;
+  box-shadow: 0 20px 70px #08080ca3;
+}
+#portraitGallery::backdrop {
+  background: #09101ce6;
+}
+#portraitGallery[open] {
+  display: grid;
+  grid-template-columns: auto clamp(290px, 32vw, 366px);
+  align-items: stretch;
+}
+#portraitGallery .portraitPrint {
+  position: relative;
+  touch-action: pan-y;
+  width: min(42dvh, 40vw, 317px);
+  aspect-ratio: 1/2;
+  align-self: center;
+  display: flex;
+  justify-content: center;
+  background:
+    radial-gradient(#ffffff32 1px, transparent 1.5px) 0 0/14px 14px,
+    linear-gradient(155deg, #ffffff22, #ffffff0a);
+  background-color: color-mix(in srgb, var(--ink), #1a2a3b 52%);
+}
+.portraitPrint .radioFace {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1/2;
+  background-size: 300% 100%;
+}
+#portraitGallery section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  padding: 38px 26px 26px;
+  box-shadow: inset 0 3px var(--ink);
+  background: linear-gradient(146deg, color-mix(in srgb, var(--ink) 12%, transparent), transparent 63%);
+}
+.portraitClose,
+.portraitNav > button {
+  background: #ffffff0f;
+  border: 1px solid #ffffff2e;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+}
+.portraitClose {
+  position: absolute;
+  top: 14px;
+  right: 13px;
+  z-index: 1;
+}
+.portraitNav,
+.portraitNav div,
+.portraitInfo b,
+.portraitStage,
+.portraitData h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.portraitData small {
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  font-weight: bold;
+}
+.portraitData h2 {
+  margin: 7px 0 12px;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.28;
+  gap: 12px;
+}
+.portraitData h2 b {
+  font-size: 13px;
+  color: var(--ink);
+  border: 1px solid currentColor;
+  padding: 3px 7px;
+  border-radius: 99px;
+}
+.portraitQuote {
+  font-size: 16px;
+  line-height: 1.72;
+  color: #fff4e8;
+}
+.portraitInfo {
+  margin: 23px 0 13px;
+  color: #e4ebf3;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 13px;
+  background: #0003;
+  border-radius: 8px;
+}
+.portraitInfo b {
+  color: var(--ink);
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.portraitStage {
+  color: #b5c5ce;
+  font-size: 13px;
+}
+.portraitNav {
+  justify-content: space-between;
+}
+.portraitNav div button {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #ffffff30;
+  opacity: 0.64;
+}
+.portraitNav div button[aria-pressed='true'] {
+  border-color: var(--ink);
+  opacity: 1;
+  box-shadow: 0 0 0 3px #ffffff12;
+}
+.portraitNav div button:hover {
+  opacity: 1;
+}
+.portraitClose:hover,
+.portraitNav > button:hover {
+  color: var(--ink);
+  border-color: currentColor;
+}
+@media (max-width: 680px), (max-height: 520px) {
+  #portraitGallery section {
+    gap: 13px;
+    padding: 22px 18px 14px;
+  }
+  .portraitClose {
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+  }
+  .portraitData h2 {
+    margin: 4px 0;
+    font-size: 23px;
+  }
+  .portraitData h2 b,
+  .portraitStage,
+  .portraitData small {
+    font-size: 11px;
+  }
+  .portraitInfo {
+    margin: 9px 0 6px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .portraitInfo b {
+    font-size: 13px;
+    margin: 0;
+  }
+  .portraitQuote {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .portraitNav div button {
+    height: 39px;
+    width: 39px;
+  }
+}
+@media (max-aspect-ratio: 9/10) and (max-width: 650px) {
+  #portraitGallery[open] {
+    grid-template-columns: min(92vw, 437px);
+    grid-template-rows: auto auto;
+  }
+  #portraitGallery .portraitPrint {
+    width: 100%;
+    height: clamp(180px, calc(92dvh - 263px), min(64dvh, 606px));
+    aspect-ratio: auto;
+  }
+  #portraitGallery section {
+    position: static;
+    padding-top: 12px;
+  }
+  .portraitClose {
+    background: #172332bb;
+  }
+  .portraitInfo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .portraitInfo b {
+    white-space: nowrap;
+    gap: 5px;
+  }
+  .portraitNav {
+    justify-content: space-around;
+  }
+}
+@media (max-height: 365px) {
+  #portraitGallery section {
+    padding: 10px 14px;
+    gap: 9px;
+  }
+  #portraitGallery .portraitPrint {
+    width: 46dvh;
+  }
+}
+@media (min-width: 581px) and (min-height: 721px) {
+  #game .radioFiles .radioArt {
+    height: min(38vh, 322px);
+  }
+}
+@media (max-width: 580px) and (min-height: 507px) {
+  .radioArt .zoomHint {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .portraitInfo {
+    display: block;
+  }
+}

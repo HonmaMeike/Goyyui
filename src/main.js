@@ -13,13 +13,23 @@ import {
   escapeText,
   collection,
   inspectMark,
+  sprintBrief,
+  sprintSummary,
+  photoButton,
 } from './home.js'
 import { awardsFor } from './mementos.js'
 import { SaveSlot, downloadSave, browserStorage, MAX_SAVE_SIZE } from './saves.js'
+import { completeTeam } from './railRescue.js'
+import { showPortrait } from './railRadio.js'
+import { RushRecords } from './railRush.js'
 import { audio } from './audio.js'
 
 const gameId = 'rail',
   homeTitle = document.title
+const rushRecords = new RushRecords(browserStorage())
+function showHome() {
+  home(slotData, rushRecords.read())
+}
 const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
 let current = null
 let panel = '',
@@ -34,6 +44,9 @@ let completed = false,
 const keys = new Set(),
   pointers = new Map()
 const game = $('#game')
+const album = $('#album')
+const gallery = $('#portraitGallery')
+const photo = $('#album img')
 const homeLabel = () => '返回主菜单'
 const playing = () => !!current && !panel
 const storeKey = 'goyyui.rail.sound'
@@ -59,6 +72,8 @@ function modal(id, tag, title, content, buttons, kind) {
   $('#veil').dataset.panel = kind
   const sheet = $('#sheet')
   sheet.innerHTML = `<div class="eyebrow">${escapeText(tag)}</div><h2 id="panelTitle">${escapeText(title)}</h2>${content}${buttons ? `<div class="dialogBtns">${buttons}</div>` : ''}`
+  const thumbnail = sheet.querySelector('.winning img')
+  if (thumbnail) thumbnail.src = photo.dataset.src
   $('#veil').hidden = false
   sheet.scrollTop = 0
   game.inert = true
@@ -93,15 +108,17 @@ function resetStage() {
   nextSave = 0
 }
 function menu() {
-  const lastId = current?.id
+  const lastId = current?.id,
+    wasRush = !!current?.rush
   capture()
   resetStage()
   game.hidden = true
   $('#library').hidden = false
-  home(slotData)
+  showHome()
   audio.mode('library')
   document.title = homeTitle
-  if (lastId) $(`[data-ui="start-${lastId}"]`)?.focus({ preventScroll: true })
+  if (wasRush) $('[data-ui="sprint"]')?.focus({ preventScroll: true })
+  else if (lastId) $(`[data-ui="start-${lastId}"]`)?.focus({ preventScroll: true })
 }
 const host = {
   keys,
@@ -112,6 +129,19 @@ const host = {
     modal(current.id, tag, title, choices(options), '', 'choice')
     onChoice = cb
     capture()
+  },
+  rushOutcome(report) {
+    completed = true
+    const fresh = rushRecords.record(report)
+    audio.fx(report.survived ? 'win' : 'lose')
+    modal(
+      gameId,
+      '雷鸣海峡 / 60 秒急援',
+      report.survived ? '抵达海岸电台' : '急援中断',
+      sprintSummary(report, rushRecords, fresh),
+      btn('rush', '再来一次', 'reset') + btn('menu', homeLabel(), 'home', 'inline'),
+      'rushOver',
+    )
   },
   outcome(won, tag, summary, stats, checkpoint = false) {
     const id = current.id
@@ -128,7 +158,8 @@ const host = {
       id,
       info[id].title,
       tag,
-      `<p class="copy">${escapeText(summary)}</p>${statsRow(stats)}` +
+      (won && completeTeam(current.state) ? photoButton(true) : '') +
+        `<p class="copy">${escapeText(summary)}</p>${statsRow(stats)}` +
         gained +
         saveStatus(captureFailed ? '进度写入失败，已保留原存档。' : slotData.message),
       (checkpoint ? btn('retry', '从本段重试', 'reset') : '') +
@@ -144,6 +175,19 @@ function pause() {
   capture()
   const id = current.id,
     slot = slotData
+  if (current.rush) {
+    modal(
+      id,
+      '雷鸣海峡 / 60 秒急援',
+      '暂停中',
+      `<p class="copy">${escapeText(current.objective())}</p><p class="rushBest">${current.rush.score(current.state)} 分 · 本次急援不写入主线</p>`,
+      btn('resume', '继续急援') +
+        btn('help-' + id, '操作指南', 'pad', 'secondary') +
+        `<div class="dialogRow">${btn('again', '重新挑战', 'reset', 'secondary')}${btn('menu', homeLabel(), 'home', 'secondary')}</div>`,
+      'pause',
+    )
+    return
+  }
   const issue = captureFailed ? '进度写入失败，已保留原存档。' : slot.message
   modal(
     id,
@@ -160,17 +204,17 @@ function pause() {
     'pause',
   )
 }
-function launch(id, checkpoint) {
+function launch(id, checkpoint, rushMode = false) {
   if (waiting || id !== gameId) return
   waiting = true
   resetStage()
   $('#library').hidden = true
-  game.className = id
+  game.className = rushMode ? id + ' rush' : id
   game.hidden = false
-  document.title = `${info[id].title} · ${info[id].chapter}`
+  document.title = `${info[id].title} · ${rushMode ? '60 秒急援' : info[id].chapter}`
   audio.mode(id)
   try {
-    current = new Rail(host, checkpoint)
+    current = new Rail(host, checkpoint, rushMode)
     current.resize()
     current.draw(0)
     if (!panel) document.activeElement?.blur()
@@ -271,6 +315,29 @@ function ui(action) {
     case 'resume':
       close()
       break
+    case 'sprint':
+      modal(
+        gameId,
+        '计时挑战 / 雷鸣海峡',
+        '60 秒急援',
+        sprintBrief(rushRecords.read()),
+        btn('rush', '立即发车', 'speed') + btn('resume', homeLabel(), 'back', 'inline'),
+        'sprint',
+      )
+      break
+    case 'rush':
+      launch(gameId, null, true)
+      break
+    case 'again':
+      modal(
+        gameId,
+        '60 秒急援',
+        '重新挑战？',
+        '<p class="copy">放弃当前急援分数，重新发车。</p>',
+        btn('back', '继续急援', 'back', 'secondary') + btn('rush', '重新挑战', 'reset'),
+        'confirm',
+      )
+      break
     case 'start':
       if (!slotData.playable) return book(id)
       if (slotData.status === 'bad') return confirmNew(id, false)
@@ -279,6 +346,30 @@ function ui(action) {
     case 'log':
       book(id)
       break
+    case 'portrait':
+      showPortrait(Number(id))
+      break
+    case 'before':
+    case 'after':
+      showPortrait(Number(gallery.dataset.index) + (a === 'after' ? 1 : -1))
+      break
+    case 'fold':
+      gallery.close()
+      break
+    case 'photo':
+      if (!photo.hasAttribute('src')) photo.src = photo.dataset.src
+      album.showModal()
+      break
+    case 'putaway':
+      album.close()
+      break
+    case 'keepsake': {
+      const file = document.createElement('a')
+      file.href = photo.src
+      file.download = '末日列车-曙光城合影.webp'
+      file.click()
+      break
+    }
     case 'inspect':
       inspectMark(panelId, Number(id))
       break
@@ -291,7 +382,7 @@ function ui(action) {
     case 'accept': {
       const ok = slotData.replace(pendingSave)
       pendingSave = null
-      home(slotData)
+      showHome()
       book(id, ok ? '存档已导入。' : invalidMessages.bad)
       break
     }
@@ -306,7 +397,7 @@ function ui(action) {
         id,
         info[id].title,
         '操作指南',
-        howto(id),
+        current?.rush ? sprintBrief(rushRecords.read()) : howto(id),
         current
           ? btn('resume', '继续游戏')
           : btn('start-' + id, startText(slotData)) + btn('resume', homeLabel(), 'back', 'inline'),
@@ -337,28 +428,29 @@ function ui(action) {
 function dismiss() {
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
-  else if (['pause', 'help', 'log'].includes(panel)) ui('resume')
+  else if (['pause', 'help', 'log', 'sprint'].includes(panel)) ui('resume')
   else if (panel === 'error') ui('menu')
 }
 
 document.addEventListener('fullscreenchange', tools)
-// An upgrade dialog may appear underneath a thumb that is still firing.
-// Only activate a dialog button if the pointer also went down on that button.
+// The radio or an upgrade dialog can open under a thumb on pointerdown.
+// Only activate a UI button if the same button received the press.
 // Keyboard and assistive-technology clicks use detail 0 without a pointer.
-const pressed = new WeakSet()
+let pressedButton = null
 let backdropDown = false
 document.addEventListener(
   'pointerdown',
   (e) => {
     backdropDown = !!panel && e.target === $('#veil')
-    const button = e.target.closest('#sheet [data-ui]')
-    if (button) pressed.add(button)
+    pressedButton = e.target.closest('[data-ui]')
   },
   true,
 )
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-ui]')
-  if (button && panel && e.detail > 0 && !pressed.delete(button)) return
+  const pressed = pressedButton
+  pressedButton = null
+  if (button && e.detail > 0 && pressed !== button) return
   if (button && !button.disabled) return ui(button.dataset.ui)
   const card = e.target.closest('.cover')
   if (card && !panel) return ui('start-' + card.dataset.id)
@@ -374,8 +466,38 @@ document.addEventListener('click', (e) => {
   }
 })
 
+let swipe
+gallery.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || !e.target.closest('.portraitPrint')) return
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  gallery.setPointerCapture(e.pointerId)
+})
+// Don't let a fast horizontal flick start inertial scrolling. Otherwise
+// Chromium swallows the next tap on the close button as a scroll stop.
+gallery.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!swipe || !e.cancelable || e.touches.length !== 1) return
+    const { clientX, clientY } = e.touches[0]
+    if (Math.abs(clientX - swipe.x) > Math.abs(clientY - swipe.y)) e.preventDefault()
+  },
+  { passive: false },
+)
+gallery.addEventListener('pointerup', (e) => {
+  if (swipe?.id !== e.pointerId) return
+  const dx = e.clientX - swipe.x,
+    dy = e.clientY - swipe.y
+  swipe = null
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.25) ui(dx < 0 ? 'after' : 'before')
+})
+gallery.addEventListener('lostpointercapture', () => {
+  swipe = null
+})
+
 function focusNext(e) {
-  const buttons = [...document.querySelectorAll(panel ? '#sheet button:enabled' : '#library button:enabled')]
+  const buttons = [
+    ...document.querySelectorAll(panel ? '#sheet button:enabled' : '#library button:enabled'),
+  ].filter((button) => button.getClientRects().length)
   const from = buttons.indexOf(document.activeElement)
   if (!buttons.length) return
   e.preventDefault()
@@ -385,7 +507,14 @@ function focusNext(e) {
   if (panel) buttons[i].scrollIntoView({ block: 'nearest' })
 }
 window.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (gallery.open) {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      e.preventDefault()
+      ui(e.code === 'ArrowLeft' ? 'before' : 'after')
+    }
+    return
+  }
+  if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
   const k = e.code
   if (e.repeat) {
     if (k === 'Space' || k === 'Enter') e.preventDefault()
@@ -470,7 +599,7 @@ window.addEventListener('storage', (event) => {
   if (current || panel) return
   if (event.key === slotData.key && !slotData.localOnly && slotData.status !== 'conflict') {
     slotData.load()
-    home(slotData)
+    showHome()
   }
 })
 let previous = performance.now()
@@ -496,13 +625,14 @@ function boot() {
   } catch {
     /* muted preferences are optional */
   }
-  home(slotData)
+  showHome()
   tools()
   requestAnimationFrame(frame)
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({
       panel,
       ...current?.snapshot(),
+      rushBest: rushRecords.best,
       graphics: current?.view.info(),
       saves: {
         [gameId]: {

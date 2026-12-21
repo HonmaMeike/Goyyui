@@ -77,7 +77,7 @@ test('malformed, incompatible and untrusted saves do not overwrite data', () => 
     assert.equal(store.getItem(s.key), before)
   }
   assert.equal(decodeSave(before, 'other', valid).problem, 'different')
-  const newer = change({ version: 2 })
+  const newer = change({ version: 3 })
   store.setItem(s.key, newer)
   store.setItem(s.backup, before)
   const old = slot(store)

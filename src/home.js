@@ -1,18 +1,23 @@
 import { $ } from './ui.js'
 import { icon } from './icons.js'
 import { designs } from './mementos.js'
+import { specialists } from './railRescue.js'
 
 export const info = {
   rail: {
     title: '末日列车',
-    chapter: '破晓岔路',
+    chapter: '失联车队',
     opening: '开始游戏',
     book: '行车日志',
-    intro: '穿过两处岔路，护送幸存者抵达曙光城。',
+    intro: '循着最后的电波，把失联的队友带回曙光城。',
     resumeAt: '行驶中退出，续玩会回到本段发车前。',
     tips: [
       ['锈湾整备', '点物资与幸存者，或按 F 依次收取。点乘员面板或按 C 分配炮手、机修和电工。'],
       ['组装列车', '每站可加一节车厢。1 装机炮，2 装霜冻，3 强化主炮，4 维修。按回车发车。'],
+      [
+        '抛缆救援',
+        '第 1、2、4 程有求援信号。指针进入绿区时按 F 或点抛缆，每次点亮一扣。整备时按 V 查看车队电台。',
+      ],
       ['岔路抉择', '点站名或按 M 查看路线。去冰湖能增援电工，去熔炉能强化主炮。每条支线都有不同奖励。'],
       ['沿途火力', '按住敌人瞄准连射，直瞄威力更高。按住空格或「自动炮击」锁定近敌。点黄箱捡废铁。'],
       ['冲过夜幕', 'W 提速或 Q 震荡都能避开落弹。电弧炮充满后按 E，留到铁脊巨兽蓄力时打断它。'],
@@ -53,17 +58,20 @@ export function savedRun(value, headline = '上次进度') {
   <div class="stamp">${icon('save', 15)} ${headline}<time>${date}</time></div>
   <strong>${escapeText(value.run.label)}</strong><p>${escapeText(value.run.detail)}</p></div>`
 }
+export function photoButton(won = false) {
+  return `<button data-ui="photo" class="photoButton${won ? ' winning' : ''}">${won ? '<img alt="">' : ''}<span>${icon('photo', 16)}查看合影</span></button>`
+}
 export function collection(id, marks, newMarks) {
   const newOnly = !!newMarks
   if (newOnly && !newMarks.length) return ''
   const badges = designs[id].filter(([k]) => !newOnly || newMarks.includes(k))
   const title = '旅途车票'
   const top = newOnly ? '新获得' + title : title
-  const hint = '每次抵达曙光城都能收下支线车票，火种委托另有一张。'
+  const hint = '抵达曙光城时可获得支线、火种和重逢车票。点选车票查看条件。'
   if (newOnly)
     return `<div class="acquired">${top}${badges.map(([, sym, name]) => `<b>${icon(sym, 16)}${name}</b>`).join('')}</div>`
   return `<section class="collection">
-    <div class="winline"><b>${title}</b><span>${marks.length} / ${badges.length}</span></div>
+    <div class="winline"><b>${title}</b>${marks.includes('reunion') ? photoButton() : ''}<span>${marks.length} / ${badges.length}</span></div>
     <div class="markRow">${badges.map(([k, sym, name], i) => `<button class="token ${marks.includes(k) ? 'earned' : ''}" aria-label="${name} · ${marks.includes(k) ? '已获得' : '未获得'}" data-ui="inspect-${i}" aria-pressed="false">${icon(sym, 21)}${name}</button>`).join('')}</div>
     <p id="markHint" data-hint="${hint}" aria-live="polite">${hint}</p></section>`
 }
@@ -102,7 +110,7 @@ export function logPage(id, slot, notice = '') {
 export function startText(slot) {
   return slot.value.run ? '继续游戏' : slot.value.lastWin ? '再玩一局' : info[slot.game].opening
 }
-export function home(slot) {
+export function home(slot, best = 0) {
   const id = slot.game,
     a = info[id],
     { run, wins } = slot.value
@@ -114,7 +122,9 @@ export function home(slot) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>${a.chapter}</div>
+        <div class="genre">${icon('train', 23)}<i></i>${a.chapter}
+          <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
+        </div>
         <h1>${a.title}</h1>
         <p class="pitch">${a.intro}</p>
         <div class="calls">
@@ -126,5 +136,40 @@ export function home(slot) {
         </div>
         ${status}
       </div>
+      <button class="rushLink" data-ui="sprint" aria-label="60 秒急援 · 计时挑战">
+        ${icon('timer', 25)}<span><b>60 秒急援</b><small>${best ? '最高 ' + best + ' 分' : '独立挑战'}</small></span>${icon('arrow', 18)}
+      </button>
     </section>`
+}
+
+function faceLinks(caption) {
+  return specialists
+    .map(
+      (
+        { name, sockets },
+        i,
+      ) => `<button data-ui="portrait-${i}" aria-label="查看${name}立绘" aria-haspopup="dialog" title="查看${name}立绘">
+    <span class="radioFace" style="--column:${i * 50}%"></span>${caption ? `<b>${name} · ${sockets.length} 扣</b>` : ''}</button>`,
+    )
+    .join('')
+}
+export function sprintBrief(best) {
+  return `<div class="rushCrew">${faceLinks(true)}</div>
+    <p class="copy rushDesc">守住列车 60 秒，接回三位队友。全员归队且没有失手，就能拿到 S 级评价。</p>
+    <div class="rushInstructions"><p>${icon('shot', 18)}<span>按住空格或「自动炮击」开火。用震荡波或提速拦截落弹，点补给箱修复 8 点车体。</span></p>
+    <p>${icon('cable', 18)}<span>指针进绿区时按 F 或点「抛缆」。救人得 1000 分，越快越高。击退敌人得 10 分，补给得 30 分。</span></p></div>
+    <p class="rushBest">${best ? '最高 ' + best + ' 分 · ' : ''}独立计分，保留主线存档</p>`
+}
+export function sprintSummary(report, record, fresh) {
+  const { survived, rank, score, count, errors, kills, boxes } = report
+  const best = (record.storage ? '本机最高 ' : '本次最高 ') + record.best + ' 分'
+  return `<div class="rushResult">
+    <strong>${rank}</strong><div><b>${score} 分</b><span>${fresh ? '新纪录 · ' : ''}${survived ? best : '未抵达电台，本次不计纪录'}</span></div></div>
+    ${statsRow([
+      ['归队', count + '/3'],
+      ['击退', kills],
+      ['失手', errors],
+    ])}
+    <p class="copy">${survived ? (rank === 'S' ? '全员归队，六扣全中！海岸电台已收到你的呼叫。' : '接回三人且全程抛缆零失误，就能获得 S 级。') : '按住自动炮击，用震荡波清理近敌。每个补给箱能修复 8 点车体。'}</p>
+    <p class="rushBest">救援 ${score - kills * 10 - boxes * 30} · 击退 ${kills * 10} · 补给 ${boxes * 30}</p>`
 }
