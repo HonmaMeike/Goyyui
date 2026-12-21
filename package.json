@@ -4,18 +4,25 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build && npm run test:unit && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "test": "npm run build && npm run test:unit && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
-    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs",
+    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
     "test:rush:touch": "node tests/rush.mjs --touch",
     "test:rush:loss": "node tests/rush.mjs --fail",
     "test:rescue": "node tests/rail.mjs --resume --aim --beacon --rescue",
-    "test:rescue:touch": "node tests/rail.mjs --south --touch --rescue"
+    "test:rescue:touch": "node tests/rail.mjs --south --touch --rescue",
+    "test:atlas": "node tests/atlas.mjs",
+    "test:fleet": "node tests/fleet-play.mjs",
+    "test:fleet:touch": "node tests/fleet-play.mjs --touch",
+    "test:mail": "node tests/letters.mjs --touch",
+    "test:viewport": "node tests/viewport.mjs --touch",
+    "test:expedition": "node tests/expedition.mjs",
+    "test:expedition:touch": "node tests/expedition.mjs --touch"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -24,8 +31,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "0.3.0",
-  "description": "末日列车 · 失联车队 · 离线网页版",
+  "version": "0.4.0",
+  "description": "末日列车 · 星火远征 · 离线网页版",
   "engines": {
     "node": ">=20"
   }

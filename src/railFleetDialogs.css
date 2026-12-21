@@ -1,0 +1,581 @@
+#fModal {
+  scroll-padding-block: 60px 20px;
+}
+#fModal[data-kind='person'] {
+  width: 657px;
+}
+#fModal[data-kind='results'] {
+  width: 790px;
+  background: radial-gradient(ellipse at 50% 30%, #524262, #243648 70%);
+}
+#fModal[data-kind='gun'] {
+  width: 770px;
+}
+#fModal:is(
+  [data-kind='offer'],
+  [data-kind='wallet'],
+  [data-kind='charge'],
+  [data-kind='receipt'],
+  [data-kind='import'],
+  [data-kind='invite'],
+  [data-kind='confirmMove'],
+  [data-kind='idle']
+) {
+  width: 500px;
+}
+#fModal .fDialogTop {
+  position: sticky;
+  top: calc(-1 * clamp(14px, 2.1vw, 26px));
+  z-index: 4;
+  margin: calc(-1 * clamp(14px, 2.1vw, 26px)) calc(-1 * clamp(14px, 2.1vw, 26px)) 15px;
+  padding: 13px clamp(14px, 2.1vw, 26px);
+  background: linear-gradient(130deg, #24384c, #172638);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 16px #0e162a1c;
+}
+.fDialogTop strong {
+  margin-right: auto;
+  line-height: 1.28;
+}
+.fNumbers {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.fMetric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 13px 6px;
+  border-radius: 12px;
+  border: 1px solid #e8f4ff1a;
+  background: #06132270;
+}
+.fMetric > b {
+  font-size: clamp(16px, 1.3vw, 21px);
+  line-height: 1.1;
+  color: #ffdaa0;
+}
+.fList {
+  display: grid;
+  gap: 8px;
+  margin: 11px 0;
+}
+.fList > p {
+  margin-top: 7px;
+}
+.fListItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #102135af;
+  box-shadow: var(--edge-in);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-height: 61px;
+  padding: 11px 15px;
+  text-align: left;
+  width: 100%;
+}
+.fListItem > span:not(.fArt, .fEmpty, .fCash) {
+  flex: 1;
+}
+.fListItem b {
+  font-size: 1.02em;
+}
+.fListItem small {
+  display: block;
+  color: #a6c1d9;
+  font-weight: 450;
+  margin-top: 3px;
+  line-height: 1.52;
+}
+.fListItem strong {
+  color: var(--gold);
+  white-space: nowrap;
+  font-size: 0.96em;
+}
+.fListItem .fTag {
+  color: var(--rarity);
+}
+.fListItem em {
+  font-size: 0.87em;
+  color: #95fbe3;
+  font-weight: 700;
+}
+.fListItem .fRewards {
+  margin-top: 9px;
+  font-size: 0.95em;
+}
+.fListItem .fBtn {
+  flex-shrink: 0;
+}
+.fSort {
+  margin: 12px 0 7px;
+}
+.fEmpty {
+  display: grid;
+  place-items: center;
+  background: #122137;
+  border: 1px dashed var(--line);
+  color: #adc3d6;
+}
+.fAssigned {
+  margin-top: 13px;
+  padding: 8px 11px;
+  background: #1a3b46;
+  border-radius: 10px;
+  font-size: 0.92em;
+  color: #aaf6d8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fAssigned .fBtn {
+  margin-left: auto;
+}
+.fStationPick {
+  margin-top: 14px;
+  padding: 14px 18px;
+  background: #06132359;
+  border: 1px solid #bfdbff2b;
+  border-radius: 15px;
+}
+.fStationPick > .fRow:first-child {
+  text-align: center;
+}
+.fStationPick h2 {
+  color: var(--gold);
+  font-size: 1.31em;
+}
+#fRoute {
+  width: 100%;
+  margin: 16px 0;
+  accent-color: var(--gold);
+}
+.fIdlePrize {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 18px;
+  background: radial-gradient(ellipse, #f6a6391c, transparent), #132131;
+  border: 1px solid #ffdc7726;
+  border-radius: 15px;
+  color: var(--gold);
+}
+.fIdlePrize .fBar {
+  width: 92%;
+}
+#fIncome {
+  display: flex;
+  gap: 12px;
+  font-size: 1.68em;
+}
+#fIncome .fCash svg {
+  width: 26px;
+  height: 26px;
+}
+#fElapsed {
+  color: #c1d9f1;
+  font-size: 0.94em;
+}
+.fGunNow {
+  padding: 14px 16px;
+  margin-block: 12px;
+  background: #122339ad;
+  border-radius: 15px;
+  border: 1px solid #ffca7e42;
+}
+.fGunNow > .fRow:first-child {
+  font-size: 1.09em;
+}
+.fGunNow label {
+  font-size: 0.9em;
+  color: #d4e4f3;
+}
+#fAim {
+  border: 1px solid #9dbed84a;
+  background: #152536;
+  border-radius: 8px;
+  padding: 7px;
+  color: var(--teal);
+  font: inherit;
+  margin-left: 4px;
+}
+.fGunLevel {
+  flex-wrap: wrap;
+  font-size: 0.95em;
+  margin-top: 12px;
+}
+.fGunLevel > b {
+  margin-right: auto;
+}
+.fGunGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fGunGrid button {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  align-items: stretch;
+  text-align: left;
+  border: 1px solid var(--line);
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: linear-gradient(132deg, #182a3d, #122033);
+}
+.fGunGrid button[aria-pressed='true'],
+.fGunGrid button:hover {
+  border-color: var(--hue);
+  opacity: 1;
+  background: #23384d;
+}
+.fGunGrid button > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--hue);
+  font-size: 1.02em;
+}
+.fGunGrid button > small {
+  font-size: 0.9em;
+  font-weight: 500;
+  line-height: 1.51;
+}
+.fGunGrid button > span:last-child {
+  justify-content: space-between;
+  font-size: 0.85em;
+  color: #bdd2e5;
+  margin-top: auto;
+}
+.fGunGrid strong {
+  color: var(--gold);
+}
+.fSettings {
+  display: grid;
+  gap: 10px;
+}
+.fSettings .fH3 {
+  margin: 7px 0;
+}
+.fSettings > div:not(.fNumbers, .fHeading) {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+.fSettings .fBtn {
+  flex: 1;
+  font-size: 0.93em;
+  padding-inline: 0.6em;
+}
+.fSettings .fNote,
+.fSettings .fNumbers {
+  margin: 0;
+}
+.fHelp {
+  display: grid;
+  gap: 12px;
+}
+.fHelp article {
+  display: flex;
+  gap: 10px;
+  font-size: 0.98em;
+}
+.fHelp svg {
+  margin-top: 3px;
+  color: var(--gold);
+}
+.fHelp b {
+  font-size: 1.083em;
+  color: var(--gold);
+}
+.fHelp p {
+  color: #d1e1ef;
+  line-height: 1.68;
+  margin-top: 3px;
+}
+@media (max-width: 620px) {
+  #fModal .fDialogTop {
+    padding-block: 10px;
+    margin-bottom: 12px;
+  }
+  #fModal .fCircle {
+    width: 37px;
+    height: 37px;
+    min-height: 37px;
+  }
+  #fModal .fH3 > span:first-child {
+    font-size: 15px;
+  }
+  .fListItem {
+    gap: 9px;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .fListItem small {
+    font-size: 11.5px;
+  }
+  .fListItem .fRewards {
+    font-size: 12px;
+  }
+  .fStationPick {
+    padding: 12px 10px;
+  }
+  .fStationPick h2 {
+    font-size: 1.09em;
+  }
+  .fMetric {
+    padding: 10px 4px;
+    gap: 6px;
+  }
+  .fMetric small {
+    font-size: 11px;
+  }
+  .fGunNow {
+    padding: 11px;
+  }
+  .fGunNow .fNote {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+  .fGunNow label {
+    font-size: 12px;
+  }
+  .fGunNow .fBtn {
+    font-size: 12px;
+  }
+  .fGunLevel > b {
+    flex-basis: 100%;
+  }
+  .fGunLevel .fBtn {
+    flex: 1;
+    padding-inline: 5px;
+  }
+  .fGunGrid {
+    gap: 7px;
+  }
+  .fGunGrid button {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .fGunGrid button > span:first-child {
+    font-size: 13px;
+  }
+  .fGunGrid button > small {
+    font-size: 12px;
+  }
+  .fSettings > div:not(.fNumbers, .fHeading) {
+    gap: 5px;
+  }
+  .fSettings .fBtn {
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  .fSettings .fBtn svg {
+    width: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .fListItem {
+    gap: 7px;
+    font-size: 12px;
+    padding: 8px;
+  }
+  .fListItem small {
+    font-size: 11px;
+  }
+  .fListItem .fArt,
+  .fEmpty {
+    width: 32px;
+    height: 32px;
+  }
+  .fListItem .fRewards {
+    gap: 5px;
+  }
+  .fGunGrid button {
+    padding: 9px;
+  }
+  .fGunNow {
+    padding: 9px;
+  }
+  .fGunNow .fBtn {
+    font-size: 11.5px;
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  .fGunNow #fAim {
+    padding: 6px 1px;
+  }
+  .fGunNow label {
+    font-size: 11px;
+  }
+  .fGunLevel .fCash {
+    gap: 3px;
+  }
+  .fGunLevel .fCash svg {
+    width: 15px;
+  }
+  .fStationPick .fNumbers {
+    gap: 5px;
+  }
+  .fDialog .fActions .fBtn {
+    font-size: 13px;
+  }
+  .fSettings > div:first-child .fBtn {
+    flex-direction: column;
+  }
+}
+@media (min-width: 541px) and (max-height: 550px) {
+  #fModal .fDialogTop {
+    top: -12px;
+    margin: -12px -16px 9px;
+    padding: 7px 16px;
+  }
+  #fModal .fDialogTop strong {
+    font-size: 16px;
+  }
+  #fModal .fActions :is(button, .fBtn) {
+    min-height: 35px;
+    height: 35px;
+    font-size: 13px;
+    padding-block: 5px;
+  }
+  .fDialog .fListItem {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .fH3 {
+    margin: 9px 0;
+  }
+}
+.fTraveling > div {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.fTraveling > div small {
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.fPostcard {
+  background:
+    radial-gradient(ellipse at 20% 5%, #fff5d5, transparent 70%),
+    repeating-linear-gradient(45deg, #fffcf316 0 1px, transparent 1px 5px), #f6dfb9;
+  border-radius: 11px;
+  color: #43312b;
+  padding: clamp(15px, 3vw, 34px);
+  box-shadow:
+    0 6px 21px #030b1552,
+    inset 0 0 15px #ae683c1c;
+}
+.fPostcard > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fPostcard .fArt {
+  width: 63px;
+  height: 66px;
+  transform: rotate(-5deg);
+  border: 3px solid #fff9f0;
+  border-radius: 4px;
+  box-shadow: 0 3px 8px #50251a4f;
+}
+.fPostcard small {
+  color: #7d5343;
+  font-weight: bold;
+}
+.fPostcard h2 {
+  color: #652c24;
+  font-size: 1.55em;
+}
+.fPostcard > div > svg {
+  margin-left: auto;
+  color: #b24c2f;
+  border: 2px solid currentColor;
+  width: 48px;
+  height: 48px;
+  padding: 7px;
+  transform: rotate(12deg);
+  border-radius: 50%;
+}
+.fPostcard p {
+  font-size: clamp(15px, 1.32vw, 20px);
+  line-height: 2.05;
+  letter-spacing: 0.04em;
+  margin-block: 1.4em;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 calc(2.05em - 1px),
+    #a2673b40 calc(2.05em - 1px) 2.05em
+  );
+}
+.fPostcard > b {
+  display: block;
+  text-align: right;
+  font-size: 1.05em;
+  color: #733924;
+}
+.fReadLink {
+  color: var(--gold);
+  padding: 11px 1px 0;
+}
+.fRosterCount [data-f='mail'] {
+  color: #ffdc95;
+}
+.fRoster [data-f='trips'] {
+  position: relative;
+}
+@media (max-width: 620px) {
+  .fRoster .fInline .fBtn svg {
+    display: none;
+  }
+  .fRoster .fInline {
+    gap: 5px;
+  }
+  .fRoster .fInline .fBtn {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .fRoster .fRosterCount {
+    gap: 10px;
+  }
+  .fListItem .fRewards {
+    font-size: 12px;
+  }
+  .fListItem .fRewards .fCash svg {
+    width: 15px;
+  }
+  .fListItem .fRewards .fCash {
+    gap: 2px;
+  }
+  .fListItem .fRewards {
+    gap: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .fPostcard > div > svg {
+    display: none;
+  }
+  .fRoster .fRosterCount {
+    font-size: 11px;
+    gap: 7px;
+  }
+  .fRoster .fInline .fBtn {
+    padding-inline: 6px;
+  }
+  .fRoster .fHeading > span:first-child {
+    font-size: 15px;
+  }
+}

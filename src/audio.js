@@ -99,6 +99,17 @@ export const audio = {
         tone(880, 887, 0.35, 'sine', 0.12)
         tone(1318, 1320, 0.62, 'sine', 0.096, 0.085)
         break
+      case 'arrive':
+      case 'rare': {
+        const rare = name === 'rare'
+        const notes = rare ? [392, 494, 587, 784, 880, 988, 1175, 1568] : [392, 494, 587, 784, 988]
+        notes.forEach((p, i) => {
+          tone(p, p, 0.53, 'triangle', 0.086, i * 0.084, 0.012)
+          tone(2 * p, 2 * p, 0.38, 'sine', 0.041, i * 0.084 + 0.015, 0.012)
+        })
+        if (rare) for (const p of [587, 784, 988]) tone(p, p, 1.34, 'sine', 0.078, 0.74, 0.06)
+        break
+      }
       case 'signal':
         noise(0.45, 0.14, 3900)
         for (const d of [0, 0.38]) {

@@ -1,4 +1,6 @@
 import { Rail } from './rail.js'
+import { Fleet } from './fleet.js'
+import { FleetSlot } from './fleetSave.js'
 import { $, tools, choices } from './ui.js'
 import {
   info,
@@ -27,8 +29,9 @@ import { audio } from './audio.js'
 const gameId = 'rail',
   homeTitle = document.title
 const rushRecords = new RushRecords(browserStorage())
+const fleetSlot = new FleetSlot()
 function showHome() {
-  home(slotData, rushRecords.read())
+  home(slotData, rushRecords.read(), fleetSlot.value.run?.data)
 }
 const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
 let current = null
@@ -109,6 +112,7 @@ function resetStage() {
 }
 function menu() {
   const lastId = current?.id,
+    wasFleet = !!current?.fleet,
     wasRush = !!current?.rush
   capture()
   resetStage()
@@ -117,7 +121,8 @@ function menu() {
   showHome()
   audio.mode('library')
   document.title = homeTitle
-  if (wasRush) $('[data-ui="sprint"]')?.focus({ preventScroll: true })
+  if (wasFleet) $('[data-ui="fleet"]')?.focus({ preventScroll: true })
+  else if (wasRush) $('[data-ui="sprint"]')?.focus({ preventScroll: true })
   else if (lastId) $(`[data-ui="start-${lastId}"]`)?.focus({ preventScroll: true })
 }
 const host = {
@@ -172,6 +177,7 @@ const host = {
 
 function pause() {
   if (!current || panel || current.victory !== undefined) return
+  if (current.fleet) return
   capture()
   const id = current.id,
     slot = slotData
@@ -204,17 +210,37 @@ function pause() {
     'pause',
   )
 }
-function launch(id, checkpoint, rushMode = false) {
+function launch(id, checkpoint, rushMode = false, fleetMode = false) {
   if (waiting || id !== gameId) return
   waiting = true
   resetStage()
   $('#library').hidden = true
-  game.className = rushMode ? id + ' rush' : id
+  game.className = fleetMode ? 'fleet fTheme' : rushMode ? id + ' rush' : id
   game.hidden = false
-  document.title = `${info[id].title} · ${rushMode ? '60 秒急援' : info[id].chapter}`
+  document.title = `${info[id].title} · ${fleetMode ? '星火远征' : rushMode ? '60 秒急援' : info[id].chapter}`
   audio.mode(id)
   try {
-    current = new Rail(host, checkpoint, rushMode)
+    if (fleetMode) {
+      if (!fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict') fleetSlot.load()
+      current = new Fleet(fleetSlot, {
+        menu,
+        sound: () => ui('sound'),
+        full: () => ui('full'),
+        story: () => {
+          menu()
+          ui('start-' + gameId)
+        },
+        sprint: () => {
+          menu()
+          ui('sprint')
+        },
+        records: {
+          wins: slotData.value.wins,
+          reunion: slotData.value.marks.includes('reunion'),
+          rush: rushRecords.read(),
+        },
+      })
+    } else current = new Rail(host, checkpoint, rushMode)
     current.resize()
     current.draw(0)
     if (!panel) document.activeElement?.blur()
@@ -289,6 +315,9 @@ function ui(action) {
   if (action !== 'sound') audio.fx('tap')
   const [a, id] = action.split('-')
   switch (a) {
+    case 'fleet':
+      launch(gameId, null, false, true)
+      break
     case 'sound':
       audio.toggle()
       try {
@@ -515,6 +544,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (current?.fleet && !panel) return current.keyboard(e)
   const k = e.code
   if (e.repeat) {
     if (k === 'Space' || k === 'Enter') e.preventDefault()
@@ -536,6 +566,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (!current) {
     if (k === 'Digit1') ui('start-' + gameId)
+    else if (k === 'Digit2') ui('fleet')
     else if ((k === 'Enter' || k === 'Space') && !e.target.matches('button')) {
       e.preventDefault()
       ui('start-' + gameId)
@@ -552,7 +583,7 @@ window.addEventListener('keyup', (e) => keys.delete(e.code))
 
 game.addEventListener('contextmenu', (e) => e.preventDefault())
 game.addEventListener('pointerdown', (e) => {
-  if (!playing() || e.target.closest('[data-ui]')) return
+  if (!playing() || current.fleet || e.target.closest('[data-ui]')) return
   const button = e.target.closest('[data-act]')
   if (button?.disabled) return
   audio.unlock()
@@ -572,7 +603,7 @@ function lift(e) {
   else if (!Array.from(pointers.values()).includes(a)) current.action(a, false)
 }
 game.addEventListener('pointermove', (e) => {
-  if (!playing()) return
+  if (!playing() || current.fleet) return
   const a = pointers.get(e.pointerId)
   if (a === 'world' || a === 'stick') current.pointer('move', e, a)
   else if (!a && e.pointerType === 'mouse') current.pointer('hover', e, 'world')
@@ -592,11 +623,20 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     capture()
     pause()
-  }
+  } else if (current?.fleet) current.returned()
   previous = performance.now()
 })
 window.addEventListener('storage', (event) => {
   if (current || panel) return
+  if (
+    event.key === fleetSlot.key &&
+    !fleetSlot.localOnly &&
+    !fleetSlot.protected &&
+    fleetSlot.status !== 'conflict'
+  ) {
+    fleetSlot.load()
+    showHome()
+  }
   if (event.key === slotData.key && !slotData.localOnly && slotData.status !== 'conflict') {
     slotData.load()
     showHome()
@@ -609,7 +649,7 @@ function frame(t) {
   const active = playing()
   const score = current?.boss?.kind === 'titan' ? 'titan' : current?.id
   audio.tick(active && current.phase === 'run', score)
-  if (active) {
+  if (active && !(document.hidden && current.fleet)) {
     for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))
     current.draw(dt)
     if (t >= nextSave || panel) {

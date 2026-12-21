@@ -2,3 +2,5 @@ node_modules/
 playtest-output/
 /dist/*
 !/dist/Rail.html
+!/dist/Crew-80.html
+!/dist/Crew-80.csv

@@ -1,0 +1,132 @@
+// Check the public build at phone, split-screen, landscape and desktop sizes.
+// Each page is navigated with real controls. Measurements never mutate game state.
+import { play } from './play.mjs'
+import assert from 'node:assert/strict'
+const sizes = [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [380, 460],
+  [460, 320],
+  [568, 320],
+  [667, 375],
+  [844, 390],
+  [720, 600],
+  [768, 1024],
+  [1080, 660],
+  [1440, 900],
+]
+const { browser, p, errors, key, ui, select, dir, wait } = await play()
+const cmd = (name, id) => select(`[data-f="${name}"]` + (id === undefined ? '' : `[data-id="${id}"]`))
+const failures = []
+const pages = []
+async function check(page) {
+  pages.push(page)
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height })
+    const issues = await p.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const issues = []
+      const root =
+        document.querySelector('dialog[open]') ||
+        document.querySelector('.fShell') ||
+        document.querySelector('#library')
+      const bounds = (n) => n.getBoundingClientRect()
+      const match = (q) => [...root.querySelectorAll(q)].filter((n) => n.getClientRects().length)
+      const name = (n) => n.dataset.f || n.dataset.ui || n.id || String(n.className)
+      for (const n of [
+        root,
+        ...match(
+          '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline',
+        ),
+      ]) {
+        if (n.scrollWidth > n.clientWidth + 1) issues.push([name(n), 'width', n.clientWidth, n.scrollWidth])
+      }
+      const hot = match(
+        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button',
+      )
+      for (const n of hot) {
+        const r = bounds(n)
+        if (r.x < -0.8 || r.y < -0.8 || r.right > innerWidth + 0.8 || r.bottom > innerHeight + 0.8)
+          issues.push([
+            name(n),
+            'clipped',
+            Math.round(r.x),
+            Math.round(r.y),
+            Math.round(r.right),
+            Math.round(r.bottom),
+          ])
+        const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        if (!n.contains(el) && !n.disabled) issues.push([name(n), 'covered', el && name(el)])
+      }
+      const tips = match('.fSpeedTip')
+      for (const n of [...hot, ...tips])
+        for (const v of hot) {
+          if (v === n || v.contains(n) || n.contains(v)) continue
+          const a = bounds(n),
+            b = bounds(v)
+          if (
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+          )
+            issues.push([name(n), 'overlap', name(v)])
+        }
+      for (const n of match('#fCrewGrid,.fCarBody'))
+        if (n.clientHeight < 60) issues.push([name(n), 'too short', n.clientHeight])
+      return issues
+    })
+    if (issues.length) {
+      console.log(page, width, height, JSON.stringify(issues))
+      failures.push({ page, width, height, issues })
+    }
+    if (issues.length || process.env.CAPTURE_FLEET)
+      await p.screenshot({
+        path: dir + '/layout-' + page + width + 'x' + height + '.jpg',
+        quality: 90,
+        animations: 'disabled',
+      })
+  }
+}
+try {
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.goto('http://127.0.0.1/?inspect')
+  await check('home')
+  await ui('fleet')
+  await wait('s.fleet')
+  await cmd('pause')
+  await cmd('push')
+  await check('fight')
+  for (const d of ['settings', 'goals', 'routes', 'report', 'idle']) {
+    await cmd(d)
+    await check(d)
+    await key('Escape')
+  }
+  await cmd('tab', 'garage')
+  await check('garage')
+  await cmd('gun', 0)
+  await check('gun')
+  await key('Escape')
+  await cmd('tab', 'crew')
+  await check('crew')
+  await cmd('person', 0)
+  await check('person')
+  await cmd('zoom')
+  await check('zoom')
+  await key('Escape')
+  await cmd('trips')
+  await check('trips')
+  await key('Escape')
+  await cmd('tab', 'draw')
+  await check('draw')
+  await cmd('recruit', 10)
+  await check('results')
+  await key('Escape')
+  await cmd('tab', 'market')
+  await cmd('market', 1)
+  await check('market')
+  assert.deepEqual(errors, [])
+  assert.equal(failures.length, 0, 'layout checks failed')
+  console.log('PASS', sizes.length, 'viewports,', pages.length, 'pages and overlays, including split-screen')
+} finally {
+  await browser.close()
+}

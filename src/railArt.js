@@ -10,7 +10,7 @@ const black = 0x202431,
   beige = 0xffd994
 const S = [-1, 1],
   pick = (r, a) => a[Math.floor(r(0, a.length))]
-function chassis(b, L) {
+export function chassis(b, L) {
   b.box(black, 0, 0.78, 0, L, 0.38, 2.15)
   b.box(steel, 0, 0.96, 0, L + 0.12, 0.12, 2.32)
   b.box(tyre, 0, 0.57, 0, L + 0.65, 0.18, 0.42)
@@ -29,20 +29,20 @@ function chassis(b, L) {
     }
   }
 }
-function engine(b) {
+export function engine(b, bodyPaint = orange) {
   chassis(b, 5.55)
-  b.box(orange, -0.29, 1.67, 0, 4.93, 1.35, 2.04)
+  b.box(bodyPaint, -0.29, 1.67, 0, 4.93, 1.35, 2.04)
   b.box(black, -0.88, 2.38, 0, 3.94, 0.19, 2.07)
   b.box(steel, 1.08, 2.02, 0, 2.55, 1.52, 2.2)
   b.box(black, 1.05, 2.5, 0, 2.65, 0.89, 2.24)
-  b.box(orange, 1, 2.99, 0, 2.5, 0.16, 2.39)
+  b.box(bodyPaint, 1, 2.99, 0, 2.5, 0.16, 2.39)
   b.box(black, 1, 3.11, 0, 2.32, 0.1, 2.1)
-  b.box(orange, 2.42, 2.09, 0, 0.25, 1.86, 2.31, 0.25)
+  b.box(bodyPaint, 2.42, 2.09, 0, 0.25, 1.86, 2.31, 0.25)
   b.box(black, 2.48, 2.48, 0, 0.19, 0.87, 2.34, 0.25)
-  b.box(orange, 2.52, 1.58, 0, 0.43, 0.94, 2.37, 0.16)
+  b.box(bodyPaint, 2.52, 1.58, 0, 0.43, 0.94, 2.37, 0.16)
   b.box(black, 2.79, 1.52, 0, 0.11, 0.78, 2)
   b.box(black, 2.98, 0.8, 0, 0.19, 0.89, 2.69, 0.46)
-  b.box(orange, 3, 0.75, 0, 0.21, 0.62, 2.56, 0.46)
+  b.box(bodyPaint, 3, 0.75, 0, 0.21, 0.62, 2.56, 0.46)
   for (let i = -3; i <= 3; i++) {
     b.box(tyre, 3.126, 0.83, i * 0.354, 0.06, 0.79, 0.168, 0.46, 0, 0.45)
     b.box(black, 2.85, 1.59, i * 0.135, 0.093, 0.55, 0.076)
@@ -54,7 +54,7 @@ function engine(b) {
     b.box(0x94b9af, 2.54, 2.69, j * 0.543, 0.056, 0.1, 0.91, 0.25)
     b.box(black, 2.71, 1.71, j * 0.839, 0.39, 0.64, 0.65)
     b.cyl(tyre, 2.941, 1.75, j * 0.838, 0.267, 0.267, 0.23, 10, PI / 2)
-    b.box(orange, 1.32, 1.62, j * 1.124, 2.8, 0.93, 0.12)
+    b.box(bodyPaint, 1.32, 1.62, j * 1.124, 2.8, 0.93, 0.12)
     b.box(accent, 0.14, 1.4, j * 1.196, 0.16, 0.52, 0.07, -0.3)
     b.box(accent, 0.49, 1.4, j * 1.196, 0.16, 0.52, 0.07, -0.3)
     for (let i = 0; i < 3; i++) {

@@ -1,4 +1,16 @@
 const paths = {
+  search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+  people:
+    '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2H2zM16 3a4 4 0 0 1 0 8m2 3q5 1 4 7h-3"/>',
+  ticket: 'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3',
+  sun: '<circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
+  plus: 'M4 12h16M12 4v16',
+  minus: 'M4 12h16',
+  shop: 'M4 11v10h16V11M2 9l2-6h16l2 6q0 5-5 2-3 3-5 0-3 3-5 0-5 3-5-2zM9 21v-6h6v6',
+  gift: 'M4 10v11h16V10M2 7h20v4H2zM12 7c-8 0-8-5-5-5 4 0 5 5 5 5s2-5 5-5c3 0 3 5-5 5v14',
+  lock: 'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+  tune: 'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z',
+  switch: 'M4 8h16l-4-4M20 16H4l4 4',
   photo: '<path d="M3 6h4l2-3h6l2 3h4v15H3z"/><circle cx="12" cy="13" r="4"/>',
   timer: '<circle cx="12" cy="14" r="8"/><path d="M12 14l3-4m-3-4V2m-3 0h6m3 6 2-2"/>',
   radio:

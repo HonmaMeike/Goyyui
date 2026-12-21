@@ -1,0 +1,515 @@
+/* Soft-lit enamel panels. Keep the 3D canvas exposed on the route and in the bay. */
+#game.fleet #corner {
+  display: none;
+}
+#game.fleet #hud {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+}
+#game.fleet {
+  --gap: clamp(12px, 1.4vw, 25px);
+  --inset: max(var(--gap), env(safe-area-inset-left), env(safe-area-inset-right));
+  --sky:
+    radial-gradient(ellipse at 75% -15%, #325679, transparent 71%), linear-gradient(130deg, #162638, #0a1422);
+  --sheet: linear-gradient(110deg, #223749, #142637);
+  --glass: #121f2ee6;
+}
+.fShell {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  isolation: isolate;
+}
+.fShell:not([data-page='fight'], [data-page='garage']) {
+  background: var(--grain), var(--sky);
+}
+.fTop,
+.fWallet,
+.fHome,
+.fTopTools,
+.fInline,
+.fCash,
+.fRow,
+.fColor,
+.fHeading,
+.fHeading > span,
+.fRewards {
+  display: flex;
+  align-items: center;
+}
+.fTop {
+  gap: clamp(8px, 2.4vw, 44px);
+  justify-content: space-between;
+  padding: max(9px, env(safe-area-inset-top)) max(2.4vw, var(--inset)) 9px;
+  background: linear-gradient(173deg, #192d41f7, #0d1828f5);
+  border-bottom: 1px solid #dfeefa29;
+  box-shadow: 0 6px 26px #050e1926;
+  position: relative;
+  z-index: 3;
+}
+.fHome {
+  gap: 12px;
+  letter-spacing: 0.09em;
+  font-size: 1.26em;
+  font-weight: 850;
+  white-space: nowrap;
+  line-height: 1;
+  color: var(--gold);
+}
+.fHome svg {
+  background: #ffffff0b;
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  padding: 9px;
+  color: white;
+}
+.fTopTools {
+  gap: 9px;
+}
+.fTopTools .fCircle {
+  width: 39px;
+  height: 39px;
+  min-height: 39px;
+  border-radius: 12px;
+  border-color: #94beda42;
+  position: relative;
+}
+.fDot::after,
+.fSegments button > i {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: #ff654b;
+  border: 1.5px solid #ffb181;
+  box-shadow: 0 0 0 2px #18283a;
+}
+.fWallet {
+  gap: clamp(6px, 1vw, 18px);
+}
+.fCash {
+  display: inline-flex;
+  white-space: nowrap;
+  gap: 0.32em;
+  letter-spacing: 0;
+  vertical-align: middle;
+  line-height: 1;
+  font-family: Arial, system-ui, sans-serif;
+}
+.fWallet .fCash {
+  min-width: clamp(87px, 8.35vw, 160px);
+  padding: 7px 14px 7px 10px;
+  background: #060f198c;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 2px 6px #0001;
+}
+.fWallet b {
+  flex: 1;
+}
+.fRewards {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.fCash svg {
+  filter: drop-shadow(0 1px 1px #11192f6e);
+}
+.fCash b:empty {
+  display: none;
+}
+.fDock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 7px var(--inset) max(env(safe-area-inset-bottom), 7px);
+  border-top: 1px solid var(--line);
+  background: linear-gradient(#142536f2, #091626fa);
+  box-shadow: 0 -4px 20px #0001;
+}
+.fNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 885px;
+  width: 100%;
+}
+.fNav button {
+  position: relative;
+  color: #b6cadd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: clamp(14px, 1.18vw, 21px);
+  height: clamp(50px, 6.1vh, 70px);
+  letter-spacing: 0.11em;
+  flex: 1;
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+.fNav button.fDot::after {
+  right: 13%;
+  top: 14%;
+}
+.fNav button[aria-pressed='true'] {
+  color: #ffdd9e;
+  border-color: #f3b6535e;
+  background:
+    radial-gradient(ellipse at 54% 124%, #ffb64343, transparent),
+    linear-gradient(150deg, #5943356c, #56342b32);
+}
+.fNav button[aria-pressed='true']::before {
+  content: '';
+  height: 3px;
+  position: absolute;
+  top: -2px;
+  left: 33%;
+  right: 33%;
+  border-radius: 8px;
+  background: #ffd285;
+  box-shadow: 0 1px 17px #ffae46ab;
+}
+.fMain {
+  height: 100%;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.fScroll,
+.fDialog,
+.fRailTabs {
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  overflow: auto;
+  scrollbar-color: #98b5d35e transparent;
+  scrollbar-width: thin;
+  min-height: 0;
+  min-width: 0;
+}
+.fScroll {
+  overflow-x: hidden;
+}
+.fPage {
+  width: min(100%, 1440px);
+  height: 100%;
+  margin: auto;
+  padding: clamp(12px, 2.1vh, 28px) max(var(--inset), 3vw);
+}
+.fHeading,
+.fRow {
+  justify-content: space-between;
+  gap: 12px;
+}
+.fHeading {
+  margin-bottom: clamp(12px, 2.2vh, 28px);
+  font-size: 1em;
+}
+.fHeading > span:first-child {
+  font-size: clamp(18px, 1.65vw, 29px);
+  font-weight: 780;
+  letter-spacing: 0.04em;
+  gap: 0.45em;
+}
+.fH3 > span:first-child {
+  font-size: 1.04em;
+}
+.fH3 > small {
+  font-size: 0.95em;
+}
+.fH3 {
+  margin: 14px 0;
+}
+.fH3 .fCash {
+  color: white;
+}
+.fHeading > span > svg {
+  color: var(--gold);
+}
+.fColor {
+  color: var(--hue);
+  font-weight: 740;
+  gap: 6px;
+}
+.fInline {
+  gap: 8px;
+}
+.fNote {
+  color: #bbcedf;
+  font-size: 0.94em;
+  line-height: 1.65;
+  margin: 10px 0;
+}
+.fWarn {
+  padding: 10px 14px;
+  background: #3e2e2f;
+  color: var(--gold);
+  line-height: 1.6;
+  border-radius: 10px;
+}
+.fSubtle {
+  font-size: 0.81em;
+  color: #a6bbce;
+}
+.fToast {
+  position: absolute;
+  bottom: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  max-width: 94%;
+  width: max-content;
+  padding: 11px 22px;
+  background: #101b2af5;
+  box-shadow: 0 6px 35px #06101a6e;
+  border: 1px solid #e4c07c8c;
+  border-radius: 12px;
+  font-size: 0.98em;
+  font-weight: 700;
+  color: #ffdc9b;
+  pointer-events: none;
+  text-align: center;
+}
+.fShell[data-page='garage'] > .fToast {
+  top: max(26%, 120px);
+  bottom: auto;
+}
+.fShell[data-page='fight'] > .fToast {
+  bottom: calc(18% + 62px);
+}
+.fDialog .fToast {
+  position: fixed;
+  bottom: 12%;
+}
+.fTheme :is(button, input, select) {
+  -webkit-tap-highlight-color: transparent;
+}
+.fTheme button:disabled {
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .fNav button:hover,
+  .fHome:hover,
+  .fWallet:hover,
+  .fGlass:hover,
+  .fRow button:hover,
+  .fShell .fRailTabs button:hover,
+  .fDialog .fListItem:is(button):hover {
+    background-color: #edf6ff17;
+    color: #fff4d9;
+  }
+}
+@media (max-width: 820px) {
+  .fWallet .fCash {
+    min-width: 73px;
+    padding: 6px 10px;
+  }
+  .fTop {
+    gap: 10px;
+    padding: 7px var(--inset);
+  }
+  .fTopTools {
+    gap: 6px;
+  }
+  .fHome span {
+    display: none;
+  }
+  .fNav button {
+    font-size: 14px;
+  }
+  .fDock {
+    padding: 5px var(--inset) max(env(safe-area-inset-bottom), 5px);
+  }
+}
+@media (max-width: 620px) {
+  #game.fleet {
+    --gap: 10px;
+  }
+  .fTop {
+    gap: 6px;
+    padding: max(8px, env(safe-area-inset-top)) var(--inset) 7px;
+  }
+  .fTopTools {
+    gap: 5px;
+  }
+  .fTopTools .fCircle,
+  .fHome svg {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    border-radius: 10px;
+  }
+  .fHome svg {
+    padding: 7px;
+  }
+  .fWallet {
+    flex: 1;
+    justify-content: space-evenly;
+    gap: 1px;
+    min-width: 0;
+  }
+  .fWallet .fCash {
+    padding: 3px 1px;
+    gap: 3px;
+    min-width: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 13px;
+  }
+  .fWallet .fCash svg {
+    width: 17px;
+    flex-shrink: 0;
+  }
+  .fWallet.dense .fCash {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    padding: 0;
+  }
+  .fWallet.dense svg {
+    height: 16px;
+  }
+  .fNav {
+    gap: 2px;
+  }
+  .fNav button {
+    flex-direction: column;
+    letter-spacing: 0.05em;
+    font-size: 12px;
+    gap: 2px;
+    height: 51px;
+    border-radius: 11px;
+  }
+  .fNav button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .fPage {
+    padding: 14px max(var(--inset), 3vw);
+  }
+  .fToast {
+    font-size: 13px;
+    padding: 9px 14px;
+  }
+  .fHeading {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .fHeading > span:first-child:not(.fColor) {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .fHeading > span > svg {
+    width: 19px;
+  }
+  .fRow {
+    gap: 7px;
+  }
+}
+@media (max-width: 370px) {
+  #game.fleet {
+    --gap: 7px;
+  }
+  .fTopTools .fCircle,
+  .fHome svg {
+    width: 31px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .fWallet .fCash {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .fWallet .fCash svg {
+    width: 15px;
+  }
+  .fTopTools .fCircle svg {
+    width: 18px;
+  }
+  .fInline {
+    gap: 5px;
+  }
+  .fInline .fBtn {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .fHeading > span > svg {
+    display: none;
+  }
+  .fTop {
+    gap: 3px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fShell[data-page='garage'] > .fToast {
+    top: 22%;
+    bottom: auto;
+  }
+  .fShell[data-page='fight'] > .fToast {
+    bottom: 31%;
+  }
+  #game.fleet {
+    --gap: 8px;
+  }
+  .fTop {
+    padding: 4px var(--inset);
+  }
+  .fTopTools .fCircle,
+  .fHome svg {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border-radius: 10px;
+  }
+  .fHome svg {
+    padding: 6px;
+  }
+  .fWallet .fCash {
+    padding: 4px 8px;
+    min-width: 67px;
+    font-size: 13px;
+  }
+  .fDock {
+    padding-block: 3px max(3px, env(safe-area-inset-bottom));
+  }
+  .fNav {
+    max-width: 640px;
+  }
+  .fNav button {
+    flex-direction: row;
+    gap: 7px;
+    font-size: 13px;
+    height: 35px;
+    border-radius: 10px;
+  }
+  .fNav button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fPage {
+    padding: 9px var(--inset);
+  }
+  .fHeading {
+    margin-bottom: 8px;
+  }
+  .fHeading > span:first-child {
+    font-size: 17px;
+  }
+}
+@media (max-height: 520px) and (max-width: 560px) and (orientation: landscape) {
+  .fTop {
+    gap: 4px;
+  }
+  .fWallet .fCash {
+    min-width: 0;
+    padding: 2px;
+  }
+}

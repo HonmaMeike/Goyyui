@@ -1,0 +1,821 @@
+/* The permanent station and the exchange counter. */
+.fShell[data-page='draw'] {
+  background:
+    radial-gradient(ellipse at 29% 56%, #7e558370, transparent 58%),
+    radial-gradient(ellipse at 9% 12%, #cb936854, transparent 60%),
+    linear-gradient(132deg, #383952, #263752 45%, #102139 80%);
+}
+.fDraw {
+  max-width: 1640px;
+  display: grid;
+  align-content: unsafe center;
+  align-content: safe center;
+}
+.fDrawBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.34fr) minmax(405px, 1fr);
+  align-items: center;
+  gap: 4%;
+  min-height: 0;
+}
+.fTroupe {
+  position: relative;
+  isolation: isolate;
+  width: 92%;
+  justify-self: center;
+  max-height: 68vh;
+  aspect-ratio: 1.24;
+}
+.fTroupe::before,
+.fTroupe::after,
+.fGlint {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.fTroupe::before {
+  inset: -13%;
+  opacity: 0.66;
+  background: repeating-conic-gradient(from 6deg, #fff1bc32 0deg, transparent 1.8deg, transparent 7deg);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+}
+.fTroupe::after {
+  inset: 2% 12%;
+  border-radius: 50%;
+  border: 1px dashed #ffd4936e;
+  box-shadow:
+    0 0 0 7px #ffcd7b0b,
+    0 0 0 8px #f4d39629,
+    inset 0 0 0 14px #ffca730b,
+    0 0 96px #fbc6711c;
+}
+.fGlint {
+  background:
+    radial-gradient(circle, #fff 0 1px, transparent 2.5px) 9px 5px / 155px 102px,
+    radial-gradient(circle, #fcd287ce 0 2px, transparent 3px) 14px 36px / 57px 93px;
+  filter: drop-shadow(0 0 5px #ffe096);
+  opacity: 0.84;
+  animation: fShimmer 4.2s ease-in-out infinite alternate;
+}
+@keyframes fShimmer {
+  to {
+    opacity: 0.25;
+    transform: translateY(-13px);
+  }
+}
+.fTroupe button {
+  --tilt: calc(var(--slot) * 13deg);
+  position: absolute;
+  display: block;
+  height: 84%;
+  aspect-ratio: 1/1.94;
+  top: calc(8% + var(--slot) * var(--slot) * 5%);
+  left: calc(50% + var(--slot) * 24%);
+  transform: translateX(-50%) rotate(var(--tilt));
+  transform-origin: bottom center;
+  border: 3px solid #fff4d0;
+  outline: 1px solid #f5bb6e;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 0 26px #ffba7d40,
+    0 14px 25px #0e162a77;
+  transition: transform 0.28s;
+}
+.fTroupe button:nth-of-type(2) {
+  z-index: 2;
+  height: 87%;
+  top: 2.5%;
+}
+.fTroupe button .fArt {
+  position: absolute;
+  inset: 0;
+  --crop: 0%;
+}
+.fTroupe button > span:last-child {
+  position: absolute;
+  inset: auto 0 0;
+  color: #ffe1a3;
+  font-size: clamp(12px, 1.14vw, 19px);
+  padding: 16% 4px 6%;
+  background: linear-gradient(transparent, #131626ed 67%);
+}
+.fTroupe button:last-child > span:last-child {
+  color: #8ce4ff;
+}
+.fTroupe button > span:last-child {
+  white-space: nowrap;
+}
+.fTroupe button:hover,
+.fTroupe button:focus-visible {
+  z-index: 3;
+  transform: translate(-50%, -4%) rotate(var(--tilt));
+}
+.fDrawDesc {
+  position: relative;
+  padding: clamp(14px, 2.1vw, 36px) 0;
+}
+.fDrawDesc > p {
+  color: #dae4ee;
+  line-height: 1.6;
+}
+.fDrawDesc h2 {
+  color: #fff3dd;
+  font-size: clamp(29px, 4.24vw, 78px);
+  letter-spacing: 0.03em;
+  margin: 8px 0;
+  line-height: 1.31;
+  font-weight: 910;
+  text-shadow: 0 3px 22px #ffc86a21;
+}
+.fDrawDesc h2 span {
+  color: var(--gold);
+}
+.fKicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: bold;
+  color: #ffdd9e;
+  font-size: 1.06em;
+  letter-spacing: 0.12em;
+}
+.fPity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: clamp(13px, 3.8vh, 38px) 0 12px;
+}
+.fPity > div {
+  flex: 1;
+  padding: 0.9em 0.6em;
+  text-align: center;
+  border-radius: 12px;
+  background: #0f193698;
+  border: 1px solid #cfa7ff47;
+  white-space: nowrap;
+  font-size: clamp(13px, 1.03vw, 17px);
+  line-height: 1.4;
+}
+.fPity > div:first-child strong {
+  color: #dfacff;
+}
+.fPity > div:last-child {
+  border-color: #ffca7766;
+}
+.fPity > div:last-child strong {
+  color: var(--gold);
+}
+.fPity b {
+  font: italic 900 1.37em/1.18 Arial;
+  margin: 0 4px;
+  color: #f8f2ff;
+}
+.fDrawTools,
+.fDrawBtns {
+  display: flex;
+  gap: 9px;
+}
+.fDrawTools .fBtn {
+  flex: 1;
+  padding-inline: 5px;
+}
+.fDrawBtns {
+  margin-top: clamp(18px, 4vh, 42px);
+  gap: 14px;
+}
+.fDrawBtns .fBtn {
+  flex: 1;
+  padding: 0.69em;
+  font-size: clamp(17px, 1.32vw, 23px);
+  font-weight: 850;
+  letter-spacing: 0.06em;
+}
+.fDrawBtns .fBtn small {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.73em;
+  padding-top: 5px;
+  font-weight: 650;
+  color: inherit;
+  letter-spacing: 0;
+}
+.fDrawDesc > .fSubtle {
+  margin-top: 1.5em;
+  text-align: center;
+  color: #abc0d3;
+}
+.fPicks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.fPicks .fTile {
+  animation: fUnfold 0.45s cubic-bezier(0.3, 1.4, 0.4, 1) calc(0.074s * var(--order)) both;
+}
+.fPicks .fTile[data-rank='2'] {
+  box-shadow: 0 0 18px #ffa3445c;
+}
+.fPicks .fTile[data-rank='2']::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 38%, #ffecb850 46%, #fff5cd99 50%, transparent 60%) 125% 0 /
+    300% 100% no-repeat;
+  animation: fFoil 0.85s ease-out calc(0.35s + 0.074s * var(--order)) both;
+}
+@keyframes fFoil {
+  to {
+    background-position: -25% 0;
+  }
+}
+.fPicks .fTile .fArt {
+  --crop: 40%;
+}
+.fPicks.fOnly {
+  grid-template-columns: min(26vh, 205px);
+  justify-content: center;
+}
+.fPicks.fOnly .fArt {
+  aspect-ratio: 1/1.8;
+  --crop: 22%;
+}
+@keyframes fUnfold {
+  from {
+    opacity: 0;
+    transform: translateY(17px) perspective(480px) rotateY(94deg) scale(0.8);
+  }
+}
+.fEarned {
+  padding: 14px 0 0;
+  color: #eee0fe;
+  font-weight: 700;
+}
+.fMarket {
+  max-width: 1240px;
+}
+.fSegments {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 4px;
+  gap: 5px;
+  background: #0715226b;
+}
+.fSegments button {
+  flex: 1;
+  position: relative;
+  min-height: 39px;
+  border-radius: 9px;
+  color: #acbdcd;
+  letter-spacing: 0.05em;
+}
+.fSegments button > i {
+  right: max(12%, calc(50% - 3em));
+  top: 7px;
+}
+.fSegments button[aria-pressed='true'] {
+  color: var(--gold);
+  background: linear-gradient(102deg, #334b60, #23384a);
+  box-shadow:
+    var(--edge-in),
+    0 2px 6px #0001;
+}
+.fStation {
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(circle at 56% 30%, #7a4e38aa, transparent 86%), #393042;
+  border-radius: 17px;
+  border: 1px solid #fbc67451;
+  padding: clamp(18px, 2.21vw, 38px);
+  min-height: clamp(110px, 16vh, 200px);
+  margin: clamp(13px, 2.1vh, 28px) 0;
+}
+.fStation::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--grain);
+}
+.fStation h2 {
+  font-size: clamp(21px, 2vw, 34px);
+  color: var(--gold);
+  letter-spacing: 0.055em;
+}
+.fStation p {
+  color: #fff3de;
+  margin-top: 8px;
+}
+.fStation .fArt {
+  position: absolute;
+  border-radius: 12px;
+  border: 2px solid #ffedc5;
+  width: 13.6%;
+  aspect-ratio: 0.86;
+  top: 10%;
+  right: 2%;
+  transform: rotate(12deg);
+  box-shadow: var(--shadow);
+  z-index: -1;
+}
+.fStation .fArt:nth-child(2) {
+  right: 24%;
+  transform: rotate(-11deg);
+}
+.fStation .fArt:nth-child(3) {
+  right: 13%;
+  transform: rotate(-2deg);
+  top: 2%;
+  z-index: 0;
+}
+.fOffers {
+  display: flex;
+  gap: clamp(10px, 1.42vw, 24px);
+}
+.fOffer {
+  position: relative;
+  flex: 1;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-width: 0;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(var(--rgb) / 0.22), transparent 64%),
+    linear-gradient(120deg, #1d3042, #162734);
+  text-align: center;
+  padding: clamp(15px, 1.9vw, 29px);
+  border: 1px solid rgb(var(--rgb) / 0.33);
+  box-shadow: var(--edge-in), var(--shadow);
+  border-radius: 18px;
+}
+.tone0 {
+  --rgb: 104 223 220;
+}
+.tone1 {
+  --rgb: 200 149 255;
+}
+.tone2 {
+  --rgb: 255 190 96;
+}
+.tone3 {
+  --rgb: 124 176 248;
+}
+.fOfferTag {
+  position: absolute;
+  top: 11px;
+  left: 13px;
+  font-size: 0.82em;
+  color: rgb(var(--rgb));
+}
+.fPrize {
+  width: clamp(64px, 6.6vw, 101px);
+  aspect-ratio: 1;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgb(var(--rgb) / 0.62);
+  margin: 15px 0 10px;
+  color: rgb(var(--rgb));
+  background: radial-gradient(rgb(var(--rgb) / 0.3), transparent);
+  filter: drop-shadow(0 5px 16px rgb(var(--rgb) / 0.28));
+}
+.fOffer h3 {
+  margin: 7px 0;
+  font-size: 1.22em;
+}
+.fOffer .fBtn {
+  width: 100%;
+  max-width: 260px;
+  margin-top: 10px;
+}
+.fOffer .fRewards {
+  font-size: 0.92em;
+  justify-content: center;
+  min-height: 43px;
+  gap: 5px;
+}
+.fOffer .fRewards .fCash {
+  gap: 4px;
+}
+.fOfferInfo {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  margin: 17px auto 23px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: linear-gradient(140deg, #1e3547, #162944);
+  border-radius: 14px;
+}
+.fOfferInfo h2 {
+  font-size: 1.7em;
+  color: var(--gold);
+}
+.fOfferInfo .fRewards {
+  font-size: 1.12em;
+}
+.fSim {
+  text-align: center;
+  margin-top: 15px;
+}
+@media (max-width: 980px) {
+  .fDrawBanner {
+    grid-template-columns: minmax(0, 1fr) minmax(359px, 1.12fr);
+  }
+  .fPity > div {
+    font-size: 12px;
+  }
+  .fDrawTools .fBtn {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .fDrawTools .fBtn svg {
+    width: 15px;
+  }
+  .fOffers {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .fOffer {
+    min-width: calc(38%);
+    padding: 15px;
+  }
+  .fOffer .fBtn {
+    margin-top: 8px;
+  }
+  .fOffer .fRewards {
+    min-height: 26px;
+  }
+  .fOffer h3 {
+    font-size: 1.08em;
+  }
+  .fStation .fArt {
+    width: 16%;
+  }
+}
+@media (min-width: 751px) and (max-width: 980px) {
+  .fOffer {
+    min-width: 22%;
+    padding: 12px;
+  }
+  .fOffer .fRewards {
+    min-height: 55px;
+  }
+}
+@media (max-width: 750px) and (min-height: 521px),
+  (max-width: 750px) and (orientation: portrait),
+  (max-aspect-ratio: 3/4) {
+  .fDraw {
+    padding-top: 7px;
+  }
+  .fDrawBanner {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    align-content: safe center;
+    min-height: auto;
+  }
+  .fTroupe {
+    height: clamp(192px, 37vh, 442px);
+    width: auto;
+    max-width: 100%;
+    min-height: 0;
+    aspect-ratio: 1.24;
+  }
+  .fTroupe button {
+    border-width: 2px;
+    border-radius: 15px;
+    height: min(83%, 54vw);
+    left: calc(50% + var(--slot) * 23%);
+  }
+  .fTroupe button:nth-of-type(2) {
+    height: min(87%, 58vw);
+  }
+  .fTroupe button > span:last-child {
+    font-size: 11px;
+  }
+  .fDrawDesc {
+    text-align: center;
+    padding: 9px 0 15px;
+    max-width: 500px;
+    width: 100%;
+  }
+  .fKicker {
+    font-size: 12px;
+    justify-content: center;
+  }
+  .fDrawDesc > p {
+    font-size: 12px;
+  }
+  .fDrawDesc h2 {
+    font-size: clamp(28px, 8.2vw, 43px);
+    margin: 5px 0;
+  }
+  .fDrawDesc > .fSubtle {
+    margin-top: 14px;
+    font-size: 11px;
+  }
+  .fPity {
+    margin: 15px 0 9px;
+    gap: 6px;
+  }
+  .fPity > div {
+    padding: 0.8em 0.4em;
+    font-size: 12px;
+  }
+  .fDrawTools .fBtn {
+    font-size: 12px;
+  }
+  .fDrawTools .fBtn svg {
+    display: none;
+  }
+  .fDrawBtns {
+    margin-top: 15px;
+    gap: 9px;
+  }
+  .fDrawBtns .fBtn {
+    font-size: 16px;
+    padding: 0.64em;
+  }
+  .fMarket .fHeading {
+    margin-bottom: 9px;
+  }
+  .fStation {
+    min-height: 101px;
+    padding: 14px;
+  }
+  .fStation p {
+    font-size: 12px;
+    max-width: 58%;
+    margin-top: 5px;
+  }
+  .fStation .fArt:nth-child(2) {
+    display: none;
+  }
+  .fStation .fArt {
+    width: 24%;
+    height: auto;
+    top: 14%;
+    right: 1%;
+  }
+  .fStation .fArt:nth-child(3) {
+    right: 17%;
+    top: 10%;
+  }
+  .fOffers {
+    gap: 10px;
+  }
+  .fPrize {
+    width: 52px;
+    margin: 16px 0 6px;
+  }
+  .fPrize svg {
+    width: 33px;
+    height: 33px;
+  }
+  .fOffer {
+    padding: 12px 10px;
+    border-radius: 14px;
+  }
+  .fOffer .fBtn {
+    font-size: 13px;
+    min-height: 38px;
+    padding-inline: 5px;
+  }
+  .fOffer h3 {
+    font-size: 15px;
+    margin-block: 5px;
+  }
+  .fOffer .fRewards {
+    font-size: 12px;
+    min-height: 46px;
+    align-content: center;
+  }
+  .fOffer .fRewards svg {
+    width: 16px;
+    height: 16px;
+  }
+  .fSegments button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 540px) {
+  .fPicks {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .fPicks:not(.fOnly) > div {
+    grid-column: span 4;
+  }
+  .fPicks:not(.fOnly) > div:nth-child(n + 4):nth-child(-n + 7) {
+    grid-column: span 3;
+  }
+  .fPicks:not(.fOnly) .fArt {
+    aspect-ratio: 0.82;
+  }
+  .fPicks:not(.fOnly) > div:nth-child(n + 4):nth-child(-n + 7) .fArt {
+    aspect-ratio: 0.59;
+    --crop: 23%;
+  }
+  .fPicks .fLegend small {
+    margin-bottom: 2px;
+  }
+  .fPicks .fLegend span {
+    display: none;
+  }
+  .fPicks .fLegend small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .fPity > div {
+    font-size: 11px;
+  }
+  .fPity b {
+    font-size: 1.2em;
+  }
+  .fPity small {
+    display: none;
+  }
+  .fDrawTools .fBtn {
+    font-size: 11px;
+  }
+  .fDrawDesc > .fSubtle {
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fDrawBanner {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 1.22fr);
+    gap: 14px;
+  }
+  .fDrawDesc {
+    padding: 6px 0;
+  }
+  .fTroupe {
+    max-height: 59vh;
+    width: 90%;
+  }
+  .fTroupe button {
+    max-height: 35vw;
+    border-radius: 13px;
+  }
+  .fTroupe button > span:last-child {
+    font-size: 10px;
+  }
+  .fDrawDesc h2 {
+    font-size: 23px;
+    margin-block: 3px;
+  }
+  .fKicker {
+    font-size: 11px;
+  }
+  .fDrawDesc > p:not(.fSubtle),
+  .fDrawTools .fBtn svg {
+    display: none;
+  }
+  .fDrawDesc .fPity {
+    margin: 8px 0;
+  }
+  .fDrawDesc .fPity > div {
+    font-size: 11px;
+    padding: 0.5em 0.35em;
+  }
+  .fDrawTools .fBtn {
+    font-size: 11px;
+    padding: 0.35em;
+    min-height: 32px;
+  }
+  .fDrawBtns {
+    margin-top: 10px;
+  }
+  .fDrawBtns .fBtn {
+    font-size: 14px;
+    padding: 0.39em;
+  }
+  .fDrawBtns .fBtn small {
+    font-size: 11px;
+    padding: 1px;
+  }
+  .fDrawDesc > .fSubtle {
+    font-size: 10px;
+    margin-top: 8px;
+  }
+  .fStation {
+    display: none;
+  }
+  .fSegments {
+    margin-bottom: 10px;
+  }
+  .fSegments button {
+    min-height: 29px;
+    font-size: 12px;
+  }
+  .fOffers {
+    gap: 7px;
+    flex-wrap: nowrap;
+  }
+  .fOffer {
+    min-width: 0;
+    padding: 9px 6px;
+    border-radius: 12px;
+  }
+  .fOfferTag {
+    font-size: 10px;
+    left: 8px;
+    top: 6px;
+  }
+  .fOffer .fPrize {
+    width: 32px;
+    height: 32px;
+    margin: 12px 0 2px;
+  }
+  .fOffer .fPrize svg {
+    width: 23px;
+    height: 23px;
+  }
+  .fOffer .fRewards {
+    font-size: 11px;
+    min-height: 35px;
+    align-content: center;
+  }
+  .fOffer .fRewards svg {
+    width: 14px;
+    height: 14px;
+  }
+  .fOffer h3 {
+    font-size: 13px;
+    margin: 3px 0;
+  }
+  .fOffer .fBtn {
+    padding: 6px 4px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .fDrawDesc h2 {
+    font-size: 20px;
+  }
+  .fKicker {
+    display: none;
+  }
+  .fPicks .fLegend span {
+    display: none;
+  }
+  .fPicks:not(.fOnly) .fArt {
+    aspect-ratio: 1;
+    --crop: 35%;
+  }
+}
+@media (max-height: 615px) and (orientation: portrait) {
+  .fDrawDesc > p:not(.fSubtle) {
+    display: none;
+  }
+  .fDrawDesc {
+    padding-top: 2px;
+  }
+  .fDrawDesc h2 {
+    font-size: 24px;
+  }
+  .fDrawBtns {
+    margin-top: 8px;
+  }
+  .fDrawBtns .fBtn {
+    font-size: 14px;
+  }
+  .fPity {
+    margin: 8px 0;
+  }
+  .fTroupe {
+    height: clamp(145px, 32vh, 192px);
+  }
+  .fKicker {
+    display: none;
+  }
+}
+@media (max-width: 520px) and (orientation: landscape) {
+  .fDrawBanner {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 66%);
+    gap: 10px;
+  }
+  .fTroupe button > span:last-child {
+    display: none;
+  }
+  .fOffers {
+    flex-wrap: wrap;
+  }
+  .fOffer {
+    min-width: 38%;
+  }
+}

@@ -1,0 +1,862 @@
+import { audio } from './audio.js'
+import { $, text, meter } from './ui.js'
+import { icon } from './icons.js'
+import { downloadSave, MAX_SAVE_SIZE } from './saves.js'
+import { passengers } from './fleetCast.js'
+import { lines, chassis, weapons, compact, bodyForm, exchangeCost } from './fleetCatalog.js'
+import { exportPrint, stepPerson, enlarge } from './fleetCards.js'
+import {
+  accrue,
+  pending,
+  capacity,
+  hour,
+  collect,
+  assign,
+  autoStaff,
+  carOf,
+  upgrade,
+  buyCar,
+  research,
+  install,
+  aimAt,
+  postAt,
+  dutyOf,
+  bundles,
+  trade,
+  bought,
+  simulate,
+  goals,
+  takeGoal,
+  invite,
+  recruit,
+  canPay,
+  carPrice,
+  labPrice,
+} from './fleetState.js'
+import { Expedition, isBoss } from './fleetBattle.js'
+import { remaining, sendTrip, endTrip } from './fleetState.js'
+import { FleetWorld } from './fleetWorld.js'
+import {
+  shell,
+  arena,
+  garage,
+  roster,
+  recruitPage,
+  storePage,
+  filtered,
+  rosterTiles,
+  demoCar,
+  hasGift,
+  hasGoal,
+  stageName,
+  currentTip,
+  activeHint,
+  resultRibbon,
+  liveRow,
+  duration,
+  currency,
+  money,
+  rewardText,
+  navItems,
+} from './fleetPanels.js'
+import { content } from './fleetDialogs.js'
+
+function setHTML(el, value) {
+  if (el._last !== value) {
+    el.innerHTML = value
+    el._last = value
+  }
+}
+function remember(el) {
+  const button = el.contains(document.activeElement) ? document.activeElement : null
+  return {
+    scroll: [...el.querySelectorAll('.fScroll,.fRailTabs')].map((n) => [n.scrollLeft, n.scrollTop]),
+    at: el.scrollTop,
+    focus: button?.dataset.f,
+    id: button?.dataset.id,
+  }
+}
+function restore(el, old) {
+  if (!old) return
+  el.scrollTop = old.at
+  el.querySelectorAll('.fScroll,.fRailTabs').forEach((n, i) => n.scrollTo(...(old.scroll[i] || [0, 0])))
+  if (old.focus) {
+    const same = [...el.querySelectorAll('[data-f]')].find(
+      (n) => n.dataset.f === old.focus && n.dataset.id === old.id,
+    )
+    same?.focus({ preventScroll: true })
+  }
+}
+export class Fleet {
+  id = 'rail'
+  fleet = true
+  phase = 'run'
+  page = 'fight'
+  car = 'engine'
+  filters = {}
+  market = 0
+  stack = []
+  stopped = false
+  showDuty = false
+  issue = ''
+  poll = 0
+  constructor(slot, host) {
+    this.slot = slot
+    this.host = host
+    this.s = slot.snapshot()
+    const gap = accrue(this.s)
+    this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
+    this.world = new FleetWorld(this.battle)
+    this.view = this.world.view
+    this.hud = $('#hud')
+    this.hud.innerHTML = shell()
+    this.box = $('#fModal')
+    this.main = $('.fMain')
+    this.events = new AbortController()
+    const listen = (el, ev, cb) => el.addEventListener(ev, cb, { signal: this.events.signal })
+    listen(this.hud, 'click', (e) => this.click(e))
+    listen(this.hud, 'input', (e) => this.input(e))
+    listen(this.hud, 'change', (e) => this.change(e))
+    listen(this.hud, 'pointerdown', (e) => this.press(e))
+    listen(this.hud, 'pointermove', (e) => this.spin(e))
+    listen(this.hud, 'pointerup', () => {
+      this.orbit = null
+    })
+    listen(this.hud, 'pointercancel', () => this.release())
+    listen(this.box, 'cancel', (e) => {
+      e.preventDefault()
+      this.back()
+    })
+    this.render()
+    if (slot.message) this.open('settings')
+    else if (gap >= 60000 || this.s.idleMs >= capacity) this.open('idle')
+  }
+  get modal() {
+    return this.stack.at(-1)
+  }
+  get paused() {
+    return this.stopped || this.modal?.kind === 'settings' || this.stack.some((m) => m.kind === 'settings')
+  }
+  press(e) {
+    this.pressed = e.target.closest('[data-f]')
+    const orbit = e.target.closest('[data-orbit]')
+    if (!orbit || !e.isPrimary) return
+    this.orbit = { start: e.clientX, angle: this.world.angle, id: e.pointerId }
+    orbit.setPointerCapture(e.pointerId)
+  }
+  spin(e) {
+    if (this.orbit?.id !== e.pointerId) return
+    this.world.angle = this.orbit.angle + (e.clientX - this.orbit.start) * 0.012
+  }
+  release() {
+    this.pressed = null
+    this.orbit = null
+  }
+  input(e) {
+    const n = e.target
+    if (n.closest('.fFilters')) {
+      this.filters[n.dataset.by || 'q'] = n.value
+      this.renderRoster()
+    }
+  }
+  change(e) {
+    const n = e.target,
+      m = this.modal
+    if (n.id === 'fAim' && m?.kind === 'gun') {
+      aimAt(this.s, m.car, m.index, n.value)
+      this.mutated({ message: '索敌策略已更新', model: false })
+    }
+    if (n.id === 'fRoute' && m?.kind === 'route') {
+      m.stage = Number(n.value)
+      this.drawModal(true)
+    }
+    if (n.id === 'fImport' && m?.kind === 'settings') this.readFile(n)
+  }
+  async readFile(input) {
+    const file = input.files[0],
+      source = this.modal
+    input.value = ''
+    if (!file) return
+    let raw
+    if (file.size <= MAX_SAVE_SIZE)
+      try {
+        raw = await file.text()
+      } catch {
+        /* show the same format error */
+      }
+    if (this.closed || source !== this.modal) return
+    const { value, problem } = this.slot.parse(raw)
+    if (problem)
+      return this.toast(problem === 'newer' ? '请用更新版本导入。' : '请选择本游戏导出的远征存档。')
+    this.open('import', { data: value.run.data, raw })
+  }
+  render(keep = false, changed = false) {
+    const el = this.main,
+      old = keep ? remember(el) : null,
+      page = this.page,
+      s = this.s
+    $('.fShell').dataset.page = page
+    this.hud
+      .querySelectorAll('.fNav button')
+      .forEach((n) => n.setAttribute('aria-pressed', String(page === n.dataset.id)))
+    if (page === 'fight') el.innerHTML = arena(s, this.showDuty)
+    else if (page === 'garage') el.innerHTML = garage(s, this.car, this.look)
+    else if (page === 'crew') {
+      el.innerHTML = roster(s, this.filters)
+      $('.fSearch input').value = this.filters.q || ''
+      this.renderRoster()
+    } else if (page === 'draw') el.innerHTML = recruitPage(s)
+    else if (page === 'market') el.innerHTML = storePage(s, this.market)
+    restore(el, old)
+    if (page === 'garage') {
+      const active = $('.fRailTabs button[aria-pressed="true"]')
+      active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+    this.world.display(page, page === 'garage' ? demoCar(s, this.car, this.look) : null, changed)
+    this.refresh()
+  }
+  renderRoster() {
+    const people = filtered(this.s, this.filters)
+    this.choices = people
+    text('#fShowing', '显示 ' + people.length + ' 人')
+    const grid = $('#fCrewGrid')
+    grid.innerHTML = rosterTiles(this.s, people)
+    grid.scrollTop = 0
+  }
+  go(page) {
+    this.close()
+    const old = this.page
+    this.page = page
+    this.look = false
+    this.render(old === page)
+  }
+  toast(msg) {
+    const root = this.box.open ? this.box : $('.fShell')
+    const el = root?.querySelector('.fToast')
+    if (!el) return
+    clearTimeout(this.timer)
+    for (const e of this.hud.querySelectorAll('.fToast')) e.hidden = true
+    el.textContent = msg
+    el.hidden = false
+    this.timer = setTimeout(() => {
+      el.hidden = true
+    }, 2600)
+  }
+  open(kind, data = {}, replace = false) {
+    if (replace) this.stack.pop()
+    if (this.modal) this.modal.at = remember(this.box)
+    this.stack.push({ kind, ...data })
+    this.drawModal()
+  }
+  drawModal(keep = false) {
+    if (!this.modal) return
+    const m = this.modal
+    const old = keep ? remember(this.box) : m.at
+    this.box.dataset.kind = m.kind
+    this.box.innerHTML = content(this, m)
+    enlarge(this.box, !!m.zoom)
+    if (!this.box.open) this.box.showModal()
+    else this.box.querySelector('.fDialogTop button')?.focus({ preventScroll: true })
+    this.box.scrollTop = 0
+    restore(this.box, old)
+    if (m.kind === 'idle') this.idleUI()
+    if (m.kind === 'trips') this.tripUI()
+  }
+  close() {
+    this.stack = []
+    if (this.box.open) this.box.close()
+    this.box.replaceChildren()
+  }
+  back() {
+    if (this.stack.length > 1) {
+      this.stack.pop()
+      this.drawModal()
+    } else this.close()
+  }
+  mutated({ message = '', model = true, action = 'keep', song = 'ding' } = {}) {
+    this.battle.refit()
+    this.savePoint()
+    if (action === 'close') this.close()
+    if (action === 'back') this.back()
+    this.render(true, model)
+    if (this.modal && action === 'keep') this.drawModal(true)
+    if (song) audio.fx(song)
+    if (message) this.toast(message)
+  }
+  askMove(car, index, id) {
+    const to = postAt(this.s, car, index)
+    if (!to || to.person === id) return
+    if (to.person !== null || dutyOf(this.s, id)) return this.open('confirmMove', { car, index, id })
+    this.move(car, index, id)
+  }
+  move(car, index, id) {
+    const ok = assign(this.s, car, index, id)
+    if (!ok) return
+    this.mutated({ message: id === null ? '已安排休息' : passengers[id].name + ' · 已上岗', action: 'close' })
+  }
+  offer(id) {
+    const item = bundles.find((v) => v.id === id)
+    if (!item || bought(this.s, item)) return
+    if (!Object.keys(item.cost).length) return this.buy(id)
+    if (!canPay(this.s, item.cost))
+      return this.toast(
+        item.cost.coins ? '铆币不足，可通过战斗和巡航获得' : '星晶不足，可通过首通、每日补给或任务获得',
+      )
+    this.open('offer', { id })
+  }
+  buy(id) {
+    const a = bundles.find((v) => v.id === id)
+    if (trade(this.s, id)) this.mutated({ model: false, message: rewardText(a.reward), action: 'close' })
+  }
+  insufficient(cost) {
+    return this.toast('还差 ' + compact(Math.max(0, cost - this.s.coins)) + ' 铆币，可领取巡航收益')
+  }
+  have(id) {
+    const car = carOf(this.s, id)
+    if (!car) return false
+    this.car = id
+    return true
+  }
+  click(e) {
+    const button = e.target.closest('[data-f]')
+    if (!button || button.disabled || !this.hud.contains(button)) return
+    if (e.detail > 0 && this.pressed !== button) return
+    this.pressed = null
+    const { f, id, car } = button.dataset,
+      n = Number(id)
+    const { s, battle: b, host, modal: m } = this
+    accrue(s, Date.now(), b.kit.perMin)
+    audio.unlock()
+    if (!['aimEnemy', 'skill', 'sound'].includes(f)) audio.fx('tap')
+    switch (f) {
+      case 'tab':
+        return this.go(id)
+      case 'home':
+        this.close()
+        return host.menu()
+      case 'story':
+        this.close()
+        this.savePoint()
+        return host.story()
+      case 'sprint':
+        this.close()
+        this.savePoint()
+        return host.sprint()
+      case 'sound':
+        host.sound()
+        return this.drawModal(true)
+      case 'full':
+        return host.full()
+      case 'close':
+        return this.close()
+      case 'back':
+        return this.back()
+      case 'help':
+      case 'settings':
+      case 'wallet':
+      case 'idle':
+      case 'goals':
+      case 'report':
+      case 'history':
+      case 'rates':
+      case 'pairs':
+        return this.open(f)
+      case 'collect': {
+        const r = collect(s)
+        if (r) this.mutated({ model: false, message: rewardText(r), action: 'close' })
+        return
+      }
+      case 'goal': {
+        if (takeGoal(s, id, host.records))
+          this.mutated({ model: false, message: rewardText(goals.find((g) => g.id === id).reward) })
+        return
+      }
+      case 'export': {
+        this.savePoint()
+        if (!this.slot.value.run || JSON.stringify(this.slot.value.run.data) !== JSON.stringify(s))
+          return this.toast('当前进度未通过校验，已保留上次存档。')
+        return downloadSave(this.slot)
+      }
+      case 'import':
+        return $('#fImport').click()
+      case 'accept': {
+        if (m.kind !== 'import' || !this.slot.replace(m.raw)) return this.toast('无法导入该存档')
+        const data = this.slot.snapshot()
+        Object.assign(s, data)
+        accrue(s)
+        b.start()
+        this.stopped = false
+        this.car = 'engine'
+        this.filters = {}
+        this.go('fight')
+        this.world.display('fight', null, true)
+        this.savePoint()
+        return this.toast('已导入远征存档')
+      }
+      case 'routes':
+        return this.open('route', { stage: b.stage })
+      case 'fitNext':
+        this.car =
+          id === 'second' ? s.cars.find((c) => c.mounts.some((o) => !o.gun))?.id || 'engine' : 'engine'
+        return this.go('garage')
+      case 'hangNext':
+        this.car = Object.keys(chassis).find((id) => !carOf(s, id)) || 'engine'
+        return this.go('garage')
+      case 'more':
+      case 'less':
+        m.stage = Math.min(s.best + 1, Math.max(1, m.stage + (f === 'more' ? 1 : -1)))
+        return this.drawModal(true)
+      case 'pioneer':
+      case 'travel': {
+        const push = f === 'pioneer'
+        if (b.jump(push ? s.best + 1 : n, push)) {
+          this.stopped = false
+          this.close()
+          this.savePoint()
+          this.refresh()
+          audio.fx('go')
+        }
+        return
+      }
+      case 'speed':
+        s.speed = 3 - s.speed
+        this.savePoint()
+        return this.refresh()
+      case 'duty':
+        this.showDuty = !this.showDuty
+        button.setAttribute('aria-pressed', String(this.showDuty))
+        $('.fBadges').hidden = !this.showDuty
+        return
+      case 'inspectCar':
+        if (this.have(id)) this.go('garage')
+        return
+      case 'push':
+        s.auto = !s.auto
+        this.savePoint()
+        this.refresh()
+        return this.toast(s.auto ? '胜利后自动挑战新关卡' : '留在本关巡航')
+      case 'pause':
+        this.stopped = !this.stopped
+        return this.refresh()
+      case 'aimEnemy': {
+        const lock = this.world.pick(e.clientX, e.clientY)
+        if (lock === -1 && b.focus === -1) {
+          const carId = this.world.pickCar(e.clientX, e.clientY)
+          if (carId && this.have(carId)) return this.go('garage')
+        }
+        if (!this.paused && b.target(lock)) audio.fx('inRange')
+        return
+      }
+      case 'skill':
+        if (!this.paused) b.use(id)
+        return this.refresh()
+      case 'live': {
+        const t = this.recentTalent() || b.lastShot || b.kit.turrets[0]
+        if (t && postAt(s, t.car, t.slot) && this.have(t.car)) this.go('garage')
+        return
+      }
+      case 'car':
+        this.car = id
+        this.look = false
+        return this.render()
+      case 'look':
+        this.look = !this.look
+        return this.render(true)
+      case 'rotateL':
+      case 'rotateR':
+        this.world.angle += f === 'rotateL' ? -0.7 : 0.7
+        return
+      case 'build': {
+        if (!buyCar(s, this.car)) return this.insufficient(chassis[this.car].price)
+        this.mutated({ message: chassis[this.car].name + ' 已入列', song: 'level' })
+        this.world.animateBuild()
+        return
+      }
+      case 'upgrade': {
+        const c = carOf(s, this.car),
+          was = bodyForm(c.lv)
+        if (!upgrade(s, this.car, n)) return this.insufficient(carPrice(c, n))
+        this.look = false
+        const now = bodyForm(c.lv),
+          added = now.count - was.count
+        this.mutated({
+          message: added
+            ? '解锁 ' + added + ' 个炮位 · 选择空位安装炮塔'
+            : was.name !== now.name
+              ? '新形态 · ' + now.name
+              : chassis[this.car].name + ' Lv.' + c.lv,
+          song: 'level',
+        })
+        this.world.animateBuild()
+        return
+      }
+      case 'gun':
+        return this.open('gun', { index: n, car: this.car })
+      case 'seeGun':
+        return this.open('gun', { index: n, car })
+      case 'removeGun':
+        if (install(s, m.car, m.index, null)) this.mutated({ message: '已卸下炮塔' })
+        return
+      case 'install': {
+        if (!install(s, m.car, m.index, id)) return this.insufficient(weapons[id].price)
+        const free = carOf(s, m.car).mounts[m.index].op === null
+        this.look = false
+        this.mutated({
+          action: 'close',
+          message: weapons[id].name + ' 已安装' + (free ? ' · 可分配炮手' : ''),
+          song: 'load',
+        })
+        if (this.page === 'garage' && m.car === this.car) {
+          const row = this.main.querySelector(`.fMount [data-f="pick"][data-id="${m.index}"]`)
+          row?.closest('.fMount').scrollIntoView({ block: 'nearest' })
+        }
+        this.world.animateBuild()
+        return
+      }
+      case 'research': {
+        const gun = carOf(s, m.car).mounts[m.index].gun
+        if (!research(s, gun, n)) return this.insufficient(labPrice(s, gun, n))
+        return this.mutated({ message: weapons[gun].name + ' 全列升至 Lv.' + s.lab[gun], model: false })
+      }
+
+      case 'pick':
+        return this.open('pick', { car: m?.car || this.car, index: n, free: false })
+      case 'free':
+        m.free = !m.free
+        return this.drawModal()
+      case 'assign':
+        return this.askMove(m.car, m.index, n)
+      case 'place':
+        return this.open('place', { id: m.id })
+      case 'rest': {
+        const duty = m.kind === 'person' ? dutyOf(s, m.id) : postAt(s, m.car, m.index)
+        if (duty) this.move(duty.car, duty.slot, null)
+        return
+      }
+      case 'moveTo':
+        return this.askMove(car, n, m.id)
+      case 'confirmMove':
+        return this.move(m.car, m.index, m.id)
+      case 'staff': {
+        const added = autoStaff(s)
+        if (!added) return this.toast('没有空岗或待命乘客')
+        return this.mutated({ message: `已补齐 ${added} 个岗位` })
+      }
+      case 'resetFilter':
+        this.filters = {}
+        return this.render()
+      case 'trips':
+      case 'mail': {
+        const previous = this.stack.findIndex((t) => t.kind === f)
+        if (previous < 0) return this.open(f)
+        this.stack.length = previous + 1
+        return this.drawModal()
+      }
+      case 'routeJob':
+      case 'recall':
+      case 'letter':
+        return this.open(f, { id: n })
+      case 'sendTrip':
+        if (sendTrip(s, m.id, n))
+          this.mutated({ message: passengers[n].name + ' 出发了', action: 'back', model: false })
+        return
+      case 'recallNow':
+      case 'return': {
+        const id = f === 'recallNow' ? m.id : n,
+          outcome = endTrip(s, id, f === 'recallNow')
+        if (!outcome) return
+        this.mutated({ action: 'close', model: false })
+        if (outcome.fresh) this.open('letter', { id, reward: outcome.reward })
+        else {
+          this.open('trips')
+          this.toast(outcome.recalled ? '已召回' + passengers[id].name : rewardText(outcome.reward))
+        }
+        return
+      }
+      case 'district':
+        this.filters = { line: lines[n] }
+        return this.go('crew')
+      case 'person': {
+        const source = this.page === 'crew' && !m ? this.choices : passengers
+        return this.open('person', { id: n, source })
+      }
+      case 'prev':
+      case 'next':
+        m.id = stepPerson(m.id, m.source, f === 'prev' ? -1 : 1)
+        return this.drawModal()
+      case 'art':
+        return exportPrint(m.id, this.box)
+      case 'zoom':
+        m.zoom = !m.zoom
+        return enlarge(this.box, m.zoom)
+      case 'invite':
+        if (s.medals < exchangeCost(passengers[m.id])) return this.toast('信章不足，招募、任务和商城可获得')
+        return this.open('invite', { id: m.id })
+      case 'join':
+        if (invite(s, m.id))
+          this.mutated({
+            message: passengers[m.id].name + ' 加入列车',
+            action: 'back',
+            model: false,
+            song: 'level',
+          })
+        return
+      case 'inviteBook':
+        this.filters = { status: '未招募' }
+        return this.go('crew')
+      case 'toDraw':
+        return this.go('draw')
+      case 'toMarket':
+        this.market = 0
+        return this.go('market')
+      case 'toGarage':
+        if (!this.have(this.car)) this.car = 'engine'
+        return this.go('garage')
+      case 'toCrew':
+        this.filters = { status: '已招募' }
+        return this.go('crew')
+      case 'recruit': {
+        const drawn = recruit(s, n)
+        if (!drawn) {
+          this.market = hasGift(s) ? 1 : 0
+          this.go('market')
+          return this.toast('招募券不足，可以领补给或兑换')
+        }
+        this.mutated({
+          model: false,
+          song: drawn.some((r) => passengers[r.id].grade === 'SSR') ? 'rare' : 'arrive',
+        })
+        this.open('results', { drawn })
+        return
+      }
+      case 'market':
+        this.market = n
+        return this.render()
+      case 'offer':
+        return this.offer(id)
+      case 'buy':
+        return this.buy(id)
+      case 'charge':
+        return this.open('charge', { id: n })
+      case 'simulate':
+        if (m.kind !== 'charge' || !simulate(s, m.id)) return
+        this.savePoint()
+        this.render(true)
+        this.open('receipt', {}, true)
+        audio.fx('ding')
+        return
+    }
+  }
+  keyboard(e) {
+    const code = e.code
+    if (this.modal) {
+      if (this.modal.kind === 'person' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault()
+        this.box.querySelector(code === 'ArrowLeft' ? '[data-f="prev"]' : '[data-f="next"]').click()
+      }
+      return
+    }
+    if (e.target.matches('input,select')) {
+      if (code === 'Escape') e.target.blur()
+      return
+    }
+    if (e.repeat) return
+    if (code === 'Escape') {
+      if (this.page !== 'fight') return this.go('fight')
+      return this.open('settings')
+    }
+    if (/^Digit[1-5]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
+    if (this.page === 'fight') {
+      const button = {
+        KeyP: '[data-f="pause"]',
+        KeyQ: '[data-id="pulse"]',
+        KeyE: '[data-id="repair"]',
+        KeyR: '[data-f="routes"]',
+        KeyC: '[data-f="duty"]',
+      }[code]
+      if (button) {
+        e.preventDefault()
+        this.main.querySelector(button)?.click()
+      }
+    }
+  }
+  event(key, data) {
+    this.world.event(key, data)
+    if (key === 'result') {
+      this.savePoint()
+      // Preserve the previous rate up to the exact clear. The next wave uses
+      // the new level even while the player is editing another page.
+      this.battle.refit()
+      this.poll = 0
+      if (data.win && data.first && ['goals', 'route'].includes(this.modal?.kind)) this.drawModal(true)
+      if (this.page !== 'fight' && data.win && data.first && !this.modal)
+        this.toast(`第 ${data.stage} 关首通 · ${rewardText(data.reward)}`)
+    }
+  }
+  tripUI() {
+    for (const t of this.s.trips) {
+      const ms = remaining(this.s, t)
+      const el = this.box.querySelector('[data-trip="' + t.id + '"]')
+      if (!el) continue
+      el.querySelector('div small').textContent = ms ? duration(ms + 999) : '已完成'
+      el.querySelector('[data-f="recall"]').hidden = !ms
+      el.querySelector('[data-f="return"]').hidden = !!ms
+    }
+  }
+  idleUI() {
+    const s = this.s,
+      p = pending(s)
+    setHTML($('#fIncome'), money(p) || currency('coins', 0))
+    text('#fElapsed', duration(s.idleMs) + ' / 12 小时')
+    meter('#fStorage', s.idleMs / capacity)
+    setHTML($('#fRate'), currency('coins', this.battle.kit.perMin))
+    text('#fNextTicket', s.idleMs === capacity ? '已满' : duration(hour - (s.ticketMs % hour)))
+    $('[data-f="collect"]').disabled = !p.coins && !p.tickets
+  }
+  recentTalent() {
+    const b = this.battle
+    return b.lastTalent && b.time - b.lastTalent.at < 1.6 && !b.result ? b.lastTalent : null
+  }
+  refresh() {
+    const s = this.s,
+      b = this.battle
+    for (const el of this.hud.querySelectorAll('.fWallet [data-unit]')) {
+      const span = el.lastElementChild,
+        value = compact(s[el.dataset.unit])
+      if (span.textContent !== value) span.textContent = value
+    }
+    const wallet = $('.fWallet')
+    wallet.classList.toggle('dense', wallet.textContent.length >= 15)
+    const ready = hasGoal(s, this.host.records)
+    $('.fTopTools [data-f="goals"]').classList.toggle('fDot', ready)
+    $('.fNav [data-id="market"]').classList.toggle('fDot', hasGift(s))
+    $('.fNav [data-id="draw"]').classList.toggle('fDot', s.tickets >= 10)
+    const returns = s.trips.filter((t) => !remaining(s, t)).length
+    $('.fNav [data-id="crew"]').classList.toggle('fDot', returns > 0)
+    if (this.page === 'crew') {
+      const status = $('.fRoster [data-f="trips"]')
+      status.classList.toggle('fDot', returns > 0)
+      if (this.lastReturns !== returns) {
+        const grid = $('#fCrewGrid'),
+          top = grid.scrollTop
+        this.renderRoster()
+        grid.scrollTop = top
+      }
+    }
+    this.lastReturns = returns
+    $('.fTopTools [data-f="settings"]').classList.toggle('fDot', !!this.issue || !!this.slot.message)
+    if (this.modal?.kind === 'idle') this.idleUI()
+    if (this.modal?.kind === 'trips') this.tripUI()
+    if (this.page !== 'fight') return
+    text('#fLv', '机车 Lv.' + s.cars[0].lv)
+    text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
+    text('#fCount', b.defeated + '/' + b.wave.length)
+    text('#fLocation', `第 ${b.stage} 关 · ${stageName(b.stage)}`)
+    $('.fArea').classList.toggle('fBoss', isBoss(b.stage))
+    $('.fHealth').classList.toggle('fLow', b.hp / b.kit.hp < 0.35)
+    meter('#fHPbar', b.hp / b.kit.hp)
+    meter('#fShield', b.shield / b.kit.hp)
+    meter('#fProgress', b.defeated / b.wave.length)
+    text(
+      '#fClock',
+      this.stopped
+        ? '战斗已暂停'
+        : b.result
+          ? b.result.win
+            ? '胜利'
+            : '整备中'
+          : '剩余 ' + Math.ceil(b.limit - b.time) + ' 秒',
+    )
+    text('#fTip', currentTip(s, b))
+    text('#fBank', activeHint(s))
+    setHTML($('.fLive'), liveRow(b.lastShot || b.kit.turrets[0], this.recentTalent()))
+    setHTML($('[data-f="push"]'), icon(s.auto ? 'speed' : 'reset', 18) + (s.auto ? '自动推进' : '本关巡航'))
+    text('[data-f="speed"]', s.speed + '×')
+    const pause = $('[data-f="pause"]')
+    setHTML(pause, icon(this.stopped ? 'play' : 'pause', 18))
+    pause.setAttribute('aria-label', this.stopped ? '继续战斗' : '暂停战斗')
+    const result = $('#fResult')
+    result.hidden = !b.result
+    if (b.result) setHTML(result, resultRibbon(b))
+    const next = $('#fChallenge')
+    next.hidden = s.auto || !!b.result
+    if (!next.hidden) text('#fChallenge', '挑战第 ' + (s.best + 1) + ' 关 ›')
+    for (const el of this.main.querySelectorAll('.fSkill')) {
+      const skill = el.dataset.id,
+        t = b.cool[skill]
+      el.disabled =
+        this.stopped || t > 0 || !!b.result || (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length)
+      el.querySelector('i').style.transform = 'scaleY(' + t / (skill === 'repair' ? 16 : b.kit.pulseCd) + ')'
+      const remain = t > 0 ? Math.ceil(t) + 's' : ''
+      const em = el.querySelector('em')
+      if (em.textContent !== remain) em.textContent = remain
+    }
+  }
+  update(dt) {
+    const b = this.battle
+    if (!this.paused) {
+      for (let i = 0; i < this.s.speed; i++) b.tick(dt)
+    }
+    this.poll -= dt
+    if (this.poll <= 0) {
+      accrue(this.s, Date.now(), b.kit.perMin)
+      this.refresh()
+      this.poll = this.page === 'fight' ? 0.12 : 0.35
+    }
+  }
+  savePoint() {
+    if (this.closed) return null
+    accrue(this.s, Date.now(), this.battle.kit.perMin)
+    const ok = this.slot.persist(this.s)
+    const msg = ok ? this.slot.message : this.slot.message || '校验失败，请保留上次存档。'
+    if (this.issue !== msg) {
+      this.issue = msg
+      if (msg) this.toast(msg)
+    }
+    return null
+  }
+  returned() {
+    const gap = accrue(this.s, Date.now(), this.battle.kit.perMin)
+    this.refresh()
+    if (gap >= 60000 && !this.modal) this.open('idle')
+  }
+  snapshot() {
+    const b = this.battle
+    return {
+      id: this.id,
+      fleet: true,
+      tab: this.page,
+      dialog: this.modal?.kind || '',
+      paused: this.paused,
+      profile: this.s,
+      car: this.car,
+      preview: this.look ? bodyForm(carOf(this.s, this.car)?.lv || 1).next : null,
+      stage: b.stage,
+      time: b.time,
+      hp: b.hp,
+      shield: b.shield,
+      talent: b.lastTalent,
+      kit: b.kit,
+      cool: b.cool,
+      focus: b.focus,
+      result: b.result,
+      targets: Array.from(this.world.targetScreen, ([id, pos]) => ({ id, ...pos })),
+      storage: this.slot.status,
+      warning: this.issue,
+    }
+  }
+  resize() {
+    this.world.resize()
+  }
+  draw(dt) {
+    this.world.draw(dt, this.paused)
+  }
+  destroy() {
+    this.savePoint()
+    this.closed = true
+    this.events.abort()
+    clearTimeout(this.timer)
+    this.close()
+    this.world.destroy()
+  }
+}

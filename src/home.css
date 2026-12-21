@@ -747,3 +747,177 @@
     font-size: 14px;
   }
 }
+
+/* Two journeys share one illustrated station and own independent saves. */
+#library.single .intro {
+  bottom: 19%;
+  width: max-content;
+}
+#library.single .pitch {
+  margin-bottom: clamp(18px, 4.2vh, 58px);
+}
+#library .fleetLink {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.52vw, 28px);
+  width: 100%;
+  min-width: min(86vw, 350px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(9px, 1.42vh, 18px) clamp(14px, 1.54vw, 26px);
+  margin: 0 0 clamp(14px, 2.7vh, 38px);
+  text-align: left;
+  color: #372013;
+  background: linear-gradient(130deg, #ffdea1, #ffca77 58%, #ffb15e);
+  box-shadow:
+    inset 0 1px 1px #fff3cc,
+    0 4px #aa572b,
+    0 10px 24px #150e0f43;
+  border: 1px solid #ffdfa8;
+  border-radius: 12px;
+}
+.fleetLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: repeating-linear-gradient(120deg, #fff1bc52 0 10px, transparent 11px 20px);
+  mask-image: linear-gradient(120deg, #000, transparent 49%, transparent 80%, #000);
+}
+.fleetLink b {
+  font-size: clamp(17px, 1.5vw, 27px);
+  font-weight: 900;
+  letter-spacing: 0.11em;
+}
+.fleetLink small {
+  display: block;
+  color: #664327;
+  font-size: clamp(11px, 0.98vw, 17px);
+  font-weight: 650;
+  margin-top: 3px;
+}
+.fleetLink > svg {
+  margin-left: auto;
+  stroke-width: 2.4;
+}
+.fleetLineup {
+  display: flex;
+  padding-left: 12px;
+}
+.fleetLineup .fArt {
+  width: clamp(40px, 3.55vw, 66px);
+  aspect-ratio: 1;
+  border: 2px solid #fff9db;
+  margin-left: -12px;
+  border-radius: 100%;
+  box-shadow: 0 2px 6px #55280652;
+}
+#library .calls .launch {
+  background: #1b222cc7;
+  color: #fff4db;
+  box-shadow: 0 3px 20px #0001;
+  border: 1px solid #ffdfb491;
+}
+#library .calls .launch svg {
+  color: #ffcb79;
+}
+#library .calls .launch:hover {
+  background: #4b3329;
+}
+#library .fleetLink:hover {
+  filter: brightness(1.05);
+  transform: translateY(-2px);
+}
+@media (max-aspect-ratio: 9/10) {
+  #library.single .intro {
+    bottom: max(9.7vh, calc(env(safe-area-inset-bottom) + 35px));
+    width: 86.8vw;
+  }
+  #library.single .calls {
+    justify-content: space-between;
+  }
+  #library .fleetLink {
+    gap: 4vw;
+  }
+  .fleetLineup .fArt {
+    width: clamp(36px, 10.7vw, 56px);
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 870px) {
+  #library.single .intro {
+    left: max(5vw, env(safe-area-inset-left));
+  }
+  #library.single .calls {
+    gap: 15px;
+  }
+  #library.single .sideCalls {
+    gap: 13px;
+  }
+}
+@media (max-height: 550px) {
+  #library.single .intro {
+    bottom: 12%;
+  }
+  #library.single .pitch {
+    display: none;
+  }
+  #library.single .genre {
+    font-size: 13px;
+  }
+  #library.single h1 {
+    font-size: clamp(32px, 13.3vh, 59px);
+    margin-block: 0.14em 0.26em;
+  }
+  #library .fleetLink {
+    min-width: min(86vw, 286px);
+    gap: 10px;
+    padding: 5px 13px;
+    margin: 0 0 13px;
+  }
+  .fleetLineup .fArt {
+    width: 34px;
+  }
+  .fleetLink b {
+    font-size: 14px;
+  }
+  .fleetLink small {
+    font-size: 10px;
+    margin-top: 0;
+  }
+  #library.single .calls .launch {
+    min-height: 39px;
+    font-size: 14px;
+    padding: 0 12px;
+    min-width: 101px;
+  }
+  #library.single .intro .lastPlace {
+    top: calc(100% + 3px);
+  }
+}
+@media (max-height: 394px) and (max-width: 519px) {
+  #library.single .intro {
+    bottom: 20%;
+  }
+  #library.single .genre {
+    font-size: 12px;
+  }
+  #library.single .intro h1 {
+    font-size: 38px;
+  }
+  #library.single .homeCast button {
+    width: 27px;
+  }
+  #library.single .rushLink {
+    top: auto;
+    bottom: 7px;
+    min-height: 32px;
+  }
+  #library.single .rushLink small {
+    display: none;
+  }
+  #library.single .intro .lastPlace {
+    font-size: 10px;
+  }
+}

@@ -1,0 +1,653 @@
+.fGarage {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  --side: max(var(--inset), 2.4vw);
+}
+.fRailTabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px var(--side);
+  background: #101f30ef;
+  border-bottom: 1px solid var(--line);
+  touch-action: pan-x pinch-zoom;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.fRailTabs::-webkit-scrollbar {
+  display: none;
+}
+.fRailTabs button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: left;
+  gap: 10px;
+  background: #102132;
+  border: 1px solid #abc5da28;
+  border-radius: 12px;
+  padding: 8px 13px;
+  color: #ceddeb;
+  font-size: clamp(13px, 1.14vw, 18px);
+  font-weight: 740;
+  white-space: nowrap;
+  transition: background 0.22s;
+}
+.fRailTabs button small {
+  display: block;
+  color: #aabed2;
+  font-size: 0.81em;
+  font-weight: 600;
+}
+.fRailTabs button svg {
+  color: var(--hue);
+}
+.fRailTabs button[aria-pressed='true'] {
+  background: linear-gradient(130deg, #ffffff1e, #ffffff07);
+  border-color: var(--hue);
+  color: white;
+  box-shadow: inset 0 0 27px #fff1;
+}
+.fRailTabs button[aria-pressed='true'] small {
+  color: var(--gold);
+}
+.fBay {
+  display: grid;
+  grid-template-columns: minmax(0, 1.44fr) minmax(400px, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.fPreview {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: var(--gap) var(--side);
+  position: relative;
+  background: linear-gradient(0deg, #0d182875, transparent 16% 90%, #0d182831);
+}
+.fPreviewTitle,
+.fOrbit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.fPreviewTitle > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d5ecff;
+  font-weight: 620;
+  letter-spacing: 0.15em;
+}
+.fPreviewTitle > span::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: #7ce6ce;
+  box-shadow: 0 0 12px #63dac9;
+  transform: rotate(45deg);
+}
+.fPreviewTitle > b {
+  color: var(--gold);
+  letter-spacing: 0.03em;
+  font-size: 1.04em;
+}
+.fPreview .fFocus {
+  touch-action: none;
+  cursor: grab;
+}
+.fPreview .fFocus:active {
+  cursor: grabbing;
+}
+.fOrbit {
+  justify-content: center;
+  color: #adbdcc;
+  font-size: 0.94em;
+}
+.fOrbit span {
+  font-size: 0.92em;
+  letter-spacing: 0.09em;
+}
+.fOrbit .fCircle {
+  width: 37px;
+  height: 37px;
+  min-height: 37px;
+  border-radius: 50%;
+  background: #162b3ba6;
+  color: white;
+}
+.fCarBody {
+  background: radial-gradient(ellipse at 86% 0%, #2b445c, transparent 46%), #122132;
+  border-left: 1px solid #d5f1ff33;
+  color: #f8fbff;
+}
+.fCarInner {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: clamp(14px, 1.66vw, 28px) clamp(18px, 2.4vw, 48px) 25px;
+}
+.fCarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.fCarHead h2 {
+  font-size: clamp(22px, 1.93vw, 35px);
+  letter-spacing: 0.04em;
+}
+.fCarHead h2 i {
+  font: italic 800 0.72em/1.1 Arial;
+  color: var(--gold);
+}
+.fCarHead small {
+  color: var(--teal);
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+.fCarInner > .fNote {
+  margin: 6px 0 12px;
+}
+.fGrow {
+  background: linear-gradient(134deg, #44363780, #243848);
+  border: 1px solid #f7c37a45;
+  border-radius: 15px;
+  padding: 12px 15px 10px;
+  display: grid;
+  gap: 11px;
+  margin: 12px 0;
+}
+.fGrow > .fRow > b {
+  font-size: 1.04em;
+  color: var(--gold);
+}
+.fGrow small {
+  color: #c7e9dd;
+}
+.fTrainBtns .fBtn {
+  flex: 1;
+  white-space: nowrap;
+  font-size: 0.97em;
+  padding-inline: 5px;
+}
+.fTrainBtns .fCash {
+  font-size: 0.97em;
+  gap: 4px;
+}
+.fNeeded {
+  font-size: 0.89em;
+  color: #d4ddeb;
+}
+.fNeeded button {
+  padding: 4px 0 4px 8px;
+  color: var(--gold);
+}
+.fNeeded .fFastFit {
+  padding: 6px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #adffed;
+  border: 1px solid #6be6c580;
+  background: #165048;
+  border-radius: 9px;
+}
+.fMount {
+  scroll-margin-block: 7px;
+}
+.fPost,
+.fMount,
+.fOpen,
+.fPlace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.fPlace,
+.fMount {
+  border: 1px solid #bdddf628;
+  border-radius: 13px;
+  padding: 8px 11px;
+  background: linear-gradient(135deg, #183045, #182a3b);
+}
+.fPlace {
+  border-color: #86decc4d;
+  background: linear-gradient(135deg, #1d4149, #182b3b);
+}
+.fPlace small,
+.fMount small {
+  display: block;
+  white-space: nowrap;
+  color: #c0d0e2;
+  font-weight: 480;
+  margin-top: 3px;
+}
+.fPlace > div b {
+  color: #a7f3dd;
+}
+.fPost {
+  min-width: 105px;
+  background: #102131a8;
+  color: #ffe1a3;
+  border: 1px solid #afcde033;
+  border-radius: 12px;
+  padding: 4px 8px 4px 5px;
+  text-align: left;
+  gap: 8px;
+  flex-shrink: 0;
+  justify-content: center;
+}
+.fPost > svg {
+  margin: 6px;
+}
+.fPost small {
+  font-size: 11px;
+  margin-top: 0;
+}
+.fPost .fArt,
+.fListItem .fArt,
+.fEmpty {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid #fff4;
+}
+.fPlaceHead {
+  margin: 14px 0 8px;
+}
+.fMounts {
+  display: grid;
+  gap: 7px;
+}
+.fMount > button:first-child:not(.fPost) {
+  padding: 4px 8px 4px 0;
+  text-align: left;
+  flex: 1;
+  min-height: 54px;
+}
+.fOpen {
+  min-height: 54px;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px dashed #88efc9ab;
+  background: #7fe5e00e;
+  color: #a5ffe6;
+}
+.fNewCar {
+  margin-top: 24px;
+  padding-bottom: 7px;
+}
+.fNewCar .fBtn {
+  width: 100%;
+  margin: 16px 0 10px;
+}
+.fNewCar .fColor {
+  margin-top: 10px;
+}
+.fNewCar > small {
+  display: block;
+  text-align: center;
+}
+.fRoster {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.fRoster .fRosterCount {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  color: var(--soft);
+  font-size: 0.91em;
+  padding: 14px 0;
+}
+.fRosterCount b {
+  color: var(--teal);
+}
+#fShowing {
+  margin-left: auto;
+}
+.fRoster .fFilters .fSearch {
+  max-width: 525px;
+}
+.fRoster .fFilters {
+  gap: 10px;
+}
+#fCrewGrid {
+  padding: 4px 6px 22px 0;
+  --card-width: 143px;
+}
+.fRoster .fTile .fArt {
+  --crop: 41%;
+}
+.fTile.fHas {
+  border-color: var(--rarity);
+}
+.fTile.fUnseen .fArt {
+  filter: saturate(0.6) brightness(0.93);
+}
+.fTile.fUnseen::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: 9px;
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #0d182ac9;
+  box-shadow:
+    0 -4px 0 -2px #0e2338,
+    0 -4px 0 0px #f4f9ffdf,
+    0 0 0 2px #f4f9ffdf;
+}
+.fTile.fUnseen:hover .fArt {
+  filter: none;
+}
+@media (min-width: 1220px) and (min-height: 760px) {
+  .fCarInner {
+    padding-top: 2.9vh;
+  }
+  .fCarInner > .fNote {
+    margin: 9px 0 16px;
+  }
+  .fGrow {
+    margin: 16px 0;
+    gap: 14px;
+    padding: 16px 19px 13px;
+  }
+}
+@media (max-width: 980px) {
+  .fRailTabs button {
+    flex: 1 0 auto;
+    padding: 7px 10px;
+    gap: 7px;
+  }
+  .fRailTabs button svg {
+    width: 20px;
+  }
+  .fCarInner {
+    padding: 14px 16px 20px;
+  }
+  .fBay {
+    grid-template-columns: minmax(0, 1.1fr) minmax(346px, 1fr);
+  }
+  .fGrow {
+    padding: 10px 12px;
+  }
+  .fRoster .fFilters {
+    gap: 6px;
+  }
+  #fCrewGrid {
+    --card-width: 128px;
+  }
+}
+@media (max-width: 710px) and (min-height: 521px),
+  (max-width: 710px) and (orientation: portrait),
+  (max-aspect-ratio: 3/4) {
+  .fBay {
+    grid-template-columns: 100%;
+    grid-template-rows: clamp(157px, 34%, 385px) minmax(0, 1fr);
+  }
+  .fRailTabs {
+    gap: 6px;
+    padding: 7px var(--inset);
+  }
+  .fRailTabs button {
+    font-size: 12px;
+    gap: 6px;
+    border-radius: 10px;
+    padding: 6px 9px;
+  }
+  .fRailTabs button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fPreview {
+    padding: 9px var(--inset);
+    grid-template-rows: 1fr;
+  }
+  .fPreviewTitle {
+    position: absolute;
+    inset: 10px auto auto var(--inset);
+    font-size: 11px;
+    display: grid;
+    gap: 3px;
+    pointer-events: none;
+  }
+  .fPreviewTitle span {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+  .fPreviewTitle > span::before {
+    width: 5px;
+    height: 5px;
+  }
+  .fOrbit {
+    position: absolute;
+    inset: auto var(--inset) 9px auto;
+    gap: 6px;
+  }
+  .fOrbit .fCircle {
+    width: 33px;
+    min-height: 33px;
+    height: 33px;
+  }
+  .fOrbit span {
+    display: none;
+  }
+  .fCarBody {
+    border: 0;
+    border-top: 1px solid #ffffff36;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -6px 29px #050f1e4a;
+  }
+  .fCarInner {
+    padding: 12px 14px 23px;
+  }
+  .fCarInner > .fNote {
+    font-size: 12px;
+    margin: 5px 0 9px;
+  }
+  .fGrow {
+    margin: 10px 0;
+  }
+  .fGrow small {
+    font-size: 11px;
+  }
+  .fGrow > .fRow > b {
+    font-size: 13px;
+  }
+  .fPlaceHead {
+    margin: 8px 0 6px;
+  }
+  .fCarHead h2 {
+    font-size: 21px;
+  }
+  .fPlace,
+  .fMount {
+    min-height: 56px;
+    padding: 5px 10px;
+  }
+  .fNewCar {
+    margin-top: 0;
+  }
+  .fRoster .fFilters .fSearch {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .fRoster .fFilters select {
+    flex: 1;
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .fRoster .fFilters .fBtn {
+    width: 36px;
+    padding: 5px;
+    flex-shrink: 0;
+  }
+  .fRoster .fRosterCount {
+    gap: 12px;
+    padding-block: 10px;
+    font-size: 12px;
+  }
+  #fCrewGrid {
+    padding-right: 0;
+  }
+}
+@media (max-width: 360px) {
+  .fBay {
+    grid-template-rows: 132px minmax(0, 1fr);
+  }
+  .fCarInner {
+    padding-inline: 10px;
+  }
+  .fCarInner .fGrow {
+    padding-inline: 8px;
+  }
+  .fCarInner .fGrow small {
+    font-size: 10px;
+  }
+  .fCarInner .fTrainBtns .fBtn {
+    font-size: 12px;
+  }
+  .fCarInner .fNeeded {
+    font-size: 11px;
+  }
+  .fCarInner .fMounts small {
+    font-size: 11px;
+  }
+  .fPost {
+    min-width: 88px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .fPost .fArt {
+    width: 33px;
+    height: 33px;
+  }
+  .fRoster .fFilters select {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fRailTabs {
+    padding: 4px var(--inset);
+    gap: 5px;
+  }
+  .fRailTabs button {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  .fRailTabs button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .fRailTabs button small {
+    font-size: 10px;
+  }
+  .fBay {
+    grid-template-columns: minmax(0, 1fr) minmax(302px, 49%);
+  }
+  .fCarInner {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .fCarInner > .fNote {
+    margin: 3px 0;
+  }
+  .fCarHead h2 {
+    font-size: 18px;
+  }
+  .fGrow {
+    padding: 6px 8px;
+    gap: 6px;
+    margin-block: 6px;
+  }
+  .fCarInner .fBtn {
+    font-size: 12px;
+    min-height: 33px;
+  }
+  .fPreviewTitle {
+    font-size: 11px;
+  }
+  .fPreview {
+    padding: 6px 10px;
+  }
+  .fOrbit {
+    position: absolute;
+    inset: auto 10px 5px;
+    justify-content: space-between;
+  }
+  .fOrbit span {
+    display: none;
+  }
+  .fOrbit .fCircle {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .fPreview .fFocus {
+    margin-top: -17px;
+  }
+  .fRoster .fHeading {
+    margin-bottom: 5px;
+  }
+  .fRoster .fFilters {
+    gap: 4px;
+  }
+  .fRoster .fFilters .fSearch {
+    flex: 1 1 124px;
+  }
+  .fRoster .fFilters select {
+    width: 88px;
+  }
+  .fRoster .fFilters input {
+    font-size: 14px;
+  }
+  .fRoster .fRosterCount {
+    padding-block: 3px;
+    font-size: 11px;
+  }
+  .fRoster .fFilters :is(select, .fSearch) {
+    height: 33px;
+    font-size: 12px;
+  }
+  #fCrewGrid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .fBay {
+    grid-template-rows: 110px minmax(0, 1fr);
+  }
+  .fRailTabs {
+    padding-block: 3px;
+  }
+  .fRailTabs button {
+    padding-block: 3px;
+  }
+  .fRoster .fRosterCount {
+    padding: 5px 0;
+  }
+  .fRoster .fFilters :is(.fSearch, select) {
+    height: 33px;
+  }
+}
+@media (max-width: 520px) and (orientation: landscape) {
+  .fPreviewTitle {
+    justify-content: center;
+  }
+  .fPreviewTitle > span {
+    display: none;
+  }
+  .fPreview .fFocus {
+    margin-top: 0;
+  }
+}

@@ -1,0 +1,566 @@
+import {
+  carIds,
+  chassis,
+  weapons,
+  gunIds,
+  aims,
+  sockets,
+  lineIndex,
+  links,
+  affinity,
+  personBonus,
+  exchangeCost,
+} from './fleetCatalog.js'
+import { passengers, byGrade } from './fleetCast.js'
+
+// These are the only resources that can be spent. All four are obtainable offline.
+export const units = { coins: '铆币', stars: '星晶', tickets: '招募券', medals: '信章' }
+export const hour = 3600000,
+  capacity = 12 * hour,
+  max = Number.MAX_SAFE_INTEGER
+export const plus = (x, y) => Math.min(max, x + y)
+export const carOf = (s, id) => s.cars.find((c) => c.id === id)
+export const countCrew = (s) => s.copies.filter(Boolean).length
+const mount = (gun = null, op = null) => ({ gun, op, aim: gun ? weapons[gun].aim : 'close' })
+function makeCar(id, work = null, op = null) {
+  return { id, lv: 1, work, mounts: [mount(chassis[id].start, op)] }
+}
+export function newFleet(now = Date.now()) {
+  const cars = [makeCar('engine', 12, 4), makeCar('guard', 1, 2), makeCar('cargo', 0)]
+  return {
+    format: 1,
+    coins: 2600,
+    stars: 120,
+    tickets: 10,
+    medals: 0,
+    cars,
+    lab: Object.fromEntries(gunIds.map((g) => [g, Number(cars.some((c) => chassis[c.id].start === g))])),
+    copies: passengers.map((p) => Number([0, 1, 2, 3, 4, 12].includes(p.id))),
+    draws: 0,
+    sinceSR: 0,
+    sinceSSR: 0,
+    log: [],
+    trips: [],
+    mail: [],
+    best: 0,
+    stage: 1,
+    auto: true,
+    speed: 1,
+    wins: 0,
+    kills: 0,
+    lastAt: now,
+    idleMs: 0,
+    bank: 0,
+    ticketMs: 0,
+    claimed: [],
+    daily: 0,
+    orders: 0,
+    lastPack: 0,
+  }
+}
+export function earn(s, reward) {
+  for (const key of Object.keys(units)) if (reward[key]) s[key] = plus(s[key], reward[key])
+}
+export function canPay(s, cost) {
+  return Object.entries(cost).every(
+    ([k, n]) => Object.hasOwn(units, k) && Number.isSafeInteger(n) && n >= 0 && s[k] >= n,
+  )
+}
+function pay(s, cost) {
+  if (!canPay(s, cost)) return false
+  for (const [k, n] of Object.entries(cost)) s[k] -= n
+  return true
+}
+// A slot of -1 always means the car's work bench. Zero is a real turret.
+export function posts(s) {
+  const all = []
+  for (const c of s.cars) {
+    all.push({ car: c.id, slot: -1, person: c.work, gun: null, name: chassis[c.id].role })
+    c.mounts.forEach(({ op, gun }, slot) => {
+      if (gun) all.push({ car: c.id, slot, person: op, gun, name: slot + 1 + ' 号 · ' + weapons[gun].name })
+    })
+  }
+  return all
+}
+export const dutyOf = (s, id) => posts(s).find((t) => t.person === id)
+export const postAt = (s, car, slot) => posts(s).find((t) => t.car === car && t.slot === slot)
+export const specialty = (p, t) => (t.slot === -1 ? p.car === t.car : p.gun === t.gun)
+export function efficiency(s, t, id = t.person) {
+  if (id === null) return t.slot === -1 ? 100 : 50
+  const p = passengers[id]
+  return 100 + personBonus(p, s.copies[id]) + (specialty(p, t) ? affinity : 0)
+}
+function place(s, t, id) {
+  const c = carOf(s, t.car)
+  if (t.slot === -1) c.work = id
+  else c.mounts[t.slot].op = id
+}
+export function assign(s, car, slot, id) {
+  const to = postAt(s, car, slot)
+  if (!to || to.person === id || (id !== null && (!Number.isInteger(id) || !s.copies[id] || tripOf(s, id))))
+    return false
+  const from = id === null ? null : dutyOf(s, id)
+  // Moving into an occupied post swaps workers. Nobody can be in two places.
+  if (from) place(s, from, to.person)
+  place(s, to, id)
+  return true
+}
+export function autoStaff(s) {
+  const all = posts(s),
+    on = new Set(all.map((t) => t.person)),
+    filled = new Set()
+  for (const trip of s.trips) on.add(trip.id)
+  const pool = []
+  for (const t of all.filter((t) => t.person === null)) {
+    for (const p of passengers)
+      if (!on.has(p.id) && s.copies[p.id])
+        pool.push({ id: p.id, t, weight: efficiency(s, t, p.id) - efficiency(s, t) })
+  }
+  for (const { id, t } of pool.sort((a, b) => b.weight - a.weight)) {
+    if (filled.has(t) || on.has(id)) continue
+    place(s, t, id)
+    on.add(id)
+    filled.add(t)
+  }
+  return filled.size
+}
+export function lineCounts(s) {
+  const result = links.map(() => 0)
+  for (const { person } of posts(s)) if (person !== null) result[lineIndex(person)]++
+  return result
+}
+export function pairBonus(s) {
+  const counts = lineCounts(s)
+  return Object.fromEntries(links.map((link, i) => [link.key, (Math.floor(counts[i] / 2) * link.buff) / 100]))
+}
+export function buyCar(s, id) {
+  if (!carIds.includes(id) || carOf(s, id) || !pay(s, { coins: chassis[id].price })) return false
+  const item = makeCar(id)
+  s.cars.push(item)
+  const gun = chassis[id].start
+  s.lab[gun] = Math.max(1, s.lab[gun])
+  return true
+}
+// Arithmetic progressions allow late-game upgrades without a level table.
+function batchPrice(first, step, n) {
+  return n * (first + ((n - 1) * step) / 2)
+}
+export function carPrice(c, n = 1) {
+  const engine = c.id === 'engine'
+  return batchPrice((engine ? 120 : 75) + (c.lv - 1) * (engine ? 34 : 22), engine ? 34 : 22, n)
+}
+export function labPrice(s, gun, n = 1) {
+  const level = s.lab[gun]
+  if (!level) return weapons[gun].price
+  return batchPrice(100 + level * 42, 42, n)
+}
+export function upgrade(s, id, n = 1) {
+  const c = carOf(s, id)
+  if (!c || !Number.isSafeInteger(n) || n < 1 || !pay(s, { coins: carPrice(c, n) })) return false
+  c.lv += n
+  while (c.mounts.length < sockets(c.lv)) c.mounts.push(mount())
+  return true
+}
+export function research(s, gun, n = 1) {
+  if (
+    !gunIds.includes(gun) ||
+    !Number.isSafeInteger(n) ||
+    n < 1 ||
+    (!s.lab[gun] && n !== 1) ||
+    !pay(s, { coins: labPrice(s, gun, n) })
+  )
+    return false
+  s.lab[gun] += n
+  return true
+}
+export function install(s, id, i, gun) {
+  const slot = carOf(s, id)?.mounts[i]
+  if (!Number.isInteger(i) || !slot || slot.gun === gun) return false
+  if (gun === null) {
+    if (posts(s).filter((t) => t.gun).length <= 1) return false
+    Object.assign(slot, mount())
+    return true
+  }
+  if (!gunIds.includes(gun) || (!s.lab[gun] && !research(s, gun))) return false
+  Object.assign(slot, mount(gun, slot.op))
+  return true
+}
+export function aimAt(s, id, i, aim) {
+  const a = carOf(s, id)?.mounts[i]
+  if (!a?.gun || !Object.hasOwn(aims, aim)) return false
+  a.aim = aim
+  return true
+}
+
+export function benefits(s, c) {
+  const amp = efficiency(s, { car: c.id, slot: -1, person: c.work }) / 100
+  const base = {
+    engine: 0.08 + 0.035 * (c.lv - 1),
+    guard: 72 + 18 * (c.lv - 1),
+    cargo: 9 + 3 * (c.lv - 1),
+    forge: 2.5 + 0.62 * (c.lv - 1),
+    frost: 0.24 + 0.045 * (c.lv - 1),
+    volt: 0.12 + 0.026 * (c.lv - 1),
+    sky: 0.22 + 0.04 * (c.lv - 1),
+  }
+  const a = amp * base[c.id]
+  return c.id === 'volt' ? a / (1 + a / 2) : a
+}
+export const carPower = (lv) => 1 + 0.13 * (lv - 1)
+export const gunPower = (lv) => 1 + 0.11 * (lv - 1)
+export function stats(s) {
+  const b = pairBonus(s)
+  const values = Object.fromEntries(carIds.map((id) => [id, 0]))
+  let hp = 90
+  for (const c of s.cars) {
+    values[c.id] = benefits(s, c)
+    hp += 40 + 13 * (c.lv - 1)
+  }
+  const haste = 1 + b.haste + values.volt,
+    power = (1 + values.engine) * (1 + b.damage)
+  const turrets = posts(s)
+    .filter((t) => t.gun)
+    .map((t) => {
+      const c = carOf(s, t.car),
+        g = weapons[t.gun]
+      const hit = (g.hit * power * carPower(c.lv) * gunPower(s.lab[t.gun]) * efficiency(s, t)) / 100
+      const talents = [c.work, t.person].filter((id) => id !== null && s.mail.includes(id))
+      return { ...t, key: t.car + '-' + t.slot, hit, cd: g.cd / haste, aim: c.mounts[t.slot].aim, talents }
+    })
+  const dps = turrets.reduce((v, t) => v + t.hit / t.cd, 0)
+  return {
+    turrets,
+    hp: Math.round((hp + values.guard) * (1 + b.armor)),
+    regen: values.forge,
+    haste,
+    dps,
+    power,
+    values,
+    pulse: dps * (1.55 + b.pulse),
+    pulseCd: 12 / Math.sqrt(haste),
+    air: 1 + values.sky + b.antiAir,
+    elite: 1 + values.sky + b.elite,
+    heavy: 1 + b.heavy,
+    shatter: 1 + values.frost + b.shatter,
+    prize: 1 + b.prize,
+    perMin: Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate)),
+  }
+}
+
+// Accrue real time at the rate in effect BEFORE any change to the roster/level.
+// Time is capped across sessions. A backwards wall clock cannot mint rewards.
+export function accrue(s, now = Date.now(), perMin = stats(s).perMin) {
+  const elapsed = Math.max(0, now - s.lastAt)
+  s.lastAt = Math.max(s.lastAt, now)
+  const ms = Math.min(capacity - s.idleMs, elapsed)
+  s.idleMs += ms
+  s.bank = plus(s.bank, (ms * perMin) / 60000)
+  s.ticketMs += ms
+  return ms
+}
+export const pending = (s) => ({ coins: Math.floor(s.bank + 1e-8), tickets: Math.floor(s.ticketMs / hour) })
+export function collect(s) {
+  const result = pending(s)
+  if (!result.coins && !result.tickets) return null
+  earn(s, result)
+  s.bank = Math.max(0, s.bank - result.coins)
+  s.ticketMs %= hour
+  s.idleMs = 0
+  return result
+}
+export function drawChances(s) {
+  // SR-or-better protection converts R to SR and leaves SSR at 5%.
+  return s.sinceSSR === 39 ? [0, 0, 100] : s.sinceSR === 9 ? [0, 95, 5] : [65, 30, 5]
+}
+export function recruit(s, n, rng = Math.random) {
+  if (![1, 10].includes(n) || !pay(s, { tickets: n })) return null
+  const drawn = []
+  for (let i = 0; i < n; i++) {
+    const [r, sr] = drawChances(s),
+      roll = rng() * 100
+    const rank = roll < r ? 0 : roll < r + sr ? 1 : 2
+    const list = byGrade[rank],
+      p = list[Math.floor(rng() * list.length)]
+    s.sinceSSR = rank === 2 ? 0 : s.sinceSSR + 1
+    s.sinceSR = rank > 0 ? 0 : s.sinceSR + 1
+    const first = !s.copies[p.id],
+      medals = first ? 1 : [2, 4, 8][rank]
+    s.copies[p.id] = plus(s.copies[p.id], 1)
+    earn(s, { medals })
+    s.draws = plus(s.draws, 1)
+    const result = { id: p.id, first, medals }
+    drawn.push(result)
+    s.log.unshift(result)
+  }
+  s.log.length = Math.min(40, s.log.length)
+  return drawn
+}
+export function invite(s, id) {
+  if (
+    !Number.isInteger(id) ||
+    !passengers[id] ||
+    s.copies[id] ||
+    !pay(s, { medals: exchangeCost(passengers[id]) })
+  )
+    return false
+  s.copies[id] = 1
+  return true
+}
+
+export const bundles = [
+  {
+    id: 'welcome',
+    tab: 'gifts',
+    icon: 'gift',
+    name: '启程见面礼',
+    once: true,
+    cost: {},
+    reward: { coins: 1500, tickets: 5, medals: 5 },
+  },
+  {
+    id: 'morning',
+    tab: 'gifts',
+    icon: 'sun',
+    name: '每日补给',
+    daily: true,
+    cost: {},
+    reward: { stars: 60, tickets: 1, coins: 360 },
+  },
+  {
+    id: 'workshop',
+    tab: 'gifts',
+    icon: 'gear',
+    name: '整备站礼包',
+    once: true,
+    cost: { stars: 120 },
+    reward: { coins: 4100, tickets: 2 },
+  },
+  {
+    id: 'meet',
+    tab: 'gifts',
+    icon: 'people',
+    name: '同乡邀请函',
+    once: true,
+    cost: { stars: 300 },
+    reward: { medals: 30, tickets: 3 },
+  },
+  { id: 'one', tab: 'shop', icon: 'ticket', name: '招募券', cost: { stars: 60 }, reward: { tickets: 1 } },
+  {
+    id: 'ten',
+    tab: 'shop',
+    icon: 'ticket',
+    name: '十连招募券',
+    cost: { stars: 540 },
+    reward: { tickets: 10 },
+  },
+  { id: 'coins', tab: 'shop', icon: 'chest', name: '铆币箱', cost: { stars: 60 }, reward: { coins: 1200 } },
+  {
+    id: 'post',
+    tab: 'shop',
+    icon: 'journal',
+    name: '远方来信',
+    cost: { coins: 1800 },
+    reward: { medals: 2 },
+  },
+]
+export const charges = [120, 680, 1680]
+export function simulate(s, index) {
+  if (!Number.isInteger(index) || !charges[index]) return false
+  s.orders = plus(s.orders, 1)
+  s.lastPack = charges[index]
+  earn(s, { stars: charges[index] })
+  return true
+}
+export function localDay(now = Date.now()) {
+  const d = new Date(now)
+  return d.getFullYear() * 10000 + 100 * (d.getMonth() + 1) + d.getDate()
+}
+export function bought(s, item, now = Date.now()) {
+  return item.daily ? s.daily >= localDay(now) : item.once && s.claimed.includes(item.id)
+}
+export function trade(s, id, now = Date.now()) {
+  const item = bundles.find((b) => b.id === id)
+  if (!item || bought(s, item, now) || !pay(s, item.cost)) return false
+  if (item.once) s.claimed.push(id)
+  if (item.daily) s.daily = localDay(now)
+  earn(s, item.reward)
+  return true
+}
+export const goals = [
+  {
+    id: 'second',
+    name: '一车双炮',
+    desc: '一节车厢装上 2 座炮塔',
+    target: 2,
+    reward: { coins: 500, stars: 60 },
+    metric: (s) => Math.max(...s.cars.map((c) => c.mounts.filter((a) => a.gun).length)),
+  },
+  {
+    id: 'branch',
+    name: '加挂新车',
+    desc: '列车扩充至 4 节',
+    target: 4,
+    reward: { coins: 800, tickets: 2 },
+    metric: (s) => s.cars.length,
+  },
+  {
+    id: 'boss',
+    name: '穿过锈谷',
+    desc: '远征通关第 5 关',
+    target: 5,
+    reward: { coins: 1000, tickets: 3 },
+    metric: (s) => s.best,
+  },
+  {
+    id: 'dozen',
+    name: '满座',
+    desc: '招募 12 位不同的乘客',
+    target: 12,
+    reward: { medals: 8, stars: 60 },
+    metric: countCrew,
+  },
+  {
+    id: 'engine',
+    name: '进化星海',
+    desc: '星火机车升到 10 级',
+    target: 10,
+    reward: { coins: 1800, tickets: 3 },
+    metric: (s) => s.cars[0].lv,
+  },
+  {
+    id: 'crew',
+    name: '万里同乡',
+    desc: '同时安排 4 名同乡上岗',
+    target: 4,
+    reward: { medals: 6, stars: 120 },
+    metric: (s) => Math.max(...lineCounts(s)),
+  },
+  {
+    id: 'full',
+    name: '移动要塞',
+    desc: '列车扩充至 7 节',
+    target: 7,
+    reward: { coins: 2400, tickets: 4 },
+    metric: (s) => s.cars.length,
+  },
+  {
+    id: 'story',
+    name: '曙光城的来信',
+    desc: '通关一次「失联车队」主线',
+    target: 1,
+    reward: { medals: 15, tickets: 5 },
+    metric: (s, r) => r.wins || 0,
+  },
+  {
+    id: 'saved',
+    name: '一张旧合影',
+    desc: '获得主线重逢车票',
+    target: 1,
+    reward: { medals: 15, stars: 300 },
+    metric: (s, r) => Number(!!r.reunion),
+  },
+  {
+    id: 'rush',
+    name: '海岸电台',
+    desc: '成功完成一次「60 秒急援」',
+    target: 1,
+    reward: { coins: 1600, tickets: 3 },
+    metric: (s, r) => Number(r.rush > 0),
+  },
+  {
+    id: 'family',
+    name: '灯火长街',
+    desc: '集齐 80 位乘客',
+    target: 80,
+    reward: { stars: 1200, coins: 80000 },
+    metric: countCrew,
+  },
+]
+export function goalState(s, g, record = {}) {
+  const done = s.claimed.includes(g.id),
+    value = done ? g.target : Math.min(g.target, g.metric(s, record))
+  return { value, done, ready: !done && value >= g.target }
+}
+export function takeGoal(s, id, record = {}) {
+  const g = goals.find((g) => g.id === id)
+  if (!g || !goalState(s, g, record).ready) return false
+  s.claimed.push(g.id)
+  earn(s, g.reward)
+  return true
+}
+export function stagePrize(s, stage, prize = stats(s).prize) {
+  const first = s.best < stage,
+    boss = stage % 5 === 0
+  return {
+    coins: Math.round((45 + stage * 5) * (boss ? 1.7 : 1) * (first ? 2 : 1) * prize),
+    stars: first ? (boss ? 90 : 30) : 0,
+    tickets: first && boss ? 2 : 0,
+  }
+}
+export function clearStage(s, prize) {
+  const reward = stagePrize(s, s.stage, prize)
+  earn(s, reward)
+  s.wins = plus(s.wins, 1)
+  s.best = Math.max(s.best, s.stage)
+  if (s.auto) s.stage = plus(s.best, 1)
+  return reward
+}
+export function travel(s, n, auto = false) {
+  if (!Number.isSafeInteger(n) || n < 1 || n > s.best + 1) return false
+  s.stage = n
+  s.auto = auto
+  return true
+}
+
+// Reserve passengers can run one errand each. Only wall time already accounted
+// for by accrue() counts. No background timers, duplicate awards or paid skips.
+export const errands = [
+  ['修好旧电台', 1, 65, 2, 0],
+  ['为灯塔送电', 5, 210, 6, 0],
+  ['接引雪山向导', 15, 480, 14, 1],
+  ['护送炉芯', 30, 840, 24, 2],
+  ['收集越冬种子', 60, 1400, 36, 3],
+  ['勘察新桥', 90, 1850, 46, 4],
+  ['补给缺水驿站', 120, 2300, 58, 5],
+  ['搭建巡演舞台', 180, 3100, 68, 6],
+  ['运回旧城图纸', 240, 3800, 85, 7],
+  ['点亮全街花灯', 360, 5400, 120, 9],
+].map(([title, minutes, coins, stars, medals], i) => ({
+  title,
+  minutes,
+  ms: minutes * 60000,
+  reward: { coins, stars, medals },
+  line: links[i].line,
+}))
+export const tripOf = (s, id) => s.trips.find((t) => t.id === id)
+export const remaining = (s, t) => Math.max(0, errands[t.route].ms - (s.lastAt - t.at))
+export function errandPay(route, id) {
+  const reward = { ...errands[route].reward }
+  if (lineIndex(id) === route) reward.coins = Math.round(reward.coins * 1.5)
+  return reward
+}
+export function sendTrip(s, route, id) {
+  if (
+    s.trips.length >= 3 ||
+    !Number.isInteger(route) ||
+    !errands[route] ||
+    s.trips.some((t) => t.route === route)
+  )
+    return false
+  if (!Number.isInteger(id) || !s.copies[id] || tripOf(s, id) || dutyOf(s, id)) return false
+  s.trips.push({ id, route, at: s.lastAt })
+  return true
+}
+export function endTrip(s, id, recall = false) {
+  const t = tripOf(s, id)
+  if (!t) return null
+  const ms = remaining(s, t)
+  if (ms && !recall) return null
+  s.trips.splice(s.trips.indexOf(t), 1)
+  if (ms) return { reward: {}, recalled: true }
+  const reward = errandPay(t.route, id)
+  earn(s, reward)
+  const fresh = !s.mail.includes(id)
+  if (fresh) s.mail.unshift(id)
+  return { reward, fresh, recalled: false }
+}

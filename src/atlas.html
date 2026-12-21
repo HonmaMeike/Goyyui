@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#111e2c" />
+    <title>末日列车 · 80 人乘务图鉴</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        background:
+          radial-gradient(ellipse at 70% 0%, #2e4559, transparent 85vh),
+          linear-gradient(125deg, #15283b, #0e1a29);
+        min-height: 100vh;
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          'Microsoft Yahei',
+          sans-serif;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+        border: none;
+      }
+      i {
+        font-style: normal;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      main {
+        width: min(95%, 1380px);
+        margin: 0 auto;
+        padding: clamp(12px, 2vw, 32px) 2% 36px;
+      }
+      header {
+        overflow: hidden;
+        position: relative;
+        display: grid;
+        grid-template-columns: 45% 55%;
+        align-items: center;
+        min-height: 230px;
+        border-radius: 22px;
+        border: 1px solid #ffd99c3b;
+        isolation: isolate;
+        background: radial-gradient(ellipse at 70% 90%, #bb6f3a90, #111f30 80%), #71533d;
+        box-shadow: 0 12px 40px #0001;
+      }
+      header::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--grain);
+        z-index: -1;
+      }
+      header article {
+        padding: clamp(16px, 2.4vw, 36px);
+        position: relative;
+        z-index: 1;
+      }
+      header i {
+        color: var(--gold);
+        font: italic 900 0.85em/1.2 Arial;
+        letter-spacing: 0.16em;
+      }
+      h1 {
+        font-size: clamp(26px, 3.8vw, 52px);
+        letter-spacing: 0.055em;
+        font-weight: 900;
+        margin: 0.16em 0;
+        white-space: nowrap;
+      }
+      h1 em {
+        color: var(--gold);
+        font: italic 900 1.15em/1 Arial;
+        letter-spacing: 0;
+        margin-right: 0.16em;
+      }
+      header p {
+        font-size: 1em;
+        color: #dfe9f3;
+      }
+      #lineup {
+        height: 100%;
+        position: relative;
+      }
+      #lineup button {
+        width: 21.5%;
+        height: auto;
+        aspect-ratio: 1/2;
+        position: absolute;
+        left: calc(39.25% + var(--i) * 18.1%);
+        top: calc(8% + (var(--i) * var(--i)) * 3%);
+        transform: rotate(calc(var(--i) * 4deg));
+        border-radius: 16px;
+        overflow: hidden;
+        border: 2px solid #fff3da;
+        box-shadow: 0 0 24px #0e162866;
+        transition: transform 0.24s;
+      }
+      #lineup button:is(:hover, :focus-visible) {
+        z-index: 3;
+        transform: translateY(-5%);
+      }
+      #lineup .fArt {
+        position: absolute;
+        inset: 0;
+        --crop: 0%;
+      }
+      #rail {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 0;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: linear-gradient(180deg, #142438 64%, #142438e6);
+        border-bottom: 1px solid var(--line);
+        margin: 18px 0 0;
+        border-radius: 12px;
+        padding-inline: 12px;
+        box-shadow: 0 4px 16px #0e172340;
+      }
+      #select,
+      #select .fSearch {
+        flex: 1;
+      }
+      #total {
+        font-weight: bold;
+        font-size: 1.04em;
+        color: var(--gold);
+        white-space: nowrap;
+      }
+      section h2 {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 1.27em;
+        letter-spacing: 0.08em;
+        margin: 28px 0 13px;
+      }
+      section h2 i {
+        font: italic 900 0.98em/1 Arial;
+        color: #15243a;
+        background: var(--gold);
+        padding: 4px 8px;
+        border-radius: 7px;
+        letter-spacing: 0;
+      }
+      section h2 span {
+        height: 1px;
+        flex: 1;
+        background: repeating-linear-gradient(90deg, #d9eaff40 0 5px, transparent 5px 10px);
+      }
+      #pages .fGrid {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
+      footer {
+        margin-top: 30px;
+        text-align: center;
+      }
+      .radioFace {
+        background-image: url(asset:crew.webp);
+      }
+      @media (max-width: 1050px) {
+        #pages .fGrid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        header {
+          min-height: 175px;
+        }
+        header p {
+          font-size: 12px;
+        }
+        #rail {
+          gap: 8px;
+        }
+      }
+      @media (max-width: 760px) {
+        #total {
+          display: none;
+        }
+        header {
+          grid-template-columns: 50% 50%;
+        }
+        #rail {
+          padding: 7px 8px;
+          margin-top: 8px;
+        }
+        header article {
+          padding: 16px;
+        }
+      }
+      @media (max-width: 590px) {
+        header {
+          grid-template-columns: 100%;
+          grid-template-rows: auto 28vw;
+          text-align: center;
+        }
+        header article {
+          padding: 14px 5px 0;
+        }
+        h1 {
+          font-size: clamp(25px, 6.8vw, 40px);
+        }
+        header p {
+          font-size: 11px;
+        }
+        #pages .fGrid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        main {
+          padding-inline: 1%;
+        }
+        #rail .fSearch {
+          flex-basis: 100%;
+        }
+        #rail .fBtn {
+          font-size: 12px;
+        }
+        section h2 {
+          margin-top: 21px;
+        }
+      }
+      @media (max-height: 500px) {
+        #rail {
+          position: relative;
+        }
+      }
+      /*STYLE*/
+    </style>
+  </head>
+  <body class="fTheme">
+    <main>
+      <header>
+        <article>
+          <i>LAST TRAIN &nbsp; / &nbsp; 末日列车</i>
+          <h1><em>80</em>人乘务图鉴</h1>
+          <p>十座车站，八十段旅程。点开卡片，看立绘和专长。</p>
+        </article>
+        <div id="lineup"></div>
+      </header>
+      <div id="rail">
+        <div id="select"></div>
+        <span id="total" aria-live="polite"></span>
+      </div>
+      <div id="pages"></div>
+      <footer><button data-f="up" class="fBtn">返回页首</button></footer>
+    </main>
+    <dialog class="fDialog" aria-label="乘务档案"></dialog>
+    <script>
+      /*CODE*/
+    </script>
+  </body>
+</html>

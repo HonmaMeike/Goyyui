@@ -2,6 +2,7 @@ import { completeTeam } from './railRescue.js'
 // Commemorate the routes taken and companion choices across different clears.
 // These records never change combat stats or gate a player's next chapter.
 export const designs = {
+  'rail.fleet': [],
   rail: [
     ['lake', 'ice', '冰湖', '经过冰封湖，带着增援的电工抵达曙光城。'],
     ['forge', 'flame', '熔炉', '从赤焰熔炉带回烈焰弹，护送列车抵达终点。'],

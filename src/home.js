@@ -2,12 +2,13 @@ import { $ } from './ui.js'
 import { icon } from './icons.js'
 import { designs } from './mementos.js'
 import { specialists } from './railRescue.js'
+import { portrait } from './fleetCards.js'
 
 export const info = {
   rail: {
     title: '末日列车',
     chapter: '失联车队',
-    opening: '开始游戏',
+    opening: '主线闯关',
     book: '行车日志',
     intro: '循着最后的电波，把失联的队友带回曙光城。',
     resumeAt: '行驶中退出，续玩会回到本段发车前。',
@@ -110,7 +111,7 @@ export function logPage(id, slot, notice = '') {
 export function startText(slot) {
   return slot.value.run ? '继续游戏' : slot.value.lastWin ? '再玩一局' : info[slot.game].opening
 }
-export function home(slot, best = 0) {
+export function home(slot, best = 0, fleet) {
   const id = slot.game,
     a = info[id],
     { run, wins } = slot.value
@@ -122,11 +123,14 @@ export function home(slot, best = 0) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>${a.chapter}
+        <div class="genre">${icon('train', 23)}<i></i>失联车队
           <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
         </div>
         <h1>${a.title}</h1>
-        <p class="pitch">${a.intro}</p>
+        <p class="pitch">向曙光城进发，带每一位乘客回家。</p>
+        <button class="fleetLink" data-ui="fleet">
+        <span class="fleetLineup">${[8, 64, 79].map((id) => portrait(id)).join('')}</span>
+        <span><b>星火远征</b><small>${fleet ? `挂机中 · 机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关` : '放置养成 · 80 位乘客'}</small></span>${icon('arrow', 25)}</button>
         <div class="calls">
           <button class="launch" data-ui="start-${id}" aria-label="${label} · ${a.title}">${icon('play', 18)}${label}</button>
           <div class="sideCalls">

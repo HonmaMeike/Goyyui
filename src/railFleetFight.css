@@ -1,0 +1,863 @@
+.fArena {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: 100%;
+  padding: var(--gap) max(2.4vw, var(--inset));
+  background: linear-gradient(#040c1647 0%, transparent 23% 69%, #040c167d 100%);
+}
+.fGlass,
+.fSkill,
+.fSpeedTip {
+  background: linear-gradient(130deg, #172b3de8, #0e1625eb);
+  border: 1px solid #fff3;
+  box-shadow:
+    0 6px 16px #08162826,
+    var(--edge-in);
+  border-radius: 16px;
+}
+.fBattleTop,
+.fBattleBar,
+.fSkills,
+.fToggles,
+.fToggles button,
+.fSkill,
+.fHealth,
+.fArea,
+.fReceive,
+.fLive,
+.fGauge > span,
+.fLoc {
+  display: flex;
+  align-items: center;
+}
+.fBattleTop,
+.fBattleBar {
+  z-index: 2;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.fBattleTop button,
+.fBattleBar button {
+  pointer-events: auto;
+}
+.fHealth,
+.fArea,
+.fLive,
+.fReceive {
+  gap: 12px;
+  padding: 12px 16px;
+  text-align: left;
+  min-height: 62px;
+}
+.fHealth {
+  width: min(27%, 375px);
+  --fill: #69eaca;
+}
+.fHealth.fLow {
+  --fill: #ff7358;
+}
+.fArea {
+  width: min(37%, 420px);
+  color: var(--gold);
+  --fill: var(--gold);
+}
+.fArea.fBoss {
+  color: #ffb093;
+  --fill: #ff834d;
+}
+.fGauge {
+  display: block;
+  flex: 1;
+}
+.fGauge > span {
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.fGauge > span small {
+  font-size: 0.87em;
+  color: #d9e7f2;
+  font-weight: 600;
+}
+.fLoc {
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #74e9cf26;
+  color: var(--fill, #8ce4ef);
+  border: 1px solid #84ebcd29;
+}
+.fBar {
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 12px;
+  margin-top: 8px;
+  background: #020c16a6;
+  box-shadow: 0 1px 0 #ffffff17;
+}
+.fBar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--fill, #85f1d2);
+  transform-origin: left;
+  border-radius: inherit;
+  transition: transform 0.22s;
+}
+.fHealth .fBar {
+  position: relative;
+}
+#fShield {
+  position: absolute;
+  inset: 0;
+  background: #92d2ff;
+  box-shadow: 0 0 7px 1px #b4e1ff;
+}
+.fLive .fSpark > small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffdd91;
+  font-weight: 700;
+}
+.fToggles {
+  gap: 7px;
+}
+.fToggles button {
+  padding: 9px 13px;
+  gap: 6px;
+  min-height: 44px;
+  white-space: nowrap;
+  border-radius: 13px;
+  font-size: 0.96em;
+}
+.fToggles button:first-child {
+  color: var(--gold);
+}
+.fToggles button:last-child {
+  padding: 9px 12px;
+}
+.fLive {
+  min-width: 195px;
+  max-width: 275px;
+  padding: 8px 14px 8px 8px;
+}
+.fLive .fArt {
+  width: 47px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 1px solid #ffdc9c;
+}
+.fLive b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+.fLive b small {
+  font-size: 0.78em;
+  color: #ffd699;
+}
+.fLive span > small,
+.fReceive span > small {
+  margin-top: 3px;
+  display: block;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fSkills {
+  gap: 9px;
+  margin-left: auto;
+}
+.fSpeedTip {
+  position: absolute;
+  bottom: var(--gap);
+  left: 48%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  text-align: center;
+  line-height: 1.5;
+}
+.fSpeedTip span {
+  display: block;
+  font-size: 1.03em;
+  color: #ffdd99;
+  font-weight: 750;
+}
+.fSpeedTip small {
+  color: #eff7ff;
+  white-space: nowrap;
+}
+.fSkill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #e4fffa;
+  background: linear-gradient(135deg, #127065f5, #264449);
+  border-color: #b3ffdbc7;
+  padding: 15px;
+  min-height: 60px;
+  gap: 8px;
+}
+.fSkill:first-child {
+  color: #ffe8b1;
+  background: linear-gradient(155deg, #86432df7, #713b25);
+  border-color: #ffc66c;
+}
+.fTheme .fSkill:disabled {
+  opacity: 0.89;
+  background: #1a2934e6;
+  color: #c5d1d9;
+  border-color: #94a3b8;
+}
+.fSkill > i {
+  position: absolute;
+  inset: 0;
+  background: #27757ba1;
+  transform-origin: bottom;
+  z-index: -1;
+}
+.fSkill em:not(:empty) {
+  position: absolute;
+  inset: 0;
+  background: #0d1d30e3;
+  color: #ffe1b5;
+  display: grid;
+  place-items: center;
+}
+.fSkill kbd {
+  font: bold 12px/1.1 Arial;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 2px 4px;
+  opacity: 0.8;
+}
+.fReceive {
+  color: var(--gold);
+  min-width: 138px;
+  white-space: nowrap;
+}
+.fReceive small {
+  color: #ffe1b3;
+}
+.fReceive strong {
+  display: block;
+  font-size: 1.08em;
+}
+.fSceneInput {
+  position: absolute;
+  inset: 0;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+.fEnemy {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 5px;
+  border: 1px solid #2a1c2a;
+  border-radius: 3px;
+  background: #3a2326c2;
+  z-index: 0;
+  pointer-events: none;
+}
+.fEnemy i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #ff6354;
+}
+.fEnemy.cold i {
+  background: #5ef1ff;
+}
+.fEnemy.hot i {
+  background: #ffc54e;
+}
+.fEnemy.large {
+  width: 84px;
+  height: 8px;
+}
+.fEnemy.chosen {
+  box-shadow: 0 0 0 2px #ffc65e;
+}
+.fEnemy em:not(:empty) {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: bold 12px/1.2 system-ui;
+  background: #2c1822e6;
+  border-radius: 6px;
+  border: 1px solid #ffaf92;
+  color: #ffe4ad;
+  padding: 4px 8px;
+}
+#fResult {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  padding: 14px clamp(23px, 3vw, 48px);
+  background: linear-gradient(125deg, #2c2930f5, #212a35ef);
+  border: 1px solid #ffd28b;
+  box-shadow: 0 8px 30px #14141e50;
+  color: #f7d99d;
+  border-radius: 16px;
+  animation: fRibbon 0.26s ease-out;
+  width: max-content;
+  max-width: 95%;
+}
+#fResult > strong {
+  display: block;
+  font-size: 1.26em;
+  letter-spacing: 0.03em;
+}
+#fResult > span {
+  display: flex;
+  gap: 13px;
+  color: white;
+  font-size: 0.96em;
+  margin-top: 5px;
+  justify-content: center;
+}
+#fChallenge {
+  position: absolute;
+  right: max(2.4vw, var(--inset));
+  top: calc(80px + var(--gap));
+  border-radius: 10px;
+  min-height: 41px;
+  padding: 6px 14px;
+  font-weight: 700;
+}
+@keyframes fRibbon {
+  from {
+    transform: translate(-50%, 10px);
+    opacity: 0;
+  }
+}
+@media (max-width: 1340px) {
+  .fSkill kbd {
+    display: none;
+  }
+  .fSkill {
+    padding: 11px 12px;
+  }
+  .fSpeedTip {
+    left: 43%;
+  }
+}
+@media (max-width: 1020px) {
+  .fSkill {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    font-size: 12px;
+    width: 62px;
+    padding: 6px;
+    min-height: 60px;
+  }
+  .fReceive {
+    min-width: auto;
+  }
+  .fSpeedTip {
+    left: 45%;
+    padding: 8px 14px;
+  }
+  .fHealth,
+  .fArea,
+  .fLive,
+  .fReceive {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .fHealth .fLoc,
+  .fArea > svg:last-child {
+    display: none;
+  }
+  .fBattleTop,
+  .fBattleBar {
+    gap: 8px;
+  }
+  .fToggles button {
+    padding: 8px 10px;
+  }
+  .fLive {
+    min-width: 178px;
+    padding: 7px;
+  }
+}
+@media (max-width: 830px) {
+  .fSpeedTip {
+    padding: 6px 9px;
+    left: 45%;
+  }
+  .fHealth,
+  .fArea {
+    min-height: 51px;
+    font-size: 13px;
+  }
+  .fArea > svg {
+    display: none;
+  }
+  .fToggles button {
+    min-height: 40px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .fToggles button:last-child {
+    padding: 8px;
+  }
+  .fReceive {
+    padding: 8px 11px;
+  }
+  .fLive {
+    min-width: 0;
+  }
+  .fSkills {
+    gap: 6px;
+  }
+  .fLive b small {
+    display: none;
+  }
+}
+@media (max-width: 699px) and (min-height: 521px),
+  (max-width: 699px) and (orientation: portrait),
+  (max-aspect-ratio: 3/4) {
+  .fArena {
+    padding: var(--gap) var(--inset);
+  }
+  .fBattleTop {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-content: start;
+    gap: 6px;
+  }
+  .fHealth,
+  .fArea {
+    width: 100%;
+    border-radius: 12px;
+    min-height: 51px;
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  .fHealth .fLoc,
+  .fArea > svg {
+    display: none;
+  }
+  .fGauge > span {
+    gap: 6px;
+  }
+  .fGauge > span small {
+    font-size: 11px;
+  }
+  .fToggles {
+    grid-column: 1/-1;
+    justify-self: flex-end;
+    gap: 5px;
+  }
+  .fToggles button {
+    font-size: 12px;
+    min-height: 36px;
+    border-radius: 11px;
+    padding: 7px 10px;
+  }
+  .fBar {
+    height: 6px;
+    margin-top: 6px;
+  }
+  .fSpeedTip {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    border-radius: 9px;
+    padding: 5px 12px;
+    bottom: calc(75px + var(--gap));
+    left: 50%;
+    width: max-content;
+  }
+  .fSpeedTip small {
+    font-size: 11px;
+  }
+  .fLive b small,
+  .fSkill kbd {
+    display: none;
+  }
+  .fLive .fArt {
+    width: 40px;
+  }
+  .fLive {
+    gap: 6px;
+    padding: 7px;
+    min-height: 56px;
+    font-size: 12px;
+    border-radius: 12px;
+    min-width: 0;
+  }
+  .fLive span > small {
+    font-size: 10px;
+  }
+  .fBattleBar {
+    gap: 6px;
+  }
+  .fSkills {
+    margin: 0;
+    gap: 6px;
+  }
+  .fSkill {
+    min-height: 57px;
+    width: 52px;
+    padding: 4px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 13px;
+    font-size: 12px;
+  }
+  .fSkill svg {
+    width: 23px;
+  }
+  .fReceive {
+    min-height: 56px;
+    gap: 5px;
+    min-width: 69px;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  .fReceive small {
+    font-size: 11px;
+  }
+  .fReceive svg {
+    display: none;
+  }
+  .fReceive strong {
+    font-size: 1em;
+  }
+  #fChallenge {
+    top: calc(57px + var(--gap));
+    right: auto;
+    left: var(--inset);
+    padding: 7px 10px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  #fResult {
+    top: calc(112px + var(--gap));
+    font-size: 13px;
+    padding: 10px 15px;
+  }
+}
+@media (max-width: 380px) {
+  .fHealth,
+  .fArea {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .fGauge > span small {
+    font-size: 10px;
+  }
+  .fLive {
+    padding: 5px;
+  }
+  .fLive .fArt {
+    width: 33px;
+  }
+  .fLive span > small {
+    max-width: 71px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fReceive {
+    padding: 6px;
+    min-width: 63px;
+    font-size: 12px;
+  }
+  .fSkill {
+    width: 46px;
+  }
+  .fSkills {
+    gap: 4px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fArena {
+    padding: 6px var(--inset);
+  }
+  .fHealth,
+  .fArea {
+    min-height: 40px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  .fHealth .fLoc,
+  .fArea > svg {
+    display: none;
+  }
+  .fGauge > span {
+    gap: 5px;
+  }
+  .fGauge > span small {
+    font-size: 10px;
+  }
+  .fGauge .fBar {
+    height: 4px;
+    margin-top: 5px;
+  }
+  .fToggles button {
+    font-size: 12px;
+    min-height: 35px;
+    padding: 6px 7px;
+    border-radius: 10px;
+  }
+  .fToggles button:last-child {
+    padding: 6px 8px;
+  }
+  .fSpeedTip {
+    font-size: 11px;
+    padding: 5px 10px;
+    left: 43%;
+    border-radius: 10px;
+    bottom: 6px;
+  }
+  .fSpeedTip small {
+    font-size: 10px;
+  }
+  .fLive,
+  .fReceive,
+  .fSkill {
+    min-height: 43px;
+    max-height: 47px;
+    line-height: 1.16;
+    font-size: 12px;
+    padding: 5px 8px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+  .fSkill {
+    flex-direction: row;
+    width: auto;
+    gap: 5px;
+  }
+  .fLive .fArt {
+    width: 32px;
+    border-radius: 9px;
+  }
+  .fLive b small {
+    display: none;
+  }
+  .fLive {
+    min-width: 0;
+  }
+  .fSkill svg,
+  .fReceive svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fReceive {
+    min-width: 0;
+  }
+  #fResult {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+  #fChallenge {
+    top: 54px;
+    font-size: 11px;
+    padding: 5px 10px;
+    min-height: 30px;
+  }
+}
+@media (max-height: 520px) and (max-width: 670px) and (orientation: landscape) {
+  .fLive span > small,
+  .fSpeedTip span,
+  .fReceive svg,
+  .fToggles button:first-child svg {
+    display: none;
+  }
+  .fToggles {
+    gap: 4px;
+  }
+  .fSpeedTip {
+    left: 37%;
+    bottom: 12px;
+    padding: 6px;
+  }
+  .fHealth,
+  .fArea {
+    font-size: 11px;
+  }
+  .fArea {
+    width: 34%;
+  }
+}
+@media (max-height: 520px) and (max-width: 523px) and (orientation: landscape) {
+  .fSpeedTip,
+  .fLive span:last-child {
+    display: none;
+  }
+  .fHealth,
+  .fArea {
+    padding: 5px;
+    width: auto;
+    flex: 1;
+  }
+  .fToggles button {
+    padding: 5px;
+    min-height: 31px;
+    font-size: 11px;
+  }
+  .fHealth .fGauge > span:first-child,
+  .fArea .fGauge > span:first-child {
+    flex-direction: column;
+    gap: 0;
+  }
+  .fBattleTop {
+    gap: 3px;
+  }
+}
+.fBadges {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.fBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: absolute;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--hue);
+  border-radius: 11px;
+  background: #0f2030e8;
+  color: white;
+  padding: 4px 8px 4px 4px;
+  font-size: 12px;
+  line-height: 1.28;
+  white-space: nowrap;
+  box-shadow: 0 3px 14px #110c1761;
+}
+.fBadge > span:last-child {
+  text-align: left;
+}
+.fBadge small {
+  display: block;
+  color: #b8d3e6;
+  font-size: 10px;
+  font-weight: 450;
+}
+.fBadge .fArt {
+  width: 30px;
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+.fBadge::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 7px solid var(--hue);
+}
+.fBadges.side .fBadge::before {
+  top: calc(50% - 5px);
+  left: -8px;
+  border: 5px solid transparent;
+  border-left: 0;
+  border-right: 7px solid var(--hue);
+}
+.fBadge:enabled:active {
+  transform: translate(-50%, -50%) scale(0.97);
+}
+.fToggles button[data-f='push'] {
+  color: var(--gold);
+}
+.fToggles button[data-f='duty'] {
+  color: #e1f3ff;
+}
+.fToggles button[data-f='duty'][aria-pressed='true'] {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+@media (max-width: 1100px) {
+  .fToggles button[data-f='duty'] span {
+    display: none;
+  }
+}
+@media (max-width: 870px) {
+  .fBadge > span:last-child {
+    display: none;
+  }
+  .fBadge {
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .fBadge .fArt {
+    width: 29px;
+  }
+  .fToggles button[data-f='push'] svg {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fBadge .fArt {
+    width: 24px;
+  }
+  .fBadge {
+    padding: 2px;
+  }
+  .fToggles button[data-f='duty'] svg {
+    display: block;
+    width: 17px;
+  }
+}
+@media (max-width: 380px) {
+  .fToggles {
+    gap: 4px;
+  }
+  .fToggles button {
+    padding-inline: 7px;
+  }
+  #fChallenge {
+    padding: 6px 7px;
+  }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .fArena {
+    padding-block: 5px;
+  }
+  .fHealth,
+  .fArea {
+    min-height: 40px;
+    padding-block: 5px;
+  }
+  .fToggles button {
+    min-height: 30px;
+    padding: 5px 8px;
+  }
+  #fChallenge {
+    top: 51px;
+    min-height: 30px;
+    padding: 6px 8px;
+  }
+  .fSpeedTip {
+    display: none;
+  }
+}
