@@ -37,13 +37,13 @@ async function check(page) {
       for (const n of [
         root,
         ...match(
-          '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline',
+          '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline,.vCabin,.vCabTop,.vRoomTabs,.vCabBay,.vChat,.vGive,.vMemories,.vWayTools,.vEast,.vWest,.vLineNav,.vPlan,.vTestTop,.vChapter,.vTask,.vBookTop,.vScript,.vShelf,.vTwin',
         ),
       ]) {
         if (n.scrollWidth > n.clientWidth + 1) issues.push([name(n), 'width', n.clientWidth, n.scrollWidth])
       }
       const hot = match(
-        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button',
+        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button,.vWayTools button,.vCabTop button,.vRoomNav button,.vSeatTags button',
       )
       for (const n of hot) {
         const r = bounds(n)
@@ -73,6 +73,14 @@ async function check(page) {
         }
       for (const n of match('#fCrewGrid,.fCarBody'))
         if (n.clientHeight < 60) issues.push([name(n), 'too short', n.clientHeight])
+      for (const n of match('.vFloor'))
+        if (n.clientHeight < 85) issues.push([name(n), 'too short', n.clientHeight])
+      for (const n of match('.vStop')) {
+        const r = bounds(n)
+        const map = bounds(n.parentElement)
+        if (r.x < map.x - 1 || r.right > map.right + 1 || r.top < map.top - 1 || r.bottom > map.bottom + 1)
+          issues.push(['station', n.dataset.id, 'clipped'])
+      }
       return issues
     })
     if (issues.length) {
@@ -96,6 +104,34 @@ try {
   await cmd('pause')
   await cmd('push')
   await check('fight')
+  await cmd('formations')
+  await cmd('drill')
+  await check('formations')
+  await cmd('inspectPlan', 2)
+  await check('preview')
+  await cmd('close')
+  await cmd('tab', 'cabin')
+  await check('cabin')
+  await cmd('zoomCab')
+  await check('closeup')
+  await cmd('inviteGuest')
+  await check('invite')
+  await cmd('close')
+  await cmd('cabinet')
+  await check('cabinet')
+  await cmd('close')
+  await cmd('episodes')
+  await check('episodes')
+  await cmd('episodeDetail', 1)
+  await check('requirements')
+  await cmd('back')
+  await cmd('episodeDetail', 0)
+  await cmd('readChapter', 0)
+  await check('talk')
+  for (let i = 0; i < 3; i++) await cmd('pageStory', 'next')
+  await check('lamps')
+  await cmd('close')
+  await cmd('tab', 'fight')
   for (const d of ['settings', 'goals', 'routes', 'report', 'idle']) {
     await cmd(d)
     await check(d)

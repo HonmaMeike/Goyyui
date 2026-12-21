@@ -32,8 +32,8 @@ export function tile(p, label = '', action = 'person', extras = '') {
   return `<button type="button" class="fTile ${extras}" data-f="${action}" data-id="${p.id}" data-rank="${p.rank}" aria-label="${p.name} · ${p.grade} · ${p.job} ${label}">
   ${portrait(p.id)}<i class="fTag">${p.grade}</i><span class="fLegend">${label ? `<small>${label}</small>` : ''}<strong>${p.name}</strong><span>${p.job}</span></span></button>`
 }
-export function shortButton(cmd, sym, label) {
-  return `<button class="fCircle" data-f="${cmd}" title="${label}" aria-label="${label}">${icon(sym)}</button>`
+export function shortButton(cmd, sym, label, disabled = false) {
+  return `<button class="fCircle" data-f="${cmd}" title="${label}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(sym)}</button>`
 }
 export function talentCard(p, unlocked = false) {
   return `<div class="fSpec fAbility ${unlocked ? 'known' : ''}">

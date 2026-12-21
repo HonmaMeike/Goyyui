@@ -1,8 +1,11 @@
+import { Cabin } from './fleetCabin.js'
 import { View, Batch, group, clamp, vec, PI, rand } from './scene.js'
 import { audio } from './audio.js'
 import { $, harm } from './ui.js'
 import { routes } from './railJourney.js'
-import { TILE, bug } from './railArt.js'
+import { TILE } from './railArt.js'
+import { airborne } from './fleetRoutes.js'
+import { foeKey, makeFoe, animateBoss, weatherFront } from './fleetFoes.js'
 import { corridor, removeScenery, weather } from './railScenery.js'
 import { trainModel, disposeCar } from './fleetModels.js'
 import { compact, tint, weapons } from './fleetCatalog.js'
@@ -67,18 +70,24 @@ export class FleetWorld {
   }
   rebuild() {
     this.cars.forEach(disposeCar)
-    this.cars = this.state.cars.map((c, i, all) => trainModel(this.rail, c, carX(all.length, i)))
+    this.cars = this.state.cars.map((c, i, all) =>
+      trainModel(this.rail, c, carX(all.length, i), this.state.charm),
+    )
     this.towers = new Map(this.cars.flatMap((c) => Array.from(c.towers)))
     this.needBuild = false
   }
   theme() {
-    const key = this.page === 'garage' ? 'garage' : zone(this.battle.stage)
+    const key = this.cabin
+      ? 'room' + this.cabin.room
+      : this.page === 'garage'
+        ? 'garage'
+        : zone(this.battle.stage)
     if (this.lighting === key) return
     this.lighting = key
     const v = this.view,
       workshop = key === 'garage',
-      data = workshop ? garageLight : routes[key]
-    if (!workshop && this.biome !== key) {
+      data = this.cabin?.light || (workshop ? garageLight : routes[key])
+    if (!workshop && !this.cabin && this.biome !== key) {
       this.tiles?.forEach(removeScenery)
       this.biome = key
       this.tiles = corridor(this.rail, key, 39017)
@@ -89,15 +98,16 @@ export class FleetWorld {
     }
     v.scene.background.set(data.mist)
     v.scene.fog.color.set(data.mist)
-    v.scene.fog.density = workshop ? 0.009 : 0.014
-    v.key.position.set(workshop ? 10 : -19, 25, workshop ? 15 : -13)
+    v.scene.fog.density = this.cabin ? 0.003 : workshop ? 0.009 : 0.014
+    if (this.cabin) v.key.position.set(-8, 14, 13)
+    else v.key.position.set(workshop ? 10 : -19, 25, workshop ? 15 : -13)
     v.key.color.set(data.light)
     v.key.intensity = data.sun
     v.ambient.color.set(data.sky)
     v.ambient.groundColor.set(data.ground)
     v.ambient.intensity = data.ambient
   }
-  display(page, preview, changed = false) {
+  display(page, preview, changed = false, room = 0) {
     const switched = this.page !== page
     this.page = page
     const arena = page === 'fight',
@@ -112,20 +122,36 @@ export class FleetWorld {
       this.view.update(4)
       $('#numbers').replaceChildren()
     }
+    const cabinKey =
+      page === 'cabin'
+        ? JSON.stringify([
+            room,
+            this.state.charm,
+            this.state.mail.slice(0, 7),
+            room === 0 ? this.state.cars.filter((c) => c.work !== null).length : 0,
+          ])
+        : null
+    if (this.cabinKey !== cabinKey) {
+      this.cabin?.destroy()
+      this.cabinKey = cabinKey
+      this.cabin = cabinKey ? new Cabin(this.view, this.state, room, this.still) : null
+    }
+    this.cabin?.bind(this.state)
     if (workshop) {
-      const key = JSON.stringify(preview)
+      const key = JSON.stringify([preview, this.state.charm])
       if (key !== this.previewKey) {
         if (this.model) disposeCar(this.model)
-        this.model = trainModel(this.pad, preview, 0)
+        this.model = trainModel(this.pad, preview, 0, this.state.charm)
         this.previewKey = key
       }
     }
     this.box = null
     this.badges = arena ? $('.fBadges') : null
-    if (arena || workshop) this.theme()
+    if (arena || workshop || this.cabin) this.theme()
   }
   resize() {
     this.view.resize()
+    this.cabin?.resize()
     this.box = null
   }
   animateBuild() {
@@ -200,29 +226,35 @@ export class FleetWorld {
     this.targetScreen.clear()
     for (const e of b.enemies) {
       const def = monsters[e.kind],
-        fly = e.kind === 'fly'
+        fly = airborne(e),
+        boss = e.kind === 'queen'
       let m = this.active.get(e.id)
       if (!m) {
-        if (!this.pool.has(e.kind)) this.pool.set(e.kind, [])
-        m = this.pool.get(e.kind).pop()
+        const key = foeKey(e)
+        if (!this.pool.has(key)) this.pool.set(key, [])
+        m = this.pool.get(key).pop()
         if (!m) {
           const el = document.createElement('span')
           el.className = 'fEnemy'
           el.innerHTML = '<i></i><em></em>'
           $('#marks').append(el)
-          m = { ...bug(this.rail, e.kind), el, key: e.kind }
+          m = { ...makeFoe(this.rail, e), el, key }
           m.root.scale.setScalar(def.size)
         }
         this.active.set(e.id, m)
       }
       const { root, limbs, torso, el } = m
       root.visible = true
-      root.position.set(e.x, fly ? e.y - 0.6 : 0.05 + e.flash, e.z)
+      root.position.set(e.x, fly ? e.y - 0.814 * def.size : 0.05 + e.flash, e.z)
       root.rotation.y = Math.atan2(e.z, e.goal - e.x)
-      torso.position.y = Math.sin(e.age * 14) * 0.079
-      torso.rotation.z = e.flash * 2.7
+      const rigid = e.kind === 'drone' || (boss && e.region === 'city')
+      torso.position.y = rigid || this.still ? 0 : Math.sin(e.age * 14) * 0.079
+      torso.rotation.z = rigid ? 0 : e.flash * 1.91
       limbs.forEach((limb, j) => {
-        limb.rotation.x = fly ? (j === 0 ? -1 : 1) * Math.sin(e.age * 25) * 0.46 : 0
+        if (rigid || this.still) return
+        limb.rotation.x = fly
+          ? (j === 0 ? -1 : 1) * Math.sin(e.age * (boss ? 7 : 16)) * (boss ? 0.274 : 0.389)
+          : 0
         limb.rotation.y = fly ? 0 : Math.sin(e.age * 18 + j * PI) * 0.23
       })
       const p = v.project(e.x, e.y, e.z)
@@ -231,19 +263,19 @@ export class FleetWorld {
       el.firstChild.style.transform = 'scaleX(' + clamp(e.hp / e.max, 0, 1) + ')'
       el.classList.toggle('chosen', b.focus === e.id)
       el.classList.toggle('large', e.kind === 'queen')
+      el.classList.toggle('charged', e.mark)
       el.classList.toggle('cold', e.slow > 0)
       el.classList.toggle('hot', e.burn > 0 || e.embers.length > 0)
-      el.lastChild.textContent = e.mark
-        ? '即将重击'
+      const text = boss
+        ? animateBoss(b, e, m, this.still)
         : b.focus === e.id
           ? '集火 +22%'
           : e.exposed > 0
             ? '破绽 +18%'
-            : e.kind === 'queen'
-              ? def.name
-              : ''
+            : ''
+      if (el.lastChild.textContent !== text) el.lastChild.textContent = text
     }
-    if (this.still) return
+    if (this.still || !dt) return
     this.sparks -= dt
     if (this.sparks <= 0) {
       this.sparks = 0.095
@@ -367,12 +399,20 @@ export class FleetWorld {
     if (this.page !== 'fight') return
     const v = this.view
     if (key === 'fire') this.shoot(data)
-    if (key === 'kill') v.burst(data.x, data.y, data.z, 0xf47642, data.kind === 'queen' ? 42 : 10, 1.13)
+    if (key === 'kill')
+      v.burst(
+        data.x,
+        data.y,
+        data.z,
+        monsters[data.kind].color || 0xf47642,
+        data.kind === 'queen' ? 42 : 10,
+        1.13,
+      )
     if (key === 'impact') {
       const e = data.e,
         special = e.kind === 'queen'
       v.kick(special ? 0.27 : 0.066)
-      v.streak(vec(e.x, e.y, e.z), vec(e.goal, 1.4, 0), 0xff3d4d, 0.13)
+      v.streak(vec(e.x, e.y, e.z), vec(e.goal, 1.4, 0), monsters[e.kind].color || 0xff3d4d, 0.13)
       v.burst(e.goal, 2, 0.61, 0xff8c4a, 10)
       if (special || v.clock - (this.lastImpact || 0) > 0.45) {
         this.lastImpact = v.clock
@@ -403,6 +443,7 @@ export class FleetWorld {
     }
   }
   draw(dt, paused) {
+    if (this.cabin) return this.cabin.draw(dt)
     if (!['fight', 'garage'].includes(this.page)) return
     const v = this.view
     if (this.page === 'fight') {
@@ -414,7 +455,10 @@ export class FleetWorld {
       this.tiles.forEach((tile, i) => {
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
       })
-      if (delta) weather(this, delta)
+      if (delta && !this.still) {
+        weather(this, delta)
+        weatherFront(this, delta)
+      }
       this.camera()
       this.align(delta)
       this.badgesUI()
@@ -433,6 +477,7 @@ export class FleetWorld {
     v.draw(dt)
   }
   destroy() {
+    this.cabin?.destroy()
     this.view.destroy()
   }
 }

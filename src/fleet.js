@@ -59,6 +59,10 @@ import {
   rewardText,
   navItems,
 } from './fleetPanels.js'
+import { journeyCommands, storyKeys, activityTick, filterGuests } from './fleetJourney.js'
+import { regionAt, weatherHigh } from './fleetRoutes.js'
+import { unread, company } from './fleetActivities.js'
+import { cabinPage, guestDetails } from './fleetCabinUI.js'
 import { content } from './fleetDialogs.js'
 
 function setHTML(el, value) {
@@ -94,6 +98,8 @@ export class Fleet {
   page = 'fight'
   car = 'engine'
   filters = {}
+  room = 0
+  guest = null
   market = 0
   stack = []
   stopped = false
@@ -154,6 +160,7 @@ export class Fleet {
   }
   input(e) {
     const n = e.target
+    if (n.id === 'vFindGuest') return filterGuests(this)
     if (n.closest('.fFilters')) {
       this.filters[n.dataset.by || 'q'] = n.value
       this.renderRoster()
@@ -185,10 +192,10 @@ export class Fleet {
         /* show the same format error */
       }
     if (this.closed || source !== this.modal) return
-    const { value, problem } = this.slot.parse(raw)
+    const { value, problem, migrated } = this.slot.parse(raw)
     if (problem)
       return this.toast(problem === 'newer' ? '请用更新版本导入。' : '请选择本游戏导出的远征存档。')
-    this.open('import', { data: value.run.data, raw })
+    this.open('import', { data: value.run.data, raw, migrated })
   }
   render(keep = false, changed = false) {
     const el = this.main,
@@ -205,6 +212,10 @@ export class Fleet {
       el.innerHTML = roster(s, this.filters)
       $('.fSearch input').value = this.filters.q || ''
       this.renderRoster()
+    } else if (page === 'cabin') {
+      const crew = company(s, this.room)
+      if (!crew.includes(this.guest)) this.guest = crew[0]
+      el.innerHTML = cabinPage(s, this.room, this.guest)
     } else if (page === 'draw') el.innerHTML = recruitPage(s)
     else if (page === 'market') el.innerHTML = storePage(s, this.market)
     restore(el, old)
@@ -212,8 +223,20 @@ export class Fleet {
       const active = $('.fRailTabs button[aria-pressed="true"]')
       active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
-    this.world.display(page, page === 'garage' ? demoCar(s, this.car, this.look) : null, changed)
+    this.world.display(page, page === 'garage' ? demoCar(s, this.car, this.look) : null, changed, this.room)
     this.refresh()
+  }
+  cabinUI(original = false) {
+    if (this.page !== 'cabin') return
+    const detail = this.main.querySelector('#vMeet')
+    const active = detail.contains(document.activeElement)
+    detail.innerHTML = guestDetails(this.s, this.room, this.guest, original)
+    if (active) detail.querySelector('[data-f="chat"]')?.focus({ preventScroll: true })
+    this.world.cabin?.resize()
+    this.main.querySelector('.vCorner strong').textContent =
+      this.s.visits.filter((v) => v & (1 << this.room)).length + ' / ' + this.s.copies.filter(Boolean).length
+    for (const n of this.main.querySelectorAll('[data-f="visit"]'))
+      n.setAttribute('aria-pressed', String(Number(n.dataset.id) === this.guest))
   }
   renderRoster() {
     const people = filtered(this.s, this.filters)
@@ -246,6 +269,14 @@ export class Fleet {
     if (replace) this.stack.pop()
     if (this.modal) this.modal.at = remember(this.box)
     this.stack.push({ kind, ...data })
+    this.drawModal()
+  }
+  // Links between collections, requirements and letters form a graph.
+  // Reuse the existing view so Back returns to the original scroll position.
+  revisit(kind, data = {}) {
+    const previous = this.stack.findIndex((m) => m.kind === kind && m.id === data.id)
+    if (previous < 0) return this.open(kind, data)
+    this.stack.length = previous + 1
     this.drawModal()
   }
   drawModal(keep = false) {
@@ -327,7 +358,8 @@ export class Fleet {
     const { s, battle: b, host, modal: m } = this
     accrue(s, Date.now(), b.kit.perMin)
     audio.unlock()
-    if (!['aimEnemy', 'skill', 'sound'].includes(f)) audio.fx('tap')
+    if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
+    if (Object.hasOwn(journeyCommands, f)) return journeyCommands[f](this, id, e)
     switch (f) {
       case 'tab':
         return this.go(id)
@@ -402,10 +434,6 @@ export class Fleet {
       case 'hangNext':
         this.car = Object.keys(chassis).find((id) => !carOf(s, id)) || 'engine'
         return this.go('garage')
-      case 'more':
-      case 'less':
-        m.stage = Math.min(s.best + 1, Math.max(1, m.stage + (f === 'more' ? 1 : -1)))
-        return this.drawModal(true)
       case 'pioneer':
       case 'travel': {
         const push = f === 'pioneer'
@@ -649,6 +677,11 @@ export class Fleet {
   }
   keyboard(e) {
     const code = e.code
+    if (e.repeat && ['Space', 'Enter'].includes(code)) {
+      e.preventDefault()
+      return
+    }
+    if (storyKeys(this, e)) return
     if (this.modal) {
       if (this.modal.kind === 'person' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
         e.preventDefault()
@@ -665,7 +698,7 @@ export class Fleet {
       if (this.page !== 'fight') return this.go('fight')
       return this.open('settings')
     }
-    if (/^Digit[1-5]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
+    if (/^Digit[1-6]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
     if (this.page === 'fight') {
       const button = {
         KeyP: '[data-f="pause"]',
@@ -688,7 +721,12 @@ export class Fleet {
       // the new level even while the player is editing another page.
       this.battle.refit()
       this.poll = 0
-      if (data.win && data.first && ['goals', 'route'].includes(this.modal?.kind)) this.drawModal(true)
+      if (
+        data.win &&
+        data.first &&
+        ['goals', 'route', 'episodes', 'episodeDetail'].includes(this.modal?.kind)
+      )
+        this.drawModal(true)
       if (this.page !== 'fight' && data.win && data.first && !this.modal)
         this.toast(`第 ${data.stage} 关首通 · ${rewardText(data.reward)}`)
     }
@@ -731,6 +769,8 @@ export class Fleet {
     $('.fTopTools [data-f="goals"]').classList.toggle('fDot', ready)
     $('.fNav [data-id="market"]').classList.toggle('fDot', hasGift(s))
     $('.fNav [data-id="draw"]').classList.toggle('fDot', s.tickets >= 10)
+    $('.fNav [data-id="cabin"]').classList.toggle('fDot', unread(s))
+    $('.vRoomLinks [data-f="episodes"]')?.classList.toggle('fDot', unread(s))
     const returns = s.trips.filter((t) => !remaining(s, t)).length
     $('.fNav [data-id="crew"]').classList.toggle('fDot', returns > 0)
     if (this.page === 'crew') {
@@ -743,11 +783,30 @@ export class Fleet {
         grid.scrollTop = top
       }
     }
+    if (this.modal?.kind === 'episodeDetail') {
+      for (const t of s.trips) {
+        const el = this.box.querySelector('.vWant [data-f="trips"][data-id="' + t.id + '"]')
+        if (!el || this.pressed === el) continue
+        const ms = remaining(s, t)
+        if (ms) {
+          const label = duration(ms + 999)
+          if (el.textContent !== label) el.textContent = label
+        } else {
+          el.classList.replace('fMint', 'fGold')
+          el.dataset.f = 'meetScout'
+          el.textContent = '接站'
+        }
+      }
+    }
     this.lastReturns = returns
     $('.fTopTools [data-f="settings"]').classList.toggle('fDot', !!this.issue || !!this.slot.message)
     if (this.modal?.kind === 'idle') this.idleUI()
     if (this.modal?.kind === 'trips') this.tripUI()
     if (this.page !== 'fight') return
+    const weather = regionAt(b.stage),
+      pin = $('#vWeatherPin')
+    setHTML(pin, icon(weather.icon, 16) + '地图' + (b.region !== 'rust' ? ' · ' + weather.weather : ''))
+    pin.classList.toggle('active', b.region !== 'rust' && weatherHigh(b.time))
     text('#fLv', '机车 Lv.' + s.cars[0].lv)
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
     text('#fCount', b.defeated + '/' + b.wave.length)
@@ -794,6 +853,7 @@ export class Fleet {
   }
   update(dt) {
     const b = this.battle
+    if (this.modal?.task) activityTick(this, dt)
     if (!this.paused) {
       for (let i = 0; i < this.s.speed; i++) b.tick(dt)
     }
@@ -829,6 +889,12 @@ export class Fleet {
       dialog: this.modal?.kind || '',
       paused: this.paused,
       profile: this.s,
+      activity: this.modal?.task,
+      selection: this.modal?.stage,
+      room: this.room,
+      guest: this.guest,
+      region: b.region,
+      weather: weatherHigh(b.time),
       car: this.car,
       preview: this.look ? bodyForm(carOf(this.s, this.car)?.lv || 1).next : null,
       stage: b.stage,
@@ -840,7 +906,13 @@ export class Fleet {
       cool: b.cool,
       focus: b.focus,
       result: b.result,
-      targets: Array.from(this.world.targetScreen, ([id, pos]) => ({ id, ...pos })),
+      targets: b.enemies.map(({ id, kind, mark }) => ({
+        id,
+        kind,
+        mark,
+        ...this.world.targetScreen.get(id),
+      })),
+      resources: { ...this.view.renderer.info.memory },
       storage: this.slot.status,
       warning: this.issue,
     }

@@ -300,6 +300,14 @@
   color: #ffe4ad;
   padding: 4px 8px;
 }
+.fEnemy.large {
+  z-index: 1;
+}
+.fEnemy.charged em:not(:empty) {
+  background: #9e2433;
+  color: white;
+  border-color: #ffb99b;
+}
 #fResult {
   position: absolute;
   top: 23%;

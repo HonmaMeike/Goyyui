@@ -131,7 +131,7 @@ export const weapons = {
     cd: 0.55,
     price: 300,
     aim: 'air',
-    text: '对飞翼伤害翻倍，并追击第二个目标。',
+    text: '对空主击 200%、追击 130%。对地主击 74%、追击 32%。',
   },
   ember: {
     name: '熔岩喷火',

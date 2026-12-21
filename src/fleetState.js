@@ -25,10 +25,22 @@ const mount = (gun = null, op = null) => ({ gun, op, aim: gun ? weapons[gun].aim
 function makeCar(id, work = null, op = null) {
   return { id, lv: 1, work, mounts: [mount(chassis[id].start, op)] }
 }
+export function journeyDefaults() {
+  return {
+    plans: [null, null, null],
+    previous: null,
+    guests: [null, null, null],
+    visits: passengers.map(() => 0),
+    endings: Array(8).fill(0),
+    charm: null,
+    bookmarks: Array(8).fill(null),
+  }
+}
 export function newFleet(now = Date.now()) {
   const cars = [makeCar('engine', 12, 4), makeCar('guard', 1, 2), makeCar('cargo', 0)]
   return {
-    format: 1,
+    format: 2,
+    ...journeyDefaults(),
     coins: 2600,
     stars: 120,
     tickets: 10,

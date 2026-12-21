@@ -22,7 +22,6 @@ import {
   countCrew,
   goalState,
   goals,
-  stagePrize,
   efficiency,
   capacity,
   bundles,
@@ -35,7 +34,10 @@ import {
   carOf,
   bought,
 } from './fleetState.js'
-import { monsters, isBoss, wave } from './fleetBattle.js'
+import { mapView, formationView, detailPlan, writePlan } from './fleetMap.js'
+import { doctrines } from './fleetFormations.js'
+import { chapterBoard } from './fleetChronicle.js'
+import { episodes, readyStory } from './fleetEpisodes.js'
 import {
   action,
   currency,
@@ -46,7 +48,6 @@ import {
   labelGun,
   money,
   pairList,
-  stageName,
 } from './fleetPanels.js'
 const slotLabel = (t) => chassis[t.car].name + ' · ' + (t.slot === -1 ? t.name : t.slot + 1 + ' 号炮')
 function face(id) {
@@ -187,23 +188,6 @@ function tasks(s, records) {
    })
    .join('')}</div>`
 }
-function routePanel(s, selected, b) {
-  const last = s.best + 1,
-    current = selected === last || selected > s.best
-  const waveList = wave(selected)
-  return `${notice('每 5 关迎战母巢。胜利后自动前进，战败后退一关巡航。切换关卡将从该关开头重新发车。')}
- <div class="fStationPick"><div class="fRow">${shortButton('less', 'back', '上一关')}<div><small>当前第 ${b.stage} 关 · 已通关 ${s.best} 关</small>
- <h2>第 ${selected} 关 · ${stageName(selected)}</h2></div>${shortButton('more', 'arrow', '下一关')}</div>
- <input aria-label="选择关卡" id="fRoute" type="range" min="1" max="${last}" step="1" value="${selected}" ${last <= 1 ? 'disabled' : ''}>
- <div class="fRow"><span>${isBoss(selected) ? '母巢来袭' : '沿线遭遇战'}</span><span>${waveList.length} 只敌人</span></div>
- <div class="fNumbers">${Object.entries(monsters)
-   .filter(([id]) => waveList.some((e) => e.kind === id))
-   .map(([id, m]) => infoRow(m.name, waveList.filter((e) => e.kind === id).length))
-   .join('')}</div>
- ${titleRow(current ? '首通奖励' : '重复奖励', money(stagePrize(s, selected)))}
- </div>
- ${actions(action('travel', '留在第 ' + selected + ' 关', 'reset', '', code(selected)), action('pioneer', '挑战第 ' + last + ' 关', 'play', 'fGold'))}`
-}
 function report(s, b) {
   let k = b.kit
   return `<div class="fNumbers">${infoRow('列车耐久', compact(k.hp))}${infoRow('预计秒伤', compact(k.dps))}${infoRow('巡航每分', currency('coins', k.perMin))}</div>
@@ -232,7 +216,27 @@ function instructions() {
     [
       'train',
       '挂机与闯关',
-      '列车自动迎战。点敌人集火，伤害提高 22%。按 C 看值班牌，点车厢直接整备。Q 释放脉冲打断母巢，E 回复 36% 耐久。可开双倍速或选关重复刷取。',
+      '列车自动迎战。点敌人集火，伤害提高 22%。按 C 看值班牌，点车厢直接整备。Q 释放脉冲打断首领，E 回复 36% 耐久。可开双倍速或选关重复刷取。',
+    ],
+    [
+      'route',
+      '世界地图 · M',
+      '每 5 关迎战一位地区首领，七个地区循环。可先查看每站天气和敌群。黄按钮挑战前线，巡航重复当前选择。',
+    ],
+    [
+      'formation',
+      '编组与演练 · B',
+      '用清群、防空或首领队一键换装。点配置保存当前列车，或免费试打比较。外勤保留原任务，撤回能恢复上次搭配。',
+    ],
+    [
+      'cup',
+      '车内生活 · 6',
+      '去餐车、宿舍和工坊邀请伙伴。轮休期间原岗位效能不变。每位乘客在每个房间首次互动有礼物。',
+    ],
+    [
+      'journal',
+      '车站故事 · J',
+      '序章发车就能读。其他章节要经过对应车站并收齐指定来信。完成两个结局可以收两件挂饰。抛缆可按 F 或开慢速。',
     ],
     [
       'gear',
@@ -332,7 +336,13 @@ function board(f, m) {
     p = passengers[m.id]
   switch (m.kind) {
     case 'route':
-      return ['选择关卡', routePanel(s, m.stage, b)]
+      return ['世界地图', mapView(s, m, b)]
+    case 'formations':
+      return ['编组与演练', formationView(s, m)]
+    case 'inspectPlan':
+      return [doctrines[m.id]?.name || '切换前的编组', detailPlan(s, m.id)]
+    case 'writePlan':
+      return ['保存与重置', writePlan(s, m)]
     case 'report':
       return ['全列属性', report(s, b)]
     case 'idle':
@@ -416,11 +426,15 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice('确认后会替换当前远征进度。原主线存档和急援分数保留。')}
+        `${notice(m.migrated ? '这是 0.4 版的远征存档。导入后会升级格式，替换当前远征。此文件没有编组、车内互动和车站故事记录。请保留旧文件。' : '确认后会替换当前远征进度。原主线存档和急援分数保留。')}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}
+   ${titleRow('乘客来信', m.data.mail.length + ' 封 · 外勤 ' + m.data.trips.length + ' 人')}
+   ${titleRow('车站故事', m.data.endings.filter(Boolean).length + ' 章 · 已存编组 ' + m.data.plans.filter(Boolean).length + ' 队')}
    ${actions(action('back', '取消'), action('accept', '确认导入', 'importFile', 'fGold'))}`,
       ]
+    default:
+      return chapterBoard(f, m)
   }
 }
 export function content(f, m) {
@@ -476,7 +490,7 @@ function travelers(s, index) {
   ${actions(action('toCrew', '查看乘务', 'people'), action('toDraw', '招募', 'ticket', 'fGold'))}`
 }
 function mailbox(s) {
-  return `${titleRow('车站邮局', '已收集 ' + s.mail.length + ' / 80')}
+  return `${titleRow('车站邮局 · ' + s.mail.length + '/80', action('episodes', '车站故事', 'journal', 'fSmall'))}
  <div class="fList">${
    s.mail
      .map(
@@ -491,11 +505,13 @@ function letter(s, m) {
   const id = m.id,
     p = passengers[id],
     [title, body] = letters[id]
+  const chapter = episodes.find((e) => e.needs.includes(id))
   return `${m.reward ? titleRow('外勤完成', money(m.reward)) : ''}<article class="fPostcard">
  <div>${portrait(id)}<div><small>寄给列车长 · ${p.line}</small><h2>${title}</h2></div>${icon('train', 36)}</div>
  <p>${body}</p><b>你的乘客 ${p.name}</b></article>
  ${talentCard(p, true)}
  ${notice('在工作岗时可由本节任意炮塔触发。担任炮手时由自己的炮塔触发。')}
  ${m.reward ? actions(action('place', '安排' + p.name + '上岗', 'user', 'fMint')) : ''}
- ${actions(action('close', '收好来信', 'journal', 'fGold'), action('trips', '外勤委托', 'route'))}`
+ ${chapter && !m.story ? actions(action('episodeDetail', chapter.title + ' · ' + (readyStory(s, chapter.id) ? '已解锁' : '查看故事'), 'journal', '', code(chapter.id))) : ''}
+ ${actions(m.story ? action('back', '回到故事', 'journal', 'fGold') : action('close', '收好来信', 'journal', 'fGold'), action('trips', '外勤委托', 'route'))}`
 }

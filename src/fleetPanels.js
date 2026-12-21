@@ -31,8 +31,8 @@ import {
   tripOf,
   remaining,
 } from './fleetState.js'
-import { isBoss, zone } from './fleetBattle.js'
-import { routes } from './railJourney.js'
+import { isBoss } from './fleetBattle.js'
+import { regionAt, weatherHigh } from './fleetRoutes.js'
 
 const emblems = {
   coins:
@@ -78,6 +78,7 @@ export const navItems = [
   ['crew', 'people', '乘务'],
   ['draw', 'ticket', '招募'],
   ['market', 'shop', '商城'],
+  ['cabin', 'cup', '车内'],
 ]
 export function shell() {
   return `<div class="fShell">
@@ -98,7 +99,7 @@ export const hasGift = (s) => bundles.some((item) => !Object.keys(item.cost).len
 export function hasGoal(s, r) {
   return goals.some((g) => goalState(s, g, r).ready)
 }
-export const stageName = (n) => routes[zone(n)].title
+export const stageName = (n) => regionAt(n).name
 function skill(key, bind, symbol, label) {
   return `<button data-f="skill" data-id="${key}" class="fSkill"><i></i><span>${icon(symbol, 26)}<em></em></span><b>${label}</b><kbd>${bind}</kbd></button>`
 }
@@ -106,10 +107,14 @@ export function arena(s, showDuty) {
   return `<div class="fArena">
   <div class="fBattleTop">
    <button class="fHealth fGlass" data-f="report"><span class="fLoc">${icon('train', 22)}</span><span class="fGauge"><span><strong id="fLv"></strong><small id="fHP"></small></span><span class="fBar"><i id="fHPbar"></i><i id="fShield"></i></span></span></button>
-   <button class="fArea fGlass" data-f="routes">${icon('route', 22)}<span class="fGauge"><span><strong id="fLocation"></strong><small id="fCount"></small></span><span class="fBar"><i id="fProgress"></i></span></span>${icon('arrow', 16)}</button>
+   <button class="fArea fGlass" data-f="routes" aria-label="世界地图与选关">${icon('route', 22)}<span class="fGauge"><span><strong id="fLocation"></strong><small id="fCount"></small></span><span class="fBar"><i id="fProgress"></i></span></span>${icon('arrow', 16)}</button>
    <div class="fToggles"><button data-f="duty" aria-label="车厢值班牌" aria-pressed="${showDuty}" class="fGlass">${icon('people', 18)}<span>值班</span></button><button data-f="push" class="fGlass"></button><button data-f="speed" class="fGlass"></button><button class="fGlass" data-f="pause" aria-label="暂停战斗"></button></div>
   </div>
   <div class="fFocus" aria-hidden="true"></div>
+  <div class="vWayTools">
+    <button class="fGlass" data-f="routes" aria-label="世界地图" id="vWeatherPin"></button>
+    <button class="fGlass" data-f="formations">${icon('formation', 16)}编组</button>
+  </div>
   <div class="fSceneInput" data-f="aimEnemy"></div>
   <div class="fBadges" ${showDuty ? '' : 'hidden'}>${s.cars
     .map((c) => {
@@ -145,14 +150,15 @@ export function liveRow(t, ability) {
 }
 export function currentTip(s, b) {
   if (b.result) return b.result.win ? '全列整备中' : '提高火力，准备再战'
-  if (b.enemies.some((e) => e.mark)) return '母巢蓄力 · 按脉冲打断'
+  if (b.enemies.some((e) => e.mark)) return '首领蓄力 · 按脉冲打断'
   if (b.focus !== -1) return '集火中 · 伤害 +22%'
-  if (isBoss(b.stage)) return '首领关 · 留脉冲打断重击'
+  if (isBoss(b.stage)) return regionAt(b.stage).boss + ' · 脉冲打断'
   if (!s.best) return '自动开火中 · 点敌人集火'
   if (s.best < 5 && !s.cars.some((c) => c.mounts.filter((a) => a.gun).length > 1))
     return s.cars.some((c) => c.mounts.some((a) => !a.gun))
       ? '车库有空炮位 · 可免费装炮'
       : '去车库升至 Lv.3，加装第二炮'
+  if (b.region !== 'rust' && weatherHigh(b.time)) return regionAt(b.stage).weather + '生效中 · 点地图看对策'
   return s.auto ? '胜利后自动前进' : '留在本关重复作战'
 }
 export function activeHint(s) {
@@ -234,7 +240,7 @@ export function garage(s, id, look) {
    <div class="fRow fPlace">
     <div><b>${item.role}</b><small>${item.trait} · 效能 ${efficiency(s, crew[0])}%</small></div>${bench(crew[0])}
    </div>
-   <div class="fRow fPlaceHead"><b>炮塔 ${c.mounts.filter((a) => a.gun).length} / ${c.mounts.length}</b>${action('staff', '补齐空岗', 'people', 'fGhost fSmall')}</div>
+   <div class="fRow fPlaceHead"><b>炮塔 ${c.mounts.filter((a) => a.gun).length} / ${c.mounts.length}</b>${action('formations', '编组', 'formation', 'fSmall')}${action('staff', '补齐空岗', 'people', 'fGhost fSmall')}</div>
    <div class="fMounts">${c.mounts
      .map((a, i) => {
        const t = crew.find((t) => t.slot === i)

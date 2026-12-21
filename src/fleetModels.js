@@ -1,3 +1,4 @@
+import { souvenir } from './fleetCharms.js'
 import { Batch, group, glow, PI } from './scene.js'
 import { chassis as wheels, engine } from './railArt.js'
 import { chassis, weapons, bodyForm } from './fleetCatalog.js'
@@ -241,7 +242,7 @@ const decks = [
     [-1.01, 0.75],
   ],
 ]
-export function trainModel(scene, c, x) {
+export function trainModel(scene, c, x, charm = null) {
   const root = group(scene, x, 0, 0),
     isLoco = c.id === 'engine'
   const { count, cycle } = bodyForm(c.lv)
@@ -258,6 +259,7 @@ export function trainModel(scene, c, x) {
       b.box(paint, -0.1, 3.214, 0, 4.35, 0.17, 2.34)
     }
     for (const j of sides) {
+      if (charm !== null) souvenir(root, charm, 1.42, 1.608, j * 1.336, 0.466, j < 0 ? PI : 0)
       l.cyl(light, 3.063, 1.75, j * 0.838, 0.194, 0.194, 0.08, 10, PI / 2)
       glow(root, light, 3.19, 1.75, j * 0.838, 1.95, 0.85)
     }

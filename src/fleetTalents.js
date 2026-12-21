@@ -1,10 +1,11 @@
+import { airborne, armored } from './fleetRoutes.js'
 // An ability belongs to the passenger, not to the turret. Receiving that
 // person's first letter is the unlock, so it travels in existing save files.
 // One unique pairing per passenger. Columns are effects, rows are conditions.
 const styles = [
-  ['heavy', '攻击重甲或首领', (_, e) => e.kind === 'brute' || e.kind === 'queen'],
+  ['heavy', '攻击重甲或首领', (_, e) => armored(e) || e.kind === 'queen'],
   ['swarm', '场上至少 3 个敌人', (b) => b.enemies.reduce((n, e) => n + Number(e.hp > 0), 0) >= 3],
-  ['air', '攻击飞翼', (_, e) => e.kind === 'fly'],
+  ['air', '攻击飞翼', (_, e) => airborne(e)],
   ['critical', '列车耐久不高于 70%', (b) => b.hp <= b.kit.hp * 0.7],
   ['first', '开战后的前 8 秒', (b) => b.time <= 8],
   ['late', '开战 12 秒后', (b) => b.time >= 12],

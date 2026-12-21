@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build && npm run test:unit && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "test": "npm run build && npm run test:unit && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
-    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs",
+    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
@@ -21,6 +21,10 @@
     "test:fleet:touch": "node tests/fleet-play.mjs --touch",
     "test:mail": "node tests/letters.mjs --touch",
     "test:viewport": "node tests/viewport.mjs --touch",
+    "test:crew": "node tests/crew-journey.mjs",
+    "test:journey": "node tests/line-play.mjs && node tests/chapters.mjs",
+    "test:journey:touch": "node tests/crew-journey.mjs --touch && node tests/line-play.mjs --touch && node tests/chapters.mjs --touch",
+    "test:visitors": "node tests/visitors.mjs",
     "test:expedition": "node tests/expedition.mjs",
     "test:expedition:touch": "node tests/expedition.mjs --touch"
   },
@@ -31,8 +35,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "0.4.0",
-  "description": "末日列车 · 星火远征 · 离线网页版",
+  "version": "0.5.0",
+  "description": "末日列车 · 沿途灯火 · 离线网页版",
   "engines": {
     "node": ">=20"
   }

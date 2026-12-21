@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { journey } from './journey-ui.mjs'
+import { firstCircuit, patrol } from './journey-fixture.mjs'
+import { sectors, regions, circuit } from '../src/fleetRoutes.js'
+
+await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait, shot }) => {
+  const focus = async () => {
+    const target = (await state()).targets.find((e) => e.kind === 'queen')
+    assert(target?.visible)
+    const { x, y, id } = target
+    if (touch) await p.touchscreen.tap(x, y)
+    else await p.mouse.click(x, y)
+    assert.equal((await state()).focus, id)
+  }
+  const map = async () => {
+    if (touch) await cmd('routes', undefined, '.vWayTools ')
+    else await key('m')
+    await modal('route')
+  }
+  await map()
+  await cmd('station', 'lake')
+  assert.equal((await state()).selection, 6)
+  assert(await p.locator('[data-f=travel]').isDisabled())
+  await cmd('pickStop', 10)
+  await shot('preview')
+  await cmd('formations', 10)
+  await cmd('drill')
+  assert.equal(await p.locator('.vTrial').count(), 4)
+  assert.equal((await data()).wins, 0)
+  await shot('trials')
+  await cmd('back')
+  assert.equal((await state()).selection, 10)
+  await cmd('episodeDetail', 2)
+  await modal('episodeDetail')
+  assert(await p.locator('[data-f=readChapter]').isDisabled())
+  await cmd('close')
+  const s = firstCircuit(stamp)
+  assert.equal(s.best, circuit)
+  await load(patrol(s))
+  await cmd('speed')
+  for (const [i, zone] of sectors.entries()) {
+    const n = (i + 1) * 5
+    await map()
+    await cmd('station', zone)
+    assert.equal((await state()).selection, n)
+    const msg = await p.locator('.vBoss').innerText()
+    assert(msg.includes(regions[zone].boss))
+    if (zone === 'city') await shot('city-details')
+    await cmd('travel', n)
+    // The local vanguard is allowed to die before the boss arrives.
+    if (zone !== 'rust')
+      await wait('s.stage===' + n + ' && s.targets.some(e=>e.kind==="' + regions[zone].enemy + '")', 18000)
+    await wait('s.stage===' + n + ' && s.time>5.25', 25000)
+    const b = await state()
+    assert.equal(b.region, zone)
+    assert(b.weather)
+    assert(b.targets.some((e) => e.kind === 'queen'))
+    if (zone !== 'rust') {
+      assert(await p.locator('#vWeatherPin.active').isVisible())
+    }
+    const label = () => p.locator('.fEnemy.large:visible em').textContent()
+    if (zone === 'marsh') assert.match(await label(), /36%/)
+    if (zone === 'hive') assert.match(await label(), /55%/)
+    if (zone === 'city') {
+      assert.match(await label(), /点选破盾/)
+      await focus()
+    }
+    if (zone === 'rust') {
+      await wait('s.targets.some(e=>e.mark)', 18000)
+      await shot('anticipation')
+      await cmd('skill', 'pulse')
+      assert((await state()).cool.pulse > 0)
+      assert(!(await state()).targets.some((e) => e.mark))
+    }
+    await cmd('pause')
+    await shot('boss-' + zone)
+    assert.equal((await data()).best, circuit)
+    console.log(zone, n, (await state()).time.toFixed(2), await label())
+  }
+  await map()
+  await cmd('frontier')
+  assert.equal((await state()).selection, circuit + 1)
+  await cmd('lap', -1)
+  assert.equal((await state()).selection, 1)
+  if (!touch) {
+    await key('ArrowRight')
+    assert.equal((await state()).selection, 2)
+  }
+  await cmd('locate')
+  assert.equal((await state()).selection, circuit)
+  await cmd('pioneer')
+  await wait('s.stage===36 && s.region==="rust"')
+  assert((await data()).auto)
+})

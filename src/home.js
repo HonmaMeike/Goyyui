@@ -130,7 +130,7 @@ export function home(slot, best = 0, fleet) {
         <p class="pitch">向曙光城进发，带每一位乘客回家。</p>
         <button class="fleetLink" data-ui="fleet">
         <span class="fleetLineup">${[8, 64, 79].map((id) => portrait(id)).join('')}</span>
-        <span><b>星火远征</b><small>${fleet ? `挂机中 · 机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关` : '放置养成 · 80 位乘客'}</small></span>${icon('arrow', 25)}</button>
+        <span><b>星火远征</b><small>${fleet ? `挂机中 · 机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关` : '沿途灯火 · 车内故事'}</small></span>${icon('arrow', 25)}</button>
         <div class="calls">
           <button class="launch" data-ui="start-${id}" aria-label="${label} · ${a.title}">${icon('play', 18)}${label}</button>
           <div class="sideCalls">

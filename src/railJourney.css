@@ -1,0 +1,688 @@
+/* Seven stations on a painted railway atlas, with an independent HTML hit
+   target for every stop. Route paths share coordinates with the artwork. */
+#game.fleet {
+  --itinerary: url('asset:rail-atlas.webp');
+}
+#fModal[data-kind='route'] {
+  width: 1120px;
+}
+.vMap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.58fr) minmax(340px, 1fr);
+  align-items: center;
+  gap: clamp(16px, 2vw, 28px);
+}
+.vWest,
+.vEast,
+.vTestTop > div,
+.vPlan,
+.vPlanActions {
+  min-width: 0;
+}
+.vPaper {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 3/2;
+  overflow: hidden;
+  border-radius: 17px;
+  border: 1px solid #ffd99780;
+  box-shadow: 0 6px 15px #030e243d;
+  background:
+    linear-gradient(180deg, #14132307, #041a3a22),
+    var(--itinerary) center/100% 100%;
+}
+.vTracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.vTracks path {
+  fill: none;
+  stroke-width: 11;
+  stroke: #201626ba;
+}
+.vTracks path + path {
+  stroke: #fff4cf;
+  stroke-width: 4.6;
+  stroke-dasharray: 13 8;
+  stroke-linecap: round;
+}
+.vTracks .passed path + path {
+  stroke: #74ffed;
+  stroke-dasharray: none;
+}
+.vStop {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  top: var(--y);
+  left: var(--x);
+  min-height: 44px;
+  min-width: 48px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 3px #140b198f);
+}
+.vStop i,
+.vStop span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-style: normal;
+  font-weight: 800;
+  border: 1px solid #ffedc3;
+}
+.vStop i {
+  width: 25px;
+  height: 25px;
+  color: var(--local);
+  border-radius: 100%;
+  background: #102334;
+  position: relative;
+  z-index: 1;
+}
+.vStop span {
+  font-size: clamp(12px, 1.05vw, 16px);
+  letter-spacing: 0.035em;
+  background: #142133f5;
+  padding: 6px 10px 5px;
+  border-radius: 20px;
+  white-space: nowrap;
+  margin-top: -3px;
+}
+.vStop.locked i,
+.vStop.locked span {
+  background: #1b2233eb;
+  border-color: #fff8dfaa;
+  color: #e3e7ed;
+}
+.vStop.here i,
+.vStop[aria-pressed='true'] span,
+.vStop[aria-pressed='true'] i {
+  background: linear-gradient(#fff0b0, #ffae4f);
+  color: #322120;
+  border-color: #fffae7;
+}
+.vStop[aria-pressed='true'] i {
+  box-shadow: 0 0 0 4px #ffbd495c;
+}
+.vStop:hover span {
+  border-color: white;
+  color: var(--local);
+  background: #253946;
+}
+.vLineNav,
+.vLineNav div,
+.vLineNav div button,
+.vJump,
+.vStopList button,
+.vWeather,
+.vWeather span,
+.vMapHeading,
+.vPack,
+.vBoss b,
+.vPlanHead,
+.vTestTop,
+.vStaff,
+.vLoadout,
+.vLoadout > span,
+.vPlansDetail section > div,
+.vBefore {
+  display: flex;
+  align-items: center;
+}
+.vLineNav,
+.vLineNav div,
+.vJump,
+.vMapHeading,
+.vTestTop,
+.vBefore {
+  justify-content: space-between;
+  gap: 10px;
+}
+.vLineNav {
+  margin: 12px 0 0;
+}
+.vLineNav div {
+  gap: 4px;
+  white-space: nowrap;
+}
+.vLineNav div button {
+  justify-content: center;
+  width: 34px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0914255e;
+}
+.vLineNav div strong {
+  padding: 0 9px;
+}
+.vJump {
+  color: var(--sub, #bfcedf);
+  white-space: nowrap;
+  font-size: 0.88em;
+}
+.vJump #fRoute {
+  min-width: 0;
+  flex: 1;
+  margin: 7px 0;
+  cursor: pointer;
+}
+.vMapHeading {
+  text-align: center;
+}
+.vMapHeading h2 {
+  margin: 3px 0 0;
+  letter-spacing: 0.08em;
+  font-size: clamp(21px, 1.88vw, 30px);
+  color: var(--local);
+}
+.vMapHeading small,
+.vEast > small,
+.vPlan small,
+.vTestTop small {
+  color: #bed0e2;
+}
+.vEast {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vEast > small {
+  text-align: center;
+  line-height: 1.55;
+}
+.vStopList {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.vStopList button {
+  padding: 7px 0;
+  gap: 4px;
+  min-height: 39px;
+  justify-content: center;
+  position: relative;
+  font-size: 1.06em;
+  font-weight: 750;
+  background: #0614267a;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: #c0d0e2;
+}
+.vStopList button[aria-pressed='true'] {
+  color: var(--local);
+  background: #3450657d;
+  border-color: var(--local);
+}
+.vStopList span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vStopList i {
+  position: absolute;
+  font-size: 0.68em;
+  top: -5px;
+  right: -2px;
+  color: var(--gold);
+  font-style: normal;
+  text-shadow: 0 0 2px #142032;
+}
+.vWeather {
+  gap: 12px;
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: #09182a82;
+  border: 1px solid var(--line);
+}
+.vWeather span {
+  color: var(--local);
+  gap: 5px;
+  white-space: nowrap;
+}
+.vWeather p,
+.vBoss p {
+  margin: 0;
+  line-height: 1.6;
+  color: #e3eefc;
+  font-size: 0.93em;
+}
+.vWeather small {
+  display: block;
+  color: #b1c6d9;
+  font-size: 0.9em;
+}
+.vPack {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.vPack > span {
+  padding: 0.32em 0.6em;
+  border-radius: 7px;
+  font-size: 0.9em;
+  background: #a4baff13;
+  color: #c6d7ea;
+}
+.vPack b,
+.vBoss b {
+  color: #ffd799;
+}
+.vBoss b {
+  gap: 0.4em;
+  font-size: 1em;
+}
+.vBoss p {
+  margin: 5px 0 0;
+}
+.vPrizes {
+  padding-block: 3px;
+}
+.vTwin,
+.vPlanActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vTwin > .fBtn,
+.vPlanActions > .fBtn {
+  position: relative;
+  min-width: 0;
+  padding: 7px 3px;
+  font-size: 0.95em;
+  gap: 6px;
+}
+.vTwin > .fBtn.fSmall {
+  font-size: 0.92em;
+}
+.vEast > .vTwin:last-of-type .fBtn {
+  min-height: 44px;
+}
+.vLineNav button:disabled {
+  opacity: 0.42;
+}
+#fModal[data-kind='formations'] {
+  width: 948px;
+}
+.vTestTop,
+.vPlan,
+.vPlansDetail section {
+  background: linear-gradient(145deg, #193043, #0c1a2bee);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 14px;
+}
+.vTestTop {
+  background: linear-gradient(90deg, #173b43, #1e394c);
+  border-color: #b1ffed42;
+  flex-wrap: wrap;
+}
+.vTestTop b,
+.vTrial span,
+.vTrial b {
+  display: block;
+}
+.vTestTop b {
+  margin-top: 5px;
+}
+.vPlans {
+  margin-block: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.vPlan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: inset 0 2px var(--local);
+}
+.vPlanHead {
+  font-size: 1.27em;
+  gap: 7px;
+  color: var(--local);
+}
+.vPlanHead em {
+  font-size: 0.65em;
+  font-weight: 700;
+  font-style: normal;
+  background: #ffca81;
+  color: #282122;
+  padding: 4px 8px;
+  border-radius: 7px;
+  margin-left: auto;
+}
+.vPlanActions {
+  margin-top: auto;
+  padding-top: 5px;
+}
+.vLoadout {
+  gap: 5px 10px;
+  flex-wrap: wrap;
+}
+.vLoadout > span {
+  white-space: nowrap;
+  background: #050e1980;
+  border-radius: 7px;
+  padding: 6px 9px;
+  font-size: 0.92em;
+  gap: 4px;
+}
+.vLoadout .fColor {
+  gap: 4px;
+}
+.vPlan > .vLoadout {
+  flex-direction: column;
+  align-items: stretch;
+}
+.vPlan > .vLoadout > span {
+  justify-content: space-between;
+}
+.vTrial {
+  padding: 8px 10px;
+  background: #0817299e;
+  border-radius: 9px;
+  color: #ffa580;
+  line-height: 1.55;
+}
+.vTrial.good {
+  color: #8df3d9;
+}
+.vTrial span {
+  color: #d2e0ed;
+  font-size: 0.86em;
+}
+.vStaff {
+  margin: 3px 0;
+  color: #d0dfec;
+  font-size: 0.93em;
+}
+.vDanger {
+  display: block;
+  line-height: 1.55;
+  color: #ffb498;
+  font-weight: 650;
+}
+.vPlansDetail section {
+  margin-top: 9px;
+}
+.vPlansDetail section > div {
+  gap: 12px;
+}
+.vPlansDetail section > div + div {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.vPlansDetail section > div > :last-child {
+  margin-left: auto;
+}
+.vFleetTrial .vTwin {
+  margin-top: 16px;
+}
+#fModal[data-kind='writePlan'] .vTwin {
+  margin-top: 20px;
+}
+@media (min-width: 861px) and (max-height: 700px) {
+  .vEast {
+    gap: 8px;
+  }
+  .vWeather {
+    padding-block: 6px;
+  }
+  #fModal[data-kind='route'] {
+    width: min(100%, 1010px);
+  }
+}
+@media (max-width: 860px) {
+  .vMap {
+    grid-template-columns: 100%;
+    gap: 9px;
+  }
+  #fModal[data-kind='route'] {
+    width: 616px;
+  }
+  .vPaper {
+    max-width: 525px;
+    margin-inline: auto;
+  }
+  .vEast {
+    gap: 10px;
+  }
+  .vMapHeading h2 {
+    font-size: 20px;
+    margin-top: 1px;
+  }
+  .vMapHeading {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .vJump #fRoute {
+    margin: 0;
+  }
+  .vPlans {
+    gap: 8px;
+  }
+  .vPlan {
+    padding: 11px;
+  }
+}
+@media (max-width: 708px) {
+  .vPlans {
+    grid-template-columns: 1fr;
+  }
+  .vPlan > .vLoadout {
+    flex-direction: row;
+    align-items: center;
+  }
+  .vPlan {
+    gap: 7px;
+  }
+  .vPlan > .vTrial {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 6px 9px;
+  }
+  .vPlanActions {
+    padding: 0;
+  }
+  .vPlanHead {
+    font-size: 1.18em;
+  }
+}
+@media (max-width: 520px) {
+  #fModal:is([data-kind='route'], [data-kind='formations']) {
+    max-width: calc(100vw - 12px);
+    max-height: calc(100% - 14px);
+    border-radius: 18px;
+  }
+  .vStop span {
+    padding: 5px 6px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .vStop i {
+    width: 21px;
+    height: 21px;
+  }
+  .vStop i svg {
+    width: 14px;
+  }
+  .vLineNav div {
+    gap: 1px;
+  }
+  .vLineNav div strong {
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  .vLineNav div button {
+    width: 27px;
+    height: 33px;
+  }
+  .vLineNav > .fBtn.fSmall {
+    padding: 4px 8px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .vWeather {
+    padding: 8px 10px;
+  }
+  .vPlanHead svg {
+    width: 21px;
+  }
+  .vTestTop,
+  .vPlansDetail section {
+    padding: 10px;
+  }
+  .vPack {
+    gap: 3px;
+  }
+  .vPack > span {
+    padding: 5px 6px;
+  }
+  .vLineNav {
+    gap: 3px;
+  }
+}
+@media (max-width: 385px) {
+  .vTwin .fBtn svg,
+  .vLineNav .fBtn svg {
+    display: none;
+  }
+  .vWeather {
+    gap: 8px;
+  }
+  .vPlansDetail section > div {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .vStopList button {
+    font-size: 0.92em;
+  }
+  .vStop span {
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) and (min-width: 630px) {
+  #fModal[data-kind='route'] {
+    width: 100%;
+  }
+  .vMap {
+    grid-template-columns: minmax(0, 1fr) minmax(287px, 1fr);
+    align-items: start;
+    gap: 15px;
+  }
+  .vMapHeading {
+    border: 0;
+    padding-top: 0;
+  }
+  .vStop span {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .vStop i {
+    width: 19px;
+    height: 19px;
+  }
+  .vLineNav {
+    gap: 4px;
+  }
+  .vLineNav .fSmall svg {
+    display: none;
+  }
+  .vLineNav .fBtn.fSmall {
+    padding-inline: 7px;
+  }
+  .vLineNav div button {
+    width: 26px;
+    height: 32px;
+  }
+  .vLineNav div strong {
+    padding-inline: 3px;
+    font-size: 13px;
+  }
+}
+.fArena > .fFocus,
+.vWayTools {
+  grid-area: 2/1;
+}
+.vWayTools {
+  align-self: start;
+  justify-self: start;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.vWayTools button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  color: #e4f2ff;
+  font-size: 0.95em;
+  min-height: 37px;
+  border-radius: 12px;
+}
+#vWeatherPin {
+  color: #ffda8b;
+}
+#vWeatherPin.active {
+  background: #12444cde;
+  color: #8cffea;
+  border-color: #76dfcc;
+}
+.vWayTools button:hover {
+  border-color: var(--gold);
+}
+.fNav button:last-child {
+  color: #ffd693;
+}
+.fPlaceHead > [data-f='formations'] {
+  margin-left: auto;
+}
+@media (max-width: 700px) {
+  .vWayTools {
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .vWayTools button {
+    gap: 4px;
+    min-height: 33px;
+    padding: 5px 9px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .fPlaceHead {
+    gap: 6px;
+  }
+  .fPlaceHead .fBtn.fSmall {
+    padding: 5px 8px;
+  }
+}
+@media (max-height: 520px) {
+  .vWayTools button {
+    padding: 5px 7px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 568px) and (orientation: landscape) {
+  .fNav button {
+    gap: 3px;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .fPlaceHead .fBtn svg {
+    display: none;
+  }
+}

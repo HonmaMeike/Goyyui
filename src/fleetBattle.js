@@ -1,11 +1,20 @@
 import { stats, clearStage, plus, travel } from './fleetState.js'
 import { activate } from './fleetTalents.js'
-
-export const sectors = ['rust', 'lake', 'forge', 'marsh', 'wind', 'hive', 'city']
-export const zone = (n) => sectors[Math.floor((n - 1) / 5) % sectors.length]
-export const isBoss = (n) => n % 5 === 0
+import {
+  zone,
+  isBoss,
+  hazards,
+  localEnemy,
+  weatherHigh,
+  weatherPower,
+  barrier,
+  airborne,
+  armored,
+} from './fleetRoutes.js'
+export { sectors, zone, isBoss } from './fleetRoutes.js'
 export const carX = (n, i) => ((n - 1) / 2 - i) * 4.65 + (i ? -0.16 : 0.46)
 export const monsters = {
+  ...hazards,
   bug: { name: '沙虫', life: 58, damage: 14, speed: 2.9, reach: 2.05, attack: 1.75, size: 0.78 },
   fly: { name: '飞翼', life: 45, damage: 12, speed: 3.85, reach: 4.7, attack: 2.15, size: 0.73 },
   brute: { name: '重甲虫', life: 138, damage: 27, speed: 2.12, reach: 2.45, attack: 2.35, size: 1.1 },
@@ -23,12 +32,12 @@ export function wave(n) {
     boss = isBoss(n)
   for (let row = 0; row < 5; row++) {
     const air = region === 'lake' || region === 'wind'
-    const heavy = region === 'marsh' || region === 'forge'
-    const size = 3 + Number((row + n) % 3 === 0) + Number(region === 'hive')
+    const heavy = region === 'marsh'
+    const size = 3 + Number((row + n) % 3 === 0) + Number(region === 'hive' || region === 'forge')
     for (let i = 0; i < size; i++) {
       const t = (row * 3 + n * 5 + i * 7) % 11
       let kind = t < (air ? 6 : 2) ? 'fly' : t >= (heavy ? 7 : 10) ? 'brute' : 'bug'
-      if (boss && row === 1 && !i) kind = 'queen'
+      kind = boss && row === 1 && !i ? 'queen' : localEnemy(region, kind, row, i)
       table.push({
         at: row * 4.2 + i * 0.34,
         kind,
@@ -39,12 +48,12 @@ export function wave(n) {
   return table
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-const tough = (e) => e.kind === 'brute' || e.kind === 'queen'
+const tough = (e) => armored(e) || e.kind === 'queen'
 function weight(e, mode) {
   const danger = Math.max(0, Math.abs(e.z) - monsters[e.kind].reach)
   if (mode === 'weak') return e.hp
   if (mode === 'strong') return -e.max + danger * 0.01
-  if (mode === 'air' && e.kind === 'fly') return danger - 100
+  if (mode === 'air' && airborne(e)) return danger - 100
   return danger
 }
 export function lock(enemies, mode, focus = -1, delay = 0) {
@@ -71,6 +80,8 @@ export class Expedition {
   }
   start() {
     this.stage = this.s.stage
+    this.region = zone(this.stage)
+    this.dealt = this.taken = 0
     this.wave = wave(this.stage)
     this.time = 0
     this.cursor = 0
@@ -95,12 +106,13 @@ export class Expedition {
     this.kit = stats(this.s)
     this.hp = initial * this.kit.hp
     this.shield = Math.min(this.shield, 0.12 * this.kit.hp)
-    const next = new Map()
+    // Keep the reload on the hardpoint, even through a quick formation
+    // change or a detach/reattach. Switching must not generate a free shot.
     for (const t of this.kit.turrets) {
       const was = this.cannons.get(t.key)
-      next.set(t.key, was?.gun === t.gun ? was : { gun: t.gun, reload: 0, streak: 0, last: -1 })
+      if (was?.gun !== t.gun)
+        this.cannons.set(t.key, { gun: t.gun, reload: was?.reload || 0, streak: 0, last: -1 })
     }
-    this.cannons = next
   }
   jump(n, auto) {
     if (!travel(this.s, n, auto)) return false
@@ -120,14 +132,16 @@ export class Expedition {
         id: ++this.index,
         kind,
         side,
+        region: this.region,
+        rage: 0,
         x: goal * 0.7 + Math.cos(lane * 3.47) * 2.72,
         goal,
         z: side * ((side > 0 ? 6.35 : 7.25) + (lane % 4) * 0.65),
-        y: kind === 'fly' ? 3 : anvil ? 1.66 : 0.73 * m.size,
+        y: airborne({ kind, region: this.region }) ? 3 : anvil ? 1.66 : 0.73 * m.size,
         hp,
         max: hp,
         age: 0,
-        wait: anvil ? 2 : 0.53,
+        wait: anvil ? 2 : kind === 'swift' ? 0.31 : 0.53,
         slow: 0,
         flash: 0,
         burn: 0,
@@ -146,12 +160,17 @@ export class Expedition {
   hurt(e, value, kind) {
     if (e.hp <= 0) return 0
     const k = this.kit
-    if (e.kind === 'queen') value *= k.elite
-    if (e.kind === 'brute') value *= k.heavy * (kind === 'rail' ? 1 : 0.81)
-    if (e.kind === 'fly') value *= k.air
+    value *= weatherPower(this.region, kind, this.time)
+    if (e.kind === 'queen') {
+      value *= k.elite
+      if (!(e.region === 'marsh' && kind === 'rail')) value *= 1 - barrier(this, e)
+    }
+    if (armored(e)) value *= k.heavy * (kind === 'rail' ? 1 : 0.81)
+    if (airborne(e)) value *= k.air
     if (e.slow > 0) value *= k.shatter
     if (e.exposed > 0) value *= 1.18
     if (e.id === this.focus) value *= 1.22
+    this.dealt += Math.min(e.hp, value)
     e.hp -= value
     e.flash = 0.095
     if (e.hp <= 0) {
@@ -185,12 +204,12 @@ export class Expedition {
         last = next
       }
     } else if (type === 'flak') {
-      hit(target, target.kind === 'fly' ? 2 : 1)
+      hit(target, airborne(target) ? 2 : 0.74)
       const next = lock(
         this.enemies.filter((e) => e !== target),
         'air',
       )
-      if (next) hit(next, next.kind === 'fly' ? 1.3 : 0.65)
+      if (next) hit(next, airborne(next) ? 1.3 : 0.32)
     } else if (type === 'rocket') {
       hit(target, 1)
       for (const e of aoe(3.8)) hit(e, 0.75)
@@ -226,6 +245,7 @@ export class Expedition {
     if (key === 'pulse') {
       if (!this.enemies.length) return false
       for (const e of this.enemies) {
+        if (e.kind === 'queen' && e.region === 'city') e.exposed = 3
         this.hurt(e, this.kit.pulse, 'pulse')
         e.z += e.side * 2
         e.wait = Math.max(e.wait, e.kind === 'queen' ? 3 : 1.2)
@@ -260,22 +280,32 @@ export class Expedition {
       e.burn = Math.max(0, e.burn - dt)
       if (e.hp <= 0) return
     }
-    if (kind === 'fly') e.y = 2.85 + 0.24 * Math.sin(e.age * 5)
+    const air = airborne(e),
+      high = weatherHigh(this.time)
+    if (air) e.y = 2.85 + 0.24 * Math.sin(e.age * 5)
+    if (kind === 'moss' && high && !e.burn && !e.embers.length)
+      e.hp = Math.min(e.max, e.hp + e.max * 0.04 * dt)
     e.x += (e.goal - e.x) * Math.min(1, dt * 1.14)
     const step = e.slow ? (kind === 'queen' ? 0.78 : 0.52) : 1
     const range = Math.abs(e.z)
     if (range > m.reach) {
-      e.z = e.side * Math.max(m.reach, range - m.speed * dt * step * 0.73)
+      const gust = air && this.region === 'lake' && high ? 1.35 : 1
+      e.z = e.side * Math.max(m.reach, range - m.speed * dt * step * 0.73 * gust)
     } else {
-      e.wait -= dt * (e.slow ? 0.8 : 1)
+      e.wait -= dt * (e.slow ? 0.8 : 1) * (air && this.region === 'wind' && high ? 1.5 : 1)
       e.mark = kind === 'queen' && e.wait < 1.6
       if (e.wait <= 0) {
-        e.wait += m.attack
+        e.wait += kind === 'queen' && e.region === 'wind' ? 3 : m.attack
         e.mark = false
-        const raw = m.damage * Math.sqrt(difficulty(this.stage))
+        const raw = m.damage * Math.sqrt(difficulty(this.stage)) * (1 + e.rage * 0.3)
+        if (kind === 'queen') {
+          if (e.region === 'forge') e.rage = Math.min(3, e.rage + 1)
+          if (e.region === 'lake') for (const t of this.kit.turrets) this.cannons.get(t.key).reload += 0.6
+        }
         const blocked = Math.min(raw, this.shield),
           value = raw - blocked
         this.shield -= blocked
+        this.taken += Math.min(this.hp, value)
         this.hp = Math.max(0, this.hp - value)
         this.notify('impact', { e, value, blocked })
       }
@@ -288,7 +318,16 @@ export class Expedition {
       this.s.auto = false
       this.s.stage = Math.max(1, this.stage - 1)
     }
-    this.result = { win, first, reward, stage: this.stage, timeout: this.time >= this.limit && this.hp > 0 }
+    this.result = {
+      win,
+      first,
+      reward,
+      stage: this.stage,
+      timeout: this.time >= this.limit && this.hp > 0,
+      dealt: Math.round(this.dealt),
+      taken: Math.round(this.taken),
+      seconds: Math.round(this.time * 10) / 10,
+    }
     this.breakTime = win ? 2.3 : 4.6
     this.notify('result', this.result)
   }

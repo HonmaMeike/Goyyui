@@ -1,0 +1,529 @@
+/* Open-sided, live carriage diorama. Use the same WebGL view as the line. */
+.vCabin {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  background: radial-gradient(ellipse at 32% 40%, transparent 35%, #060b1e6b 90%);
+}
+.vCabTop,
+.vRoomTabs,
+.vRoomLinks,
+.vRoomTabs button,
+.vCorner,
+.vHelloTop,
+.vRoomNav,
+.vRoomNav button,
+.vMemories button,
+.vCorner > span,
+.vRoomSign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vCabTop {
+  padding: 10px max(2.4vw, var(--inset));
+  justify-content: space-between;
+  background: #0d1a2e8c;
+  border-bottom: 1px solid var(--line);
+  z-index: 2;
+}
+.vRoomTabs {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #091320b3;
+}
+.vRoomTabs button {
+  color: #c3d4e4;
+  font-size: 1.04em;
+  padding: 9px clamp(15px, 2.1vw, 38px);
+  white-space: nowrap;
+  letter-spacing: 0.07em;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  justify-content: center;
+}
+.vRoomTabs button[aria-pressed='true'] {
+  color: var(--local);
+  background: linear-gradient(112deg, #ffffff1a, #ffffff06);
+  border-color: var(--local);
+}
+.vRoomLinks > .fBtn {
+  position: relative;
+  font-size: 1em;
+  min-height: 40px;
+}
+.vCabBay {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(278px, 26vw, 395px);
+}
+.vLiving {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding: 0 12px;
+}
+.vFloor {
+  cursor: pointer;
+  min-height: 0;
+}
+.fShell[data-page='cabin'] > .fToast {
+  bottom: auto;
+  top: 17%;
+  font-size: 14px;
+}
+.vRoomSign {
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+  padding-top: clamp(12px, 2vh, 29px);
+  pointer-events: none;
+  text-shadow: 0 1px 5px #010817c9;
+}
+.vRoomSign b {
+  font-weight: 780;
+  font-size: clamp(19px, 1.66vw, 28px);
+  letter-spacing: 0.15em;
+  color: var(--local);
+}
+.vRoomSign small {
+  color: #fff3dd;
+  letter-spacing: 0.03em;
+}
+.vLiving:has([data-f='zoomCab'][aria-pressed='true']) .vRoomSign {
+  background: linear-gradient(#0b1528f0, #0b1528ad 78%, transparent);
+  margin-inline: -12px;
+  padding-bottom: 13px;
+}
+.vRoomNav {
+  justify-content: center;
+  padding-bottom: clamp(9px, 1.6vh, 18px);
+}
+.vRoomNav button {
+  background: #121c30dd;
+  border: 1px solid var(--line);
+  color: #e4ebf6;
+  border-radius: 15px;
+  min-height: 37px;
+  min-width: 40px;
+  justify-content: center;
+  padding: 6px 12px;
+  font-size: 0.95em;
+}
+.vRoomNav button:hover,
+.vSeatTags button:hover,
+.vRoomTabs button:hover {
+  border-color: #fce1ac;
+}
+.vSeatTags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vSeatTags button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 13px;
+  line-height: 1;
+  min-width: 57px;
+  min-height: 29px;
+  padding: 7px 12px;
+  border: 1px solid #fff6;
+  box-shadow: 0 4px 8px #0811224d;
+  border-radius: 18px;
+  background: #12243ce8;
+  color: #fff4da;
+}
+.vSeatTags button[aria-pressed='true'] {
+  color: #302221;
+  background: linear-gradient(150deg, #fff1ad, #f8aa58);
+  border-color: #fff6e2;
+}
+.vMeetAside {
+  background: linear-gradient(162deg, #1d3044f5, #0d1628fa);
+  box-shadow: -18px 0 42px #04122628;
+  border-left: 1px solid var(--line);
+  padding: clamp(14px, 1.5vw, 25px);
+}
+.vCorner {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 15px;
+  padding-bottom: 14px;
+}
+.vCorner > span {
+  font-size: 1.13em;
+  color: var(--local);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.vCorner strong {
+  font: 700 0.94em system-ui;
+  color: #b1ccdf;
+}
+.vChat {
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(126deg, #233d56, #182638);
+  border-radius: 16px;
+  box-shadow: 0 5px 15px #09152845;
+}
+.vHelloTop {
+  gap: 11px;
+}
+.vHelloTop > .fBtn {
+  margin-left: auto;
+  padding-inline: 9px;
+}
+.vHelloTop .fArt {
+  width: clamp(54px, 5vw, 84px);
+  height: clamp(60px, 5.7vw, 91px);
+  border: 1.5px solid var(--local);
+  border-radius: 13px;
+}
+.vHelloTop > div b {
+  display: block;
+  color: white;
+  font-size: 1.15em;
+  margin-bottom: 4px;
+}
+.vHelloTop > div small {
+  display: block;
+  line-height: 1.5;
+}
+.vChat p {
+  position: relative;
+  padding: 14px;
+  margin: 17px 0;
+  line-height: 1.73;
+  font-size: 1.02em;
+  color: #202538;
+  background: linear-gradient(#fff9ee, #ffefd8);
+  border-radius: 13px;
+  letter-spacing: 0.025em;
+  font-weight: 580;
+}
+.vChat p:before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 19px;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom: 9px solid #fff9ee;
+}
+.vGive,
+.vMemories {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.vGive > .fBtn {
+  padding: 7px 9px;
+  min-height: 40px;
+  font-size: 0.94em;
+  gap: 5px;
+}
+.vMemories {
+  margin: 12px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vMemories button {
+  text-align: left;
+  gap: 10px;
+  padding: 13px 10px;
+  color: var(--local);
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: #09172970;
+  font-size: 0.94em;
+}
+.vMemories button small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.vHostNote {
+  line-height: 1.7;
+  display: block;
+  padding: 0 4px;
+}
+@media (max-width: 1110px) {
+  .vChat {
+    padding: 12px;
+  }
+  .vMemories button {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .vGive > .fBtn {
+    padding-inline: 6px;
+  }
+  .vGive > .fBtn:first-child > svg {
+    display: none;
+  }
+}
+@media (max-height: 650px) {
+  .vCabTop {
+    padding-block: 5px;
+  }
+  .vRoomTabs button {
+    padding-block: 5px;
+  }
+  .vRoomSign {
+    padding-top: 7px;
+  }
+  .vRoomSign small {
+    display: none;
+  }
+  .vRoomNav {
+    padding-bottom: 7px;
+  }
+  .vRoomNav button {
+    min-height: 31px;
+  }
+  .vChat p {
+    margin-block: 12px;
+    font-size: 14px;
+    padding: 10px;
+    line-height: 1.6;
+  }
+  .vMeetAside {
+    padding: 12px;
+  }
+  .vCorner {
+    margin-bottom: 10px;
+    padding-bottom: 9px;
+  }
+}
+@media (max-width: 730px) and (orientation: portrait), (max-aspect-ratio: 3/4) {
+  .vCabBay {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .vMeetAside {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 11px max(var(--inset), 3vw) 13px;
+    max-height: 41vh;
+  }
+  .vMemories,
+  .vHostNote,
+  .vCorner {
+    display: none;
+  }
+  .vChat {
+    margin: auto;
+    max-width: 570px;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: none;
+  }
+  .vChat p {
+    padding: 10px 12px;
+    line-height: 1.55;
+    min-height: 54px;
+    margin: 12px 0 10px;
+    font-size: 14px;
+  }
+  .vHelloTop > .fBtn {
+    min-height: 36px;
+    padding: 8px 13px;
+  }
+  .vHelloTop .fArt {
+    height: 51px;
+    width: 51px;
+  }
+  .vHelloTop > div b {
+    font-size: 1.08em;
+  }
+  .vHelloTop > div small {
+    font-size: 12px;
+  }
+  .vRoomNav button {
+    min-height: 32px;
+    font-size: 13px;
+    padding: 5px 11px;
+  }
+  .vRoomSign {
+    padding-top: 12px;
+  }
+  .vSeatTags button {
+    font-size: 12px;
+    min-width: 46px;
+    min-height: 25px;
+    padding: 6px 9px;
+  }
+  .vGive {
+    grid-template-columns: 1.65fr 1fr;
+  }
+  .vRoomTabs button {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .vGive > .fBtn:first-child > svg {
+    display: block;
+  }
+}
+@media (max-width: 675px) {
+  .vCabTop {
+    padding: 7px var(--inset);
+    gap: 5px;
+  }
+  .vRoomTabs {
+    flex: 1;
+    gap: 0;
+    padding: 2px;
+  }
+  .vRoomTabs button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 13px;
+    gap: 4px;
+    letter-spacing: 0;
+    border-radius: 9px;
+  }
+  .vRoomLinks {
+    gap: 5px;
+  }
+  .vRoomLinks > .fBtn.fSmall {
+    padding: 5px 8px;
+    min-height: 34px;
+    font-size: 12px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .vRoomLinks > .fBtn.fSmall svg,
+  .vRoomTabs button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .vCabBay {
+    grid-template-columns: minmax(0, 1fr) clamp(195px, 34vw, 265px);
+  }
+  .vMeetAside {
+    padding: 8px;
+  }
+  .vCabTop {
+    padding: 4px var(--inset);
+  }
+  .vRoomTabs {
+    padding: 2px;
+  }
+  .vRoomTabs button {
+    padding-block: 5px;
+    font-size: 13px;
+  }
+  .vRoomLinks > .fBtn.fSmall {
+    min-height: 31px;
+    font-size: 12px;
+  }
+  .vRoomSign,
+  .vCorner,
+  .vMemories,
+  .vHostNote {
+    display: none;
+  }
+  .vLiving {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0 6px;
+  }
+  .vRoomNav button {
+    min-height: 25px;
+    font-size: 11px;
+    padding: 3px 9px;
+  }
+  .vRoomNav {
+    padding-bottom: 3px;
+  }
+  .vChat {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: none;
+  }
+  .vChat p {
+    font-size: 12px;
+    padding: 7px;
+    margin: 8px 0;
+    line-height: 1.45;
+  }
+  .vHelloTop {
+    gap: 6px;
+  }
+  .vHelloTop > div b {
+    font-size: 14px;
+  }
+  .vHelloTop > div small {
+    font-size: 11px;
+  }
+  .vHelloTop .fArt {
+    width: 39px;
+    height: 39px;
+  }
+  .vHelloTop > .fBtn.fSmall {
+    font-size: 11px;
+    padding: 5px 6px;
+    min-height: 30px;
+  }
+  .vGive > .fBtn {
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .vSeatTags button {
+    font-size: 11px;
+    padding: 4px 7px;
+    min-width: 38px;
+    min-height: 21px;
+  }
+}
+@media (max-width: 365px), (max-height: 520px) and (max-width: 680px) {
+  .vRoomTabs button > svg,
+  .vRoomLinks .fBtn svg {
+    display: none;
+  }
+  .vGive > .fBtn > svg,
+  .vHelloTop .fBtn.fSmall svg {
+    display: none;
+  }
+}
+@media (max-width: 450px) and (max-height: 640px) {
+  .vRoomSign {
+    display: none;
+  }
+  .vLiving {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0 6px;
+  }
+  .vChat p {
+    font-size: 12.5px;
+    padding: 7px 9px;
+    min-height: auto;
+    line-height: 1.44;
+  }
+  .vHelloTop .fArt {
+    height: 38px;
+    width: 38px;
+  }
+  .vGive > .fBtn {
+    font-size: 12px;
+    min-height: 33px;
+    padding: 5px;
+  }
+  .vMeetAside {
+    padding-block: 6px 9px;
+  }
+  .vRoomNav {
+    padding-bottom: 2px;
+  }
+}

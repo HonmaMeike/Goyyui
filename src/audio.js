@@ -92,6 +92,28 @@ export const audio = {
   fx(name) {
     if (!ctx || !this.on) return
     switch (name) {
+      case 'lamp0':
+      case 'lamp1':
+      case 'lamp2': {
+        const note = [392, 494, 587.33][Number(name.at(-1))]
+        tone(note, note, 0.36, 'triangle', 0.12, 0, 0.009)
+        tone(note * 2, note * 2, 0.22, 'sine', 0.046, 0.012)
+        break
+      }
+      case 'cog':
+        noise(0.057, 0.064, 3000)
+        tone(215, 330, 0.093, 'triangle', 0.086)
+        tone(740, 710, 0.061, 'sine', 0.04, 0.058)
+        break
+      case 'lock':
+        tone(350, 261, 0.07, 'triangle', 0.15)
+        noise(0.045, 0.127, 1690, 0.054)
+        tone(784, 784, 0.35, 'sine', 0.084, 0.082)
+        break
+      case 'miss':
+        tone(262, 174, 0.256, 'triangle', 0.106)
+        tone(195, 147, 0.23, 'sine', 0.081, 0.089)
+        break
       case 'tap':
         tone(595, 420, 0.09, 'sine', 0.09)
         break
