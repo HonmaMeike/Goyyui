@@ -1,16 +1,7 @@
+import { unlock } from './gear-fixture.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  newFleet,
-  stats,
-  upgrade,
-  assign,
-  research,
-  install,
-  recruit,
-  sendTrip,
-  buyCar,
-} from '../src/fleetState.js'
+import { newFleet, stats, upgrade, assign, install, recruit, sendTrip } from '../src/fleetState.js'
 import { combinations, readyPair } from '../src/fleetCombos.js'
 import { fitPair, pairPlan, undoFit } from '../src/fleetFormations.js'
 import { gunIds } from '../src/fleetCatalog.js'
@@ -23,13 +14,14 @@ function roster() {
   const s = fresh()
   const values = Array.from({ length: 10 }, (_, i) => [0, (i + 20) / 40]).flat()
   recruit(s, 10, () => values.shift())
-  for (const gun of gunIds) if (!s.lab[gun]) assert(research(s, gun))
+  for (const gun of gunIds) if (!s.lab[gun]) assert(unlock(s, 'gun', gun))
   return s
 }
 test('pairing needs a shared level-six carriage, two operators and known blueprints, without fetching a passenger from a job', () => {
   const s = fresh()
   assert(upgrade(s, 'engine', 4))
-  assert(buyCar(s, 'forge'))
+  assert(unlock(s, 'car', 'forge'))
+  assert(unlock(s, 'gun', 'ember'))
   assert(install(s, 'engine', 1, 'rocket'))
   assert(assign(s, 'engine', 1, 3))
   assert(!pairPlan(s, 'engine', 1))

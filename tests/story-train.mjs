@@ -1,16 +1,7 @@
+import { unlock, advanceCar } from './gear-fixture.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  newFleet,
-  aimAt,
-  sendTrip,
-  upgrade,
-  install,
-  assign,
-  posts,
-  buyCar,
-  stats,
-} from '../src/fleetState.js'
+import { newFleet, aimAt, sendTrip, upgrade, install, assign, posts, stats } from '../src/fleetState.js'
 import { canUndoFit, layout, quickFit, quickFitPlan, undoFit } from '../src/fleetFormations.js'
 import { validFleet } from '../src/fleetSave.js'
 import { carIds, gunIds } from '../src/fleetCatalog.js'
@@ -20,8 +11,8 @@ import { orbitVector } from '../src/trainCamera.js'
 test('quick fit only uses known blueprints and a spare operator, with the selected car first', () => {
   const s = newFleet()
   assert(upgrade(s, 'engine', 2))
-  assert(upgrade(s, 'guard', 2))
-  assert(upgrade(s, 'cargo', 2))
+  assert(advanceCar(s, 'guard', 2))
+  assert(advanceCar(s, 'cargo', 2))
   aimAt(s, 'guard', 0, 'air')
   const baseline = structuredClone(s)
   const preview = quickFitPlan(s, 'guard')
@@ -86,10 +77,10 @@ test('the story carries over operators, levels and priorities with a bounded dam
   upgrade(s, 'engine', 2)
   assert(storyKit(s).dps > staffed.dps)
   s.coins = 1e13
-  s.wins = 600
+  s.wins = 1e6
   for (const id of carIds) {
-    if (!s.cars.some((c) => c.id === id)) assert(buyCar(s, id))
-    assert(upgrade(s, id, 5000))
+    if (!s.cars.some((c) => c.id === id)) assert(unlock(s, 'car', id))
+    assert(advanceCar(s, id, 5000))
   }
   quickFit(s, 'engine')
   const full = storyKit(s)
@@ -135,7 +126,8 @@ test('all eight weapons, locked fire and crew effects operate in the story witho
   const s = newFleet()
   s.coins = 1e6
   s.wins = 160
-  for (const id of ['engine', 'guard']) upgrade(s, id, 9)
+  for (const id of gunIds) if (!s.lab[id]) assert(unlock(s, 'gun', id))
+  for (const id of ['engine', 'guard']) advanceCar(s, id, 9)
   for (const [i, gun] of gunIds.entries()) install(s, i < 4 ? 'engine' : 'guard', i % 4, gun)
   assign(s, 'engine', 1, 3)
   s.mail = [0, 1, 2, 3, 4, 12]
@@ -157,7 +149,8 @@ test('all eight weapons, locked fire and crew effects operate in the story witho
   train.depart()
   assert.equal(train.nextTalent.size, 0)
   assert.equal(train.protection, train.kit.armor)
-  assert.equal(stats(s).turrets.length, 9)
+  assert.equal(stats(s).turrets.length, 10)
+  assert.equal(s.cars[3].id, 'forge')
 })
 test('fractional turret and burn damage accumulate independently of frame rate', () => {
   const run = (fps) => {

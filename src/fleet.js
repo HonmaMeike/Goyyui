@@ -1,19 +1,12 @@
+import { gearTickets, slotLevel } from './fleetGear.js'
+import { supplyHub, gearCommand } from './fleetGearUI.js'
 import { audio } from './audio.js'
 import { chooseFile } from './device.js'
 import { $, text, meter } from './ui.js'
 import { icon } from './icons.js'
 import { downloadSave, MAX_SAVE_SIZE } from './saves.js'
 import { passengers } from './fleetCast.js'
-import {
-  lines,
-  chassis,
-  weapons,
-  compact,
-  bodyForm,
-  exchangeCost,
-  gunStage,
-  gunAppearance,
-} from './fleetCatalog.js'
+import { lines, chassis, weapons, compact, bodyForm, exchangeCost } from './fleetCatalog.js'
 import { exportPrint, stepPerson, enlarge } from './fleetCards.js'
 import {
   accrue,
@@ -25,8 +18,6 @@ import {
   autoStaff,
   carOf,
   upgrade,
-  buyCar,
-  research,
   install,
   aimAt,
   postAt,
@@ -41,10 +32,11 @@ import {
   recruit,
   canPay,
   carPrice,
-  labPrice,
+  slotPrice,
+  upgradeSlot,
 } from './fleetState.js'
 import { Expedition, isBoss } from './fleetBattle.js'
-import { afterBattle, assist, autoTeam, catchUp, dispatch } from './fleetPilot.js'
+import { afterBattle, assist, autoTeam, catchUp, dispatch, purchaseTitle } from './fleetPilot.js'
 import { pilotCommands } from './fleetPilotUI.js'
 import { doctrines, quickFit, undoFit, canUndoFit, fitPair } from './fleetFormations.js'
 import { combinations } from './fleetCombos.js'
@@ -56,7 +48,6 @@ import {
   garage,
   rangePage,
   roster,
-  recruitPage,
   storePage,
   filtered,
   rosterTiles,
@@ -123,6 +114,9 @@ export class Fleet {
   fleet = true
   phase = 'run'
   page = 'fight'
+  pool = 'crew'
+  gearFrom = null
+  supplyBalance = 0
   car = 'engine'
   rangeGun = 'rocket'
   rangeMod = 0
@@ -268,8 +262,10 @@ export class Fleet {
       const crew = company(s, this.room)
       if (!crew.includes(this.guest)) this.guest = crew[0]
       el.innerHTML = cabinPage(s, this.room, this.guest)
-    } else if (page === 'draw') el.innerHTML = recruitPage(s)
-    else if (page === 'market') el.innerHTML = storePage(s, this.market)
+    } else if (page === 'draw') {
+      this.supplyBalance = gearTickets(s)
+      el.innerHTML = supplyHub(s, this.pool)
+    } else if (page === 'market') el.innerHTML = storePage(s, this.market)
     restore(el, old)
     if (page === 'garage') {
       const active = $('.fRailTabs button[aria-pressed="true"]')
@@ -456,6 +452,7 @@ export class Fleet {
     accrue(s, Date.now(), b.kit.perMin)
     audio.unlock()
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
+    if (f.startsWith('gear')) return gearCommand(this, button)
     if (Object.hasOwn(journeyCommands, f)) return journeyCommands[f](this, id, e)
     if (Object.hasOwn(pilotCommands, f)) return pilotCommands[f](this, id)
     switch (f) {
@@ -598,10 +595,6 @@ export class Fleet {
         return this.open('refit', { kindKey: 'car', item: this.car })
       case 'combos':
         return this.open('combos', { car: this.car })
-      case 'blueprint':
-        if (m?.kind !== 'combos' || s.lab[id]) return
-        if (!research(s, id)) return this.insufficient(weapons[id].price)
-        return this.mutated({ message: weapons[id].name + '图纸已解锁', model: false })
       case 'fitPair': {
         if (m?.kind !== 'combos') return
         const change = fitPair(s, m.car, n)
@@ -642,11 +635,23 @@ export class Fleet {
       case 'rotateR':
         this.world.angle += f === 'rotateL' ? -0.7 : 0.7
         return
-      case 'build': {
-        if (!buyCar(s, this.car)) return this.insufficient(chassis[this.car].price)
-        this.mutated({ message: chassis[this.car].name + ' 已入列', song: 'level' })
-        this.world.animateBuild()
-        return
+      case 'slotRaise': {
+        const lv = slotLevel(s, car, n)
+        if (!lv || lv !== s.cars[0].lv) return this.render(true)
+        if (carGate(s, s.cars[0], lv + 1)) return this.open('engineering')
+        return this.open('traction', { car, index: n, target: lv + 1 })
+      }
+      case 'slotUpgrade': {
+        const levels = Number(button.dataset.count)
+        const lv = slotLevel(s, car, n)
+        if (!lv || !Number.isInteger(levels) || levels < 1 || levels > 10 || levels + lv > s.cars[0].lv)
+          return
+        if (!upgradeSlot(s, car, n, levels)) return this.insufficient(slotPrice(lv, levels))
+        return this.mutated({
+          message: `${chassis[car].name} · ${n + 1} 号炮位 Lv.${lv + levels}`,
+          model: false,
+          song: 'level',
+        })
       }
       case 'traction': {
         const c = carOf(s, this.car)
@@ -655,22 +660,38 @@ export class Fleet {
         return this.open('traction', { car: c.id, target: n })
       }
       case 'raiseEngine': {
-        if (m?.kind !== 'traction' || this.car !== m.car) return
+        if (m?.kind !== 'traction') return
+        const slot = m.index !== undefined
+        if (!slot && this.car !== m.car) return
         const c = carOf(s, m.car)
-        if (!c || carGate(s, c, m.target) !== 'traction') return this.close()
+        if (
+          !c ||
+          (slot
+            ? slotLevel(s, m.car, m.index) !== m.target - 1 || s.cars[0].lv !== m.target - 1
+            : carGate(s, c, m.target) !== 'traction')
+        )
+          return this.back()
         if (!upgrade(s, 'engine', m.target - s.cars[0].lv)) return this.drawModal(true)
         this.mutated({
-          action: 'close',
-          message: `车头 Lv.${m.target} · 可继续升级${chassis[c.id].name}`,
+          action: 'back',
+          message: `车头 Lv.${m.target} · ${slot ? '可继续升级炮位' : chassis[c.id].name + ' 可继续升星'}`,
           song: 'level',
         })
-        this.main.querySelector('[data-f="expand"],[data-f="upgrade"]')?.focus({ preventScroll: true })
+        if (!this.modal)
+          this.main
+            .querySelector(
+              slot
+                ? '[data-f="slotUpgrade"][data-id="' + m.index + '"]'
+                : '[data-f="gearRise"],[data-f="gearGo"]',
+            )
+            ?.focus({ preventScroll: true })
         return
       }
       case 'expand':
       case 'upgrade': {
         const c = carOf(s, this.car),
           was = bodyForm(c.lv)
+        if (c?.id !== 'engine') return
         if (f === 'expand' && (was.next - c.lv !== n || was.count >= 4)) return this.render(true)
         const gate = carGate(s, c, c.lv + n)
         if (gate) return this.open(gate, { car: c.id, target: c.lv + n })
@@ -697,7 +718,7 @@ export class Fleet {
         if (install(s, m.car, m.index, null)) this.mutated({ message: '已卸下炮塔' })
         return
       case 'install': {
-        if (!install(s, m.car, m.index, id)) return this.insufficient(weapons[id].price)
+        if (m?.kind !== 'gun' || !install(s, m.car, m.index, id)) return
         const free = carOf(s, m.car).mounts[m.index].op === null
         this.look = false
         this.mutated({
@@ -712,22 +733,6 @@ export class Fleet {
         this.world.animateBuild()
         return
       }
-      case 'research': {
-        const gun = carOf(s, m.car).mounts[m.index].gun
-        if (!research(s, gun, n)) return this.insufficient(labPrice(s, gun, n))
-        const change = gunStage(s.lab[gun]) !== gunStage(s.lab[gun] - n)
-        this.mutated({
-          message:
-            weapons[gun].name +
-            ' 全列升至 Lv.' +
-            s.lab[gun] +
-            (change ? ' · ' + gunAppearance(s.lab[gun]) : ''),
-          model: change,
-        })
-        if (change) this.world.animateBuild()
-        return
-      }
-
       case 'pick':
         return this.open('pick', { car: m?.car || this.car, index: n, free: false })
       case 'free':
@@ -827,6 +832,7 @@ export class Fleet {
         this.filters = { status: '未招募' }
         return this.go('crew')
       case 'toDraw':
+        this.pool = 'crew'
         return this.go('draw')
       case 'toMarket':
         this.market = 0
@@ -946,10 +952,13 @@ export class Fleet {
         if (this.modal) this.drawModal(true)
         this.toast('工程 ' + ranks[this.lastRank].name + ' 已解锁 · 前往车库查看')
       }
+      if (this.page === 'draw' && this.supplyBalance !== gearTickets(this.s)) {
+        this.render(true)
+        if (['gearInfo', 'gearResults'].includes(this.modal?.kind)) this.drawModal(true)
+      }
       if (purchase) {
-        const level = this.s.lab[purchase.gun]
-        if (purchase.car || gunStage(level) !== gunStage(level - 1)) this.render(true, true)
-        const title = purchase.car ? chassis[purchase.car].name : weapons[purchase.gun].name
+        this.render(true, true)
+        const title = purchaseTitle(purchase)
         this.toast(`值守升级 · ${title} −${compact(purchase.price)} 铆币`)
       }
       this.poll = 0
@@ -1000,7 +1009,7 @@ export class Fleet {
     const ready = hasGoal(s, this.host.records)
     $('.fTopTools [data-f="goals"]').classList.toggle('fDot', ready)
     $('.fNav [data-id="market"]').classList.toggle('fDot', hasGift(s))
-    $('.fNav [data-id="draw"]').classList.toggle('fDot', s.tickets >= 10)
+    $('.fNav [data-id="draw"]').classList.toggle('fDot', s.tickets >= 10 || gearTickets(s) >= 5)
     $('.fNav [data-id="cabin"]').classList.toggle('fDot', unread(s))
     $('.vRoomLinks [data-f="episodes"]')?.classList.toggle('fDot', unread(s))
     const returns = s.trips.filter((t) => !remaining(s, t)).length

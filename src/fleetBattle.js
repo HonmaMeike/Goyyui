@@ -79,6 +79,7 @@ export function lock(enemies, mode, focus = -1, delay = 0) {
 export function fireVolley(battle, t, target, c) {
   const type = t.gun,
     special = t.mod === 1,
+    bonus = t.bonus || 0,
     cluster = []
   const mods = activate(battle, t, target)
   const hit = (e, mult) => {
@@ -93,7 +94,7 @@ export function fireVolley(battle, t, target, c) {
     let last = target
     for (let n = 0; n < (special ? 6 : 4) && last; n++) {
       hit(last, 1 - 0.13 * n)
-      let best = 6,
+      let best = 6 + 0.6 * bonus,
         next
       for (const e of battle.enemies)
         if (e.hp > 0 && !cluster.some((v) => v.e === e) && dist(e, last) < best) {
@@ -103,7 +104,7 @@ export function fireVolley(battle, t, target, c) {
       last = next
     }
   } else if (type === 'flak') {
-    hit(target, airborne(target) ? 2 : 0.74)
+    hit(target, airborne(target) ? 2 + 0.15 * bonus : 0.74)
     const next = lock(
       battle.enemies.filter((e) => e !== target),
       'air',
@@ -116,8 +117,9 @@ export function fireVolley(battle, t, target, c) {
       )
       if (third) hit(third, 1.3)
     }
-  } else if (type === 'laser') hit(target, 1 + Math.min(1.5, c.streak * (special ? 0.6 : 0.3)))
-  else if (type === 'rail') hit(target, isHeavy(target) ? 1.7 : 1)
+  } else if (type === 'laser')
+    hit(target, 1 + Math.min(1.5 + 0.15 * bonus, c.streak * ((special ? 0.6 : 0.3) + 0.03 * bonus)))
+  else if (type === 'rail') hit(target, isHeavy(target) ? 1.7 + 0.1 * bonus : 1)
   else hit(target, 1)
   if (type === 'burst' && special) {
     const next = lock(

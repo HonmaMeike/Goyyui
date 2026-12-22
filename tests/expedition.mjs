@@ -44,15 +44,24 @@ const route = async () => {
   assert.equal(loss.profile.stage, 4)
   await shot('failed')
   await wait('s.stage===4&&!s.result')
+  await cmd('tab', 'draw')
+  await cmd('gearTab', 'car')
+  await cmd('gearFocus', 'guard')
+  await cmd('gearPull', 10)
+  await cmd('close')
+  await cmd('gearTab', 'gun')
+  await cmd('gearPull', 1)
+  await cmd('close')
+  const drawn = (await state()).profile.gear.log[0].id
   await cmd('tab', 'garage')
   for (const car of ['engine', 'guard']) {
     await cmd('car', car)
-    for (let i = 0; i < 2; i++) await cmd('upgrade', 1)
+    if (car === 'engine') await cmd('expand', 2)
+    else await select('[data-f="gearRise"][data-n="2"]')
     await cmd('gun', 1)
-    await cmd('install', 'arc')
+    await cmd('install', car === 'engine' ? drawn : 'rocket')
   }
   await cmd('car', 'forge')
-  await cmd('build')
   await cmd('staff')
   await cmd('tab', 'fight')
   await cmd('routes')
@@ -87,7 +96,7 @@ const maximum = async (start) => {
   await cmd('pilot', undefined, '.vWayTools ')
   await cmd('order', 'on')
   await cmd('close', undefined, '.fDialogTop ')
-  for (let j = 1; j <= 6; j++) {
+  for (let j = 1; j <= 38; j++) {
     await cmd('home')
     await p.clock.setFixedTime(new Date(start + 12 * hour * j))
     await ui('fleet')
@@ -119,14 +128,39 @@ const maximum = async (start) => {
       }
     }
   }
+  // The maximum is reached via normal UI pulls. Even bad luck can fund
+  // 6 x 21 chassis pulls at the fifth-pull guarantee, plus five weapons.
+  await cmd('gearTab', 'gun')
+  for (const gun of gunIds) {
+    if ((await state()).profile.lab[gun]) continue
+    await cmd('gearFocus', gun)
+    await cmd('gearPull', 5)
+    await cmd('close')
+  }
+  await cmd('gearTab', 'car')
+  for (const car of carIds.slice(1)) {
+    await cmd('gearFocus', car)
+    while ((await state()).profile.gear.car.parts[car] < 20) {
+      await cmd('gearPull', 10)
+      await cmd('close')
+    }
+  }
   await cmd('tab', 'garage')
   for (const [i, id] of carIds.entries()) {
     await cmd('car', id)
-    if (i >= 3) await cmd('build')
-    await cmd('upgrade', 10)
+    if (i === 0) await cmd('upgrade', 10)
+    else
+      for (const n of [2, 3, 4]) {
+        await select('[data-f="gearRise"][data-n="' + n + '"]')
+        if (n < 4) await cmd('quickFit')
+      }
     for (let j = 1; j < 4; j++) {
-      await cmd('gun', j)
-      await cmd('install', gunIds[(i + j) % 8])
+      const wanted = gunIds[(i + j) % 8]
+      const c = (await state()).profile.cars.find((c) => c.id === id)
+      if (c.mounts[j].gun !== wanted) {
+        await cmd('gun', j)
+        await cmd('install', wanted)
+      }
     }
     await cmd('staff')
     await shot(id)

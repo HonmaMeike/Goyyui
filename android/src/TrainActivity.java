@@ -98,7 +98,7 @@ public final class TrainActivity extends Activity {
         loading.setTextColor(Color.rgb(255, 213, 149));
         loading.setTextSize(18);
         loading.setLineSpacing(0, 1.5f);
-        loading.setText("末日列车  ·  一路同行\n正在装载车厢…");
+        loading.setText("末日列车  ·  星轨工坊\n正在装载车厢…");
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);

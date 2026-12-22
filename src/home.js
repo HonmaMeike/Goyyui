@@ -19,7 +19,7 @@ export const info = {
       ],
       [
         '第一门副炮',
-        '先进车库把车头升到 3 级，其他车厢就能升到同级。点「免费整备」补齐空位。去试射场免费比较八种武器。',
+        '车库里先把车头升到 3 级，点「免费整备」补齐空位。去「招募」抽车厢与炮塔，用同名卡升星。升级炮位后，换炮也能保留加成。',
       ],
       ['锈湾整备', '点「收齐补给」接上幸存者，也可按 F 依次收取。按 C 调整随行队员的临时分工。'],
       ['车站强化', '每站可用废铁加一门支援炮。1 机炮，2 霜冻，3 强化主炮，4 维修，回车发车。'],
@@ -141,7 +141,7 @@ export function home(slot, best = 0, fleet) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>一路同行
+        <div class="genre">${icon('train', 23)}<i></i>星轨工坊
           <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
         </div>
         <h1>${a.title}</h1>

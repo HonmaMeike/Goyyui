@@ -1,3 +1,4 @@
+import { unlock, advanceCar } from './gear-fixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -5,11 +6,9 @@ import {
   newFleet,
   upgrade,
   assign,
-  buyCar,
   sendTrip,
   accrue,
   endTrip,
-  research,
   carOf,
   dutyOf,
   posts,
@@ -56,9 +55,9 @@ function testFleet(lv = 3) {
   const s = newFleet(t)
   s.copies = s.copies.map((_, i) => +(i < 15))
   s.coins = 5e5
-  s.wins = 600
-  for (const g of gunIds) if (!s.lab[g]) assert(research(s, g))
-  for (const c of s.cars) if (lv > 1) assert(upgrade(s, c.id, lv - 1))
+  s.wins = 1600
+  for (const g of gunIds) if (!s.lab[g]) assert(unlock(s, 'gun', g))
+  for (const c of s.cars) if (lv > 1) assert(advanceCar(s, c.id, lv - 1))
   autoStaff(s)
   return s
 }
@@ -76,7 +75,7 @@ test('0.4.0 export migrates once including three letters, deployed crew, time an
   const slot = new FleetSlot(storage),
     s = slot.snapshot()
   assert.equal(slot.parse(raw).migrated, true)
-  assert.equal(s.format, 4)
+  assert.equal(s.format, 5)
   assert.equal(data.format, 1)
   assert.equal(slot.status, '')
   for (const [k, v] of Object.entries(data)) if (k !== 'format') assert.deepEqual(s[k], v)
@@ -92,7 +91,7 @@ test('0.4.0 export migrates once including three letters, deployed crew, time an
   assert.equal(storage.getItem(slot.backup), raw)
   assert.deepEqual(new FleetSlot(storage).snapshot(), s)
   assert(slot.replace(raw))
-  assert.equal(JSON.parse(storage.getItem(slot.key)).run.data.format, 4)
+  assert.equal(JSON.parse(storage.getItem(slot.key)).run.data.format, 5)
   assert.equal(slot.parse(slot.serialize()).migrated, false)
   assert.deepEqual(slot.snapshot().mail, [2, 1, 0])
 })
@@ -107,7 +106,7 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
   const slot = new FleetSlot(storage),
     s = slot.snapshot()
   assert.equal(slot.status, 'recovered')
-  assert.equal(s.format, 4)
+  assert.equal(s.format, 5)
   assert(keepPlan(s, 0))
   assert(arrange(s, 1, 2))
   assert(spendTime(s, 1, 2))
@@ -116,7 +115,7 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
   assert.deepEqual(new FleetSlot(storage).snapshot(), s)
   assert.equal(store.get(backup), raw)
   const patch = JSON.parse(store.get(key))
-  patch.run.data.format = 5
+  patch.run.data.format = 6
   store.set(key, JSON.stringify(patch))
   const protectedSlot = new FleetSlot(storage)
   assert.equal(protectedSlot.status, 'newer')
@@ -136,11 +135,11 @@ test('restoring exact gunners, priorities and blanks preserves new turrets and c
   assert(applyPlan(s, 1))
   assert(applyPlan(s, -1))
   assert.deepEqual(layout(s), original)
-  assert(buyCar(s, 'forge'))
+  assert(unlock(s, 'car', 'volt'))
   assert(upgrade(s, 'engine', 3))
   assert(install(s, 'engine', 2, 'flak'))
   assert(assign(s, 'engine', 2, 0))
-  assert(assign(s, 'forge', -1, 8))
+  assert(assign(s, 'volt', -1, 8))
   assert(aimAt(s, 'guard', 0, 'weak'))
   const prev = clone(s),
     p = previewPlan(s, 0)
@@ -152,7 +151,7 @@ test('restoring exact gunners, priorities and blanks preserves new turrets and c
   assert.equal(carOf(s, 'engine').mounts[1].aim, 'weak')
   assert.equal(carOf(s, 'engine').mounts[2].gun, 'flak')
   assert.equal(carOf(s, 'engine').mounts[2].op, null)
-  assert.equal(carOf(s, 'forge').work, 8)
+  assert.equal(carOf(s, 'volt').work, 8)
   assert.deepEqual(s.lab, prev.lab)
   assert.equal(s.coins, prev.coins)
   assert(validFleet(s))
@@ -187,9 +186,9 @@ test('no plan can recall a traveller, duplicate a worker, purchase a blueprint o
 })
 test('comparisons play the real waves without changing the train. Situational teams win different fights', () => {
   for (const [n, lv, first, second] of [
-    [10, 3, 1, 0],
-    [17, 6, 2, 1],
-    [27, 6, 0, 2],
+    [23, 3, 1, 0],
+    [20, 6, 2, 1],
+    [11, 2, 0, 2],
   ]) {
     const s = testFleet(lv),
       before = clone(s)
@@ -411,8 +410,8 @@ test('all 80 passengers can visit 3 cabins, receive one gift per room, and retur
 test('reject invalid or forged bookmarks, plans, decorations and visit state; largest profile round-trips', () => {
   const s = full()
   for (const key of ['sky', 'forge', 'frost', 'volt']) {
-    assert(buyCar(s, key))
-    upgrade(s, key, 9)
+    if (!s.cars.some((c) => c.id === key)) assert(unlock(s, 'car', key))
+    if (s.cars.find((c) => c.id === key).lv === 1) assert(advanceCar(s, key, 9))
   }
   for (const i of [0, 1, 2]) {
     applyPlan(s, i)
@@ -439,7 +438,7 @@ test('reject invalid or forged bookmarks, plans, decorations and visit state; la
     (s) => (s.charm = 1),
     (s) => (s.charm = 16),
     (s) => (s.format = 1),
-    (s) => (s.format = 5),
+    (s) => (s.format = 6),
   ]
   for (const corrupt of broken) {
     const bad = clone(s)

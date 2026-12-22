@@ -75,6 +75,7 @@ export function drawVolley(world, { t, cluster }) {
     cluster.map(({ e }) => e),
     undefined,
     t.mod,
+    t.bonus,
   )
 }
 

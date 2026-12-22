@@ -1,3 +1,4 @@
+import { unlock, advanceCar, buildStars } from './gear-fixture.mjs'
 import { catchUp } from '../src/fleetPilot.js'
 import assert from 'node:assert/strict'
 import {
@@ -5,11 +6,8 @@ import {
   capacity,
   accrue,
   collect,
-  buyCar,
   recruit,
   invite,
-  research,
-  upgrade,
   travel,
   endTrip,
   install,
@@ -38,7 +36,7 @@ export function firstCircuit(now = Date.now()) {
   s.pilot.on = true
   for (let i = 0; i < 2 * days; i++) {
     catchUp(s, s.lastAt + capacity)
-    if (i === 4) s.pilot.on = false
+    if (i === 11) s.pilot.on = false
     collect(s)
     while (s.tickets >= 10) assert(recruit(s, 10, random))
   }
@@ -50,12 +48,12 @@ export function firstCircuit(now = Date.now()) {
   }
   collect(s)
   assert.equal(s.lastAt, now)
-  for (const id of carIds.slice(3)) assert(buyCar(s, id))
+  for (const id of carIds.slice(3)) assert(unlock(s, 'car', id))
   for (const gun of gunIds) {
-    if (!s.lab[gun]) assert(research(s, gun))
-    assert(research(s, gun, 5))
+    if (!s.lab[gun]) assert(unlock(s, 'gun', gun))
+    assert(buildStars(s, 'gun', gun, 5))
   }
-  for (const id of carIds) assert(upgrade(s, id, 9))
+  for (const id of carIds) assert(advanceCar(s, id, 9))
   assert(s.wins >= 600)
   assert(travel(s, 1, true))
   const b = new Expedition(s)

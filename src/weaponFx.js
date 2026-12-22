@@ -98,7 +98,7 @@ export class WeaponFx {
     this.shots.length = 0
     for (const m of this.batches) m.count = 0
   }
-  fire(gun, start, enemies, paint, mod = 0) {
+  fire(gun, start, enemies, paint, mod = 0, bonus = 0) {
     const duration = flight[gun],
       hue = paint ?? weapons[gun].paint
     const extra =
@@ -117,6 +117,7 @@ export class WeaponFx {
     this.shots.push({
       gun,
       mod,
+      bonus,
       hue,
       a: start.clone(),
       b: targets[0].to,

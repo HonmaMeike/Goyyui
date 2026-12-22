@@ -52,6 +52,42 @@ for (const gun of gunIds) {
     near(b.dealt, damage)
   })
 }
+test('star traits change actual impacts and stack with ammunition specializations', () => {
+  function exercise(gun, mod, bonus) {
+    const { fire, land, swarm, events, t } = scene(gun, mod)
+    t.bonus = bonus
+    if (gun === 'arc')
+      swarm.forEach((v, i) => {
+        v.x = i * 7
+      })
+    if (gun === 'flak') swarm[0].kind = 'fly'
+    if (gun === 'rail') swarm[0].kind = 'brute'
+    const count = gun === 'laser' ? 6 : 1
+    for (let i = 0; i < count; i++) {
+      fire()
+      land()
+    }
+    const { cluster: hits } = events.at(-1).data
+    return { hits: hits.length, power: hits[0].power, slow: swarm[0].slow, burn: swarm[0].burn }
+  }
+  for (const [gun, key] of [
+    ['rocket', 'hits'],
+    ['frost', 'slow'],
+    ['ember', 'burn'],
+    ['flak', 'power'],
+    ['rail', 'power'],
+    ['laser', 'power'],
+    ['arc', 'hits'],
+  ]) {
+    for (const mod of [0, 1, 2]) {
+      const normal = exercise(gun, mod, 0)
+      const elite = exercise(gun, mod, 3)
+      assert(elite[key] > normal[key], gun + ' mod ' + mod)
+    }
+  }
+  near(exercise('frost', 1, 3).slow, 3.95)
+  near(exercise('ember', 1, 3).burn, 4.5)
+})
 test('blast follows the moving target, checking bystanders only on arrival', () => {
   const { fire, swarm, land } = scene('rocket')
   const [target, left, entered, justOut] = swarm

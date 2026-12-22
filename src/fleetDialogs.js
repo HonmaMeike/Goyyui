@@ -1,3 +1,5 @@
+import { gearDialog } from './fleetGearUI.js'
+import { partCost, slotLevel, gearTickets, supplyXP } from './fleetGear.js'
 import { icon } from './icons.js'
 import {
   ranks,
@@ -20,6 +22,8 @@ import {
   aims,
   gunIds,
   gunAppearance,
+  starPerks,
+  starBonus,
   weapons,
   grades,
   compact,
@@ -30,7 +34,7 @@ import {
 } from './fleetCatalog.js'
 import {
   carPrice,
-  labPrice,
+  slotPrice,
   units,
   posts,
   countCrew,
@@ -64,6 +68,7 @@ import {
   labelGun,
   money,
   pairList,
+  slotPanel,
 } from './fleetPanels.js'
 const slotLabel = (t) => chassis[t.car].name + ' · ' + (t.slot === -1 ? t.name : t.slot + 1 + ' 号炮')
 function face(id) {
@@ -72,20 +77,24 @@ function face(id) {
 const titleRow = (a, b) => `<div class="fHeading fH3"><span>${a}</span><small>${b}</small></div>`
 const actions = (...a) => `<div class="fActions">${a.join('')}</div>`
 const notice = (t) => `<p class="fNote">${t}</p>`
-function traction(s, { car, target }) {
+function traction(s, { car, target, index }) {
   const engine = s.cars[0],
     current = carOf(s, car),
-    cost = carPrice(engine, target - engine.lv),
-    price = carPrice(current, target - current.lv),
-    enough = s.coins >= cost
+    cost = carPrice(engine, target - engine.lv)
+  const slot = index !== undefined
+  const lv = slot ? slotLevel(s, car, index) : current.lv
+  const more = slot
+    ? `${index + 1} 号炮位升至 Lv.${target} 另需 ${compact(slotPrice(lv, target - lv))} 铆币。`
+    : `${chassis[car].name} 升至 ★${target} 另需 ${partCost(lv, target - lv)} 张同名卡。`
+  const enough = s.coins >= cost
   return `<div class="fPowerQuote">
     <div>${icon('train', 24)}<b>星火机车</b><span>Lv.${engine.lv} → Lv.${target}</span></div>
-    <div>${icon(chassis[car].icon, 24)}<b>${chassis[car].name}</b><span>Lv.${current.lv} · 保持不变</span></div>
+    <div>${icon(chassis[car].icon, 24)}<b>${slot ? index + 1 + ' 号炮位' : chassis[car].name}</b><span>${slot ? 'Lv.' : '★'}${lv} · 保持不变</span></div>
   </div>
-  ${notice(`这次只升级车头，牵引上限将提高到 Lv.${target}。${chassis[car].name} 升至该级还需 ${compact(price)} 铆币。`)}
+  ${notice(`这次只升级车头，牵引上限将提高到 Lv.${target}。${more}`)}
   ${titleRow('车头升级费用', currency('coins', cost))}
-  ${notice(enough ? '升级后剩余 ' + compact(s.coins - cost) + ' 铆币' + (s.coins < cost + price ? '，升级车厢还差 ' + compact(cost + price - s.coins) + ' 铆币。' : '。') : '还差 ' + compact(cost - s.coins) + ' 铆币，可领取巡航收益。')}
-  ${actions(action('close', '返回', 'back'), action('raiseEngine', '车头升至 Lv.' + target, 'train', 'fGold', '', !enough))}`
+  ${notice(enough ? '升级后剩余 ' + compact(s.coins - cost) + ' 铆币。' : '还差 ' + compact(cost - s.coins) + ' 铆币，可领取巡航收益。')}
+  ${actions(action('back', '返回', 'back'), action('raiseEngine', '车头升至 Lv.' + target, 'train', 'fGold', '', !enough))}`
 }
 function engineering(s) {
   const rank = rankOf(s),
@@ -94,21 +103,23 @@ function engineering(s) {
   return `<div class="fRankInfo"><strong>工程 ${ranks[rank].name} · ${xp} 经验</strong>
   <span>${next ? '距下一阶段还差 ' + (next.xp - xp) : '全部工程阶段已解锁'}</span>
   <div><i style="width:${next ? (100 * xp) / next.xp : 100}%"></i></div></div>
-  ${notice(`车头 Lv.${s.cars[0].lv}。先升星火机车，车厢最高可跟到同级。车头和车厢还受工程阶段限制，炮塔研发独立。`)}
+  ${notice(`车头 Lv.${s.cars[0].lv}。车厢星级与炮位等级不能超过车头。工程阶段决定可抽取的装备、车头等级与装备星级上限。`)}
   ${notice('巡航首通 +5，重打获胜 +1，离线值守同样累计。领取主线通关任务 +35，重逢车票和急援任务各 +10。工程经验不会被消耗。')}
   <div class="fRankPath">${ranks
     .map(
       (r, i) => `<div class="${rank === i ? 'current' : rank > i ? 'done' : ''}">
   <i>${i <= rank ? icon('check', 19) : icon('lock', 17)}</i>
   <span><b>工程 ${r.name} <small>${i ? r.xp + ' 经验' : '初始开放'}</small></b>${r.unlock}
-    ${i === 3 ? '' : `<small>车厢最高 Lv.${r.car} · 炮塔最高 Lv.${r.gun}</small>`}</span></div>`,
+    ${i === 3 ? '' : `<small>车头 Lv.${r.car} · 车厢 ★${r.car} · 炮塔 ★${r.gun}</small>`}</span></div>`,
     )
     .join('')}</div>
   ${actions(action('goals', '领取任务', 'journal'), action('close', '知道了', 'check', 'fGold'))}`
 }
 function comboCards(s, car) {
   return (
-    notice('同一节 Lv.6 车厢内，两门炮各有炮手就能联动。Lv.10 可同时搭配两组。同组效果不叠加。') +
+    notice(
+      '车头 6 级或车厢 6 星后，同车两门炮各有炮手就能联动。到 10 级或 10 星可同时搭配两组。同组效果不叠加。',
+    ) +
     `<div class="fComboCards">${combinations
       .map((pair, index) => {
         const active = readyPair(car, pair)
@@ -117,17 +128,18 @@ function comboCards(s, car) {
         let button,
           detail = ''
         if (active) button = `<strong>${icon('check', 16)} 已联动</strong>`
-        else if (car.lv < 6) button = `<small>${icon('lock', 15)} Lv.6</small>`
+        else if (car.lv < 6)
+          button = `<small>${icon('lock', 15)} ${car.id === 'engine' ? 'Lv.6' : '★6'}</small>`
         else if (missing) {
           const rank = gunRank(missing)
           if (rankOf(s) < rank) button = action('engineering', '工程 ' + ranks[rank].name, 'lock', 'fSmall')
           else
             button = action(
-              'blueprint',
-              '解锁 ' + weapons[missing].name.slice(-2) + ' ' + currency('coins', weapons[missing].price),
-              '',
+              'gearGo',
+              '定向 ' + weapons[missing].name.slice(-2),
+              'ticket',
               'fSmall',
-              code(missing),
+              code(missing) + ' data-pool="gun"',
             )
         } else if (!plan) button = action('toCrew', '缺少炮手', 'user', 'fSmall')
         else {
@@ -158,7 +170,8 @@ function refitPanel(s, { item, kind }) {
     ? workshops
     : designList(item).map(([name, desc], i) => ({ name, desc, icon: i === 2 ? 'shot' : weapons[item].icon }))
   const card = car ? chassis[item] : weapons[item]
-  return `${titleRow(card.name + ' · Lv.' + lv, lv < 3 ? 'Lv.3 可选' : '随时免费切换')}
+  const prefix = car && item === 'engine' ? 'Lv.' : '★'
+  return `${titleRow(card.name + ' · ' + prefix + lv, lv < 3 ? prefix + '3 可选' : '随时免费切换')}
     ${notice(car ? '只影响本节车厢。主线与巡航共用，切换编组时保留。' : '全列同型炮塔共用一项专精。更换炮手和编组时保留。')}
     <div class="fSpecs">${choices
       .map((choice, i) => {
@@ -172,17 +185,24 @@ function refitPanel(s, { item, kind }) {
       ${icon(choice.icon, 25)}<span><b>${choice.name}</b>${choice.desc}${metric}</span>${i === active ? icon('check', 21) : lv < 3 ? icon('lock', 19) : icon('arrow', 18)}</button>`
       })
       .join('')}</div>
-    ${actions(action('back', lv < 3 ? '返回升级' : '返回', 'back'))}`
+    ${actions(action('back', lv < 3 ? '返回整备' : '返回', 'back'))}`
 }
-function researchButtons(s, id) {
-  const level = s.lab[id],
-    cap = ceiling(s, 'gun', level)
-  const n = Math.min(10, cap - level),
-    mod = s.engineering.mods[id]
-  return `<div class="fRow fGunLevel"><b>${gunAppearance(level)} · Lv.${level}</b>
-  ${n ? action('research', '研发 +1 ' + currency('coins', labPrice(s, id)), '', 'fGold fSmall', code(1)) : action('engineering', '工程 ' + ranks[upgradeRank('gun', level + 1)].name + ' 继续研发', 'lock', 'fCap fSmall')}
-  ${n > 1 ? action('research', '+' + n + ' ' + currency('coins', labPrice(s, id, n)), '', 'fSmall', code(n)) : ''}</div>
-  ${action('tune', level < 3 ? 'Lv.3 可选炮塔专精' : mod ? '专精 · ' + designList(id)[mod][0] + '　更换' : '选择炮塔专精', level < 3 ? 'lock' : 'gear', 'fRefit ' + (level >= 3 && !mod ? 'fReady' : ''), code(id))}`
+function gunStars(s, id) {
+  const stars = s.lab[id],
+    need = partCost(stars),
+    count = s.gear.gun.parts[id]
+  const mod = s.engineering.mods[id],
+    data = code(id) + ' data-pool="gun"'
+  const raise =
+    stars >= ceiling(s, 'gun', stars)
+      ? action('engineering', '工程 ' + ranks[upgradeRank('gun', stars + 1)].name, 'lock', 'fCap fSmall')
+      : count >= need
+        ? action('gearRise', '升至 ★' + (stars + 1), 'star', 'fGold fSmall', data)
+        : ''
+  return `<div class="geGunStats"><b>${gunAppearance(stars)} · ★${stars}</b> <span>同名卡 ${compact(count)} / ${need}</span>
+  ${raise}${action('gearGo', '定向补给', 'ticket', 'fSmall', data)}</div>
+  ${notice(`每星基础伤害 +11%。★2、5、8 各强化一次 · ${starPerks[id]}（已生效 ${starBonus(stars)} 次）。`)}
+  ${action('tune', stars < 3 ? '★3 可选炮塔专精' : mod ? '专精 · ' + designList(id)[mod][0] + '　更换' : '选择炮塔专精', stars < 3 ? 'lock' : 'gear', 'fRefit ' + (stars >= 3 && !mod ? 'fReady' : ''), code(id))}`
 }
 function gunList(s, { car, index }) {
   const c = carOf(s, car),
@@ -198,21 +218,21 @@ function gunList(s, { car, index }) {
  <label>索敌 <select id="fAim" aria-label="索敌策略">${Object.entries(aims)
    .map(([v, n]) => `<option value="${v}" ${slot.aim === v ? 'selected' : ''}>${n}</option>`)
    .join('')}</select></label></div>
- ${researchButtons(s, chosen)}
+ ${gunStars(s, chosen)}
  </div>`
     : ''
   return `${titleRow(chassis[car].name + ' · ' + (index + 1) + ' 号位', currency('coins', s.coins))}
- ${top}${notice('解锁一次，全列可重复安装。换炮保留原炮手，卸下则让炮手休息。')}
+ ${slotPanel(s, car, index, true)}${top}${notice('每升 1 级，炮位伤害加成提高 7%。换炮保留等级和炮手，卸下让炮手休息。炮塔只从补给抽取，全列可重复安装。')}
  <div class="fGunGrid">${gunIds
    .map((id) => {
      const w = weapons[id],
        owned = s.lab[id],
        equipped = id === chosen,
        locked = !owned && rankOf(s) < gunRank(id)
-     return `<button data-f="${locked ? 'engineering' : 'install'}" ${code(id)} aria-pressed="${equipped}" style="--hue:${tint(w.paint)}" ${equipped ? 'disabled' : ''}>
+     return `<button data-f="${locked ? 'engineering' : owned ? 'install' : 'gearGo'}" data-pool="gun" ${code(id)} aria-pressed="${equipped}" style="--hue:${tint(w.paint)}" ${equipped ? 'disabled' : ''}>
   <span>${icon(w.icon, 23)} <b>${w.name}</b></span>
   <small>${w.text}</small>
-  <span>${owned ? 'Lv.' + owned : locked ? '图纸' : '新图纸'}<strong>${equipped ? '已安装' : owned ? '免费安装' : locked ? '工程 ' + ranks[gunRank(id)].name + ' 解锁' : currency('coins', w.price)}</strong></span></button>`
+  <span>${owned ? '★' + owned : locked ? '未入池' : '未获得'}<strong>${equipped ? '已安装' : owned ? '免费安装' : locked ? '工程 ' + ranks[gunRank(id)].name + ' 开放' : '定向补给'}</strong></span></button>`
    })
    .join('')}</div>`
 }
@@ -374,13 +394,18 @@ function instructions() {
     ],
     [
       'gear',
+      '抽装备',
+      '招募里有车厢和炮塔两个补给池。工程每积累 8 点经验得 1 券，开局另有 10 券。每池首抽优先新品，选定后最多 5 抽必得。重复装备变成同名卡。',
+    ],
+    [
+      'gear',
       '第一次升级',
-      '先将车头升到 3 级，其他车厢才能跟到 3 级。选改装并免费补炮。工程 II、III 开放 6 级和 10 级炮位，工程 IV 后车头可无限升级。',
+      '车头升到 3 级，车厢才可用同名卡升到 3 星。选改装并免费补炮。工程 II、III 开放 6 级和 10 级炮位，工程 IV 后车头可无限升级。',
     ],
     [
       'cannon',
       '炮塔专精与试射',
-      '同型炮塔共用研发等级。3 级可选专属弹药或狙击，免费切换。车库试射场可试用全部 8 种基础炮塔。',
+      '同型炮塔共用星级，炮位等级留在原位。3 星可选专属弹药或狙击，免费切换。车库试射场可试用全部 8 种基础炮塔。',
     ],
     [
       'people',
@@ -436,7 +461,7 @@ function wallet(s) {
       ([k, label], i) => `<div class="fListItem">
  ${currency(k, '', 30)}<span><b>${label} ${compact(s[k])}</b><small>${
    [
-     '战斗与巡航获得，可升级列车、加挂车厢、解锁图纸。',
+     '战斗与巡航获得，用于升级车头和每个炮位。',
      '通过首通、任务与每日补给获得，可兑换礼包和招募券。',
      '每累计一小时巡航获得 1 张，也可在商城兑换。用于招募。',
      '通过招募、任务或铆币兑换获得，去图鉴直接邀请指定乘客。',
@@ -445,7 +470,7 @@ function wallet(s) {
     )
     .join(
       '',
-    )}</div>${actions(action('idle', '巡航收益', 'chest'), action('toMarket', '前往商城', 'shop', 'fGold'))}`
+    )}<button class="fListItem" data-f="gearInfo">${icon('ticket', 30)}<span><b>补给券 ${compact(gearTickets(s))}</b><small>每 ${supplyXP} 点工程经验获得 1 张，用于抽取炮塔和车厢。点这里看概率。</small></span>${icon('arrow', 18)}</button></div>${actions(action('idle', '巡航收益', 'chest'), action('toMarket', '前往商城', 'shop', 'fGold'))}`
 }
 function rateTable(s) {
   const next = drawChances(s)
@@ -538,6 +563,11 @@ function board(f, m) {
   const { s, battle: b, host, slot } = f,
     p = passengers[m.id]
   switch (m.kind) {
+    case 'gearEquip':
+    case 'gearResults':
+    case 'gearLog':
+    case 'gearInfo':
+      return gearDialog(f, m)
     case 'combos':
       return ['同车联动 · ' + chassis[m.car].name, comboCards(s, carOf(s, m.car))]
     case 'engineering':
@@ -638,7 +668,7 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice(m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入后会升级格式，替换当前远征。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
+        `${notice(m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
    ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}

@@ -1,3 +1,5 @@
+import { unlock, advanceCar, buildStars } from './gear-fixture.mjs'
+import { promote } from '../src/fleetGear.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -7,11 +9,10 @@ import {
   trade,
   simulate,
   upgrade,
-  research,
   install,
-  buyCar,
   carPrice,
-  labPrice,
+  slotPrice,
+  upgradeSlot,
   clearStage,
   drawChances,
   recruit,
@@ -44,27 +45,26 @@ test('traction is shared, not consumed. A blocked single, batch or socket upgrad
   const s = fresh()
   s.coins = 1e12
   const [engine, guard, cargo] = s.cars
-  assert(buyCar(s, 'forge'))
+  assert(unlock(s, 'car', 'forge'))
   for (const car of s.cars.slice(1)) {
     assert.equal(carLimit(s, car), 1)
     assert.equal(carGate(s, car, 2), 'traction')
     assert.equal(carGate(s, car, 6), 'engineering')
     const before = structuredClone(s)
-    for (const n of [1, 2, 4, 10]) assert(!upgrade(s, car.id, n))
+    for (const n of [1, 2, 4, 10]) assert(!promote(s, 'car', car.id, n))
     assert.deepEqual(s, before)
   }
-  assert(research(s, 'burst'))
+  assert(buildStars(s, 'gun', 'burst'))
   assert(upgrade(s, 'engine', 2))
   assert.equal(carGate(s, guard, 3), null)
   assert.equal(carGate(s, guard, 4), 'traction')
-  assert(!upgrade(s, 'guard', 3))
+  assert(!promote(s, 'car', 'guard', 3))
   for (const c of s.cars.slice(1)) {
-    const price = carPrice(c, 2),
-      before = s.coins
-    assert(upgrade(s, c.id, 2))
-    assert.equal(s.coins, before - price)
+    const before = s.coins
+    assert(advanceCar(s, c.id, 2))
+    assert.equal(s.coins, before)
     assert.equal(c.mounts.length, 2)
-    assert(!upgrade(s, c.id))
+    assert(!promote(s, 'car', c.id))
   }
   assert.equal(engine.lv, 3)
   assert.equal(cargo.lv, 3)
@@ -73,7 +73,7 @@ test('traction is shared, not consumed. A blocked single, batch or socket upgrad
   s.wins = 40
   assert.equal(carGate(s, guard, 6), 'traction')
   assert(upgrade(s, 'engine'))
-  assert(upgrade(s, 'guard', 3))
+  assert(advanceCar(s, 'guard', 3))
   assert.equal(guard.mounts.length, 3)
   assert(validFleet(s))
 })
@@ -90,15 +90,15 @@ test('an older car above the engine keeps its guns and level until the locomotiv
   const imported = slot.parse(slot.serialize()).value.run.data
   const before = structuredClone(imported)
   assert.equal(carGate(imported, imported.cars[1], 8), 'engineering')
-  assert(!upgrade(imported, 'guard'))
+  assert(!promote(imported, 'car', 'guard'))
   assert.deepEqual(imported, before)
   assert.equal(engine.lv, 1)
   imported.wins = 40
   assert.equal(carGate(imported, imported.cars[1], 8), 'traction')
   assert(upgrade(imported, 'engine', 6))
-  assert(!upgrade(imported, 'guard'))
+  assert(!promote(imported, 'car', 'guard'))
   assert(upgrade(imported, 'engine'))
-  assert(upgrade(imported, 'guard'))
+  assert(advanceCar(imported, 'guard'))
   assert.equal(imported.cars[1].lv, 8)
   assert.deepEqual(imported.cars[1].mounts, guard.mounts)
   assert(validFleet(imported))
@@ -123,8 +123,9 @@ test('armour and balanced watch respect traction, one upgrade per win and reserv
       assert(s.coins >= 1000)
       assert(validFleet(s))
     }
-    assert(s.cars[1].lv > 1)
-    if (priority === 'guard') assert.equal(s.cars[2].lv, 1)
+    assert(s.gear.levels.guard[0] > 1)
+    assert.equal(s.cars[1].lv, 1)
+    if (priority === 'guard') assert.equal(s.gear.levels.cargo[0], 1)
   }
 })
 function pull(s, first, second) {
@@ -138,7 +139,7 @@ test('0.6 export keeps all cars, research, handles, pilot, currency, latest rece
   const { value, migrated, sourceFormat } = slot.parse(oldRaw)
   assert(migrated && sourceFormat === 3)
   const s = value.run.data
-  assert.equal(s.format, 4)
+  assert.equal(s.format, 5)
   assert(validFleet(s))
   const old = JSON.parse(oldRaw).run.data
   for (const [k, v] of Object.entries(old)) if (k !== 'format') assert.deepEqual(s[k], v, k)
@@ -191,7 +192,7 @@ test('a large wallet cannot buy experience, late blueprints, full slots or repea
   assert.equal(carPrice(s.cars[0], 2), 274)
   assert(upgrade(s, 'engine', 2))
   assert(quickFit(s, 'engine'))
-  assert(buyCar(s, 'forge'))
+  assert(unlock(s, 'car', 'forge'))
   assert.equal(s.cars.length, 4)
   assert(simulate(s, 0))
   assert(!validFleet({ ...s, lastPack: 1680 }))
@@ -203,12 +204,12 @@ test('a large wallet cannot buy experience, late blueprints, full slots or repea
   assert.equal(experience(s), 0)
   s.coins = 1e12
   const base = structuredClone(s)
-  assert(!buyCar(s, 'frost'))
-  assert(!buyCar(s, 'volt'))
-  assert(!buyCar(s, 'sky'))
+  assert(!unlock(s, 'car', 'frost'))
+  assert(!unlock(s, 'car', 'volt'))
+  assert(!unlock(s, 'car', 'sky'))
   assert(!install(s, 'engine', 1, 'laser'))
-  assert(!research(s, 'rail'))
-  assert(!research(s, 'burst', 3))
+  assert(!unlock(s, 'gun', 'rail'))
+  assert(!promote(s, 'gun', 'burst', 3))
   assert(!upgrade(s, 'engine', 3))
   assert(!upgrade(s, 'engine', 10))
   assert(!specialize(s, 'car', 'guard', 1))
@@ -257,7 +258,7 @@ test('real earnings open each stage once and early upgrade prices agree exactly 
   assert(simulate(s, 1))
   assert(!simulate(s, 1))
   assert(trade(s, 'ten'))
-  assert(!buyCar(s, 'sky'))
+  assert(!unlock(s, 'car', 'sky'))
   assert(!simulate(s, 2))
   s.pilot.on = true
   for (let i = 0; i < 4; i++) {
@@ -268,20 +269,13 @@ test('real earnings open each stage once and early upgrade prices agree exactly 
   assert.equal(experience(s), 160 + 4 * 144)
   assert(simulate(s, 2))
   assert(!simulate(s, 2))
-  assert(buyCar(s, 'sky'))
+  assert(unlock(s, 'car', 'sky'))
   assert.equal(ceiling(s, 'gun', 1), Infinity)
   assert(validFleet(s))
-  for (const k of ['engine', 'guard', 'burst']) {
-    const cost = (n = 1) =>
-      k === 'burst'
-        ? labPrice(s, k, n)
-        : carPrice(
-            s.cars.find((c) => c.id === k),
-            n,
-          )
-    const target = cost(14)
-    s.coins = target
-    for (let i = 0; i < 14; i++) assert(k === 'burst' ? research(s, k) : upgrade(s, k))
+  for (const target of ['engine', 'guard', 'cargo']) {
+    const head = target === 'engine'
+    s.coins = head ? carPrice(s.cars[0], 14) : slotPrice(1, 14)
+    for (let i = 0; i < 14; i++) assert(head ? upgrade(s, 'engine') : upgradeSlot(s, target, 0))
     assert.equal(s.coins, 0)
   }
   assert(validFleet(s))
@@ -304,11 +298,11 @@ test('auto upgrades stop cleanly at each gate and resume on a later win without 
   const s = fresh()
   s.coins = 1e8
   Object.assign(s.pilot, { on: true, priority: 'even' })
-  for (let i = 0; i < 12; i++) assert(provision(s))
-  assert(s.cars.every((c) => c.lv === ranks[0].car))
+  for (let i = 0; i < 16; i++) assert(provision(s))
+  assert.equal(s.cars[0].lv, ranks[0].car)
+  assert(s.cars.every((c) => s.gear.levels[c.id][0] === ranks[0].car))
   assert(!nextPurchase(s))
   s.pilot.priority = 'gun'
-  for (let i = 0; i < 6; i++) assert(provision(s))
   assert(!nextPurchase(s))
   const coins = s.coins
   assert(!provision(s))
@@ -321,7 +315,7 @@ test('auto upgrades stop cleanly at each gate and resume on a later win without 
 test('level 3 choices work on both journeys and leave all existing assignments intact', () => {
   const s = fresh()
   assert(upgrade(s, 'engine', 2))
-  assert(research(s, 'burst', 2))
+  assert(buildStars(s, 'gun', 'burst', 2))
   const before = stats(s),
     balance = s.coins,
     cars = structuredClone(s.cars)

@@ -1,3 +1,4 @@
+import { gearDefaults } from '../src/fleetGear.js'
 import { progressDefaults } from '../src/fleetProgress.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,7 +16,7 @@ import {
   sendTrip,
   travel,
   carPrice,
-  labPrice,
+  slotPrice,
 } from '../src/fleetState.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { layout, keepPlan, previewPlan, applyPlan } from '../src/fleetFormations.js'
@@ -63,7 +64,13 @@ test('0.5 file migrates exactly once and preserves every saved preset, visit and
   assert.equal(result.sourceFormat, 2)
   assert(result.migrated)
   const s = result.value.run.data
-  assert.deepEqual(s, { ...old, pilot: newOrders(), engineering: progressDefaults(), format: 4 })
+  assert.deepEqual(s, {
+    ...old,
+    pilot: newOrders(),
+    engineering: progressDefaults(),
+    format: 5,
+    gear: gearDefaults(),
+  })
   assert.equal(migrateFleet(s), s)
   assert(!migrateFleet(old).pilot.on)
   assert.equal(slot.parse(archiveFleet(s)).migrated, false)
@@ -195,20 +202,23 @@ test('upgrade policies use installed equipment, never buy a blueprint and respec
   assert.equal(s.cars[0].lv, 2)
   s.coins = 5000
   o.priority = 'even'
-  assert.equal(provision(s).car, 'guard')
-  assert.equal(provision(s).car, 'cargo')
+  assert.equal(provision(s).slot, 0)
   o.priority = 'guard'
-  assert.equal(provision(s).car, 'engine')
-  assert.equal(s.cars[1].lv, 2)
   assert.equal(provision(s).car, 'guard')
-  assert.equal(s.cars[1].mounts.length, 2)
-  assert.equal(s.cars[1].mounts[1].gun, null)
+  assert.equal(provision(s).car, 'engine')
+  assert.equal(s.cars[1].lv, 1)
+  assert.equal(provision(s).car, 'guard')
+  assert.equal(s.gear.levels.guard[0], 3)
+  assert.equal(s.cars[1].mounts.length, 1)
   o.priority = 'gun'
   const n = nextPurchase(s)
-  assert(posts(s).some((p) => p.gun === n.gun))
-  assert.equal(labPrice(s, n.gun), n.price)
-  assert.equal(provision(s).gun, n.gun)
-  assert.equal(s.lab[n.gun], 2)
+  assert(posts(s).some((p) => p.gun && p.car === n.car && p.slot === n.slot))
+  assert.equal(slotPrice(n.lv), n.price)
+  assert.deepEqual(provision(s), n)
+  assert.equal(s.gear.levels[n.car][n.slot], n.lv + 1)
+  assert.deepEqual(s.lab, old.lab)
+  assert.deepEqual(s.gear.car, old.gear.car)
+  assert.deepEqual(s.gear.gun, old.gear.gun)
   assert.equal(o.stats.upgrades, 6)
   assert.equal(o.stats.spent, 5000 - s.coins + price)
   for (const key of ['stars', 'medals', 'tickets', 'orders']) assert.equal(s[key], old[key])
@@ -378,6 +388,7 @@ test('a fully staffed late-game train keeps its manual assignments and unselecte
   const s = firstCircuit(stamp)
   Object.assign(s.pilot, { on: true, jobs: 3, priority: 'gun', reserve: 20000 })
   const slots = layout(s),
+    gear = structuredClone(s.gear),
     lab = structuredClone(s.lab)
   const cost = s.coins
   const { report } = catchUp(s, stamp + 2 * hour)
@@ -385,7 +396,16 @@ test('a fully staffed late-game train keeps its manual assignments and unselecte
   assert.equal(report.upgrades, 24)
   assert.equal(report.swaps, 0)
   assert.deepEqual(layout(s), slots)
-  assert.notDeepEqual(s.lab, lab)
+  assert.deepEqual(s.lab, lab)
+  assert.deepEqual(s.gear.gun, gear.gun)
+  assert.deepEqual(s.gear.car, gear.car)
+  assert.notDeepEqual(s.gear.levels, gear.levels)
+  assert.equal(
+    Object.values(s.gear.levels)
+      .flat()
+      .reduce((n, v) => n + v - 1, 0),
+    24,
+  )
   assert.equal(s.coins, cost + report.coins - report.spent)
   assert.equal(s.trips.length, 3)
   assert.equal(s.pilot.stats.letters, 0)
@@ -427,7 +447,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 5
+  newer.run.data.format = 6
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

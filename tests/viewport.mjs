@@ -39,6 +39,9 @@ async function check(page) {
         ...match(
           '.fRange,.fRangeTop,.fRangeBottom,.fRangePick,.fRangeNote,.fRankInfo,.fRankPath,.fWishGrid,.fOpenTickets,.fSpecs,.fCarBrief,.fEngineering,.fPity,.fWishlist,.fNeeded',
         ),
+        ...match(
+          '.geBar,.geTabs,.geBalance,.geStore,.geCatalog,.geTile,.geLead,.gePity,.gePulls,.geHint,.geManifest,.geSlot,.geGunStats,.geParts,.geRules,.geRates,.geLocations',
+        ),
         ...match('.pDesk,.pTabs,.pLeader,.pOptions,.pSwitch,.pCounters,.pLog,.pLinks,.pSelect'),
         ...match(
           '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline,.vCabin,.vCabTop,.vRoomTabs,.vCabBay,.vChat,.vGive,.vMemories,.vWayTools,.vEast,.vWest,.vLineNav,.vPlan,.vTestTop,.vChapter,.vTask,.vBookTop,.vScript,.vShelf,.vTwin',
@@ -177,7 +180,21 @@ try {
   await check('double')
   await cmd('gun', 0)
   await check('gun')
-  await cmd('research', 2)
+  await cmd('gearGo', 'burst')
+  await check('gun-pool')
+  await select('.geLead [data-f="gearInfo"]')
+  await check('equipment-rates')
+  await key('Escape')
+  await cmd('gearPull', 10)
+  await check('equipment-results')
+  await cmd('close')
+  await cmd('gearTab', 'car')
+  await check('car-pool')
+  await cmd('gearTab', 'crew')
+  await cmd('tab', 'garage')
+  await cmd('gun', 0)
+  await cmd('gearRise', 'burst')
+  await cmd('gearRise', 'burst')
   await cmd('tune')
   await check('design')
   await cmd('specialize', 1)

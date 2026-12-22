@@ -1,3 +1,4 @@
+import { gearTickets, partCost, slotLevel } from './fleetGear.js'
 import { icon } from './icons.js'
 import { cameraTools } from './trainCamera.js'
 import { passengers } from './fleetCast.js'
@@ -22,6 +23,7 @@ import {
   carOf,
   efficiency,
   carPrice,
+  slotPrice,
   benefits,
   bundles,
   bought,
@@ -41,6 +43,7 @@ import {
   rankOf,
   experience,
   carLimit,
+  ceiling,
   carGate,
   carRank,
   upgradeRank,
@@ -212,7 +215,7 @@ export function carBonus(s, c) {
 export function demoCar(s, id, next = false) {
   const c = carOf(s, id),
     item = chassis[id]
-  if (!c) return { id, lv: 1, mounts: [{ gun: item.start, op: null }] }
+  if (!c) return { id, lv: 1, mounts: [{ gun: s.lab[item.start] ? item.start : 'burst', op: null }] }
   if (!next) return c
   const lv = bodyForm(c.lv).next
   return {
@@ -237,7 +240,12 @@ function fitRow(s, id, undo) {
 }
 function comboBadge(car) {
   const active = combinations.filter((p) => readyPair(car, p))
-  const hint = car.lv < 6 ? 'Lv.6 解锁' : active.length ? active.map((p) => p.name).join(' · ') : '搭配炮塔'
+  const hint =
+    car.lv < 6
+      ? grade(car.id, 6) + ' 解锁'
+      : active.length
+        ? active.map((p) => p.name).join(' · ')
+        : '搭配炮塔'
   return `<button data-f="combos" class="fComboLink" data-ready="${active.length > 0}">
     ${icon(car.lv < 6 ? 'lock' : 'power', 18)}<b>同车联动</b><span>${hint}</span>${icon('arrow', 15)}
   </button>`
@@ -248,13 +256,53 @@ function blockedUpgrade(s, car, target, extra = '') {
   const power = gate === 'traction'
   const label = power
     ? `先升车头 Lv.${target}`
-    : `工程 ${ranks[upgradeRank('car', target)].name}${extra ? ' · Lv.' + target : ''}`
+    : `工程 ${ranks[upgradeRank('car', target)].name}${extra ? ' · ' + grade(car.id, target) : ''}`
   return action(
     gate,
     label + (extra || (power ? '' : ' 继续升级')),
     power ? 'train' : 'lock',
     (extra ? 'fOpenRank fGhost' : 'fCap') + (power ? ' fTraction' : ''),
     power ? code(target) : '',
+  )
+}
+const grade = (id, v) => (id === 'engine' ? 'Lv.' : '★') + v
+export function slotPanel(s, id, index, batch = false) {
+  const level = slotLevel(s, id, index),
+    head = s.cars[0]
+  const n = Math.min(10, head.lv - level)
+  const info = code(index) + ' data-car="' + id + '"'
+  const step = (count) =>
+    action(
+      'slotUpgrade',
+      '+' + count + ' ' + currency('coins', slotPrice(level, count), 15),
+      '',
+      'fSmall ' + (count === 1 ? 'fMint' : ''),
+      info + ' data-count="' + count + '"',
+    )
+  return `<div class="geSlot"><span>${index + 1} 号炮位 <b>Lv.${compact(level)}</b><small>伤害 +${compact((level - 1) * 7)}%</small></span>${n > 0 ? step(1) : head.lv >= ceiling(s, 'car', head.lv) ? action('engineering', '工程 ' + ranks[upgradeRank('car', level + 1)].name, 'lock', 'fSmall') : action('slotRaise', '升车头 Lv.' + (head.lv + 1), 'train', 'fSmall', info)}
+  ${batch && n > 1 ? step(n) : ''}</div>`
+}
+function starControl(s, c) {
+  const count = s.gear.car.parts[c.id],
+    need = partCost(c.lv)
+  const info = code(c.id) + ' data-pool="car"'
+  return `<div class="geParts"><span>同名卡 <b>${compact(count)} / ${need}</b></span>${action('gearGo', '定向补给 · ' + compact(gearTickets(s)) + ' 券', 'ticket', 'fSmall fGhost', info)}</div>`
+}
+function starButton(s, c, n = 1, expand = false) {
+  const next = c.lv + n,
+    info = code(c.id) + ' data-pool="car"'
+  const need = partCost(c.lv, n),
+    count = s.gear.car.parts[c.id]
+  if (count < need)
+    return expand
+      ? `<span>★${next} 开 ${c.mounts.length + 1} 炮位</span>`
+      : action('gearGo', '还差 ' + (need - count) + ' 张 · 补给', 'ticket', 'fGold', info)
+  return action(
+    'gearRise',
+    '升至 ★' + next + ' · ' + need + ' 张卡',
+    'star',
+    expand ? 'fExpand' : 'fGold',
+    info + ' data-n="' + n + '"',
   )
 }
 export function garage(s, id, look, undo = false) {
@@ -266,7 +314,7 @@ export function garage(s, id, look, undo = false) {
       const a = chassis[k],
         owned = carOf(s, k)
       return `<button data-f="car" data-id="${k}" style="--hue:${tint(a.paint)}" aria-pressed="${id === k}">
-    ${icon(a.icon, 25)}<span>${a.name}<small>${owned ? 'Lv.' + owned.lv : rank < carRank(k) ? '工程 ' + ranks[carRank(k)].name : '＋ 加挂'}</small></span></button>`
+    ${icon(a.icon, 25)}<span>${a.name}<small>${owned ? grade(k, owned.lv) : rank < carRank(k) ? '工程 ' + ranks[carRank(k)].name : '前往补给'}</small></span></button>`
     })
     .join('')
   const item = chassis[id],
@@ -274,46 +322,52 @@ export function garage(s, id, look, undo = false) {
     d = demoCar(s, id, look),
     form = bodyForm(d.lv)
   const crew = c ? posts(s).filter((t) => t.car === id) : []
-  const top = `<div class="fCarHead"><div><small>${c ? '列车编组 ' + idLabel(s.cars.indexOf(c)) : '待加挂'} / ${item.role}</small>
- <h2>${item.name} ${c ? `<i>Lv.${c.lv}</i>` : ''}</h2></div>
+  const top = `<div class="fCarHead"><div><small>${c ? '列车编组 ' + idLabel(s.cars.indexOf(c)) : '待抽取'} / ${item.role}</small>
+ <h2>${item.name} ${c ? `<i>${grade(id, c.lv)}</i>` : ''}</h2></div>
  <button class="fEngineering" data-f="engineering"><span>工程 ${ranks[rank].name} ${icon('arrow', 14)}</span><small>${next ? xp + ' / ' + next.xp + ' 经验' : '全阶段解锁'}</small>
  <i style="width:${next ? (xp / next.xp) * 100 : 100}%"></i></button></div><div class="fCarBrief"><p class="fNote">${item.text}</p>${action('report', '属性', 'pulse', 'fSmall fGhost')}</div>`
   let body
   if (c) {
-    const f = bodyForm(c.lv),
+    const engine = id === 'engine',
+      f = bodyForm(c.lv),
       cap = carLimit(s, c),
       head = s.cars[0].lv,
       refit = s.engineering.refits[id],
-      batch = Math.max(0, Math.min(10, cap - c.lv)),
+      batch = engine ? Math.max(0, Math.min(10, cap - c.lv)) : 0,
       workshop = action(
         'refit',
-        c.lv < 3 ? 'Lv.3 选改装' : refit ? workshops[refit].name + ' · 改装' : '选择车体改装',
+        c.lv < 3 ? grade(id, 3) + ' 选改装' : refit ? workshops[refit].name + ' · 改装' : '选择车体改装',
         c.lv < 3 ? 'lock' : workshops[refit].icon,
         'fRefit ' + (c.lv >= 3 && !refit ? 'fReady' : ''),
       ),
       empty = c.mounts.findIndex((o) => !o.gun)
     body = `<div class="fGrow">
-   <div class="fPowerLine">${icon('train', 17)}<b>车头 Lv.${head}</b><span>${c.lv > head ? '保留原等级 · 再升需车头 Lv.' + (c.lv + 1) : id === 'engine' ? '车厢等级上限随车头提高' : '本车可升至 Lv.' + cap}</span></div>
-   <div class="fRow"><b>${carBonus(s, c)}</b><small>下级 ${carBonus(s, { ...c, lv: c.lv + 1 })}</small></div>
+   <div class="fPowerLine">${icon('train', 17)}<b>车头 Lv.${head}</b><span>${c.lv > head ? '保留原星级 · 再升需车头 Lv.' + (c.lv + 1) : id === 'engine' ? '牵引上限 · 车厢 ★' + head + ' / 炮位 Lv.' + head : '本车可升至 ★' + cap}</span></div>
+   <div class="fRow"><b>${carBonus(s, c)}</b><small>${engine ? '下级' : '下星'} ${carBonus(s, { ...c, lv: c.lv + 1 })}</small></div>
+   ${engine ? '' : starControl(s, c)}
    <div class="fRow fTrainBtns">
-    ${blockedUpgrade(s, c, c.lv + 1) || action('upgrade', '升 1 级 ' + currency('coins', carPrice(c)), '', 'fGold', code(1))}
+    ${blockedUpgrade(s, c, c.lv + 1) || (engine ? action('upgrade', '升 1 级 ' + currency('coins', carPrice(c)), '', 'fGold', code(1)) : starButton(s, c))}
     ${batch >= 2 && (c.lv >= 10 || batch === 10) ? action('upgrade', '升 ' + batch + ' 级 ' + currency('coins', carPrice(c, batch)), '', '', code(batch)) : workshop}
    </div>
    <div class="fRow fNeeded">${
      empty >= 0
        ? `<button data-f="gun" data-id="${empty}" class="fFastFit">${icon('plus', 16)} 手选第 ${empty + 1} 门炮</button>`
        : f.count < 4
-         ? blockedUpgrade(s, c, f.next, ` · 开 ${f.count + 1} 炮位`) ||
-           action(
-             'expand',
-             `升至 ${f.next} 级 · 开 ${f.count + 1} 炮位 ${currency('coins', carPrice(c, f.next - c.lv), 16)}`,
-             '',
-             'fExpand',
-             code(f.next - c.lv),
-           )
-         : `<span>Lv.${f.next} 切换涂装和翼片</span>`
+         ? !engine && f.next === c.lv + 1
+           ? `<span>★${f.next} 开 ${f.count + 1} 炮位</span>`
+           : blockedUpgrade(s, c, f.next, ` · 开 ${f.count + 1} 炮位`) ||
+             (engine
+               ? action(
+                   'expand',
+                   `升至 ${f.next} 级 · 开 ${f.count + 1} 炮位 ${currency('coins', carPrice(c, f.next - c.lv), 16)}`,
+                   '',
+                   'fExpand',
+                   code(f.next - c.lv),
+                 )
+               : starButton(s, c, f.next - c.lv, true))
+         : `<span>${grade(id, f.next)} 切换涂装和翼片</span>`
    }
-   <button data-f="look">${look ? '查看当前' : empty >= 0 ? '预览 Lv.' + f.next : '预览形态'} ${icon('switch', 16)}</button></div>
+   <button data-f="look">${look ? '查看当前' : empty >= 0 ? '预览 ' + grade(id, f.next) : '预览形态'} ${icon('switch', 16)}</button></div>
     ${batch >= 2 && (c.lv >= 10 || batch === 10) ? workshop : ''}</div>
    ${fitRow(s, id, undo)}
    ${comboBadge(c)}
@@ -325,25 +379,24 @@ export function garage(s, id, look, undo = false) {
      .map((a, i) => {
        const t = crew.find((t) => t.slot === i)
        if (!t)
-         return `<button class="fOpen" data-f="gun" data-id="${i}">${icon('plus', 21)} ${i + 1} 号位 · 安装炮塔</button>`
-       return `<div class="fMount"><button data-f="gun" data-id="${i}" aria-label="配置 ${i + 1} 号炮塔">${labelGun(a.gun)}
-      <small>${i + 1} 号 · Lv.${s.lab[a.gun]} · ${efficiency(s, t)}% 改装 ›</small></button>
-      ${bench(t)}</div>`
+         return `<div class="geHardpoint"><button class="fOpen" data-f="gun" data-id="${i}">${icon('plus', 21)} ${i + 1} 号位 · 安装炮塔</button>${slotPanel(s, id, i)}</div>`
+       return `<div class="geHardpoint"><div class="fMount"><button data-f="gun" data-id="${i}" aria-label="配置 ${i + 1} 号炮塔">${labelGun(a.gun)}
+      <small>${i + 1} 号 · ★${s.lab[a.gun]} · ${efficiency(s, t)}% 改装 ›</small></button>
+      ${bench(t)}</div>${slotPanel(s, id, i)}</div>`
      })
      .join('')}</div>
-    ${c.mounts.length < 4 ? `<p class="fNote">${icon('lock', 14)} 炮位在 3、6、10 级解锁，单车最多四座。</p>` : ''}`
+    ${c.mounts.length < 4 ? `<p class="fNote">${icon('lock', 14)} ${engine ? '车头升级' : '车厢升星'}至 3、6、10 开新炮位。换炮保留等级。</p>` : ''}`
   } else {
     body = `<div class="fNewCar">
     <div class="fSpec"><b>${icon(item.icon)} ${item.trait}</b><span>${carBonus(s, { id, lv: 1, work: null })} · 1 个工作岗</span></div>
-    <div class="fSpec"><b>随车附赠</b>${labelGun(item.start)}<span>${weapons[item.start].text} 图纸全列通用。</span></div>
-    ${rank < carRank(id) ? action('engineering', lockInfo(s, carRank(id)), 'lock', 'fCap') : action('build', '加挂车厢 ' + currency('coins', item.price), 'plus', 'fGold')}
-    ${rank < carRank(id) ? `<small>解锁后加挂需 ${currency('coins', item.price)} · 可提前预览</small>` : ''}
-    <small>每款可加挂一节，初始 Lv.1。车厢升级不能超过车头。</small></div>`
+    <div class="fSpec"><b>初始装配</b>${labelGun(d.mounts[0].gun)}<span>从已有炮塔中选择，可随时换装。</span></div>
+    ${rank < carRank(id) ? action('engineering', lockInfo(s, carRank(id)), 'lock', 'fCap') : action('gearGo', '前往车厢定向补给', 'ticket', 'fGold', code(id) + ' data-pool="car"')}
+    <small>首次抽到自动加挂一节 ★1 车厢。重复获得同名卡，用于升星。车厢星级上限由车头决定。</small></div>`
   }
   return `<div class="fGarage">
  <div class="fRailTabs">${list}</div>
  <div class="fBay"><div class="fPreview">
- <div class="fPreviewTitle"><span>${look ? '形态预览' : '整备车库'}</span><b>Lv.${d.lv} · ${form.name}</b></div>
+ <div class="fPreviewTitle"><span>${look ? '形态预览' : '整备车库'}</span><b>${grade(id, d.lv)} · ${form.name}</b></div>
  <div class="fFocus" data-orbit></div>
  ${action('range', '试射场', 'shot', 'fRangeGo')}
  <div class="fOrbit">${shortButton('rotateL', 'back', '向左转')}<span>拖动旋转</span>${shortButton('rotateR', 'arrow', '向右转')}</div>

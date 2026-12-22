@@ -1,44 +1,53 @@
-# 末日列车 · 牵引动力
+# 末日列车 · 星轨工坊
 
-[![末日列车 0.7.1 主菜单，落日下的装甲列车驶向曙光城](docs/preview/departure.jpg)](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.1)
+[![末日列车 0.7.2 主菜单，落日下的装甲列车驶向曙光城](docs/preview/departure.jpg)](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.2)
 
 <p align="center">
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1.apk">下载 Android 安装包</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1-Play.zip">下载离线网页版</a></strong><br>
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1-Preview.mp4">实机短片 · 29 秒</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.1">0.7.1 更新说明</a>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk">下载 Android 安装包</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip">下载离线网页版</a></strong><br>
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Preview.mp4">实机短片 · 29 秒</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.2">0.7.2 更新说明</a>　·
   <a href="试玩说明.md">玩法指南</a>
 </p>
 
-**带上你亲手改装的列车，去荒原上接回失联的队友。** 从三节车厢、六名乘客出发。让列车长接管巡航，靠战利品加挂新车厢，再带着这批炮塔和炮手闯过五段主线。
+**带上你亲手改装的列车，去荒原上接回失联的队友。** 从三节车厢、六名乘客出发。让列车长接管巡航，用巡航挣到的补给券抽车厢，再带着这批炮塔和炮手闯过五段主线。
 
 单机离线游玩，支持触屏和键鼠。无需账号，无广告。商城和充值只使用本地试玩数据，全程免费。
 
-## 0.7.1 先给车头加把劲
+## 0.7.2 星轨工坊
 
-在车库选中 **铁壁战车 → 先升车头 Lv.3**。确认花 274 铆币让星火机车升到 3 级，接着花 172 铆币给战车加第二个炮位。还想升级拾荒货仓？这台 3 级机车也能带动它。值守同样遵守动力上限和铆币预留。旧档的高等级车厢、炮位和人员都会保留。
+**同一个 12 级炮位，今天装火箭，明天换冰炮。** 炮位等级和炮手都留在原处。火箭换去另一节车厢，星级和专精跟着火箭走。
 
-| 先看车头和车厢各要多少铆币 | 再给原车厢扩充炮位 |
+[![炮塔补给界面，下一抽概率和定向保底一目了然](docs/preview/supply.jpg)](docs/preview/supply.jpg)
+
+1. 进 **列车巡航 → 招募**，乘客、炮塔和车厢各有一个入口。开局送 10 张补给券，和乘客招募券分开。每积累 8 点工程经验自动补 1 张，老存档也按历史经验补发。
+2. 在 **车厢** 选铁壁战车做定向。新档首抽车厢能拿到流火工坊，之后用战车同名卡升星。两种装备分别保底，选定后最多 5 抽必得。换目标保留进度。
+3. 在 **车库** 花 274 铆币将 1 级车头升到 3 级。铁壁战车用 2 张同名卡从 1 星升至 3 星，开第二炮位。试试给这个炮位装极寒喷射，再换上一门流星火箭。
+4. 新车厢和炮塔都从装备池抽出。每种车厢最多挂一节，炮塔获得一次就能在全列重复安装。值守只会按你的预算升级车头和炮位，抽卡和升星由你决定。
+
+| 选择车厢 | 补给结果 |
 | :---: | :---: |
-| [![车头升级确认](docs/preview/traction.jpg)](docs/preview/traction.jpg) | [![铁壁战车开出第二门炮位](docs/preview/garage.jpg)](docs/preview/garage.jpg) |
+| [![车厢定向与星级](docs/preview/car-pool.jpg)](docs/preview/car-pool.jpg) | [![实抽五张车厢卡](docs/preview/gear-cards.jpg)](docs/preview/gear-cards.jpg) |
+| 补足车头动力 | 给固定炮位升级 |
+| [![只支付车头的升级费用](docs/preview/traction.jpg)](docs/preview/traction.jpg) | [![炮塔星级、武器专精与炮位等级](docs/preview/garage.jpg)](docs/preview/garage.jpg) |
 
-**游戏内更新**　从 0.7.0 或更早的安卓正式版升级，第一次需要手动下载上方 APK 并直接覆盖安装。请保留旧应用。以后点主菜单右上角「更新」或「列车巡航 → 设置与存档 → 检查更新」。下载完成后会核对文件、包名、版本和签名。需要时允许《末日列车》安装应用，再回游戏点「安装更新」并在安卓系统窗口确认。
+**已经安装 0.7.1**　打开主菜单「更新」或「列车巡航 → 设置与存档 → 检查更新」。点「下载更新」，游戏会核对文件、签名和版本。点「安装更新」后，按安卓系统提示确认。首次安装可能需要允许此来源安装。0.7.0 或更早的安卓正式版请直接用上方 APK 覆盖安装，保留旧应用和数据。
 
 启动检查默认关闭，打开后每 24 小时最多提醒一次。离线游玩照常，不上传进度。网页版从同一入口下载新版 ZIP，换路径前先备份存档。
 
 ## 先试一门炮
 
-[![八种炮塔实机慢放，依次展示火箭、冰晶、机炮、电弧、双联防空、火焰、磁轨和激光](docs/preview/ordnance.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1-Preview.mp4)
+[![八种炮塔实机慢放，依次展示火箭、冰晶、机炮、电弧、双联防空、火焰、磁轨和激光](docs/preview/ordnance.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Preview.mp4)
 
-进入 **列车巡航 → 车库 → 试射场**。不用先解锁图纸，点武器就能看弹道和命中伤害。切到 **0.4 倍慢放**，看集束火箭越过前排、雷暴线圈连跳六个靶子，再试试猎空双联拦截飞翼。
+进入 **列车巡航 → 车库 → 试射场**。不用先抽到炮塔，点武器就能看弹道和命中伤害。切到 **0.4 倍慢放**，看集束火箭越过前排、雷暴线圈连跳六个靶子，再试试猎空双联拦截飞翼。
 
 | 巡航战场 | 同车联动 |
 | :---: | :---: |
 | [![满编列车在锈湾迎战虫群](docs/preview/train.jpg)](docs/preview/train.jpg) | [![同一节机车同时配出碎冰和引爆](docs/preview/pairs.jpg)](docs/preview/pairs.jpg) |
 
-- **3 级**　车厢开放第二炮位，可选速装或重甲。炮塔研发到 3 级，可以选专属弹药或狙击。试试让机炮跳弹、让火焰多烧一会儿。
-- **6 级**　同一节车厢派两位炮手，能打出联动。极寒喷射先减速，磁轨追击多打 50% 伤害。喷火点燃后，火箭命中和溅射都能增伤。
-- **10 级**　单节车厢最多四门炮，能同时搭两组联动。全列最多 7 节、28 门炮、35 个岗位。工程 IV 开放后，车厢与武器可以继续升级，外形也会变换。
+- **车头 3 级或车厢 3 星**　开放第二炮位，可选速装或重甲。炮塔升到 3 星，可以选专属弹药或狙击。试试让机炮跳弹、让火焰多烧一会儿。
+- **车头 6 级或车厢 6 星**　同一节车厢派两位炮手，能打出联动。极寒喷射先减速，磁轨追击多打 50% 伤害。喷火点燃后，火箭命中和溅射都能增伤。
+- **车头 10 级或车厢 10 星**　单节车厢最多四门炮，能同时搭两组联动。全列最多 7 节、28 门炮、35 个岗位。工程 IV 开放后，车厢与武器可以继续升星，外形也会变换。
 
 ## 开同一列车闯主线
 
@@ -82,13 +91,13 @@
 
 | 平台 | 开始游玩 |
 | --- | --- |
-| Android | 下载 [正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1.apk) 并按系统提示安装。需要 Android 8 或更高版本、新版系统 WebView 和 WebGL 2。可覆盖安装 0.6.0 和 0.7.0 正式版。[APK 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1.apk.sha256) |
-| 浏览器 | 解压[离线网页版](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1-Play.zip)，用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。包内的 `试玩说明.html` 可离线查阅。[ZIP 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.1/Last-Train-0.7.1-Play.zip.sha256) |
+| Android | 下载 [正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk) 并按系统提示安装。需要 Android 8 或更高版本、新版系统 WebView 和 WebGL 2。可覆盖安装 0.6.0、0.7.0 和 0.7.1 正式版。[APK 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk.sha256) |
+| 浏览器 | 解压[离线网页版](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip)，用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。包内的 `试玩说明.html` 可离线查阅。[ZIP 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip.sha256) |
 | 单文件 | [游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Crew-80.html) · [角色表](dist/Crew-80.csv) |
 
-**安卓验证**　正式 APK 在 [Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/51115472624/job/157846771591) 和 [Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/51115472624/job/157846771079) 模拟器上通过了从 0.7.0 覆盖安装、横竖屏切换、重启读档、存档导入导出、车库试射和主线发车测试。
+**安卓验证**　[Android 构建与验证记录](https://github.com/HonmaMeike/Goyyui/actions/workflows/android.yml) 包括覆盖安装、横竖屏切换、重启读档、存档导入导出、车库试射和主线发车。
 
-**换设备或跨版本迁移**　先在旧版远征设置中导出远征 JSON，再到新版「列车巡航 → 设置 → 导入远征」确认。支持 0.4 至 0.7.0 的远征存档，已获装备和乘客保留。主线检查点和车票在主菜单「存档」中单独转移。网页版和安卓应用各自在本机存档，卸载或清除数据前请备份。
+**换设备或跨版本迁移**　先在旧版远征设置中导出远征 JSON，再到新版「列车巡航 → 设置 → 导入远征」确认。支持 0.4 至 0.7.1 的远征存档。已有装备、乘客、改装和保底全部继承，车厢与炮塔原等级等额转为星级。新加的炮位强化从 1 级起步。主线检查点和车票在主菜单「存档」中单独转移。网页版和安卓应用各自在本机存档，卸载或清除数据前请备份。
 
 ## HonmaMeike Studio
 

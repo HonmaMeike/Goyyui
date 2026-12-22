@@ -1,0 +1,650 @@
+/* The same 3D workshop meshes, rendered once for a fully offline catalog. */
+.geHub {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.geBar,
+.geTabs,
+.geTabs button,
+.geBalance,
+.geTicket,
+.geHeading,
+.geTarget,
+.geHint,
+.gePity,
+.geFast,
+.geTarget > span,
+.geRules,
+.geLocations button,
+.geSlot,
+.geParts,
+.geGunStats {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.geBar,
+.geHeading,
+.geTarget,
+.geHint,
+.gePity,
+.geRules,
+.geLocations button,
+.geSlot,
+.geParts {
+  justify-content: space-between;
+}
+.geBar {
+  background: #101f32ba;
+  padding: 6px max(var(--inset), 3vw);
+  border-bottom: 1px solid #d5faff1c;
+}
+.geTabs {
+  gap: 3px;
+}
+.geTabs button,
+.geBalance {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 5px 16px;
+  color: #bed6e9;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.geTabs button[aria-pressed='true'] {
+  background: #f6cb80;
+  color: #382911;
+  box-shadow: inset 0 1px #fff3cc;
+}
+.geBalance {
+  background: #0b182aa8;
+  border: 1px solid #9debf233;
+}
+.geTicket {
+  color: #8ef3e8;
+  gap: 4px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.geStore.fPage {
+  width: min(100%, 1170px);
+  padding-top: clamp(8px, 2vh, 22px);
+  padding-bottom: 36px;
+}
+.geHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(372px, 1.1fr);
+  align-items: stretch;
+  position: relative;
+  isolation: isolate;
+  border-radius: 21px;
+  overflow: hidden;
+  background: linear-gradient(115deg, #203849, #14263a 64%, #112031);
+  border: 1px solid #bbf3ff36;
+  box-shadow: 0 10px 24px #050c1733;
+}
+.geSpecimen {
+  min-height: 235px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(88deg, transparent 55%, #172b4000 83%, #172a3d),
+    repeating-linear-gradient(90deg, transparent 0 29px, #b6f4ff0b 29px 30px),
+    repeating-linear-gradient(0deg, transparent 0 29px, #b6f4ff0b 29px 30px);
+}
+.geSpecimen::before,
+.geTile::before,
+.geManifest button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--metal), transparent);
+  opacity: 0.22;
+}
+.geOrbit {
+  position: absolute;
+  height: 86%;
+  aspect-ratio: 1;
+  border: 1px solid #c1eaff38;
+  border-radius: 100%;
+  z-index: -1;
+  box-shadow:
+    inset 0 0 0 12px #9dc7f10a,
+    0 0 0 11px #9dc7f109;
+}
+.geOrbit::before,
+.geOrbit::after {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 100%;
+  border: 2px dashed #ddedff32;
+}
+.geOrbit::after {
+  inset: -1%;
+  border: 5px solid transparent;
+  border-top-color: var(--metal);
+  border-bottom-color: var(--metal);
+  transform: rotate(48deg);
+  opacity: 0.6;
+}
+.geArt {
+  display: block;
+  position: relative;
+  aspect-ratio: 1.6;
+  width: 100%;
+  background-image: url('asset:rail-gear.webp');
+  background-repeat: no-repeat;
+  background-size: 400% 400%;
+}
+.geSpecimen .geArt {
+  width: min(82%, 386px);
+  filter: drop-shadow(0 14px 10px #02101cb8);
+  animation: geUnpack 0.32s ease-out both;
+}
+.geSpecimen > strong {
+  position: absolute;
+  bottom: 10px;
+  left: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 9px;
+  color: #ffe9a7;
+  background: #0d192bd9;
+}
+.geLead {
+  padding: 14px clamp(16px, 2.2vw, 32px) 12px 10px;
+}
+.geTarget {
+  color: var(--metal);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+}
+.geLead h2 {
+  margin: 0 0 5px;
+  color: #fff4d8;
+  font-size: clamp(25px, 3.8vw, 42px);
+  line-height: 1.16;
+  letter-spacing: 0.04em;
+}
+.geLead p,
+.geLead small,
+.geHeading small,
+.geHint span,
+.geRates,
+.geSlot small {
+  color: #bed6e8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.geLead p {
+  margin: 0 0 5px;
+}
+.geFast {
+  flex-wrap: wrap;
+}
+.geFast .fSmall {
+  min-height: 34px;
+}
+.gePity {
+  margin: 13px 0 7px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.gePity b {
+  color: #ffe49d;
+}
+.gePity span {
+  color: #9df4dd;
+}
+.geSteps {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.geSteps i {
+  height: 5px;
+  border-radius: 4px;
+  background: #d3ebff29;
+  flex: 1;
+}
+.geSteps .filled {
+  background: #ffcf74;
+}
+.gePulls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.gePulls .fBtn {
+  font-size: 15px;
+  min-height: 46px;
+  padding: 5px 7px;
+  gap: 10px;
+}
+.gePulls .geTicket {
+  font-size: 13px;
+}
+.fGold .geTicket {
+  color: #654308;
+}
+.geHint {
+  margin-top: 5px;
+}
+.geHeading {
+  margin: 14px 1px 9px;
+}
+.geHeading b {
+  font-size: 18px;
+  color: #fff2cf;
+}
+.geHeading small {
+  margin-left: 8px;
+}
+.geCatalog,
+.geManifest,
+.geRates {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.geCatalog[data-pool='car'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.geTile,
+.geManifest button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  background: linear-gradient(180deg, #2c4860, #17283c);
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #beecff35;
+  border-radius: 13px;
+  padding: 9px 5px;
+  gap: 3px;
+  color: #f0f7ff;
+  font-size: 14px;
+}
+.geTile .geArt {
+  max-width: 130px;
+}
+.geTile span,
+.geTile small,
+.geManifest small {
+  font-size: 12px;
+  color: #cbdfed;
+}
+.geTile span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+.geTile .geReady {
+  color: #90f3c4;
+}
+.geTile:not(.geLocked)::after {
+  content: '';
+  height: 3px;
+  position: absolute;
+  left: 20%;
+  bottom: 0;
+  right: 20%;
+  background: var(--metal);
+}
+.geTile[aria-pressed='true'] {
+  border-color: var(--metal);
+  box-shadow: inset 0 0 0 1px var(--metal);
+  background: #163045;
+}
+.geTile[aria-pressed='true'] span {
+  color: var(--metal);
+  font-weight: bold;
+}
+.geLocked .geArt {
+  filter: saturate(0.38);
+  opacity: 0.67;
+}
+.geLocked {
+  background: #142334;
+}
+.geRules {
+  margin-top: 18px;
+  font-size: 15px;
+  color: #a6f1dc;
+}
+.geRates {
+  margin: 8px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.geRates > div {
+  border-radius: 9px;
+  background: #0003;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 8px;
+  flex-wrap: wrap;
+}
+.geRates b {
+  color: #ffe4a1;
+}
+.fDialog[data-kind='gearResults'] {
+  width: min(760px, 94vw);
+}
+.geManifest {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.geManifest button {
+  padding: 11px 6px;
+  animation: geUnpack 0.32s both;
+  animation-delay: calc(var(--n) * 55ms);
+}
+.geManifest em {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 6px;
+  background: #ffd27b;
+  color: #3b2509;
+  font-style: normal;
+  font-size: 11px;
+  border-bottom-right-radius: 9px;
+}
+.geManifest small {
+  display: block;
+  color: var(--metal);
+  margin-top: 3px;
+}
+.geManifest button span {
+  line-height: 1.4;
+}
+.geManifest.geSingle {
+  grid-template-columns: min(100%, 290px);
+  justify-content: center;
+}
+.geManifest.geSingle button {
+  font-size: 20px;
+  padding: 18px;
+}
+.geManifest.geSingle small {
+  font-size: 15px;
+}
+.geManifest.geHistory {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.geManifest.geHistory button {
+  animation: none;
+}
+.geLocations {
+  display: grid;
+  gap: 7px;
+}
+.geLocations button {
+  min-height: 54px;
+  text-align: left;
+  background: #243c50;
+  border: 1px solid #b1dbeb33;
+  border-radius: 12px;
+  padding: 9px 13px;
+  font-size: 14px;
+  color: #edfaff;
+}
+.geLocations small {
+  display: block;
+  color: #abcddd;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.geLocations strong {
+  font-size: 13px;
+  color: #89edcc;
+}
+@keyframes geUnpack {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.geHardpoint {
+  border-radius: 14px;
+  background: #102234;
+  border: 1px solid #a7d6ef38;
+}
+.geHardpoint .fMount,
+.geHardpoint .fOpen {
+  width: 100%;
+  border-radius: 13px 13px 0 0;
+  border: none;
+}
+.geSlot,
+.geParts,
+.geGunStats {
+  font-size: 14px;
+  flex-wrap: wrap;
+  color: #c9e6f4;
+}
+.geSlot {
+  padding: 6px 10px;
+  gap: 6px;
+}
+.fDialog .geSlot {
+  background: #0b1a2aab;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.geSlot span {
+  margin-right: auto;
+}
+.geSlot b,
+.geParts b,
+.geGunStats b {
+  color: #ffe29e;
+}
+.geSlot small {
+  margin-left: 8px;
+}
+.geGunStats {
+  margin: 11px 0 6px;
+}
+.geGunStats span {
+  margin-right: auto;
+}
+@media (hover: hover) {
+  .geTabs button:not([aria-pressed='true']):hover,
+  .geBalance:hover,
+  .geLocations button:enabled:hover {
+    background: #315571;
+  }
+  .geTile:hover,
+  .geManifest button:hover {
+    border-color: var(--metal);
+  }
+  .geTile:hover .geArt {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 980px) {
+  .geCatalog {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .geCatalog[data-pool='car'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .geStore.fPage {
+    padding-inline: var(--inset);
+  }
+  .geHero {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 16px;
+  }
+  .geSpecimen {
+    min-height: 0;
+    height: clamp(122px, 20vh, 204px);
+  }
+  .geSpecimen .geArt {
+    width: clamp(169px, 27vh, 285px);
+  }
+  .geSpecimen > strong {
+    left: 10px;
+    bottom: 5px;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .geBar {
+    gap: 4px;
+    padding: 4px var(--inset);
+  }
+  .geLead {
+    padding: 4px 12px 7px;
+  }
+  .geTabs button,
+  .geBalance {
+    gap: 4px;
+    padding: 4px 8px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .geBalance {
+    padding: 4px 7px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .geTicket svg {
+    width: 15px;
+  }
+  .gePity {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .gePulls .fBtn {
+    padding: 6px;
+    gap: 5px;
+    font-size: 14px;
+    min-height: 43px;
+  }
+  .geHeading {
+    margin: 8px 0;
+  }
+  .geHeading b {
+    font-size: 16px;
+  }
+  .geHeading small {
+    margin-left: 4px;
+    font-size: 12px;
+  }
+  .geTile {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+  .geCatalog,
+  .geManifest:not(.geSingle) {
+    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .geManifest button {
+    font-size: 13px;
+  }
+  .geHint span,
+  .geTile span,
+  .geTile small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 440px) {
+  .geTabs button {
+    padding-inline: 7px;
+  }
+  .geBalance > svg {
+    display: none;
+  }
+  .geSlot small {
+    display: block;
+    font-size: 12px;
+    margin-left: 0;
+  }
+  .geSlot .fBtn,
+  .geGunStats .fBtn {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 374px) {
+  .geTabs svg,
+  .gePulls .geTicket svg,
+  .geSpecimen strong svg {
+    display: none;
+  }
+  .geHeading small {
+    display: none;
+  }
+  .gePity {
+    font-size: 12px;
+  }
+  .gePulls .fBtn {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .geManifest:not(.geSingle) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .geBar {
+    padding-inline: 8px;
+  }
+  .geCatalog,
+  .geCatalog[data-pool='car'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 500px) and (min-width: 590px) {
+  .geHero {
+    grid-template-columns: minmax(0, 1fr) minmax(339px, 1.25fr);
+  }
+  .geSpecimen {
+    height: auto;
+    min-height: 174px;
+  }
+  .geSpecimen .geArt {
+    width: 84%;
+  }
+  .geBar {
+    padding-block: 3px;
+  }
+  .geLead {
+    padding: 7px 12px 6px;
+  }
+  .geLead h2 {
+    font-size: 23px;
+  }
+  .gePity {
+    margin-top: 6px;
+  }
+  .gePulls .fBtn {
+    min-height: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .geSpecimen .geArt,
+  .geManifest button {
+    animation: none;
+  }
+}

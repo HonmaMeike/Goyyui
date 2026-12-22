@@ -159,18 +159,28 @@ try {
     [3, 1, 1],
   )
   await shot('raised')
-  await cmd('expand', 2)
+  await cmd('gearGo', 'guard')
+  await cmd('gearPull', 10)
+  await cmd('close')
+  await cmd('gearUse', 'guard')
+  await select('[data-f="gearRise"][data-n="2"]')
   const s = await state()
   assert.deepEqual(
     s.profile.cars.map((c) => c.lv),
-    [3, 3, 1],
+    [3, 3, 1, 1],
   )
   assert.equal(s.profile.cars[1].mounts.length, 2)
-  assert.equal(s.profile.coins, before.coins - 274 - 172)
+  assert.equal(s.profile.coins, before.coins - 274)
   assert.equal(await p.locator('[data-f="upgrade"]').count(), 0)
-  await cmd('car', 'cargo')
-  await cmd('upgrade', 1)
-  await cmd('upgrade', 1)
+  for (const [id, index] of [
+    ['guard', 0],
+    ['guard', 1],
+    ['cargo', 0],
+    ['engine', 0],
+  ]) {
+    await cmd('car', id)
+    for (let i = 0; i < 2; i++) await cmd('slotUpgrade', index)
+  }
   await cmd('returnBattle')
   await cmd('home')
   await p.reload()
@@ -178,7 +188,7 @@ try {
   await wait('s.fleet')
   assert.deepEqual(
     (await state()).profile.cars.map((c) => c.lv),
-    [3, 3, 3],
+    [3, 3, 1, 1],
   )
   await cmd('pilot')
   await cmd('pilotTab', 'supply')
@@ -190,10 +200,11 @@ try {
   await wait('s.phase==="stop"')
   await ui('workshop')
   await wait('s.tab==="garage"')
-  await cmd('car', 'forge')
-  await cmd('build')
+  await cmd('car', 'engine')
+  await cmd('upgrade', 1)
   await cmd('car', 'guard')
-  await cmd('traction', 4)
+  await cmd('slotUpgrade', 0)
+  await cmd('slotRaise', 0)
   await wait('s.dialog==="traction"')
   assert.equal(await p.locator('[data-f="raiseEngine"]').isDisabled(), true)
   await key('Escape')

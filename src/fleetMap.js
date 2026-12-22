@@ -134,7 +134,7 @@ export function formationView(s, m) {
     : []
   const fastest = Math.min(...times)
   const note = !m.scores
-    ? '自动搭配只用已解锁图纸，免费填炮、选目标和调岗。点「配置」可保存当前列车。'
+    ? '自动搭配只用已获得的炮塔，免费填炮、选目标和调岗。点「配置」可保存当前列车。'
     : (times.length ? '同关满耐久试打，标出最快通关的编组。' : '均未通关，试试升级车厢、增加炮位。') +
       '演练不用主动技能，不发放奖励。'
   return `<div class="vFleetTrial">
@@ -193,5 +193,5 @@ export function detailPlan(s, i) {
 }
 export function writePlan(s, m) {
   const d = doctrines[m.id]
-  return `<div class="fSpec"><b>${d.name}</b><span>${m.clear ? '移除此队的手动配置，以后根据已解锁图纸自动选炮和排班。' : '将当前全列的炮塔、索敌、乘客及空岗保存到这支队伍。' + (s.plans[m.id] ? '原来保存的搭配会被覆盖。' : '')}</span></div><div class="vTwin">${action('back', '取消')}${action('confirmPlan', m.clear ? '恢复自动' : '确认保存', 'check', 'fGold')}</div>`
+  return `<div class="fSpec"><b>${d.name}</b><span>${m.clear ? '移除此队的手动配置，以后根据已获得的炮塔自动选炮和排班。' : '将当前全列的炮塔、索敌、乘客及空岗保存到这支队伍。' + (s.plans[m.id] ? '原来保存的搭配会被覆盖。' : '')}</span></div><div class="vTwin">${action('back', '取消')}${action('confirmPlan', m.clear ? '恢复自动' : '确认保存', 'check', 'fGold')}</div>`
 }

@@ -15,19 +15,12 @@ import { passengers, byGrade } from './fleetCast.js'
 import { newOrders } from './fleetOrders.js'
 import { circuit, isBoss } from './fleetRoutes.js'
 import { linked } from './fleetCombos.js'
-import {
-  progressDefaults,
-  rankOf,
-  carRank,
-  gunRank,
-  ceiling,
-  carLimit,
-  chooseSSR,
-  packRanks,
-} from './fleetProgress.js'
+import { progressDefaults, rankOf, carLimit, chooseSSR, packRanks } from './fleetProgress.js'
+import { gearDefaults, createCar, slotLevel, slotPower } from './fleetGear.js'
+import { starBonus } from './fleetCatalog.js'
 import { talentCooldown } from './fleetTalents.js'
 
-// These are the only resources that can be spent. All four are obtainable offline.
+// General wallet. The workshop tracks earned supply draws and copies separately.
 export const units = { coins: '铆币', stars: '星晶', tickets: '招募券', medals: '信章' }
 export const hour = 3600000,
   capacity = 12 * hour,
@@ -36,9 +29,6 @@ export const plus = (x, y) => Math.min(max, x + y)
 export const carOf = (s, id) => s.cars.find((c) => c.id === id)
 export const countCrew = (s) => s.copies.filter(Boolean).length
 const mount = (gun = null, op = null) => ({ gun, op, aim: gun ? weapons[gun].aim : 'close' })
-function makeCar(id, work = null, op = null) {
-  return { id, lv: 1, work, mounts: [mount(chassis[id].start, op)] }
-}
 export function journeyDefaults() {
   return {
     plans: [null, null, null],
@@ -51,9 +41,10 @@ export function journeyDefaults() {
   }
 }
 export function newFleet(now = Date.now()) {
-  const cars = [makeCar('engine', 12, 4), makeCar('guard', 1, 2), makeCar('cargo', 0)]
+  const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 4,
+    format: 5,
+    gear: gearDefaults(),
     engineering: progressDefaults(),
     pilot: newOrders(),
     ...journeyDefaults(),
@@ -165,20 +156,6 @@ export function pairBonus(s) {
   const counts = lineCounts(s)
   return Object.fromEntries(links.map((link, i) => [link.key, (Math.floor(counts[i] / 2) * link.buff) / 100]))
 }
-export function buyCar(s, id) {
-  if (
-    !carIds.includes(id) ||
-    carOf(s, id) ||
-    rankOf(s) < carRank(id) ||
-    !pay(s, { coins: chassis[id].price })
-  )
-    return false
-  const item = makeCar(id)
-  s.cars.push(item)
-  const gun = chassis[id].start
-  s.lab[gun] = Math.max(1, s.lab[gun])
-  return true
-}
 // Arithmetic progressions allow late-game upgrades without a level table.
 function batchPrice(first, step, n) {
   return n * (first + ((n - 1) * step) / 2)
@@ -193,29 +170,42 @@ function fabrication(lv, n, rows) {
   }, 0)
 }
 export function carPrice(c, n = 1) {
-  const engine = c.id === 'engine'
+  if (c.id !== 'engine') return Infinity
   return fabrication(c.lv, n, [
-    [1, engine ? 120 : 75, engine ? 34 : 22],
+    [1, 120, 34],
     [3, 170, 64],
     [5, 390, 141],
     [9, 1150, 265],
     [14, 1750, 410],
   ])
 }
-export function labPrice(s, gun, n = 1) {
-  const level = s.lab[gun]
-  if (!level) return weapons[gun].price
+export function slotPrice(level, n = 1) {
   return fabrication(level, n, [
-    [1, 142, 42],
-    [2, 185, 65],
-    [3, 341, 112],
-    [6, 850, 191],
-    [10, 2300, 325],
+    [1, 70, 24],
+    [3, 85, 37],
+    [6, 235, 82],
+    [10, 620, 150],
+    [15, 1040, 215],
   ])
+}
+export function upgradeSlot(s, id, index, n = 1) {
+  const lv = slotLevel(s, id, index)
+  if (
+    !lv ||
+    !Number.isSafeInteger(n) ||
+    n < 1 ||
+    !Number.isSafeInteger(lv + n) ||
+    lv + n > s.cars[0].lv ||
+    !pay(s, { coins: slotPrice(lv, n) })
+  )
+    return false
+  s.gear.levels[id][index] += n
+  return true
 }
 export function upgrade(s, id, n = 1) {
   const c = carOf(s, id)
   if (
+    id !== 'engine' ||
     !c ||
     !Number.isSafeInteger(n) ||
     n < 1 ||
@@ -228,20 +218,6 @@ export function upgrade(s, id, n = 1) {
   while (c.mounts.length < sockets(c.lv)) c.mounts.push(mount())
   return true
 }
-export function research(s, gun, n = 1) {
-  if (
-    !gunIds.includes(gun) ||
-    !Number.isSafeInteger(n) ||
-    n < 1 ||
-    (!s.lab[gun] && (n !== 1 || rankOf(s) < gunRank(gun))) ||
-    !Number.isSafeInteger(s.lab[gun] + n) ||
-    s.lab[gun] + n > ceiling(s, 'gun', s.lab[gun]) ||
-    !pay(s, { coins: labPrice(s, gun, n) })
-  )
-    return false
-  s.lab[gun] += n
-  return true
-}
 export function install(s, id, i, gun) {
   const slot = carOf(s, id)?.mounts[i]
   if (!Number.isInteger(i) || !slot || slot.gun === gun) return false
@@ -250,7 +226,7 @@ export function install(s, id, i, gun) {
     Object.assign(slot, mount())
     return true
   }
-  if (!gunIds.includes(gun) || (!s.lab[gun] && !research(s, gun))) return false
+  if (!gunIds.includes(gun) || !s.lab[gun]) return false
   Object.assign(slot, mount(gun, slot.op))
   return true
 }
@@ -294,8 +270,11 @@ export function stats(s) {
         g = weapons[t.gun]
       const refit = s.engineering.refits[c.id],
         rapid = refit === 1
+      const level = slotLevel(s, c.id, t.slot)
+      const stars = s.lab[t.gun]
+      const bonus = starBonus(stars)
       const hit =
-        ((g.hit * power * carPower(c.lv) * gunPower(s.lab[t.gun]) * efficiency(s, t)) / 100) *
+        ((g.hit * power * carPower(c.lv) * gunPower(stars) * slotPower(level) * efficiency(s, t)) / 100) *
         (rapid ? 0.92 : 1)
       const talents = [c.work, t.person].filter((id) => id !== null && s.mail.includes(id))
       const delays = Object.fromEntries(talents.map((id) => [id, talentCooldown(s.copies[id])]))
@@ -304,7 +283,10 @@ export function stats(s) {
         ...t,
         key: t.car + '-' + t.slot,
         hit,
-        cd: g.cd / haste / (rapid ? 1.25 : 1),
+        stars,
+        level,
+        bonus,
+        cd: g.cd / haste / (rapid ? 1.25 : 1) / (t.gun === 'burst' ? 1 + 0.04 * bonus : 1),
         aim: c.mounts[t.slot].aim,
         talents,
         delays,

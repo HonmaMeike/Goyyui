@@ -5,11 +5,10 @@ import {
   accrue,
   collect,
   trade,
-  buyCar,
   carPrice,
   upgrade,
-  research,
-  labPrice,
+  upgradeSlot,
+  slotPrice,
   stats,
   countCrew,
   goals,
@@ -18,18 +17,10 @@ import {
   recruit,
   simulate,
 } from '../src/fleetState.js'
-import { carIds, chassis } from '../src/fleetCatalog.js'
+import { gunIds } from '../src/fleetCatalog.js'
+import { pools, gearTickets, availableGear, gearStars, focusGear, supply, promote } from '../src/fleetGear.js'
 import { quickFit } from '../src/fleetFormations.js'
-import {
-  rankOf,
-  carRank,
-  experience,
-  ranks,
-  specialize,
-  ceiling,
-  carLimit,
-  setWish,
-} from '../src/fleetProgress.js'
+import { rankOf, experience, ranks, specialize, carLimit, setWish } from '../src/fleetProgress.js'
 import { assist, afterBattle } from '../src/fleetPilot.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { validFleet } from '../src/fleetSave.js'
@@ -47,32 +38,45 @@ function invest(s, rand, allowSimulation) {
     // Convert every available bundle before counting complete ten-pulls.
   }
   while (s.tickets >= 10) recruit(s, 10, rand)
-  for (const id of carIds) buyCar(s, id)
+  while (gearTickets(s)) {
+    const next = (kind) => pools[kind].ids.find((id) => !gearStars(s, kind, id) && availableGear(s, kind, id))
+    const kind = next('car')
+      ? 'car'
+      : next('gun')
+        ? 'gun'
+        : s.gear.car.draws <= s.gear.gun.draws
+          ? 'car'
+          : 'gun'
+    focusGear(s, kind, next(kind) || (kind === 'car' ? 'guard' : 'rocket'))
+    assert(supply(s, kind, 1, rand))
+  }
   quickFit(s, 'engine')
-  // Set aside the next carriage price only after every car has two mounts.
-  const goal = carIds.find((k) => !s.cars.some((c) => c.id === k) && carRank(k) <= rankOf(s))
-  if (goal && s.cars.every((c) => c.lv >= 3) && s.coins < chassis[goal].price) return
-  // Prefer inexpensive improvements and fill new mounts immediately.
+  // Put duplicate cards into their own chassis/gun, then improve specific
+  // hardpoints in order of cost. The locomotive raises all their caps.
   while (true) {
-    const choices = []
     for (const c of s.cars) {
-      if (c.lv < carLimit(s, c))
-        choices.push({ car: c.id, cost: carPrice(c), score: carPrice(c) / (c.id === 'engine' ? 2 : 1) })
+      while (promote(s, 'car', c.id)) quickFit(s, c.id)
       if (c.lv >= 3) specialize(s, 'car', c.id, c.id === 'guard' ? 2 : 1)
     }
-    for (const g of new Set(
-      posts(s)
-        .map((t) => t.gun)
-        .filter(Boolean),
-    )) {
-      const n = posts(s).filter((t) => t.gun === g).length
-      if (s.lab[g] < ceiling(s, 'gun', s.lab[g]))
-        choices.push({ gun: g, cost: labPrice(s, g), score: labPrice(s, g) / Math.sqrt(n) })
-      if (s.lab[g] >= 3) specialize(s, 'gun', g, 1)
+    for (const gun of gunIds) {
+      while (promote(s, 'gun', gun)) {
+        /* apply every earned star */
+      }
+      if (s.lab[gun] >= 3) specialize(s, 'gun', gun, 1)
     }
-    const best = choices.filter((x) => x.cost <= s.coins).sort((a, b) => a.score - b.score)[0]
+    const engine = s.cars[0]
+    const choices = []
+    if (engine.lv < carLimit(s, engine)) choices.push({ cost: carPrice(engine), weight: 2 })
+    for (const { car, slot, gun } of posts(s)) {
+      if (!gun) continue
+      const lv = s.gear.levels[car][slot]
+      if (lv < engine.lv) choices.push({ car, slot, cost: slotPrice(lv), weight: 1 })
+    }
+    const best = choices
+      .filter((x) => x.cost <= s.coins)
+      .sort((a, b) => a.cost / a.weight - b.cost / b.weight)[0]
     if (!best) break
-    assert(best.car ? upgrade(s, best.car) : research(s, best.gun))
+    assert(best.car ? upgradeSlot(s, best.car, best.slot) : upgrade(s, 'engine'))
     quickFit(s, 'engine')
   }
 }
@@ -119,6 +123,8 @@ function trial({
       cars: s.cars.length,
       lv: s.cars[0].lv,
       guns: stats(s).turrets.length,
+      gear: s.gear.gun.draws + s.gear.car.draws,
+      maxStar: Math.max(...s.cars.slice(1).map((c) => c.lv)),
       draws: s.draws,
       crew: countCrew(s),
       stars: s.stars,
@@ -145,14 +151,14 @@ if (sweep) {
     const rows = seeds.map((seed) => trial({ speed, seed, packs: true, minutes }))
     console.log(
       speed +
-        'x, free offers, one-time test packs, ten-pulls, saving for next carriage, ' +
+        'x, free offers, one-time test packs, ten-pulls, targeted gear pulls, ' +
         seeds.length +
         ' seeds',
     )
     console.table(
       minutes.map((min, i) =>
         Object.fromEntries(
-          ['min', 'best', 'cars', 'guns', 'draws', 'crew', 'posts'].map((k) => [
+          ['min', 'best', 'cars', 'guns', 'gear', 'maxStar', 'draws', 'crew', 'posts'].map((k) => [
             k,
             range(rows.map((series) => series[i][k])),
           ]),

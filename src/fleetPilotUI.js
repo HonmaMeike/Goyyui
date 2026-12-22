@@ -1,11 +1,11 @@
 import { icon } from './icons.js'
 import { passengers } from './fleetCast.js'
 import { portrait } from './fleetCards.js'
-import { chassis, weapons, compact } from './fleetCatalog.js'
+import { compact } from './fleetCatalog.js'
 import { regionAt } from './fleetRoutes.js'
 import { doctrines, comparePlans } from './fleetFormations.js'
 import { action, code, duration, money, currency, infoRow } from './fleetPanels.js'
-import { nextPurchase } from './fleetPilot.js'
+import { nextPurchase, purchaseTitle } from './fleetPilot.js'
 import { repairLevels, reserves, priorities, orderSwitches } from './fleetOrders.js'
 
 const tabs = [
@@ -13,7 +13,7 @@ const tabs = [
   ['supply', '整备', 'gear'],
   ['report', '战报', 'journal'],
 ]
-const labels = ['关闭', '均衡', '机车', '装甲', '炮塔']
+const labels = ['关闭', '均衡', '车头', '铁壁', '炮位']
 const choices = { repair: repairLevels, priority: priorities, reserve: reserves, jobs: [0, 1, 2, 3] }
 
 export function pilotSummary(o) {
@@ -47,7 +47,7 @@ function supply(s) {
   const o = s.pilot,
     buy = nextPurchase(s)
   const budget = buy && s.coins - buy.price >= o.reserve
-  const target = buy && (buy.car ? chassis[buy.car].name : weapons[buy.gun].name)
+  const target = buy && purchaseTitle(buy)
   return `${selectRow(o, 'priority', '自动升级', labels, '每胜一场最多升 1 级')}
  ${selectRow(
    o,
@@ -65,7 +65,7 @@ function supply(s) {
        : '当前目标已达上限。提升工程阶段或更换升级策略。'
  }
  </div>
- <p class="pNote">${o.priority === 'guard' ? '装甲优先升级铁壁战车，牵引不足时先升车头。' : o.priority === 'even' ? '均衡优先补低等级车厢，同级先升车头。' : o.priority === 'engine' ? '只升级车头，提高全列伤害和车厢等级上限。' : o.priority === 'gun' ? '只研发已装备的炮塔，不受牵引限制。' : '自动升级只花铆币，不会购买图纸或招募乘客。'}不会动用保留铆币。</p>
+ <p class="pNote">${o.priority === 'guard' ? '只升铁壁战车上已装炮的炮位，动力不足先升车头。' : o.priority === 'even' ? '均衡升级车头和已装炮的炮位。' : o.priority === 'engine' ? '只升级车头，提高全列伤害、车厢星级与炮位等级上限。' : o.priority === 'gun' ? '优先强化全列已装炮的炮位，动力不足先升车头。' : '自动升级只花铆币，不会抽卡或升星。'}保留铆币和同名卡不会消耗。</p>
  ${selectRow(o, 'jobs', '自动外勤', ['关闭', '1 人', '2 人', '3 人'], '在途 ' + s.trips.length + ' / 3')}
  <p class="pNote">自动接站，优先派还没写过信的待命乘客。跳过在岗、做客、已存编组与撤回编组的成员。减少人数不会召回在途乘客。</p>
  ${light(o, 'eco', '省电模式', 'lamp', '远征画面最高 30 帧，降低渲染分辨率和阴影。独立生效，不改变战斗速度。')}`

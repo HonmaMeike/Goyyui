@@ -8,17 +8,18 @@ import {
   remaining,
   posts,
   carPrice,
-  labPrice,
-  research,
+  slotPrice,
+  upgradeSlot,
   upgrade,
   units,
   errands,
 } from './fleetState.js'
+import { chassis } from './fleetCatalog.js'
 import { Expedition } from './fleetBattle.js'
 import { isBoss } from './fleetRoutes.js'
 import { doctrines, previewPlan, layout } from './fleetFormations.js'
 import { dutyInterval, totals } from './fleetOrders.js'
-import { ceiling, carLimit, carGate } from './fleetProgress.js'
+import { carLimit } from './fleetProgress.js'
 
 function count(o, key, n = 1) {
   o.stats[key] = plus(o.stats[key], n)
@@ -120,41 +121,34 @@ export function autoTeam(s, plan) {
 export function nextPurchase(s) {
   const pref = s.pilot.priority
   if (pref === 'off') return null
-  const byCost = (a, b) => a.price - b.price
-  if (pref === 'gun') {
-    const guns = new Set(
-      posts(s)
-        .map((t) => t.gun)
-        .filter(Boolean),
-    )
-    return (
-      [...guns]
-        .filter((g) => s.lab[g] < ceiling(s, 'gun', s.lab[g]))
-        .map((gun) => ({ gun, price: labPrice(s, gun) }))
-        .sort(byCost)[0] || null
-    )
+  const engine = s.cars[0]
+  const canRaise = engine.lv < carLimit(s, engine)
+  const head = { car: 'engine', lv: engine.lv, price: carPrice(engine) }
+  if (pref === 'engine') return canRaise ? head : null
+  const mounted = posts(s).filter((t) => t.gun && (pref !== 'guard' || t.car === 'guard'))
+  const targets = mounted
+    .map(({ car, slot }) => {
+      const lv = s.gear.levels[car][slot]
+      return { car, slot, lv, price: slotPrice(lv) }
+    })
+    .filter((t) => t.lv < engine.lv)
+  // Follow the prerequisite only for armed hardpoints. Never draw equipment
+  // or spend the owner's duplicate cards while they are away.
+  if (!targets.length && canRaise && (mounted.length || pref === 'even')) {
+    return pref === 'even' ? head : { ...head, traction: true }
   }
-  // Armour priority follows its prerequisite, one level per win. Do not
-  // fund unrelated upgrades if the target is blocked by engineering.
-  const guard = s.cars[1]
-  if (pref === 'guard' && carGate(s, guard, guard.lv + 1) === 'traction') {
-    const engine = s.cars[0]
-    return { car: engine.id, lv: engine.lv, price: carPrice(engine), traction: true }
-  }
-  const list = s.cars.filter((c) => pref === 'even' || c.id === pref)
-  return (
-    list
-      .filter((c) => c.lv < carLimit(s, c))
-      .map((c) => ({ car: c.id, lv: c.lv, price: carPrice(c) }))
-      .sort((a, b) => a.lv - b.lv || byCost(a, b))[0] || null
-  )
+  if (pref === 'even' && canRaise && targets.length < mounted.length) return head
+  return targets.sort((a, b) => a.lv - b.lv || a.price - b.price)[0] || null
+}
+export function purchaseTitle(buy) {
+  return chassis[buy.car].name + (buy.slot === undefined ? '' : ' · ' + (buy.slot + 1) + ' 号炮位')
 }
 export function provision(s) {
   const o = s.pilot
   if (!o.on) return null
   const buy = nextPurchase(s)
   if (!buy || s.coins - buy.price < o.reserve) return null
-  if (!(buy.gun ? research(s, buy.gun) : upgrade(s, buy.car))) return null
+  if (!(buy.slot === undefined ? upgrade(s, buy.car) : upgradeSlot(s, buy.car, buy.slot))) return null
   count(o, 'upgrades')
   count(o, 'spent', buy.price)
   return buy
@@ -236,7 +230,8 @@ export function catchUp(s, now = Date.now(), allow = true) {
   const wallet = Object.fromEntries(Object.keys(units).map((k) => [k, s[k]]))
   const until = s.lastAt + Math.min(gap, capacity)
   let cache
-  const stamp = () => JSON.stringify([s.stage, s.cars, s.lab, s.mail.length, s.trips.map((t) => t.id)])
+  const stamp = () =>
+    JSON.stringify([s.stage, s.cars, s.lab, s.gear.levels, s.mail.length, s.trips.map((t) => t.id)])
   while (s.lastAt + dutyInterval - o.carry <= until) {
     accrue(s, s.lastAt + dutyInterval - o.carry)
     o.carry = 0

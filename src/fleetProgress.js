@@ -7,7 +7,7 @@ export const ranks = [
   { name: 'I', xp: 0, car: 5, gun: 3, unlock: '流火工坊 · 双炮位 · 车体改装和炮塔专精' },
   { name: 'II', xp: 40, car: 9, gun: 6, unlock: '雪线冷舱 · 三炮位 · 破晓磁轨' },
   { name: 'III', xp: 160, car: 14, gun: 10, unlock: '雷鸣电站 · 四炮位 · 日冕激光' },
-  { name: 'IV', xp: 600, car: Infinity, gun: Infinity, unlock: '游隼天台 · 车厢与武器可持续升级' },
+  { name: 'IV', xp: 600, car: Infinity, gun: Infinity, unlock: '游隼天台 · 解锁持续升星与升级' },
 ]
 export const carRank = (id) => ({ frost: 1, volt: 2, sky: 3 })[id] || 0
 export const gunRank = (id) => ({ rail: 1, laser: 2 })[id] || 0
@@ -54,13 +54,13 @@ export const workshops = [
 ]
 export const designs = {
   burst: ['跳弹', '追击另一个目标，造成 45% 伤害。'],
-  rocket: ['集束弹', '爆炸半径从 3.8 米扩大到 5.4 米。'],
-  frost: ['深寒', '减速从 2 秒延长至 3.2 秒。'],
+  rocket: ['集束弹', '基础爆炸半径 5.4 米，另加升星加成。'],
+  frost: ['深寒', '基础减速 3.2 秒，另加升星加成。'],
   arc: ['超导', '最多在 6 个目标间跳电。'],
   rail: ['破片', '弹着点 2.8 米内的其他敌人承受 45% 伤害。'],
   flak: ['交叉火力', '额外拦截第三个空中目标，造成 130% 伤害。'],
-  ember: ['余烬', '持续灼烧从 2.4 秒延长至 3.6 秒。'],
-  laser: ['聚能', '连续命中每次增伤 60%，最多 150%。'],
+  ember: ['余烬', '持续灼烧额外延长 1.2 秒。'],
+  laser: ['聚能', '连续命中每次额外增伤 30%，上限随星级提高。'],
 }
 export const focusDesign = ['狙击', '对手动锁定目标或首领的直接伤害 +35%。']
 export const designList = (gun) => [['标准', '保留原始弹药。'], designs[gun], focusDesign]

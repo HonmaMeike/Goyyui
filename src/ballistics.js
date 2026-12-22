@@ -23,8 +23,12 @@ export const spread = {
   frost: { radius: 2.65, factor: 0.64 },
 }
 export function blast(t) {
+  if (t.gun === 'rocket')
+    return {
+      radius: (t.mod === 1 ? 5.4 : spread.rocket.radius) + 0.3 * (t.bonus || 0),
+      factor: spread.rocket.factor,
+    }
   if (t.mod === 1) {
-    if (t.gun === 'rocket') return { radius: 5.4, factor: 0.75 }
     if (t.gun === 'rail') return { radius: 2.8, factor: 0.45 }
   }
   return spread[t.gun]
@@ -72,10 +76,10 @@ function turretImpact(battle, volley) {
   for (const hit of cluster) {
     const { e, power } = hit
     if (e.hp <= 0) continue
-    if (t.gun === 'frost') e.slow = Math.max(e.slow || 0, t.mod === 1 ? 3.2 : 2)
+    if (t.gun === 'frost') e.slow = Math.max(e.slow || 0, (t.mod === 1 ? 3.2 : 2) + 0.25 * (t.bonus || 0))
     if (t.gun === 'ember') {
       if (!e.burn) e.flame = 0
-      e.burn = Math.max(e.burn || 0, t.mod === 1 ? 3.6 : 2.4)
+      e.burn = Math.max(e.burn || 0, (t.mod === 1 ? 3.6 : 2.4) + 0.3 * (t.bonus || 0))
       e.flame = Math.max(e.flame, t.hit * 1.6 * armorFactor(t, e))
     }
     const reaction = respond(t, e, battle.time)

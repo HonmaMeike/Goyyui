@@ -170,7 +170,7 @@ await journey(
     await cmd('close')
     const old = await readFile(new URL('./fixtures/rail-fleet-0.4.json', import.meta.url), 'utf8')
     const s = await load(old)
-    assert.equal(s.format, 4)
+    assert.equal(s.format, 5)
     assert.deepEqual(s.mail, [2, 1, 0])
     assert.equal(s.trips[0].id, 4)
     assert.deepEqual(s.cars, JSON.parse(old).run.data.cars)
