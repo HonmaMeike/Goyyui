@@ -4,6 +4,12 @@ name: Build Android preview
 # is deliberately separate so that neither the key nor saves leave their owner.
 on:
   workflow_dispatch:
+    inputs:
+      api:
+        description: Android API level for the emulator
+        type: choice
+        options: ['35', '36']
+        default: '35'
 
 permissions:
   contents: read
@@ -44,3 +50,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+      - name: Install and play on an Android emulator
+        env:
+          API_LEVEL: ${{ inputs.api }}
+        run: bash scripts/test-android.sh dist/Last-Train-*-preview.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Android-check-${{ github.run_number }}
+          path: playtest-output/android/*.png
+          if-no-files-found: warn
+          retention-days: 7

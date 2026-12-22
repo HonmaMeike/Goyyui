@@ -25,7 +25,7 @@ import { completeTeam } from './railRescue.js'
 import { showPortrait } from './railRadio.js'
 import { RushRecords } from './railRush.js'
 import { audio } from './audio.js'
-import { device, chooseFile, saveImage } from './device.js'
+import { device, chooseFile, saveImage, controlCode } from './device.js'
 
 const gameId = 'rail',
   homeTitle = document.title
@@ -554,29 +554,29 @@ gallery.addEventListener('lostpointercapture', () => {
   swipe = null
 })
 
-function focusNext(e) {
+function focusNext(e, code) {
   const buttons = [
     ...document.querySelectorAll(panel ? '#sheet button:enabled' : '#library button:enabled'),
   ].filter((button) => button.getClientRects().length)
   const from = buttons.indexOf(document.activeElement)
   if (!buttons.length) return
   e.preventDefault()
-  const dir = e.shiftKey || e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1
+  const dir = e.shiftKey || code === 'ArrowLeft' || code === 'ArrowUp' ? -1 : 1
   const i = from === -1 ? (dir > 0 ? 0 : buttons.length - 1) : (from + dir + buttons.length) % buttons.length
   buttons[i].focus({ preventScroll: true })
   if (panel) buttons[i].scrollIntoView({ block: 'nearest' })
 }
 window.addEventListener('keydown', (e) => {
+  const k = controlCode(e)
   if (gallery.open) {
-    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+    if (k === 'ArrowLeft' || k === 'ArrowRight') {
       e.preventDefault()
-      ui(e.code === 'ArrowLeft' ? 'before' : 'after')
+      ui(k === 'ArrowLeft' ? 'before' : 'after')
     }
     return
   }
   if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
-  if (current?.fleet && !panel) return current.keyboard(e)
-  const k = e.code
+  if (current?.fleet && !panel) return current.keyboard(e, k)
   if (e.repeat) {
     if (k === 'Space' || k === 'Enter') e.preventDefault()
     return
@@ -587,7 +587,7 @@ window.addEventListener('keydown', (e) => {
     else dismiss()
     return
   }
-  if ((panel || !current) && (k === 'Tab' || k.startsWith('Arrow'))) return focusNext(e)
+  if ((panel || !current) && (k === 'Tab' || k.startsWith('Arrow'))) return focusNext(e, k)
   if (panel) {
     if (onChoice && /^Digit[1-9]$/.test(k)) {
       const b = $('[data-ui="choice-' + (Number(k.at(-1)) - 1) + '"]')
@@ -610,7 +610,7 @@ window.addEventListener('keydown', (e) => {
   keys.add(k)
   current.key(k)
 })
-window.addEventListener('keyup', (e) => keys.delete(e.code))
+window.addEventListener('keyup', (e) => keys.delete(controlCode(e)))
 
 game.addEventListener('contextmenu', (e) => e.preventDefault())
 game.addEventListener('pointerdown', (e) => {

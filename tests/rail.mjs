@@ -232,6 +232,13 @@ async function fight(i) {
         seen.add(r.phase)
         await checkpoint('signal-' + r.id + '-' + r.phase)
       }
+      // Keep the first finger firing. During a cable sweep the second finger
+      // needs to follow the live marker, not queue several other skill taps
+      // based on an old frame. A slow renderer can miss a whole green band.
+      if (touch && r.phase === 'aim') {
+        await p.waitForTimeout(45)
+        continue
+      }
     }
     if ((s.enemies >= 5 || s.barrage) && s.shock <= 0) await press('q')
     if (s.turbo <= 0) await press('w')

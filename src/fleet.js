@@ -688,13 +688,12 @@ export class Fleet {
         return
     }
   }
-  keyboard(e) {
-    const code = e.code
+  keyboard(e, code) {
     if (e.repeat && ['Space', 'Enter'].includes(code)) {
       e.preventDefault()
       return
     }
-    if (storyKeys(this, e)) return
+    if (storyKeys(this, e, code)) return
     if (this.modal) {
       if (this.modal.kind === 'person' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
         e.preventDefault()

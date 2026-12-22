@@ -1,6 +1,17 @@
 // Android's document picker returns only what the player explicitly selected.
 // Both paths go through the existing import preview, validator and confirmation.
 export const device = typeof window !== 'undefined' && window.RailDevice
+
+// Some Android key events carry a printable key but no hardware scan code.
+// Prefer the physical key when present, preserving the desktop layout.
+export function controlCode(e) {
+  if (e.code && e.code !== 'Unidentified') return e.code
+  if (e.isComposing || !e.key) return ''
+  if (/^[a-z]$/i.test(e.key)) return 'Key' + e.key.toUpperCase()
+  if (/^[0-9]$/.test(e.key)) return 'Digit' + e.key
+  return e.key === ' ' ? 'Space' : e.key
+}
+
 export function chooseFile(input) {
   if (!device) return input.click()
   window.railReceive = (encoded) => {

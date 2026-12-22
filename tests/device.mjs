@@ -42,10 +42,21 @@ try {
   await p.clock.setFixedTime(new Date('2026-12-22T11:40:00Z'))
   await p.goto(root)
   await back(false)
-  await ui('fleet')
+  const keyWithoutScanCode = (key, extra = {}) =>
+    p.evaluate(
+      ({ key, extra }) => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key, ...extra }))
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key, ...extra }))
+      },
+      { key, extra },
+    )
+  await keyWithoutScanCode('2')
   await wait('s.fleet&&s.time>.1', 18000)
   await cmd('pause')
-  await cmd('pilot')
+  await keyWithoutScanCode('a', { isComposing: true })
+  assert.equal((await state()).dialog, '')
+  await keyWithoutScanCode('a', { code: 'Unidentified' })
+  await wait('s.dialog==="pilot"')
   await cmd('order', 'on')
   await back()
   await back()

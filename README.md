@@ -1,9 +1,12 @@
 # 末日列车 · 移动堡垒
 
-[![末日列车主菜单。夕阳下，一列装甲火车正驶向曙光城](docs/preview/departure.jpg)](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html)
+[![末日列车主菜单。夕阳下，一列装甲火车正驶向曙光城](docs/preview/departure.jpg)](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.6.0)
 
 <p align="center">
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html">下载离线网页版</a></strong>　·　<a href="https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Crew-80.html">80 人乘务图鉴</a>　·　<a href="试玩说明.md">玩法指南</a>
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.6.0/Last-Train-0.6.0.apk">下载 Android 安装包</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.6.0/Last-Train-0.6.0-Play.zip">下载离线网页版</a></strong><br>
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v0.6.0">0.6.0 更新说明</a>　·
+  <a href="试玩说明.md">玩法指南</a>
 </p>
 
 **向曙光城进发，带每一位乘客回家。** 从一节机车开始，给车厢装上炮塔，把乘客安排到合适的岗位。遇上虫潮，你可以亲自集火、打断首领，也可以把巡航交给列车长，到餐车听听大家的故事。
@@ -39,8 +42,8 @@
 
 | 平台 | 开始游玩 |
 | --- | --- |
-| Android | 安装包正在进行设备验证，完成后会在 [Releases](https://github.com/HonmaMeike/Goyyui/releases) 提供下载。 |
-| 浏览器 | 下载 [Rail.html](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html)，用支持 WebGL 2 的新版 Chrome 或 Edge 打开。 |
+| Android | 下载 [正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v0.6.0/Last-Train-0.6.0.apk)，按系统提示安装。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2 支持。[校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.6.0/Last-Train-0.6.0.apk.sha256) |
+| 浏览器 | 解压[网页版和图鉴](https://github.com/HonmaMeike/Goyyui/releases/download/v0.6.0/Last-Train-0.6.0-Play.zip)，用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。也可单独下载[游戏文件](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html)。 |
 | 角色图鉴 | 单独下载 [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Crew-80.html)，查找适合车厢和炮塔的乘客，查看或保存立绘。也可查看[完整角色表](dist/Crew-80.csv)。 |
 
 **换设备或从旧版迁移**　网页版和安卓应用分别在本机保存进度。先在旧版「星火远征 → 设置」导出远征 JSON，再到新版同一位置导入并确认。兼容 0.4 和 0.5 远征存档。主线在主菜单「存档」中单独转移。卸载、清除应用数据或更换设备前，请留好备份。

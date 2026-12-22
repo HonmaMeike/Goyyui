@@ -96,29 +96,29 @@ export function activityTick(f, dt) {
   bar.classList.toggle('inside', inGreen(task))
   f.box.querySelector('#vSeconds').textContent = Math.ceil(task.limit - task.time) + ' 秒'
 }
-export function storyKeys(f, e) {
+export function storyKeys(f, e, code) {
   if (e.target.matches('input,select,textarea')) return false
   const m = f.modal
   if (!m) {
     if (e.repeat) return false
-    if (e.code === 'KeyB') f.open('formations', { stage: f.battle.stage })
-    else if (e.code === 'KeyM' || (e.code === 'KeyR' && f.page !== 'fight'))
+    if (code === 'KeyB') f.open('formations', { stage: f.battle.stage })
+    else if (code === 'KeyM' || (code === 'KeyR' && f.page !== 'fight'))
       f.open('route', { stage: f.battle.stage })
-    else if (e.code === 'KeyJ') f.open('episodes')
+    else if (code === 'KeyJ') f.open('episodes')
     else return false
-  } else if (m.kind === 'scene' && e.code === 'KeyF' && m.task?.type === 'cable' && !m.task.won) {
+  } else if (m.kind === 'scene' && code === 'KeyF' && m.task?.type === 'cable' && !m.task.won) {
     if (!e.repeat && !m.task.fail) respond(f, 0)
   } else if (
     m.kind === 'scene' &&
-    e.code === 'KeyF' &&
+    code === 'KeyF' &&
     !e.repeat &&
     (readBeat(f.s, m.id).next || m.task?.won)
   ) {
     progress(f, m.task?.won ? 'solved' : 'next')
-  } else if (m.kind === 'scene' && m.task?.type === 'signal' && /^Digit[123]$/.test(e.code)) {
-    if (!e.repeat) respond(f, Number(e.code.at(-1)) - 1)
-  } else if (m.kind === 'route' && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
-    setStage(f, m.stage + (e.code === 'ArrowLeft' ? -1 : 1))
+  } else if (m.kind === 'scene' && m.task?.type === 'signal' && /^Digit[123]$/.test(code)) {
+    if (!e.repeat) respond(f, Number(code.at(-1)) - 1)
+  } else if (m.kind === 'route' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
+    setStage(f, m.stage + (code === 'ArrowLeft' ? -1 : 1))
   } else return false
   e.preventDefault()
   return true

@@ -58,11 +58,13 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     if (zone !== 'rust') {
       assert(await p.locator('#vWeatherPin.active').isVisible())
     }
-    const label = () => p.locator('.fEnemy.large:visible em').textContent()
-    if (zone === 'marsh') assert.match(await label(), /36%/)
-    if (zone === 'hive') assert.match(await label(), /55%/)
+    // Focus and pulse can kill the boss. Read the live badge before either
+    // action, while the target is still present, even on a slow renderer.
+    const label = await p.locator('.fEnemy.large:visible em').textContent()
+    if (zone === 'marsh') assert.match(label, /36%/)
+    if (zone === 'hive') assert.match(label, /55%/)
     if (zone === 'city') {
-      assert.match(await label(), /点选破盾/)
+      assert.match(label, /点选破盾/)
       await focus()
     }
     if (zone === 'rust') {
@@ -75,7 +77,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     await cmd('pause')
     await shot('boss-' + zone)
     assert.equal((await data()).best, circuit)
-    console.log(zone, n, (await state()).time.toFixed(2), await label())
+    console.log(zone, n, (await state()).time.toFixed(2), label)
   }
   await map()
   await cmd('frontier')
