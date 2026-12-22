@@ -85,9 +85,12 @@ try {
   await shot('landscape-rail')
   await act('depart')
   await wait('s.phase==="run"&&s.enemies>0')
+  await wait('s.shots>0&&s.train.shots>0')
+  await act('auto')
+  await wait('!s.auto')
   const aim = await center('[data-act="auto"]')
   await touch('touchStart', [aim])
-  await wait('s.shots>0')
+  await wait('s.auto')
   const shock = await center('[data-act="shock"]')
   await touch('touchStart', [
     { ...aim, id: 0 },

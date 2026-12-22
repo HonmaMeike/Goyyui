@@ -34,7 +34,7 @@ export const chassis = {
     name: '流火工坊',
     icon: 'gear',
     paint: 0xff6364,
-    price: 640,
+    price: 900,
     start: 'ember',
     role: '机修师',
     trait: '途中修复',
@@ -44,7 +44,7 @@ export const chassis = {
     name: '雪线冷舱',
     icon: 'ice',
     paint: 0x66e9ff,
-    price: 960,
+    price: 3200,
     start: 'frost',
     role: '制冷师',
     trait: '碎冰追击',
@@ -54,7 +54,7 @@ export const chassis = {
     name: '雷鸣电站',
     icon: 'power',
     paint: 0xb290ff,
-    price: 1350,
+    price: 12000,
     start: 'arc',
     role: '电气师',
     trait: '超频供电',
@@ -64,7 +64,7 @@ export const chassis = {
     name: '游隼天台',
     icon: 'wing',
     paint: 0xffb4d7,
-    price: 1800,
+    price: 55000,
     start: 'flak',
     role: '领航员',
     trait: '空中校准',
@@ -119,7 +119,7 @@ export const weapons = {
     paint: 0x70fcc8,
     hit: 55,
     cd: 1.89,
-    price: 480,
+    price: 1600,
     aim: 'strong',
     text: '射穿甲壳，重甲和首领受伤提高 70%。',
   },
@@ -149,12 +149,19 @@ export const weapons = {
     paint: 0xffee8e,
     hit: 10,
     cd: 0.52,
-    price: 580,
+    price: 5400,
     aim: 'strong',
     text: '持续锁定同一目标，伤害最多提升 150%。',
   },
 }
 export const gunIds = Object.keys(weapons)
+// One visual change for each early research milestone, then a different
+// livery every ten levels. The same model appears on both journeys.
+export const gunStage = (lv) => (lv >= 10 ? Math.floor(lv / 10) + 2 : lv >= 6 ? 2 : lv >= 3 ? 1 : 0)
+export function gunAppearance(lv) {
+  const stage = gunStage(lv)
+  return stage < 3 ? ['原型', '瞄具', '护板'][stage] : '翼片 ' + (stage - 2)
+}
 export const aims = { close: '近车优先', strong: '重甲优先', air: '防空优先', weak: '残血优先' }
 export const grades = ['R', 'SR', 'SSR']
 export const lines = [
@@ -207,4 +214,4 @@ export const lineIndex = (id) => Math.floor(id / 8)
 export const personBonus = (p, copies = 1) =>
   12 + p.rank * 6 + Math.round(Math.sqrt(Math.max(0, copies - 1)) * 6)
 export const affinity = 30
-export const exchangeCost = (p) => [5, 12, 30][p.rank]
+export const exchangeCost = (p) => [12, 40, 120][p.rank]

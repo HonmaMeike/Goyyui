@@ -1,7 +1,7 @@
 import { souvenir } from './fleetCharms.js'
 import { Batch, group, glow, PI } from './scene.js'
 import { chassis as wheels, engine } from './railArt.js'
-import { chassis, weapons, bodyForm } from './fleetCatalog.js'
+import { chassis, weapons, bodyForm, gunStage } from './fleetCatalog.js'
 const sides = [-1, 1]
 const ink = 0x17222f,
   carbon = 0x354357,
@@ -130,8 +130,41 @@ function trim(b, l, isLoco, top, level, color, light) {
   }
 }
 
+// Mount weapon upgrades directly in the existing rigid batches. This keeps
+// draw calls independent of research level even on a 28-gun train.
+function gunTrim(b, l, id, stage) {
+  if (!stage) return
+  const paint = weapons[id].paint
+  const high = id === 'rocket' || id === 'arc'
+  const sight = high ? 0.86 : 0.56
+  const rear = id === 'arc' ? -0.6 : -0.28
+  b.box(ink, rear, sight, 0, 0.68, 0.31, 0.56)
+  b.box(gold, rear, sight + 0.15, 0, 0.71, 0.075, 0.56)
+  l.box(0x9ffff6, rear + 0.352, sight, 0, 0.06, 0.162, 0.38)
+  if (stage < 2) return
+  const [trim, glow] = stage >= 3 ? coats[(stage - 3) % coats.length] : [alloy, paint]
+  for (const side of sides) {
+    const z = side * (high || id === 'frost' || id === 'ember' ? 0.79 : 0.64)
+    if (id === 'rail' || id === 'flak') {
+      b.box(trim, 1.27, 0.1, z, 1.4, 0.38, 0.15, 0, -0.09 * side)
+      l.box(glow, 1.32, 0.27, z, 1.31, 0.08, 0.162, 0, -0.09 * side)
+    } else if (id === 'arc') {
+      b.cyl(trim, -0.1, 0.42, z, 0.18, 0.25, 1.23, 7)
+      l.ball(paint, -0.1, 1.14, z, 0.21, 0.32, 0.21)
+    } else {
+      b.box(trim, 0.05, 0.14, z, 1.29, 0.84, 0.17, 0, 0, -0.075 * side)
+      l.box(paint, 0.06, 0.31, z + side * 0.095, 1.02, 0.145, 0.059)
+    }
+    if (stage >= 3) {
+      b.box(carbon, -0.57, 0.34, z, 0.38, 1.32, 0.22, 0.54)
+      b.box(trim, -0.74, 0.65, z, 0.62, 1.02, 0.24, 0.54)
+      l.box(glow, -0.82, 0.68, z + side * 0.132, 0.15, 0.98, 0.057, 0.54)
+      l.box(warm, -0.95, 1.1, z, 0.64, 0.11, 0.253, 0.54)
+    }
+  }
+}
 // The pivot yaws around Y. The barrel pitches around Z and slides back under recoil.
-function armament(root, id, x, y, z, scale, op, angle) {
+function armament(root, id, x, y, z, scale, op, angle, level) {
   const color = weapons[id].paint
   const yaw = group(root, x, y, z, scale)
   yaw.rotation.y = angle
@@ -219,6 +252,7 @@ function armament(root, id, x, y, z, scale, op, angle) {
     if (!ice) l.tube(warm, 1.67, 0, 0, 2.1, 0, 0, 0.141, 0.01)
     tip = 1.67
   }
+  gunTrim(b, l, id, gunStage(level))
   kick.add(b.build(), l.build('light'))
   const muzzle = group(kick, tip, height, 0)
   return { yaw, pitch, kick, muzzle, id, angle, last: -5 }
@@ -242,7 +276,7 @@ const decks = [
     [-1.01, 0.75],
   ],
 ]
-export function trainModel(scene, c, x, charm = null) {
+export function trainModel(scene, c, x, charm = null, refit = 0, lab = {}) {
   const root = group(scene, x, 0, 0),
     isLoco = c.id === 'engine'
   const { count, cycle } = bodyForm(c.lv)
@@ -265,6 +299,25 @@ export function trainModel(scene, c, x, charm = null) {
     }
   } else top = wagon(b, l, c.id, paint)
   trim(b, l, isLoco, top, c.lv, paint, light)
+  // The chosen package remains legible over every late-game livery.
+  if (refit)
+    for (const side of sides) {
+      if (refit === 1) {
+        for (let i = 0; i < 3; i++) {
+          const x = -1.52 + i * 0.39
+          b.box(ink, x, top + 0.07, side * 1.41, 0.27, 0.86, 0.16, 0.44)
+          l.box(0xff9f44, x - 0.09, top + 0.25, side * 1.51, 0.13, 0.53, 0.1, 0.44)
+        }
+        l.box(0xffd675, 0.62, top - 0.12, side * 1.46, 1.4, 0.094, 0.13)
+      } else {
+        for (let i = -1; i <= 1; i++) {
+          const x = i * 0.96
+          b.box(ink, x, 1.54, side * 1.55, 0.924, 1.06, 0.16, 0, 0, -0.18 * side)
+          b.box(0x597ca2, x, 1.58, side * 1.64, 0.83, 0.88, 0.17, 0, 0, -0.18 * side)
+          l.box(0x90eaff, x, 1.65, side * 1.75, 0.55, 0.09, 0.08)
+        }
+      }
+    }
   c.mounts.forEach(({ gun, op }, i) => {
     const [px, z] = decks[count][i],
       x = isLoco && count === 1 ? -1.03 : px
@@ -275,7 +328,7 @@ export function trainModel(scene, c, x, charm = null) {
     if (gun)
       towers.set(
         c.id + '-' + i,
-        armament(root, gun, x, y, z, scale, op, (z <= 0 ? 0.51 : -0.43) + (i % 2 ? 0.62 : 0)),
+        armament(root, gun, x, y, z, scale, op, (z <= 0 ? 0.51 : -0.43) + (i % 2 ? 0.62 : 0), lab[gun] || 1),
       )
     else {
       b.cyl(carbon, x, y + 0.04, z, scale * 0.681, scale * 0.697, 0.09, 10)

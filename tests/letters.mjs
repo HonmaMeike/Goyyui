@@ -27,6 +27,7 @@ try {
   await click('staff')
   s = (await state()).profile
   assert.equal(dutyOf(s, 3), undefined)
+  await click('returnBattle')
   await click('home')
   await clock(61000)
   await p.reload()
@@ -75,6 +76,7 @@ try {
   await wait('s.talent?.id===12')
   await p.locator('.fLive .fSpark').waitFor({ state: 'visible', timeout: 3300 })
   await shot('talent')
+  await click('tactics')
   await click('report')
   assert((await p.locator('#fModal[open]').textContent()).includes('雾中鸣钟'))
   assert.deepEqual(errors, [])

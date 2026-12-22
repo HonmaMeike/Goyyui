@@ -1,0 +1,295 @@
+.fEngineering {
+  position: relative;
+  border-radius: 12px;
+  min-height: 48px;
+  min-width: 106px;
+  background: linear-gradient(130deg, #164340, #183444);
+  border: 1px solid #6be6c55e;
+  color: #abf6e5;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  padding: 6px 12px 9px;
+  font-size: 14px;
+  line-height: 1.26;
+  overflow: hidden;
+}
+.fEngineering span,
+.fCarBrief,
+.fRankInfo,
+.fSpecs button,
+.fRankPath > div,
+.fRankPath b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fEngineering span {
+  font-weight: 760;
+  justify-content: center;
+  letter-spacing: 0.06em;
+}
+.fCarHead .fEngineering small {
+  color: #dcf4fa;
+  font: 500 11px/1.26 system-ui;
+  letter-spacing: 0.01em;
+}
+.fEngineering i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--teal);
+}
+.fCarBrief {
+  justify-content: space-between;
+  margin-top: 3px;
+}
+.fCarBrief .fNote {
+  margin: 0;
+  flex: 1;
+}
+.fCarBrief .fBtn {
+  padding: 2px 6px;
+  min-height: 37px;
+  font-size: 13px;
+  color: #bfd6e8;
+}
+.fCarInner .fGrow {
+  margin-top: 5px;
+}
+.fGunNow .fRefit {
+  margin-top: 9px;
+  width: 100%;
+  min-height: 42px;
+}
+.fRefit.fReady {
+  background: #165348;
+  color: #c1fff2;
+  border-color: #6be6c587;
+}
+.fBtn.fCap,
+.fGrow .fOpenRank {
+  color: #b9daef;
+  font-size: 0.9em;
+}
+.fNeeded .fOpenRank {
+  padding-left: 0;
+  white-space: normal;
+}
+.fRankInfo {
+  flex-wrap: wrap;
+  padding: 16px;
+  justify-content: space-between;
+  background: linear-gradient(120deg, #143f43, #19344a);
+  border: 1px solid #78e9cc4d;
+  border-radius: 15px;
+}
+.fRankInfo strong {
+  color: #93fadc;
+  font-size: 1.12em;
+}
+.fRankInfo span {
+  font-size: 0.93em;
+  color: #d4ede8;
+}
+.fRankInfo > div {
+  flex-basis: 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0b1c2a;
+}
+.fRankInfo i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #50cdc6, #89ffd6);
+}
+.fRankPath,
+.fSpecs {
+  display: grid;
+  gap: 9px;
+}
+.fRankPath > div,
+.fSpecs button {
+  width: 100%;
+  border-radius: 13px;
+  padding: 14px;
+  background: #122338cc;
+  border: 1px solid #cfe2ff29;
+  text-align: left;
+  color: #ccdfec;
+  line-height: 1.58;
+  font-size: 0.94em;
+  gap: 14px;
+}
+.fRankPath > div.current,
+.fSpecs button[aria-pressed='true'] {
+  background: linear-gradient(120deg, #15443f, #153342);
+  border-color: #6be6c58a;
+}
+.fRankPath .current i,
+.fRankPath .done i,
+.fSpecs button[aria-pressed='true'] > svg {
+  color: #84eed5;
+}
+.fRankPath b,
+.fSpecs b {
+  display: block;
+  font-size: 1.08em;
+  color: #fff4db;
+  letter-spacing: 0.025em;
+}
+.fRankPath b small {
+  margin-left: 7px;
+}
+.fRankPath small,
+.fSpecs small {
+  font-size: 0.91em;
+  color: #a6c1d5;
+}
+.fRankPath span > small,
+.fSpecs small {
+  display: block;
+  margin-top: 2px;
+}
+.fSpecs button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.fSpecs button:disabled[aria-pressed='false'] {
+  opacity: 0.77;
+}
+.fSpecs button:not(:disabled):hover {
+  border-color: var(--gold);
+}
+.fSpecs button span {
+  flex: 1;
+}
+.fSpecs button > svg {
+  flex-shrink: 0;
+  color: #e3c88e;
+}
+@media (max-width: 500px) {
+  .fEngineering {
+    min-width: 94px;
+    min-height: 44px;
+    padding: 5px 8px 8px;
+    font-size: 13px;
+  }
+  .fRankPath > div,
+  .fSpecs button {
+    padding: 10px;
+    gap: 10px;
+  }
+  .fCarBrief .fBtn {
+    min-height: 34px;
+  }
+  .fCarInner .fTrainBtns .fRefit,
+  .fCarInner .fTrainBtns .fCap {
+    white-space: normal;
+    font-size: 12px;
+  }
+  .fCarInner .fNeeded .fOpenRank {
+    font-size: 11px;
+    gap: 3px;
+  }
+}
+
+.fComboLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #cee4ef;
+  background: #1b3249;
+  border: 1px solid #aecafa3d;
+}
+.fComboLink span {
+  margin-left: auto;
+  font-size: 0.93em;
+}
+.fComboLink[data-ready='true'] {
+  background: #382f21;
+  border-color: #f6bf5866;
+  color: #ffe19c;
+}
+.fComboCards {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0;
+}
+.fComboCards article {
+  padding: 10px 13px;
+  background: #0f2030;
+  border: 1px solid #aebfe428;
+  border-radius: 12px;
+}
+.fComboCards article[data-ready='true'] {
+  background: #183933;
+  border-color: #5bf0c95e;
+}
+.fComboCards article .fRow > b {
+  font-size: 1.04em;
+  color: #ffe1a3;
+}
+.fComboCards .fRow small,
+.fComboCards .fRow strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fComboCards .fRow strong {
+  color: #8ff0cd;
+  font-size: 0.95em;
+}
+.fComboCards .fRow small {
+  color: #adc3d9;
+}
+.fComboCards .fDuo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0;
+  font-size: 0.92em;
+  flex-wrap: wrap;
+}
+.fComboCards p {
+  font-size: 0.92em;
+  line-height: 1.45;
+  color: #d9e8f4;
+}
+.fComboCards .fComboPlan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: #99dfd7;
+  font-size: 0.85em;
+  margin-top: 8px;
+}
+.fComboCards .fBtn {
+  min-height: 40px;
+}
+@media (min-width: 800px) {
+  #fModal[data-kind='combos'] {
+    width: min(846px, 90vw);
+  }
+  .fComboCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .fComboCards article {
+    padding: 9px;
+  }
+  .fComboCards .fDuo {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .fComboCards .fDuo svg {
+    width: 15px;
+  }
+}

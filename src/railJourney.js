@@ -8,7 +8,7 @@ export const routes = {
     dest: '断桥营地',
     length: 30,
     title: '穿过锈谷',
-    brief: '按住敌人或自动炮击',
+    brief: '自动开火 · 点敌人集火',
     light: 0xffdb9a,
     sky: 0xffefda,
     ground: 0xa7abd1,
@@ -114,8 +114,8 @@ export const routes = {
 
 export const legs = [['rust'], ['lake', 'forge'], ['hive'], ['wind', 'marsh'], ['city']]
 export const upgrades = [
-  { id: 'split', name: '钨芯弹头', icon: 'shot', desc: '主炮和车厢炮塔伤害提高 25%' },
-  { id: 'speed', name: '链式供弹', icon: 'cannon', desc: '主炮和车厢炮塔射速提高 25%' },
+  { id: 'split', name: '钨芯弹头', icon: 'shot', desc: '主炮和支援炮伤害提高 25%' },
+  { id: 'speed', name: '链式供弹', icon: 'cannon', desc: '主炮和支援炮射速提高 25%' },
   { id: 'battery', name: '超导线圈', icon: 'pulse', desc: '震荡波伤害翻倍，冷却缩短至 5 秒' },
   { id: 'wall', name: '复合装甲', icon: 'shield', desc: '车体上限提高 45，立刻修复 60 点' },
   { id: 'fuel', name: '余热回收', icon: 'speed', desc: '每次提速时修复 16 点车体' },

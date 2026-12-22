@@ -3,7 +3,7 @@ import { airborne, armored } from './fleetRoutes.js'
 // person's first letter is the unlock, so it travels in existing save files.
 // One unique pairing per passenger. Columns are effects, rows are conditions.
 const styles = [
-  ['heavy', '攻击重甲或首领', (_, e) => armored(e) || e.kind === 'queen'],
+  ['heavy', '攻击重甲或首领', (_, e) => armored(e) || e.kind === 'queen' || e.kind === 'titan'],
   ['swarm', '场上至少 3 个敌人', (b) => b.enemies.reduce((n, e) => n + Number(e.hp > 0), 0) >= 3],
   ['air', '攻击飞翼', (_, e) => airborne(e)],
   ['critical', '列车耐久不高于 70%', (b) => b.hp <= b.kit.hp * 0.7],
@@ -37,6 +37,9 @@ const cast = [
   [47, 59, 32, 23, 68, 63, 48, 28],
 ]
 export const talentDelay = 4
+export const milestones = [2, 4, 7, 11, 16]
+export const bondRank = (copies) => milestones.filter((n) => copies >= n).length
+export const talentCooldown = (copies) => (talentDelay * 10 - 2 * bondRank(copies)) / 10
 export const talents = cast
   .flatMap((row, r) =>
     row.map((id, c) => {
@@ -56,7 +59,7 @@ export function activate(b, t, e) {
   const mods = { ids, factor: 1, reload: 1, echo: 0 }
   for (const id of ids) {
     const { effect } = talents[id]
-    b.nextTalent.set(id, b.time + talentDelay)
+    b.nextTalent.set(id, b.time + (t.delays?.[id] ?? talentDelay))
     b.lastTalent = { id, at: b.time, car: t.car, slot: t.slot }
     switch (effect) {
       case 'power':

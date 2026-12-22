@@ -30,6 +30,7 @@ const route = async () => {
   await cmd('inspectCar', 'cargo')
   await wait('s.car==="cargo"&&s.tab==="garage"')
   await cmd('tab', 'fight')
+  await cmd('tactics')
   await cmd('duty')
   await cmd('speed')
   await wait('s.profile.best===1', 60000)
@@ -81,12 +82,21 @@ const route = async () => {
 }
 const maximum = async (start) => {
   await ui('fleet')
+  await cmd('tactics')
+  await cmd('push')
+  await cmd('pilot', undefined, '.vWayTools ')
+  await cmd('order', 'on')
+  await cmd('close', undefined, '.fDialogTop ')
   for (let j = 1; j <= 6; j++) {
     await cmd('home')
     await p.clock.setFixedTime(new Date(start + 12 * hour * j))
     await ui('fleet')
     await cmd('collect')
   }
+  assert((await state()).profile.wins >= 600)
+  await cmd('pilot', undefined, '.vWayTools ')
+  await cmd('order', 'on')
+  await cmd('close', undefined, '.fDialogTop ')
   await cmd('pause')
   assert((await state()).paused)
   await cmd('tab', 'draw')
@@ -127,17 +137,78 @@ const maximum = async (start) => {
   await cmd('look')
   await armed()
   await cmd('tab', 'fight')
+  await cmd('tactics')
   await cmd('duty')
   await shot('full-roster')
   await cmd('pause')
+  await cmd('tactics')
   await cmd('duty')
   await shot('full')
-  await wait('s.profile.best>0', 90000)
+  const wins = (await state()).profile.wins
+  await wait('s.profile.wins>' + wins, 90000)
   await cmd('home')
   await p.reload()
   await ui('fleet')
   await armed()
   await shot('full-reload')
+  const before = await state()
+  await cmd('story')
+  await wait('s.phase==="stop" && s.train.count===7')
+  const train = (await state()).train
+  assert.equal(train.staff, 35)
+  assert.equal(train.mounts.length, 28)
+  assert.equal(new Set(train.mounts.map((t) => t.gun)).size, 8)
+  assert(train.dps < 54 && train.dps > 25)
+  for (const pnt of (await state()).ends) {
+    assert(pnt.x > 0 && pnt.x < p.viewportSize().width, 'whole train fits portrait')
+  }
+  await shot('full-story')
+  await key('ArrowRight')
+  await key('ArrowUp')
+  await shot('full-story-rotated')
+  await ui('recenter')
+  const portrait = p.viewportSize()
+  for (const [width, height] of [
+    [1152, 648],
+    [844, 390],
+    [568, 320],
+    [460, 320],
+    [320, 460],
+  ]) {
+    await p.setViewportSize({ width, height })
+    for (let i = 0; i < 8; i++) await key('ArrowRight')
+    await wait('s.camera.yaw>1.18')
+    const { top, bottom, reachable } = await p.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return {
+        top: document.querySelector('.railRoute').getBoundingClientRect().bottom,
+        bottom: document.getElementById('stationDock').getBoundingClientRect().top,
+        reachable: [...document.querySelectorAll('.stationMark')].filter((el) => {
+          const r = el.getBoundingClientRect()
+          return !!r.width && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        }).length,
+      }
+    })
+    assert.equal(reachable, 3, 'all three supplies are reachable at ' + width + '×' + height)
+    for (const point of (await state()).ends) {
+      assert(point.y > top && point.y < bottom, 'both ends clear station controls at ' + width + '×' + height)
+    }
+    await shot('station-orbit-' + width)
+    await ui('recenter')
+  }
+  await p.setViewportSize(portrait)
+  await ui('workshop')
+  await armed()
+  await cmd('returnBattle')
+  await select('[data-act="gather"]')
+  await select('[data-act="depart"]')
+  await wait('s.train.shots>=28 && s.kills>0', 18000)
+  await shot('full-story-fire')
+  await ui('pause')
+  await ui('menu')
+  await ui('fleet')
+  await armed()
+  assert.deepEqual((await state()).profile.cars, before.profile.cars)
   console.log(
     'PASS seven carriages, 28 turrets, 35 staffed posts, all eight blueprints, level-20 preview, auto clear and reload',
   )

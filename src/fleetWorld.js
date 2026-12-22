@@ -1,4 +1,5 @@
 import { Cabin } from './fleetCabin.js'
+import { ShootingRange } from './fleetRange.js'
 import { View, Batch, group, clamp, vec, PI, rand } from './scene.js'
 import { audio } from './audio.js'
 import { $, harm } from './ui.js'
@@ -8,7 +9,7 @@ import { airborne } from './fleetRoutes.js'
 import { foeKey, makeFoe, animateBoss, weatherFront } from './fleetFoes.js'
 import { corridor, removeScenery, weather } from './railScenery.js'
 import { trainModel, disposeCar } from './fleetModels.js'
-import { compact, tint, weapons } from './fleetCatalog.js'
+import { compact, tint, weapons, gunStage } from './fleetCatalog.js'
 import { carX, monsters, zone } from './fleetBattle.js'
 
 function turntable(parent) {
@@ -48,8 +49,56 @@ const garageLight = {
   sun: 2.26,
   ambient: 1.75,
 }
+export function drawVolley(world, { t, cluster }) {
+  const v = world.view,
+    m = world.towers?.get(t.key)
+  if (!m || m.id !== t.gun) return
+  const to = cluster[0].e,
+    src = m.yaw.getWorldPosition(vec())
+  m.yaw.rotation.y = Math.atan2(src.z - to.z, to.x - src.x)
+  m.pitch.rotation.z =
+    t.gun === 'rocket'
+      ? 0.48
+      : t.gun === 'arc'
+        ? 0
+        : clamp(Math.atan2(to.y - src.y - 0.5, Math.hypot(src.x - to.x, src.z - to.z)), -0.36, 0.57)
+  m.last = v.clock
+  const a = m.muzzle.getWorldPosition(vec())
+  const loud = ['rocket', 'rail'].includes(t.gun)
+  if (v.clock - world.lastAudio > (loud ? 0.16 : 0.37)) {
+    world.lastAudio = v.clock
+    audio.fx('gun-' + t.gun)
+  }
+  v.ordnance.fire(
+    t.gun,
+    a,
+    cluster.map(({ e }) => e),
+    undefined,
+    t.mod,
+  )
+}
+
+function hitNumber(world, { t, cluster }) {
+  const v = world.view
+  if (world.still || v.clock - (world.lastNumber || 0) <= 0.145) return
+  const landed = cluster.find((hit) => hit.combo && hit.amount > 0) || cluster.find((hit) => hit.amount > 0)
+  if (!landed) return
+  const { e, amount, combo } = landed
+  const number = compact(Math.round(amount))
+  v.number(
+    e.x,
+    e.y + 0.51,
+    e.z,
+    combo ? combo + ' ' + number : number,
+    combo ? '#ffe992' : tint(weapons[t.gun].paint),
+    !!combo || ['rocket', 'rail'].includes(t.gun),
+  )
+  world.lastNumber = v.clock
+}
+
 export class FleetWorld {
-  constructor(battle) {
+  constructor(battle, orbit) {
+    this.orbit = orbit
     this.view = new View()
     this.battle = battle
     this.state = battle.s
@@ -71,7 +120,14 @@ export class FleetWorld {
   rebuild() {
     this.cars.forEach(disposeCar)
     this.cars = this.state.cars.map((c, i, all) =>
-      trainModel(this.rail, c, carX(all.length, i), this.state.charm),
+      trainModel(
+        this.rail,
+        c,
+        carX(all.length, i),
+        this.state.charm,
+        this.state.engineering.refits[c.id],
+        this.state.lab,
+      ),
     )
     this.towers = new Map(this.cars.flatMap((c) => Array.from(c.towers)))
     this.needBuild = false
@@ -79,7 +135,7 @@ export class FleetWorld {
   theme() {
     const key = this.cabin
       ? 'room' + this.cabin.room
-      : this.page === 'garage'
+      : this.page === 'garage' || this.page === 'range'
         ? 'garage'
         : zone(this.battle.stage)
     if (this.lighting === key) return
@@ -112,11 +168,12 @@ export class FleetWorld {
     const switched = this.page !== page
     this.page = page
     const arena = page === 'fight',
+      range = page === 'range',
       workshop = page === 'garage'
     if (changed || !this.towers) this.needBuild = true
     if (arena && this.needBuild) this.rebuild()
     this.rail.visible = arena
-    this.pad.visible = workshop
+    this.pad.visible = workshop || range
     $('#marks').hidden = !arena
     $('#numbers').hidden = !arena
     if (switched) {
@@ -138,17 +195,27 @@ export class FleetWorld {
       this.cabin = cabinKey ? new Cabin(this.view, this.state, room, this.still) : null
     }
     this.cabin?.bind(this.state)
+    if (range) {
+      if (!this.range) this.range = new ShootingRange(this.view, this.pad, preview, drawVolley)
+      else this.range.change(preview)
+    } else if (this.range) {
+      this.range.destroy()
+      this.range = null
+    }
     if (workshop) {
-      const key = JSON.stringify([preview, this.state.charm])
+      const refit = this.state.engineering.refits[preview.id]
+      const trim = preview.mounts.map(({ gun }) => gunStage(this.state.lab[gun] || 1))
+      const key = JSON.stringify([preview, this.state.charm, refit, trim])
       if (key !== this.previewKey) {
         if (this.model) disposeCar(this.model)
-        this.model = trainModel(this.pad, preview, 0, this.state.charm)
+        this.model = trainModel(this.pad, preview, 0, this.state.charm, refit, this.state.lab)
         this.previewKey = key
       }
     }
+    if (this.model) this.model.root.visible = workshop
     this.box = null
     this.badges = arena ? $('.fBadges') : null
-    if (arena || workshop || this.cabin) this.theme()
+    if (arena || workshop || range || this.cabin) this.theme()
   }
   economize() {
     const v = this.view,
@@ -198,6 +265,7 @@ export class FleetWorld {
     const r = this.box,
       f = v.h / (2 * Math.tan(PI / 9)),
       n = this.cars.length
+    if (this.range) return this.range.aim(r, f)
     if (workshop) {
       const tall = [...this.model.towers.values()].some((t) => t.id === 'arc')
       const y = (this.model.id === 'engine' ? 2.17 : 1.84) + (tall ? 0.36 : 0)
@@ -208,13 +276,14 @@ export class FleetWorld {
     } else {
       const narrow = r.width < r.height * 1.08
       this.narrow = narrow
-      v.scene.fog.density = narrow ? 0.008 : 0.0125
       const a = narrow ? 1.14 : 0.347,
         pitch = narrow ? 0.75 : 0.61
       const side = narrow ? Math.max(16.6, 10 + n * 1.72) : Math.max(25, 7 + n * 5.31)
       const depth = narrow ? Math.max(19, 5 + n * 4.42) : Math.max(13.45, 8.85 + n * 1.2)
       const dist = Math.max(18, (side * f) / r.width, (depth * f) / (r.height * (narrow ? 1 : 1.24)))
-      v.aim(
+      this.orbit.aim(
+        v,
+        n,
         0.6,
         1.04,
         -0.35,
@@ -322,11 +391,6 @@ export class FleetWorld {
       }
     }
   }
-  pickCar(x, y) {
-    const point = this.view.ground(x, y, 1.85)
-    if (!point || Math.abs(point.z) > 1.65) return null
-    return this.cars.find((c) => Math.abs(c.root.position.x - point.x) < 2.13)?.id
-  }
   pick(x, y) {
     let nearest = -1,
       d = 57
@@ -340,77 +404,11 @@ export class FleetWorld {
     return nearest
   }
 
-  shoot({ t, cluster }) {
-    const v = this.view,
-      m = this.towers?.get(t.key)
-    if (!m || m.id !== t.gun) return
-    const to = cluster[0].e,
-      src = m.yaw.getWorldPosition(vec())
-    m.yaw.rotation.y = Math.atan2(src.z - to.z, to.x - src.x)
-    m.pitch.rotation.z =
-      t.gun === 'arc'
-        ? 0
-        : clamp(Math.atan2(to.y - src.y - 0.5, Math.hypot(src.x - to.x, src.z - to.z)), -0.36, 0.57)
-    m.last = v.clock
-    const a = m.muzzle.getWorldPosition(vec())
-    const hue = weapons[t.gun].paint
-    const loud = ['rocket', 'rail'].includes(t.gun)
-    if (v.clock - this.lastAudio > (loud ? 0.16 : 0.37)) {
-      this.lastAudio = v.clock
-      audio.fx(loud ? 'rocket' : 'shot')
-    }
-    if (v.fx.length > 72) return
-    const point = (e) => vec(e.x, e.y, e.z)
-    const end = point(to)
-    if (t.gun === 'arc') {
-      let previous = a
-      for (const { e } of cluster) {
-        const p = point(e),
-          mid = p.clone().lerp(previous, 0.47)
-        mid.y += rand(0.28, 0.92)
-        v.streak(previous, mid, hue, 0.096, 0.18)
-        v.streak(mid, p, 0xebd2ff, 0.07, 0.17)
-        previous = p
-      }
-    } else if (t.gun === 'flak') {
-      for (const { e } of cluster) v.streak(a, point(e), hue, 0.069)
-    } else if (t.gun === 'rocket') {
-      const mid = a.clone().lerp(end, 0.46)
-      mid.y += 1.03
-      v.streak(a, mid, 0xffcb76, 0.143, 0.21)
-      v.streak(mid, end, hue, 0.12, 0.21)
-      v.wave(to.x, 0.5, to.z, 0xff8741, 3.8, 0.42)
-      v.burst(to.x, 0.9, to.z, hue, 12, 1.4)
-    } else if (t.gun === 'ember' || t.gun === 'frost') {
-      for (let i = 0; i < 6; i++)
-        v.particle(
-          a.x,
-          a.y,
-          a.z,
-          (end.x - a.x) * 4 + rand(-2, 2),
-          (end.y - a.y) * 4,
-          (end.z - a.z) * 4 + rand(-2, 2),
-          i % 2 ? hue : 0xfff0da,
-          0.14,
-          0.324,
-        )
-      v.streak(a, end, hue, 0.17, 0.22)
-      v.wave(to.x, 0.34, to.z, hue, t.gun === 'frost' ? 2.65 : 3.2, 0.36)
-    } else {
-      const ray = t.gun === 'laser'
-      v.streak(a, end, hue, loud ? 0.25 : ray ? 0.144 : 0.08, ray ? 0.43 : 0.15)
-      if (loud || ray) v.streak(a, end, 0xffffff, 0.07, ray ? 0.39 : 0.18)
-    }
-    v.burst(a.x, a.y, a.z, hue, 4, 0.34)
-    if (!this.still && v.clock - (this.lastNumber || 0) > 0.145) {
-      v.number(to.x, to.y + 0.51, to.z, compact(Math.round(cluster[0].amount)), tint(hue), loud)
-      this.lastNumber = v.clock
-    }
-  }
   event(key, data) {
     if (this.page !== 'fight') return
     const v = this.view
-    if (key === 'fire') this.shoot(data)
+    if (key === 'fire') drawVolley(this, data)
+    if (key === 'volleyHit') hitNumber(this, data)
     if (key === 'kill')
       v.burst(
         data.x,
@@ -454,8 +452,13 @@ export class FleetWorld {
       if (data.win) for (const c of this.cars) v.burst(c.root.position.x, 3, 0, 0xffdd66, 12)
     }
   }
-  draw(dt, paused) {
+  draw(dt, paused, playback = 1) {
     if (this.cabin) return this.cabin.draw(dt)
+    if (this.range) {
+      this.camera()
+      this.range.tick(dt * playback)
+      return this.view.draw(dt)
+    }
     if (!['fight', 'garage'].includes(this.page)) return
     const v = this.view
     if (this.page === 'fight') {
@@ -478,7 +481,7 @@ export class FleetWorld {
         const elapsed = v.clock - tower.last
         tower.kick.position.x = -0.24 * Math.max(0, 1 - elapsed / 0.21)
       }
-      v.update(paused ? 0 : dt)
+      v.update(paused ? 0 : dt, 0)
     } else {
       this.camera()
       v.update(dt)

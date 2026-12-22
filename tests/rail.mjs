@@ -79,6 +79,8 @@ async function failAndRetry() {
   assert.equal(before.loot, 2)
   if (resume) await restore('supply', [...equipment, 'loot', 'scrap'])
   await key('Enter')
+  await key('a')
+  assert.equal((await state()).auto, false)
   await wait('s.hp<125', 30000)
   await wait('s.panel==="over"', 65000)
   assert.equal((await state()).hp, 0)
@@ -201,6 +203,13 @@ async function provision(i) {
   }
 }
 async function fight(i) {
+  if (process.argv.includes('--orbit')) {
+    // Keep an off-axis camera through the live rescue and the titan's
+    // windup. A static HUD reticle would miss its projected weak point.
+    await key('ArrowLeft')
+    await key('ArrowUp')
+    assert((await state()).camera.yaw < 0)
+  }
   if (!i && !touch) {
     await wait('s.near.some(o=>o.x>100&&o.x<960&&o.y>155&&o.y<478)', 17000)
     const target = (await state()).near.find((o) => o.x > 70 && o.x < 1000 && o.y > 100 && o.y < 550)
@@ -232,9 +241,8 @@ async function fight(i) {
         seen.add(r.phase)
         await checkpoint('signal-' + r.id + '-' + r.phase)
       }
-      // Keep the first finger firing. During a cable sweep the second finger
-      // needs to follow the live marker, not queue several other skill taps
-      // based on an old frame. A slow renderer can miss a whole green band.
+      // Auto-fire stays latched while the player follows the live marker.
+      // Avoid queuing skill taps based on an old frame during a cable sweep.
       if (touch && r.phase === 'aim') {
         await p.waitForTimeout(45)
         continue
@@ -243,14 +251,19 @@ async function fight(i) {
     if ((s.enemies >= 5 || s.barrage) && s.shock <= 0) await press('q')
     if (s.turbo <= 0) await press('w')
     if (s.windup > 0 && s.charge >= 100) {
+      const aim = direct && s.core && s.interrupts === 0
+      // Start tracking the live weak point before encoding a screenshot.
+      // On a software renderer the readback can otherwise take most of the windup.
+      if (aim) {
+        await p.mouse.move(s.core.x, s.core.y)
+        await p.mouse.down()
+      }
       if (!windup) {
         windup = true
         await checkpoint('charge')
       }
-      if (direct && s.core && s.interrupts === 0) {
-        await p.mouse.move(s.core.x, s.core.y)
-        await p.mouse.down()
-        for (let n = 0; n < 12; n++) {
+      if (aim) {
+        for (let n = 0; n < 36; n++) {
           const target = await state()
           if (!target.windup) break
           await p.mouse.move(target.core.x, target.core.y)
@@ -273,6 +286,7 @@ async function fight(i) {
     await p.waitForTimeout(rescue && s.rescue ? 85 : 390)
   }
   await endFire()
+  if (process.argv.includes('--orbit') && !(await state()).panel) await key('z')
   if (i === 4 && (await state()).phase === 'arrival') {
     await p.waitForTimeout(beacon ? 1930 : 1100)
     if ((await state()).phase === 'arrival') await checkpoint('dawn')

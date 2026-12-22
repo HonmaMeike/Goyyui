@@ -1,4 +1,6 @@
 const paths = {
+  orbit:
+    '<circle cx="12" cy="12" r="7"/><path d="M5 8C-1 11 1 16 12 16c7 0 11-2 10-5-.3-1-1.6-2-3-3M8 13l4 3-4 3M12 5v4"/>',
   pilot:
     '<path d="M12 5V2m-2 0h4M4 10H2v4h2m16-4h2v4h-2M7 5h10q3 0 3 3v9q0 3-3 3H7q-3 0-3-3V8q0-3 3-3Z"/><path d="M9 10v2m6-2v2m-5 4h4"/>',
   formation: '<path d="M7 5h14M3 5h.2M3 12h.2M7 12h7M3 19h.2M7 19h5M19 11l4 4-4 5-4-5z"/>',

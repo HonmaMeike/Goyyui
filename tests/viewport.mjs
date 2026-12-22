@@ -36,6 +36,9 @@ async function check(page) {
       const name = (n) => n.dataset.f || n.dataset.ui || n.id || String(n.className)
       for (const n of [
         root,
+        ...match(
+          '.fRange,.fRangeTop,.fRangeBottom,.fRangePick,.fRangeNote,.fRankInfo,.fRankPath,.fWishGrid,.fOpenTickets,.fSpecs,.fCarBrief,.fEngineering,.fPity,.fWishlist,.fNeeded',
+        ),
         ...match('.pDesk,.pTabs,.pLeader,.pOptions,.pSwitch,.pCounters,.pLog,.pLinks,.pSelect'),
         ...match(
           '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline,.vCabin,.vCabTop,.vRoomTabs,.vCabBay,.vChat,.vGive,.vMemories,.vWayTools,.vEast,.vWest,.vLineNav,.vPlan,.vTestTop,.vChapter,.vTask,.vBookTop,.vScript,.vShelf,.vTwin',
@@ -44,7 +47,7 @@ async function check(page) {
         if (n.scrollWidth > n.clientWidth + 1) issues.push([name(n), 'width', n.clientWidth, n.scrollWidth])
       }
       const hot = match(
-        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button,.vWayTools button,.vCabTop button,.vRoomNav button,.vSeatTags button',
+        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button,.vWayTools button,.vCabTop button,.vRoomNav button,.vSeatTags button,.fRangeGo,.fOrbit button,.fRange button,.cameraTools button',
       )
       for (const n of hot) {
         const r = bounds(n)
@@ -103,6 +106,8 @@ try {
   await ui('fleet')
   await wait('s.fleet')
   await cmd('pause')
+  await cmd('tactics')
+  await check('tactics')
   await cmd('push')
   await check('fight')
   await cmd('pilot')
@@ -116,6 +121,7 @@ try {
   await check('pilot-report')
   await cmd('order', 'on')
   await key('Escape')
+  await cmd('tactics')
   await cmd('formations')
   await cmd('drill')
   await check('formations')
@@ -145,14 +151,36 @@ try {
   await cmd('close')
   await cmd('tab', 'fight')
   for (const d of ['settings', 'goals', 'routes', 'report', 'idle']) {
+    if (d === 'report') await cmd('tactics')
     await cmd(d)
     await check(d)
     await key('Escape')
+    if (d === 'report') await key('Escape')
   }
   await cmd('tab', 'garage')
   await check('garage')
+  await cmd('range')
+  await cmd('range', 'flak')
+  await cmd('trialMod', 1)
+  await check('shooting-range')
+  await cmd('returnBattle')
+  await cmd('combos')
+  await check('combos')
+  await key('Escape')
+  await cmd('engineering')
+  await check('engineering')
+  await key('Escape')
+  await cmd('expand', 2)
+  await cmd('refit')
+  await check('refit')
+  await cmd('specialize', 1)
+  await check('double')
   await cmd('gun', 0)
   await check('gun')
+  await cmd('research', 2)
+  await cmd('tune')
+  await check('design')
+  await cmd('specialize', 1)
   await key('Escape')
   await cmd('tab', 'crew')
   await check('crew')
@@ -166,7 +194,15 @@ try {
   await key('Escape')
   await cmd('tab', 'draw')
   await check('draw')
+  await cmd('wishlist')
+  await check('wishlist')
+  await cmd('wish', 79)
+  await cmd('rates')
+  await check('rates')
+  await key('Escape')
   await cmd('recruit', 10)
+  await check('sealed')
+  await cmd('revealAll')
   await check('results')
   await key('Escape')
   await cmd('tab', 'market')

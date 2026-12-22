@@ -4,7 +4,16 @@ import { $, text, meter } from './ui.js'
 import { icon } from './icons.js'
 import { downloadSave, MAX_SAVE_SIZE } from './saves.js'
 import { passengers } from './fleetCast.js'
-import { lines, chassis, weapons, compact, bodyForm, exchangeCost } from './fleetCatalog.js'
+import {
+  lines,
+  chassis,
+  weapons,
+  compact,
+  bodyForm,
+  exchangeCost,
+  gunStage,
+  gunAppearance,
+} from './fleetCatalog.js'
 import { exportPrint, stepPerson, enlarge } from './fleetCards.js'
 import {
   accrue,
@@ -37,13 +46,15 @@ import {
 import { Expedition, isBoss } from './fleetBattle.js'
 import { afterBattle, assist, autoTeam, catchUp, dispatch } from './fleetPilot.js'
 import { pilotCommands } from './fleetPilotUI.js'
-import { doctrines } from './fleetFormations.js'
+import { doctrines, quickFit, undoFit, canUndoFit, fitPair } from './fleetFormations.js'
+import { combinations } from './fleetCombos.js'
 import { remaining, sendTrip, endTrip } from './fleetState.js'
 import { FleetWorld } from './fleetWorld.js'
 import {
   shell,
   arena,
   garage,
+  rangePage,
   roster,
   recruitPage,
   storePage,
@@ -68,6 +79,17 @@ import { regionAt, weatherHigh } from './fleetRoutes.js'
 import { unread, company } from './fleetActivities.js'
 import { cabinPage, guestDetails } from './fleetCabinUI.js'
 import { content } from './fleetDialogs.js'
+import {
+  specialize,
+  designList,
+  workshops,
+  storyCredit,
+  rankOf,
+  ranks,
+  experience,
+  packRanks,
+  setWish,
+} from './fleetProgress.js'
 
 function setHTML(el, value) {
   if (el._last !== value) {
@@ -101,6 +123,9 @@ export class Fleet {
   phase = 'run'
   page = 'fight'
   car = 'engine'
+  rangeGun = 'rocket'
+  rangeMod = 0
+  slowMo = false
   filters = {}
   room = 0
   guest = null
@@ -117,9 +142,11 @@ export class Fleet {
     this.slot = slot
     this.host = host
     this.s = slot.snapshot()
+    this.fromStation = host.fromStation
+    if (this.fromStation) this.page = 'garage'
     const { gap, report } = catchUp(this.s)
     this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
-    this.world = new FleetWorld(this.battle)
+    this.world = new FleetWorld(this.battle, host.camera)
     this.view = this.world.view
     this.hud = $('#hud')
     this.hud.innerHTML = shell()
@@ -143,13 +170,20 @@ export class Fleet {
     this.render()
     if (gap && !slot.message) this.savePoint()
     if (slot.message) this.open('settings')
-    else if (gap >= 60000 || this.s.idleMs >= capacity || report) this.open('idle', { report })
+    else if (this.fromStation) {
+      if (report) this.toast(`值守完成 ${report.wins} 胜 · 巡航收益可随时领取`)
+    } else if (gap >= 60000 || this.s.idleMs >= capacity || report) this.open('idle', { report })
   }
   get modal() {
     return this.stack.at(-1)
   }
   get paused() {
-    return this.stopped || this.stack.some((m) => m.kind === 'settings' || m.kind === 'pilot')
+    return (
+      this.page === 'range' ||
+      this.fromStation ||
+      this.stopped ||
+      this.stack.some((m) => ['settings', 'pilot', 'tactics'].includes(m.kind))
+    )
   }
   press(e) {
     this.pressed = e.target.closest('[data-f]')
@@ -211,11 +245,20 @@ export class Fleet {
       page = this.page,
       s = this.s
     $('.fShell').dataset.page = page
+    const back = $('.fHome')
+    const label =
+      page === 'fight' ? '主菜单' : page === 'range' ? '回车库' : this.fromStation ? '回主线' : '回巡航'
+    back.dataset.f = page === 'fight' ? 'home' : 'returnBattle'
+    back.setAttribute('aria-label', page === 'fight' ? '返回主菜单' : label)
+    setHTML(back, icon(page === 'fight' ? 'home' : 'back', 19) + `<span>${label}</span>`)
     this.hud
       .querySelectorAll('.fNav button')
-      .forEach((n) => n.setAttribute('aria-pressed', String(page === n.dataset.id)))
-    if (page === 'fight') el.innerHTML = arena(s, this.showDuty)
-    else if (page === 'garage') el.innerHTML = garage(s, this.car, this.look)
+      .forEach((n) =>
+        n.setAttribute('aria-pressed', String((page === 'range' ? 'garage' : page) === n.dataset.id)),
+      )
+    if (page === 'fight') el.innerHTML = arena(s, this.showDuty, this.host.storyStage)
+    else if (page === 'garage') el.innerHTML = garage(s, this.car, this.look, canUndoFit(s, this.fitChange))
+    else if (page === 'range') el.innerHTML = rangePage(this.rangeGun, this.rangeMod, this.slowMo)
     else if (page === 'crew') {
       el.innerHTML = roster(s, this.filters)
       $('.fSearch input').value = this.filters.q || ''
@@ -231,7 +274,15 @@ export class Fleet {
       const active = $('.fRailTabs button[aria-pressed="true"]')
       active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
-    this.world.display(page, page === 'garage' ? demoCar(s, this.car, this.look) : null, changed, this.room)
+    const preview =
+      page === 'garage'
+        ? demoCar(s, this.car, this.look)
+        : page === 'range'
+          ? { gun: this.rangeGun, mod: this.rangeMod }
+          : null
+    this.world.display(page, preview, changed, this.room)
+    this.lastRank = rankOf(s)
+    this.host.camera.refresh()
     this.refresh()
   }
   cabinUI(original = false) {
@@ -256,10 +307,20 @@ export class Fleet {
   }
   go(page) {
     this.close()
+    this.host.camera.release()
+    this.host.camera.free = false
+    if (page === 'fight') this.fromStation = false
     const old = this.page
     this.page = page
     this.look = false
     this.render(old === page)
+  }
+  returnToBattle() {
+    if (this.page === 'range') return this.go('garage')
+    if (!this.fromStation) return this.go('fight')
+    this.close()
+    this.savePoint()
+    return this.host.story()
   }
   toast(msg) {
     const root = this.box.open ? this.box : $('.fShell')
@@ -356,6 +417,33 @@ export class Fleet {
     this.car = id
     return true
   }
+  reveal(only) {
+    const m = this.modal
+    if (m?.kind !== 'results') return
+    let order = 0,
+      rare = false
+    const rows = this.box.querySelectorAll('.fLetterCard')
+    for (const [i, r] of m.drawn.entries()) {
+      if ((only !== undefined && only !== i) || m.seen.has(i)) continue
+      m.seen.add(i)
+      const el = rows[i]
+      el.style.setProperty('--order', order++)
+      el.classList.remove('wrapped')
+      el.querySelector('.fTicketBack')?.remove()
+      if (passengers[r.id].rank === 2) rare = true
+    }
+    if (!order) return
+    audio.fx(rare ? 'rare' : only === undefined ? 'arrive' : 'ding')
+    const left = m.drawn.length - m.seen.size
+    if (left) {
+      this.box.querySelector('[data-f="revealAll"]').innerHTML = icon('ticket', 18) + '全部揭晓 · ' + left
+      this.box.querySelector('.fTicketBack')?.focus({ preventScroll: true })
+    } else {
+      this.box.querySelector('.fOpenTickets').hidden = true
+      this.box.querySelector('.fGatherResults').hidden = false
+      this.box.querySelector('.fGatherResults [data-f="close"]').focus({ preventScroll: true })
+    }
+  }
   click(e) {
     const button = e.target.closest('[data-f]')
     if (!button || button.disabled || !this.hud.contains(button)) return
@@ -372,6 +460,8 @@ export class Fleet {
     switch (f) {
       case 'tab':
         return this.go(id)
+      case 'returnBattle':
+        return this.returnToBattle()
       case 'home':
         this.close()
         return host.menu()
@@ -393,12 +483,15 @@ export class Fleet {
       case 'back':
         return this.back()
       case 'help':
+      case 'tactics':
+      case 'engineering':
       case 'settings':
       case 'wallet':
       case 'idle':
       case 'goals':
       case 'report':
       case 'history':
+      case 'wishlist':
       case 'rates':
       case 'pairs':
         return this.open(f)
@@ -409,7 +502,12 @@ export class Fleet {
       }
       case 'goal': {
         if (takeGoal(s, id, host.records))
-          this.mutated({ model: false, message: rewardText(goals.find((g) => g.id === id).reward) })
+          this.mutated({
+            model: false,
+            message:
+              rewardText(goals.find((g) => g.id === id).reward) +
+              (storyCredit[id] ? ' · 工程 +' + storyCredit[id] : ''),
+          })
         return
       }
       case 'export': {
@@ -424,6 +522,7 @@ export class Fleet {
         if (m.kind !== 'import' || !this.slot.replace(m.raw)) return this.toast('无法导入该存档')
         const data = this.slot.snapshot()
         Object.assign(s, data)
+        this.fitChange = null
         // A portable backup restores its settled battles, never replays the
         // time the file has spent on disk as new unattended combat.
         accrue(s)
@@ -463,14 +562,13 @@ export class Fleet {
         this.savePoint()
         return this.refresh()
       case 'duty':
-        this.showDuty = !this.showDuty
-        button.setAttribute('aria-pressed', String(this.showDuty))
-        $('.fBadges').hidden = !this.showDuty
-        return
+        this.close()
+        return this.toggleDuty()
       case 'inspectCar':
         if (this.have(id)) this.go('garage')
         return
       case 'push':
+        this.close()
         s.auto = !s.auto
         s.pilot.retryIn = 0
         this.savePoint()
@@ -479,23 +577,11 @@ export class Fleet {
       case 'pause':
         this.stopped = !this.stopped
         return this.refresh()
-      case 'aimEnemy': {
-        const lock = this.world.pick(e.clientX, e.clientY)
-        if (lock === -1 && b.focus === -1) {
-          const carId = this.world.pickCar(e.clientX, e.clientY)
-          if (carId && this.have(carId)) return this.go('garage')
-        }
-        if (!this.paused && b.target(lock)) audio.fx('inRange')
-        return
-      }
+      case 'aimEnemy':
+        return this.focusEnemy(e.clientX, e.clientY)
       case 'skill':
         if (!this.paused) b.use(id)
         return this.refresh()
-      case 'live': {
-        const t = this.recentTalent() || b.lastShot || b.kit.turrets[0]
-        if (t && postAt(s, t.car, t.slot) && this.have(t.car)) this.go('garage')
-        return
-      }
       case 'car':
         this.car = id
         this.look = false
@@ -503,6 +589,50 @@ export class Fleet {
       case 'look':
         this.look = !this.look
         return this.render(true)
+      case 'refit':
+        return this.open('refit', { kindKey: 'car', item: this.car })
+      case 'combos':
+        return this.open('combos', { car: this.car })
+      case 'blueprint':
+        if (m?.kind !== 'combos' || s.lab[id]) return
+        if (!research(s, id)) return this.insufficient(weapons[id].price)
+        return this.mutated({ message: weapons[id].name + '图纸已解锁', model: false })
+      case 'fitPair': {
+        if (m?.kind !== 'combos') return
+        const change = fitPair(s, m.car, n)
+        if (!change) return this.drawModal(true)
+        this.fitChange = change
+        this.look = false
+        this.mutated({ action: 'close', message: combinations[n].name + ' · 联动已启用', song: 'load' })
+        this.world.animateBuild()
+        return
+      }
+      case 'tune':
+        return this.open('refit', { kindKey: 'gun', item: id })
+      case 'specialize':
+        if (m?.kind === 'refit' && specialize(s, m.kindKey, m.item, n)) {
+          const title = m.kindKey === 'car' ? workshops[n].name : designList(m.item)[n][0]
+          this.mutated({
+            message: `已切换 · ${title}`,
+            model: m.kindKey === 'car',
+            action: 'back',
+            song: 'load',
+          })
+          this.world.animateBuild()
+        }
+        return
+      case 'range':
+        if (id && Object.hasOwn(weapons, id)) this.rangeGun = id
+        return this.go('range')
+      case 'trialMod':
+        if (this.page !== 'range' || ![0, 1, 2].includes(n) || this.rangeMod === n) return
+        this.rangeMod = n
+        return this.render()
+      case 'slowMo':
+        this.slowMo = !this.slowMo
+        button.setAttribute('aria-pressed', String(this.slowMo))
+        button.textContent = this.slowMo ? '慢放 0.4×' : '常速 1×'
+        return
       case 'rotateL':
       case 'rotateR':
         this.world.angle += f === 'rotateL' ? -0.7 : 0.7
@@ -513,16 +643,18 @@ export class Fleet {
         this.world.animateBuild()
         return
       }
+      case 'expand':
       case 'upgrade': {
         const c = carOf(s, this.car),
           was = bodyForm(c.lv)
+        if (f === 'expand' && (was.next - c.lv !== n || was.count >= 4)) return this.render(true)
         if (!upgrade(s, this.car, n)) return this.insufficient(carPrice(c, n))
         this.look = false
         const now = bodyForm(c.lv),
           added = now.count - was.count
         this.mutated({
           message: added
-            ? '解锁 ' + added + ' 个炮位 · 选择空位安装炮塔'
+            ? '解锁 ' + added + ' 个炮位 · 可免费整备'
             : was.name !== now.name
               ? '新形态 · ' + now.name
               : chassis[this.car].name + ' Lv.' + c.lv,
@@ -557,7 +689,17 @@ export class Fleet {
       case 'research': {
         const gun = carOf(s, m.car).mounts[m.index].gun
         if (!research(s, gun, n)) return this.insufficient(labPrice(s, gun, n))
-        return this.mutated({ message: weapons[gun].name + ' 全列升至 Lv.' + s.lab[gun], model: false })
+        const change = gunStage(s.lab[gun]) !== gunStage(s.lab[gun] - n)
+        this.mutated({
+          message:
+            weapons[gun].name +
+            ' 全列升至 Lv.' +
+            s.lab[gun] +
+            (change ? ' · ' + gunAppearance(s.lab[gun]) : ''),
+          model: change,
+        })
+        if (change) this.world.animateBuild()
+        return
       }
 
       case 'pick':
@@ -578,6 +720,19 @@ export class Fleet {
         return this.askMove(car, n, m.id)
       case 'confirmMove':
         return this.move(m.car, m.index, m.id)
+      case 'quickFit': {
+        const change = quickFit(s, this.car)
+        if (!change) return this.toast('已整备完毕')
+        this.fitChange = change
+        this.look = false
+        this.mutated({ message: `已装 ${change.guns} 门炮 · ${change.staff} 人上岗 · 免费`, song: 'load' })
+        if (change.guns) this.world.animateBuild()
+        return
+      }
+      case 'undoFit':
+        if (!undoFit(s, this.fitChange)) return this.toast('配置有变，已保留当前配置')
+        this.fitChange = null
+        return this.mutated({ message: '已撤销本次整备' })
       case 'staff': {
         const added = autoStaff(s)
         if (!added) return this.toast('没有空岗或待命乘客')
@@ -656,6 +811,21 @@ export class Fleet {
       case 'toCrew':
         this.filters = { status: '已招募' }
         return this.go('crew')
+      case 'wish':
+      case 'unwish': {
+        const pick = f === 'wish' ? n : null
+        if (!setWish(s, pick)) return this.close()
+        this.mutated({
+          message: pick === null ? '心愿已取消' : '心愿乘客 · ' + passengers[pick].name,
+          action: 'close',
+          model: false,
+        })
+        return
+      }
+      case 'reveal':
+        return this.reveal(n)
+      case 'revealAll':
+        return this.reveal()
       case 'recruit': {
         const drawn = recruit(s, n)
         if (!drawn) {
@@ -665,9 +835,9 @@ export class Fleet {
         }
         this.mutated({
           model: false,
-          song: drawn.some((r) => passengers[r.id].grade === 'SSR') ? 'rare' : 'arrive',
+          song: n === 10 ? 'signal' : drawn.some((r) => passengers[r.id].grade === 'SSR') ? 'rare' : 'arrive',
         })
-        this.open('results', { drawn })
+        this.open('results', { drawn, seen: new Set(n === 1 ? [0] : []) })
         return
       }
       case 'market':
@@ -678,6 +848,7 @@ export class Fleet {
       case 'buy':
         return this.buy(id)
       case 'charge':
+        if (s.engineering.packs[n] || rankOf(s) < packRanks[n]) return
         return this.open('charge', { id: n })
       case 'simulate':
         if (m.kind !== 'charge' || !simulate(s, m.id)) return
@@ -687,6 +858,14 @@ export class Fleet {
         audio.fx('ding')
         return
     }
+  }
+  focusEnemy(x, y) {
+    if (!this.paused && this.battle.target(this.world.pick(x, y))) audio.fx('inRange')
+  }
+  toggleDuty() {
+    this.showDuty = !this.showDuty
+    $('.fBadges').hidden = !this.showDuty
+    this.toast(this.showDuty ? '点值班牌进入相应车厢' : '已隐藏值班牌')
   }
   keyboard(e, code) {
     if (e.repeat && ['Space', 'Enter'].includes(code)) {
@@ -707,17 +886,18 @@ export class Fleet {
     }
     if (e.repeat) return
     if (code === 'Escape') {
-      if (this.page !== 'fight') return this.go('fight')
+      if (this.page !== 'fight') return this.returnToBattle()
       return this.open('settings')
     }
     if (/^Digit[1-6]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
     if (this.page === 'fight') {
+      if (code === 'KeyC') return this.toggleDuty()
       const button = {
         KeyP: '[data-f="pause"]',
         KeyQ: '[data-id="pulse"]',
         KeyE: '[data-id="repair"]',
         KeyR: '[data-f="routes"]',
-        KeyC: '[data-f="duty"]',
+        KeyT: '[data-f="tactics"]',
         KeyA: '#pilotPin',
       }[code]
       if (button) {
@@ -735,8 +915,14 @@ export class Fleet {
       // Preserve the previous rate up to the exact clear. The next wave uses
       // the new level even while the player is editing another page.
       this.battle.refit()
+      if (rankOf(this.s) !== this.lastRank) {
+        this.render(true)
+        if (this.modal) this.drawModal(true)
+        this.toast('工程 ' + ranks[this.lastRank].name + ' 已解锁 · 前往车库查看')
+      }
       if (purchase) {
-        if (purchase.car) this.render(true, true)
+        const level = this.s.lab[purchase.gun]
+        if (purchase.car || gunStage(level) !== gunStage(level - 1)) this.render(true, true)
         const title = purchase.car ? chassis[purchase.car].name : weapons[purchase.gun].name
         this.toast(`值守升级 · ${title} −${compact(purchase.price)} 铆币`)
       }
@@ -822,15 +1008,27 @@ export class Fleet {
     $('.fTopTools [data-f="settings"]').classList.toggle('fDot', !!this.issue || !!this.slot.message)
     if (this.modal?.kind === 'idle') this.idleUI()
     if (this.modal?.kind === 'trips') this.tripUI()
+    if (this.page === 'garage') {
+      const next = ranks[this.lastRank + 1],
+        xp = experience(s)
+      if (next) {
+        text('.fEngineering small', xp + ' / ' + next.xp + ' 经验')
+        $('.fEngineering i').style.width = (xp / next.xp) * 100 + '%'
+      }
+    }
     if (this.page !== 'fight') return
     const weather = regionAt(b.stage),
       pin = $('#vWeatherPin')
-    setHTML(pin, icon(weather.icon, 16) + '地图' + (b.region !== 'rust' ? ' · ' + weather.weather : ''))
+    setHTML(
+      $('#fWeather'),
+      icon(weather.icon, 17) + '<span>' + (b.region === 'rust' ? '地图' : weather.weather) + '</span>',
+    )
+    pin.title = '打开巡航地图 · ' + weather.weather
     pin.classList.toggle('active', b.region !== 'rust' && weatherHigh(b.time))
     text('#fLv', '机车 Lv.' + s.cars[0].lv)
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
     text('#fCount', b.defeated + '/' + b.wave.length)
-    text('#fLocation', `第 ${b.stage} 关 · ${stageName(b.stage)}`)
+    text('#fLocation', `巡航 ${b.stage} · ${stageName(b.stage)}`)
     $('.fArea').classList.toggle('fBoss', isBoss(b.stage))
     $('.fHealth').classList.toggle('fLow', b.hp / b.kit.hp < 0.35)
     meter('#fHPbar', b.hp / b.kit.hp)
@@ -852,12 +1050,8 @@ export class Fleet {
     const pilot = s.pilot
     $('#pilotPin').classList.toggle('running', pilot.on)
     $('#pilotPin').setAttribute('aria-label', '智能值守' + (pilot.on ? '已开启' : '已关闭'))
-    setHTML(
-      $('[data-f="push"]'),
-      icon(s.auto ? 'speed' : 'reset', 18) +
-        (s.auto ? '自动推进' : pilot.retryIn ? `${pilot.retryIn}胜再战` : '本关巡航'),
-    )
     text('[data-f="speed"]', s.speed + '×')
+    $('[data-f="speed"]').setAttribute('aria-label', '战斗速度 ' + s.speed + ' 倍，点击切换')
     const pause = $('[data-f="pause"]')
     setHTML(pause, icon(this.stopped ? 'play' : 'pause', 18))
     pause.setAttribute('aria-label', this.stopped ? '继续战斗' : '暂停战斗')
@@ -896,6 +1090,7 @@ export class Fleet {
         }
       }
       for (let i = 0; i < this.s.speed; i++) {
+        if (this.page === 'fight') this.view.ordnance.advance(dt)
         if (live && b.time === 0 && !b.result && this.s.pilot.team) {
           accrue(this.s, Date.now(), b.kit.perMin)
           const index = autoTeam(this.s)
@@ -954,6 +1149,7 @@ export class Fleet {
       id: this.id,
       fleet: true,
       tab: this.page,
+      range: this.world.range?.info(),
       dialog: this.modal?.kind || '',
       paused: this.paused,
       profile: this.s,
@@ -991,7 +1187,12 @@ export class Fleet {
   draw(dt) {
     this.drawTime += dt
     if (dt && this.s.pilot.eco && this.drawTime < 1 / 30 - 0.0005) return
-    this.world.draw(this.drawTime, this.paused)
+    this.world.draw(this.drawTime, this.paused, this.modal ? 0 : this.slowMo ? 0.4 : 1)
+    if (this.world.range) {
+      const { shots, hits, damage } = this.world.range
+      text('#fRangeHits', `${shots} 轮 · ${hits} 命中`)
+      text('#fRangeDamage', `累计 ${compact(Math.round(damage))} 伤害`)
+    }
     this.drawTime = 0
   }
   destroy() {

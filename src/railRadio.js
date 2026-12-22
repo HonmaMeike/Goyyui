@@ -73,12 +73,12 @@ export function radioPanel(s) {
 // initial radio contact until the tow is complete, including between locks.
 export class RadioDisplay {
   element = $('#distress')
-  refresh(state, stop, barrier) {
+  refresh(state, stop, barrier, armor = 0) {
     show('#radioBadge', stop)
     if (stop) text('#radioBadge b', state.escorts.length + '/3')
-    show('#guardNum', barrier > 0)
-    text('#guardNum b', barrier)
-    $('#guardNum').title = `护盾 ${barrier}/${barrierCapacity}`
+    show('#guardNum', barrier + armor > 0)
+    text('#guardNum b', barrier + armor)
+    $('#guardNum').title = `随车防护 ${armor} · 护盾 ${barrier}/${barrierCapacity}`
   }
   hide() {
     this.element.hidden = true

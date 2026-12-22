@@ -1,3 +1,4 @@
+import { progressDefaults } from '../src/fleetProgress.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -62,7 +63,7 @@ test('0.5 file migrates exactly once and preserves every saved preset, visit and
   assert.equal(result.sourceFormat, 2)
   assert(result.migrated)
   const s = result.value.run.data
-  assert.deepEqual(s, { ...old, pilot: newOrders(), format: 3 })
+  assert.deepEqual(s, { ...old, pilot: newOrders(), engineering: progressDefaults(), format: 4 })
   assert.equal(migrateFleet(s), s)
   assert(!migrateFleet(old).pilot.on)
   assert.equal(slot.parse(archiveFleet(s)).migrated, false)
@@ -292,8 +293,8 @@ test('offline accounting matches a sequence of live battles at each assignment a
     run(clone)
   }
   assert.deepEqual(s, { ...clone, pilot: { ...clone.pilot, away: report } })
-  assert.equal(s.coins, 2600 + report.coins - report.spent)
-  assert.equal(s.stars, 120 + report.stars)
+  assert.equal(s.coins, 1650 + report.coins - report.spent)
+  assert.equal(s.stars, 60 + report.stars)
   assert.equal(s.tickets, 10 + report.tickets)
   const credit = s.coins
   const income = collect(s)
@@ -341,7 +342,7 @@ test('a 48-hour break settles 144 battles once, even with a full passive bank', 
   assert.equal(report.wins + report.losses, 144)
   assert(report.losses > 0 && report.wins > 0)
   assert.equal(report.upgrades, 0)
-  assert.equal(s.coins, 2600 + report.coins)
+  assert.equal(s.coins, 1650 + report.coins)
   assert.equal(catchUp(s, back).report, null)
   assert(validFleet(s))
 })
@@ -424,7 +425,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 4
+  newer.run.data.format = 5
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

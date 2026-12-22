@@ -103,7 +103,7 @@ async function exercise(id) {
   await shot('pause-' + id)
   file = await exportRun(id)
   await click('menu')
-  assert.equal(await page.locator('[data-ui="start-' + id + '"]').textContent(), '继续游戏')
+  assert.equal(await page.locator('[data-ui="start-' + id + '"]').textContent(), '继续主线')
 }
 try {
   {

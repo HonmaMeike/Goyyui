@@ -22,7 +22,7 @@ await journey(
     let s = await data()
     for (const k of ['plans', 'visits', 'bookmarks', 'cars', 'mail']) assert.deepEqual(s[k], before[k])
     assert.equal(s.pilot.on, false)
-    assert.equal(s.format, 3)
+    assert.equal(s.format, 4)
 
     await load(newFleet(stamp))
     await open()
@@ -47,7 +47,7 @@ await journey(
     assert.equal(s.pilot.loss.stage, 5)
     assert.equal(s.pilot.retryIn, 3)
     assert.equal(s.stage, 4)
-    assert.equal(s.coins, 2600 + s.pilot.away.coins)
+    assert.equal(s.coins, 1650 + s.pilot.away.coins)
     assert.match(await p.locator('#fModal .pLog').innerText(), /已到账/)
     await shot('away')
     await cmd('pilot', 'report', 'dialog ')
@@ -73,6 +73,7 @@ await journey(
     assert.equal(s.coins, saved.coins)
     assert.deepEqual(s.pilot.away, saved.pilot.away)
     assert.equal(s.pilot.retryIn, 3)
+    await cmd('tactics')
     await cmd('push')
     assert.equal((await data()).pilot.retryIn, 0)
 

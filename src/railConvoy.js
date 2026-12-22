@@ -227,7 +227,8 @@ export class Convoy {
     }
   }
   refresh(stop) {
-    this.radio.refresh(this.game.state, stop, this.barrier)
+    const armor = stop ? 0 : this.game.train?.protection || 0
+    this.radio.refresh(this.game.state, stop, this.barrier, armor)
   }
   snapshot() {
     return {

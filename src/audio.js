@@ -160,6 +160,45 @@ export const audio = {
         tone(740, 202, 0.29, 'sine', 0.14)
         tone(1108, 277, 0.22, 'triangle', 0.087)
         break
+      case 'gun-burst':
+        for (const d of [0, 0.049, 0.098]) {
+          noise(0.055, 0.104, 2400, d)
+          tone(170, 76, 0.083, 'triangle', 0.114, d)
+        }
+        break
+      case 'gun-arc':
+        for (const d of [0, 0.072, 0.18]) {
+          noise(0.072, 0.13, 4700, d)
+          tone(1430, 93, 0.09, 'sawtooth', 0.037, d)
+        }
+        break
+      case 'gun-frost':
+        noise(0.32, 0.135, 4600)
+        for (const [i, f] of [1245, 1864, 2489].entries()) tone(f, f * 0.94, 0.37, 'sine', 0.035, 0.046 * i)
+        break
+      case 'gun-flak':
+        for (const d of [0, 0.063]) {
+          tone(283, 108, 0.14, 'triangle', 0.137, d)
+          noise(0.13, 0.11, 1500, d + 0.16)
+        }
+        break
+      case 'gun-rail':
+        tone(347, 1860, 0.135, 'sine', 0.107)
+        noise(0.23, 0.19, 2130, 0.134)
+        tone(150, 33, 0.31, 'sine', 0.29, 0.134)
+        break
+      case 'gun-ember':
+        noise(0.4, 0.24, 812)
+        tone(74, 54, 0.297, 'triangle', 0.144)
+        break
+      case 'gun-laser':
+        tone(960, 306, 0.39, 'triangle', 0.084)
+        tone(480, 153, 0.37, 'sine', 0.09)
+        break
+      case 'gun-rocket':
+        noise(0.4, 0.23, 1800)
+        tone(106, 593, 0.42, 'triangle', 0.084)
+        break
       case 'rocket':
         for (const d of [0, 0.16]) {
           noise(0.36, 0.25, 2100, d)

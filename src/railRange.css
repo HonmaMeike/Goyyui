@@ -1,0 +1,346 @@
+.fPreview .fRangeGo {
+  position: absolute;
+  right: var(--side);
+  bottom: var(--gap);
+  min-height: 40px;
+  padding: 0 12px;
+  background: #182d3fe8;
+  color: #ffe09a;
+  border-color: #efbb606e;
+}
+.fRange {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  color: #f0f9ff;
+  background: linear-gradient(to bottom, #0f1b2980, transparent 19% 73%, #0b152266);
+}
+.fRangeTop,
+.fRangeTop > div,
+.fRangeTop b,
+.fRangeNote,
+.fRangeNote strong,
+.fRangePick button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fRangeTop {
+  justify-content: space-between;
+  padding: 10px max(3.4vw, var(--inset));
+}
+.fRangeTop b {
+  font-size: clamp(16px, 1.58vw, 24px);
+  letter-spacing: 0.045em;
+}
+.fRangeTop b svg {
+  color: var(--gold);
+}
+.fRangeTop span,
+.fRangeNote b {
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  color: #b7cfe1;
+}
+.fRangeTop .fBtn {
+  min-height: 40px;
+  padding: 0 16px;
+  background: #1b3249;
+}
+.fRangeTop .fBtn[aria-pressed='true'] {
+  background: #ffce70;
+  color: #35200d;
+}
+.fRangeBottom {
+  display: grid;
+  gap: 12px;
+  padding: 14px max(3vw, var(--inset));
+  background: linear-gradient(180deg, #112234de, #0c1929);
+  border-top: 1px solid #dcecfc29;
+  justify-items: center;
+}
+.fRangePick {
+  width: min(100%, 1040px);
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: clamp(5px, 0.8vw, 13px);
+}
+.fRangePick button {
+  min-height: 54px;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  border: 1px solid #ecf8ff26;
+  background: #203248;
+  font-weight: 700;
+}
+.fRangePick svg {
+  color: var(--hue);
+}
+.fRangePick button[aria-pressed='true'] {
+  color: #131d2b;
+  background: var(--hue);
+  border-color: #fff9;
+  box-shadow: inset 0 -3px #16203229;
+}
+.fRangePick button[aria-pressed='true'] svg {
+  color: inherit;
+}
+.fRangeNote strong {
+  color: var(--hue);
+  white-space: nowrap;
+  font-size: 1.13em;
+}
+.fRangeNote b {
+  white-space: nowrap;
+}
+.fRangeNote span {
+  font-size: 0.95em;
+  color: #d5e5f1;
+}
+@media (max-width: 900px) {
+  .fPreview .fRangeGo {
+    top: 8px;
+    bottom: auto;
+    right: var(--inset);
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .fRangePick button {
+    min-height: 46px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .fRangePick svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .fRangeTop {
+    padding: 9px var(--inset);
+  }
+  .fRangeTop > div {
+    display: grid;
+    gap: 2px;
+  }
+  .fRangeTop > div:nth-child(2) {
+    display: flex;
+    gap: 7px;
+  }
+  .fRangeTop span {
+    font-size: 11px;
+  }
+  .fRangeTop .fBtn {
+    min-height: 40px;
+    padding: 0 11px;
+  }
+  .fRangeTop b {
+    gap: 4px;
+  }
+  .fRangeBottom {
+    gap: 10px;
+    padding: 12px var(--inset);
+  }
+  .fRangeNote {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: 100%;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .fRangeNote span {
+    grid-column: span 2;
+    line-height: 1.5;
+    min-height: 3em;
+  }
+  .fRangePick {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 365px) {
+  .fRangeTop #fRangeHits {
+    display: none;
+  }
+}
+@media (max-height: 490px) {
+  .fRangeTop {
+    padding: 5px var(--inset);
+  }
+  .fRangeTop b {
+    font-size: 14px;
+  }
+  .fRangeTop span {
+    font-size: 11px;
+  }
+  .fRangeTop > div:first-child span {
+    display: none;
+  }
+  .fRangeBottom {
+    padding: 6px var(--inset);
+    gap: 5px;
+  }
+  .fRangeNote {
+    display: flex;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .fRangeNote b {
+    display: none;
+  }
+  .fRangeNote span {
+    min-height: 0;
+  }
+  .fRangePick {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .fRangePick button {
+    font-size: 12px;
+    min-height: 38px;
+  }
+  .fRangePick svg {
+    width: 16px;
+  }
+  .fPreview .fRangeGo {
+    bottom: 4px;
+    top: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    min-height: 35px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 490px) and (max-width: 540px) {
+  .fRangePick {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .fRangeNote span {
+    display: none;
+  }
+  .fRangeNote b {
+    display: block;
+  }
+  .fRangeNote {
+    justify-content: space-between;
+  }
+  .fRangeTop #fRangeHits {
+    display: none;
+  }
+}
+@media (max-height: 410px) {
+  .fShell[data-page='range'] .fDock {
+    display: none;
+  }
+}
+/* At low landscape heights the orbit arrows straddle the range button. */
+.fPreview .fOrbit {
+  pointer-events: none;
+}
+.fPreview .fOrbit button {
+  pointer-events: auto;
+}
+.fPreview .fRangeGo {
+  white-space: nowrap;
+}
+@media (max-height: 490px) and (max-width: 550px) and (orientation: landscape) {
+  .fPreview .fOrbit {
+    inset: auto 4px 5px;
+  }
+  .fPreview .fRangeGo {
+    padding: 0 6px;
+  }
+  .fPreview .fRangeGo svg {
+    display: none;
+  }
+}
+
+.fRangeStats {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  white-space: nowrap;
+}
+.fRangeStats strong {
+  color: #ffeebf;
+}
+.fRangeTop .fRangeMode {
+  display: flex;
+  order: 1;
+  gap: 3px;
+  background: #0b152260;
+  padding: 3px;
+  border-radius: 14px;
+  border: 1px solid #dcecfc29;
+  white-space: nowrap;
+}
+.fRangeActions {
+  order: 2;
+}
+.fRangeTop .fRangeMode .fBtn {
+  background: transparent;
+  border: none;
+  min-width: 76px;
+  color: #cee4ef;
+}
+.fRangeTop .fRangeMode .fBtn[aria-pressed='true'] {
+  background: var(--hue);
+  color: #101822;
+}
+@media (max-width: 980px) {
+  .fRangeTop > div:first-child {
+    display: grid;
+    gap: 2px;
+  }
+  .fRangeTop .fRangeMode .fBtn {
+    padding: 0 10px;
+    min-width: 58px;
+  }
+}
+@media (max-width: 680px) and (min-height: 491px), (max-width: 439px) {
+  .fRangeTop {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fRangeTop .fRangeMode {
+    order: 3;
+    width: 100%;
+  }
+  .fRangeTop .fRangeMode .fBtn {
+    flex: 1;
+  }
+}
+@media (max-width: 680px) and (max-height: 490px) and (min-width: 440px) {
+  .fRangeTop > div:first-child {
+    display: none;
+  }
+}
+@media (max-width: 529px) and (max-height: 490px) {
+  .fRangeTop .fRangeMode .fBtn {
+    padding: 0 7px;
+    min-width: 52px;
+  }
+}
+@media (max-width: 365px) {
+  .fRangeStats strong {
+    width: 5.7em;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-height: 510px) {
+  .fShell[data-page='range'] .fDock {
+    display: none;
+  }
+}
+@media (min-width: 440px) and (max-width: 620px) and (max-height: 490px) {
+  .fRangePick {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .fRangePick button {
+    padding: 0 3px;
+  }
+  .fRangePick svg {
+    display: none;
+  }
+}

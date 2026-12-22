@@ -115,7 +115,7 @@ h3 {
   overflow: hidden;
   background: #13242c;
   isolation: isolate;
-  cursor: pointer;
+  cursor: default;
 }
 .cover.rail {
   left: 0;

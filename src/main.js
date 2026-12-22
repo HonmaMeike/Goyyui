@@ -1,7 +1,8 @@
 import { Rail } from './rail.js'
+import { TrainCamera } from './trainCamera.js'
 import { Fleet } from './fleet.js'
 import { FleetSlot } from './fleetSave.js'
-import { $, tools, choices } from './ui.js'
+import { $, tools, choices, notice } from './ui.js'
 import {
   info,
   home,
@@ -53,9 +54,11 @@ const gallery = $('#portraitGallery')
 const photo = $('#album img')
 const homeLabel = () => '返回主菜单'
 const playing = () => !!current && !panel
+const camera = new TrainCamera(game, () => (playing() ? current : null))
 const storeKey = 'goyyui.rail.sound'
 
 function blurKeys() {
+  camera.release()
   keys.clear()
   pointers.clear()
   current?.release()
@@ -100,12 +103,14 @@ function close() {
 }
 function resetStage() {
   close()
+  camera.free = false
   current?.destroy()
   current = null
   for (const s of ['#stage', '#hud', '#numbers', '#marks']) $(s).replaceChildren()
   $('#notice').className = ''
   $('#harm').className = ''
   $('#hud').hidden = false
+  $('#numbers').hidden = false
   $('#marks').hidden = false
   $('#marks').inert = false
   completed = captureFailed = false
@@ -117,6 +122,7 @@ function menu() {
     wasRush = !!current?.rush
   capture()
   resetStage()
+  camera.reset()
   game.hidden = true
   $('#library').hidden = false
   showHome()
@@ -128,6 +134,7 @@ function menu() {
 }
 const host = {
   keys,
+  camera,
   get paused() {
     return !!panel
   },
@@ -169,7 +176,8 @@ const host = {
         gained +
         saveStatus(captureFailed ? '进度写入失败，已保留原存档。' : slotData.message),
       (checkpoint ? btn('retry', '从本段重试', 'reset') : '') +
-        btn('restart', won ? '再玩一局' : '重新开始', 'reset', checkpoint ? 'secondary' : 'primary') +
+        btn('fleet', '回到巡航', 'train', won ? 'primary' : 'secondary') +
+        btn('restart', won ? '再玩一局' : '重新开始', 'reset', 'secondary') +
         btn('menu', homeLabel(), 'home', 'inline'),
       'over',
     )
@@ -211,24 +219,28 @@ function pause() {
     'pause',
   )
 }
-function launch(id, checkpoint, rushMode = false, fleetMode = false) {
+function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation = false) {
   if (waiting || id !== gameId) return
   waiting = true
   resetStage()
   $('#library').hidden = true
   game.className = fleetMode ? 'fleet fTheme' : rushMode ? id + ' rush' : id
   game.hidden = false
-  document.title = `${info[id].title} · ${fleetMode ? '星火远征' : rushMode ? '60 秒急援' : info[id].chapter}`
+  document.title = `${info[id].title} · ${fleetMode ? '列车巡航' : rushMode ? '60 秒急援' : info[id].chapter}`
   audio.mode(id)
   try {
+    if (!rushMode && !fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict')
+      fleetSlot.load()
     if (fleetMode) {
-      if (!fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict') fleetSlot.load()
       current = new Fleet(fleetSlot, {
         menu,
+        camera,
+        fromStation,
+        storyStage: (slotData.value.run?.data.state.stage ?? 0) + 1,
         sound: () => ui('sound'),
         full: () => ui('full'),
         story: () => {
-          menu()
+          if (!slotData.playable || slotData.status === 'bad') menu()
           ui('start-' + gameId)
         },
         sprint: () => {
@@ -241,8 +253,15 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false) {
           rush: rushRecords.read(),
         },
       })
-    } else current = new Rail(host, checkpoint, rushMode)
+    } else {
+      const fleet = rushMode ? null : fleetSlot.snapshot()
+      // Start the passive income clock even when the first trip is a story
+      // mission. Only Fleet settles it, so loading a station never pays twice.
+      if (fleet && !fleetSlot.value.run && !fleetSlot.protected) fleetSlot.persist(fleet)
+      current = new Rail(host, checkpoint, rushMode, fleet)
+    }
     current.resize()
+    camera.refresh()
     current.draw(0)
     if (!panel) document.activeElement?.blur()
     capture()
@@ -316,6 +335,17 @@ function ui(action) {
   if (action !== 'sound') audio.fx('tap')
   const [a, id] = action.split('-')
   switch (a) {
+    case 'camera':
+      return camera.toggle()
+    case 'recenter':
+      return camera.reset()
+    case 'workshop':
+    case 'sail':
+      if (!current?.train || current.phase !== 'stop' || panel || current.slotsOpen) return
+      capture()
+      if (captureFailed) return notice('当前车站未能保存，请先检查存档')
+      launch(gameId, null, false, true, a === 'workshop')
+      break
     case 'fleet':
       launch(gameId, null, false, true)
       break
@@ -481,9 +511,10 @@ if (device) {
     else if (panel === 'over' || panel === 'rushOver') menu()
     else if (panel === 'choice') return false
     else if (panel) dismiss()
+    else if (camera.free && camera.active) camera.toggle()
     else if (current?.fleet) {
       if (current.modal) current.back()
-      else if (current.page !== 'fight') current.go('fight')
+      else if (current.page !== 'fight') current.returnToBattle()
       else current.open('settings')
     } else if (current?.slotsOpen) current.action('closePanel', true)
     else if (current) pause()
@@ -512,8 +543,6 @@ document.addEventListener('click', (e) => {
   pressedButton = null
   if (button && e.detail > 0 && pressed !== button) return
   if (button && !button.disabled) return ui(button.dataset.ui)
-  const card = e.target.closest('.cover')
-  if (card && !panel) return ui('start-' + card.dataset.id)
   if (e.target === $('#veil')) {
     if (backdropDown) dismiss()
     backdropDown = false
@@ -556,7 +585,9 @@ gallery.addEventListener('lostpointercapture', () => {
 
 function focusNext(e, code) {
   const buttons = [
-    ...document.querySelectorAll(panel ? '#sheet button:enabled' : '#library button:enabled'),
+    ...document.querySelectorAll(
+      panel ? '#sheet button:enabled, #sheet .tiplist[tabindex]' : '#library button:enabled',
+    ),
   ].filter((button) => button.getClientRects().length)
   const from = buttons.indexOf(document.activeElement)
   if (!buttons.length) return
@@ -576,7 +607,18 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (camera.key(e, k)) return
   if (current?.fleet && !panel) return current.keyboard(e, k)
+  if (panel === 'help' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(k)) {
+    const list = $('#sheet .tiplist')
+    if (list) {
+      e.preventDefault()
+      if (k === 'Home' || k === 'End') list.scrollTop = k === 'Home' ? 0 : list.scrollHeight
+      else
+        list.scrollBy(0, (k.endsWith('Up') ? -1 : 1) * (k.startsWith('Page') ? list.clientHeight * 0.9 : 64))
+      return
+    }
+  }
   if (e.repeat) {
     if (k === 'Space' || k === 'Enter') e.preventDefault()
     return
@@ -634,7 +676,7 @@ function lift(e) {
   else if (!Array.from(pointers.values()).includes(a)) current.action(a, false)
 }
 game.addEventListener('pointermove', (e) => {
-  if (!playing() || current.fleet) return
+  if (!playing() || current.fleet || camera.free) return
   const a = pointers.get(e.pointerId)
   if (a === 'world' || a === 'stick') current.pointer('move', e, a)
   else if (!a && e.pointerType === 'mouse') current.pointer('hover', e, 'world')
@@ -643,6 +685,7 @@ game.addEventListener('pointerup', lift)
 game.addEventListener('pointercancel', lift)
 game.addEventListener('lostpointercapture', lift)
 function resize() {
+  camera.release()
   current?.resize()
   if (panel) current?.draw(0)
 }
@@ -705,6 +748,7 @@ function boot() {
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({
       panel,
+      camera: camera.snapshot(),
       ...current?.snapshot(),
       rushBest: rushRecords.best,
       graphics: current?.view.info(),

@@ -1,3 +1,4 @@
+import { landShots } from '../src/ballistics.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { passengers, byGrade } from '../src/fleetCast.js'
@@ -61,6 +62,7 @@ const clone = (s, fn) => {
 function kit(n = 1) {
   const s = newFleet(now)
   s.coins = 5e13
+  s.wins = 600
   s.copies.fill(1)
   for (const [i, id] of carIds.entries()) {
     if (i >= 3) assert(buyCar(s, id))
@@ -99,6 +101,7 @@ test('unlimited carriage and train upgrades unlock only real sockets at levels 3
   const s = newFleet(now)
   const c = s.cars[0]
   s.coins = 4e13
+  s.wins = 600
   assert(!install(s, 'engine', 1, 'arc'))
   assert(!assign(s, 'engine', 1, 3))
   assert(!upgrade(s, 'engine', 0))
@@ -258,7 +261,10 @@ test('shop, daily gifts, tasks, simulated receipts and first clears never charge
   assert(!trade(s, 'welcome'))
   const stars = s.stars
   assert(!simulate(s, 3))
+  assert(!simulate(s, 1))
+  s.wins = 160
   assert(simulate(s, 1))
+  assert(!simulate(s, 1))
   assert.equal(s.stars, stars + 680)
   assert.equal(s.orders, 1)
   assert(trade(s, 'ten'))
@@ -308,7 +314,7 @@ test('separate save keys, conflict recovery, local-only export, damaged data and
   assert.equal(recovered.status, 'recovered')
   assert.deepEqual(recovered.snapshot(), s)
   const future = JSON.parse(other.serialize())
-  future.run.data.format = 4
+  future.run.data.format = 5
   mem.setItem(key, JSON.stringify(future))
   const newOnly = new FleetSlot(mem)
   assert.equal(newOnly.status, 'newer')
@@ -484,6 +490,7 @@ test('weapons apply distinct effects and operators really control shot damage', 
   const c = { streak: 0, last: -1 }
   const fire = (gun) => {
     b.fire({ ...burst, gun }, target, c)
+    landShots(b, 1)
     return cluster
   }
   assert.equal(fire('burst').length, 1)

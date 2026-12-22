@@ -20,7 +20,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   isolation: isolate;
 }
-.fShell:not([data-page='fight'], [data-page='garage'], [data-page='cabin']) {
+.fShell:not([data-page='fight'], [data-page='garage'], [data-page='cabin'], [data-page='range']) {
   background: var(--grain), var(--sky);
 }
 .fTop,

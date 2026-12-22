@@ -18,6 +18,7 @@ import { Expedition } from './fleetBattle.js'
 import { isBoss } from './fleetRoutes.js'
 import { doctrines, previewPlan, layout } from './fleetFormations.js'
 import { dutyInterval, totals } from './fleetOrders.js'
+import { ceiling } from './fleetProgress.js'
 
 function count(o, key, n = 1) {
   o.stats[key] = plus(o.stats[key], n)
@@ -126,11 +127,17 @@ export function nextPurchase(s) {
         .map((t) => t.gun)
         .filter(Boolean),
     )
-    return [...guns].map((gun) => ({ gun, price: labPrice(s, gun) })).sort(byCost)[0] || null
+    return (
+      [...guns]
+        .filter((g) => s.lab[g] < ceiling(s, 'gun', s.lab[g]))
+        .map((gun) => ({ gun, price: labPrice(s, gun) }))
+        .sort(byCost)[0] || null
+    )
   }
   const list = s.cars.filter((c) => pref === 'even' || c.id === pref)
   return (
     list
+      .filter((c) => c.lv < ceiling(s, 'car', c.lv))
       .map((c) => ({ car: c.id, lv: c.lv, price: carPrice(c) }))
       .sort((a, b) => a.lv - b.lv || byCost(a, b))[0] || null
   )

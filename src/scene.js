@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { WeaponFx } from './weaponFx.js'
 import { $, floatText } from './ui.js'
 
 export const PI = Math.PI,
@@ -306,6 +307,7 @@ const screenRay = new T.Raycaster(),
   plane = new T.Plane(up, 0)
 export class View {
   scene = new T.Scene()
+  ordnance = new WeaponFx(this.scene, matchMedia('(prefers-reduced-motion: reduce)').matches)
   camera = new T.PerspectiveCamera(40, 1, 0.25, 175)
   key = new T.DirectionalLight(0xffebba, 2.05)
   ambient = new T.HemisphereLight(0xfff7ec, 0xf7b4a4, 1.7)
@@ -436,8 +438,9 @@ export class View {
       )
     }
   }
-  update(dt) {
+  update(dt, flightTime = dt) {
     this.clock += dt
+    if (flightTime) this.ordnance.advance(flightTime)
     this.shake = Math.max(0, this.shake - dt * 1.18)
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const f = this.fx[i]
@@ -464,6 +467,7 @@ export class View {
     }
   }
   draw(dt) {
+    this.ordnance.draw(this.camera)
     const a = this.sparkBatch,
       b = this.smokeBatch
     a.count = b.count = 0
@@ -498,9 +502,11 @@ export class View {
       tris: this.renderer.info.render.triangles,
       scale: this.renderer.getPixelRatio(),
       soft: this.software,
+      weapons: this.ordnance.info(),
     }
   }
   destroy() {
+    this.ordnance.destroy()
     this.scene.traverse((m) => {
       m.geometry?.dispose()
       if (m.isInstancedMesh) m.dispose()

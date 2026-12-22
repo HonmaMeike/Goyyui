@@ -1,4 +1,16 @@
 import { icon } from './icons.js'
+import {
+  ranks,
+  experience,
+  rankOf,
+  ceiling,
+  upgradeRank,
+  gunRank,
+  workshops,
+  designList,
+  storyCredit,
+} from './fleetProgress.js'
+import { stats } from './fleetState.js'
 import { audio } from './audio.js'
 import { portrait, shortButton, profile, tile, talentCard } from './fleetCards.js'
 import { passengers, byGrade } from './fleetCast.js'
@@ -7,6 +19,7 @@ import { errands, tripOf, errandPay } from './fleetState.js'
 import {
   aims,
   gunIds,
+  gunAppearance,
   weapons,
   grades,
   compact,
@@ -35,7 +48,8 @@ import {
   bought,
 } from './fleetState.js'
 import { mapView, formationView, detailPlan, writePlan } from './fleetMap.js'
-import { doctrines } from './fleetFormations.js'
+import { doctrines, pairPlan } from './fleetFormations.js'
+import { combinations, readyPair } from './fleetCombos.js'
 import { pilotPanel, awayCard, pilotSummary } from './fleetPilotUI.js'
 import { chapterBoard } from './fleetChronicle.js'
 import { episodes, readyStory } from './fleetEpisodes.js'
@@ -57,6 +71,102 @@ function face(id) {
 const titleRow = (a, b) => `<div class="fHeading fH3"><span>${a}</span><small>${b}</small></div>`
 const actions = (...a) => `<div class="fActions">${a.join('')}</div>`
 const notice = (t) => `<p class="fNote">${t}</p>`
+function engineering(s) {
+  const rank = rankOf(s),
+    xp = experience(s),
+    next = ranks[rank + 1]
+  return `<div class="fRankInfo"><strong>工程 ${ranks[rank].name} · ${xp} 经验</strong>
+  <span>${next ? '距下一阶段还差 ' + (next.xp - xp) : '全部工程阶段已解锁'}</span>
+  <div><i style="width:${next ? (100 * xp) / next.xp : 100}%"></i></div></div>
+  ${notice('巡航首通 +5，重打获胜 +1，离线值守同样累计。领取主线通关任务 +35，重逢车票和急援任务各 +10。工程经验不会被消耗。')}
+  <div class="fRankPath">${ranks
+    .map(
+      (r, i) => `<div class="${rank === i ? 'current' : rank > i ? 'done' : ''}">
+  <i>${i <= rank ? icon('check', 19) : icon('lock', 17)}</i>
+  <span><b>工程 ${r.name} <small>${i ? r.xp + ' 经验' : '初始开放'}</small></b>${r.unlock}
+    ${i === 3 ? '' : `<small>车厢最高 Lv.${r.car} · 炮塔最高 Lv.${r.gun}</small>`}</span></div>`,
+    )
+    .join('')}</div>
+  ${actions(action('goals', '领取任务', 'journal'), action('close', '知道了', 'check', 'fGold'))}`
+}
+function comboCards(s, car) {
+  return (
+    notice('同一节 Lv.6 车厢内，两门炮各有炮手就能联动。Lv.10 可同时搭配两组。同组效果不叠加。') +
+    `<div class="fComboCards">${combinations
+      .map((pair, index) => {
+        const active = readyPair(car, pair)
+        const missing = [pair.source, pair.gun].find((gun) => !s.lab[gun])
+        const plan = pairPlan(s, car.id, index)
+        let button,
+          detail = ''
+        if (active) button = `<strong>${icon('check', 16)} 已联动</strong>`
+        else if (car.lv < 6) button = `<small>${icon('lock', 15)} Lv.6</small>`
+        else if (missing) {
+          const rank = gunRank(missing)
+          if (rankOf(s) < rank) button = action('engineering', '工程 ' + ranks[rank].name, 'lock', 'fSmall')
+          else
+            button = action(
+              'blueprint',
+              '解锁 ' + weapons[missing].name.slice(-2) + ' ' + currency('coins', weapons[missing].price),
+              '',
+              'fSmall',
+              code(missing),
+            )
+        } else if (!plan) button = action('toCrew', '缺少炮手', 'user', 'fSmall')
+        else {
+          const after = plan.cars.find((c) => c.id === car.id)
+          detail = `<div class="fComboPlan">${plan.slots
+            .map((slot) => {
+              const a = car.mounts[slot],
+                b = after.mounts[slot]
+              const from = a.gun === b.gun ? '' : (a.gun ? weapons[a.gun].name.slice(-2) : '空位') + ' → '
+              return `<span>${slot + 1} 号 · ${from}${weapons[b.gun].name.slice(-2)} / ${passengers[b.op].name}</span>`
+            })
+            .join('')}</div>`
+          button = action('fitPair', '免费换装', 'gear', 'fSmall fMint', code(index))
+        }
+        return `<article data-ready="${active}"><div class="fRow"><b>${pair.name}</b>${button}</div>
+      <div class="fDuo">${labelGun(pair.source)} ＋ ${labelGun(pair.gun)}</div>
+      <p>${pair.when}，伤害 +${pair.boost}%。</p>${detail}</article>`
+      })
+      .join('')}</div>` +
+    notice('换装仅调整上面列出的炮位，保留原炮手，缺人时从待命乘客中选。换完可在车库撤销。')
+  )
+}
+function refitPanel(s, { item, kind }) {
+  const car = kind === 'car'
+  const lv = car ? carOf(s, item).lv : s.lab[item]
+  const active = car ? s.engineering.refits[item] : s.engineering.mods[item]
+  const choices = car
+    ? workshops
+    : designList(item).map(([name, desc], i) => ({ name, desc, icon: i === 2 ? 'shot' : weapons[item].icon }))
+  const card = car ? chassis[item] : weapons[item]
+  return `${titleRow(card.name + ' · Lv.' + lv, lv < 3 ? 'Lv.3 可选' : '随时免费切换')}
+    ${notice(car ? '只影响本节车厢。主线与巡航共用，切换编组时保留。' : '全列同型炮塔共用一项专精。更换炮手和编组时保留。')}
+    <div class="fSpecs">${choices
+      .map((choice, i) => {
+        let metric = ''
+        if (car) {
+          const engineering = { ...s.engineering, refits: { ...s.engineering.refits, [item]: i } }
+          const { dps, hp } = stats({ ...s, engineering })
+          metric = `<small>全列基础秒伤 ${compact(dps)} · 耐久 ${compact(hp)}</small>`
+        }
+        return `<button data-f="specialize" data-id="${i}" aria-pressed="${i === active}" ${i === active || lv < 3 ? 'disabled' : ''}>
+      ${icon(choice.icon, 25)}<span><b>${choice.name}</b>${choice.desc}${metric}</span>${i === active ? icon('check', 21) : lv < 3 ? icon('lock', 19) : icon('arrow', 18)}</button>`
+      })
+      .join('')}</div>
+    ${actions(action('back', lv < 3 ? '返回升级' : '返回', 'back'))}`
+}
+function researchButtons(s, id) {
+  const level = s.lab[id],
+    cap = ceiling(s, 'gun', level)
+  const n = Math.min(10, cap - level),
+    mod = s.engineering.mods[id]
+  return `<div class="fRow fGunLevel"><b>${gunAppearance(level)} · Lv.${level}</b>
+  ${n ? action('research', '研发 +1 ' + currency('coins', labPrice(s, id)), '', 'fGold fSmall', code(1)) : action('engineering', '工程 ' + ranks[upgradeRank('gun', level + 1)].name + ' 继续研发', 'lock', 'fCap fSmall')}
+  ${n > 1 ? action('research', '+' + n + ' ' + currency('coins', labPrice(s, id, n)), '', 'fSmall', code(n)) : ''}</div>
+  ${action('tune', level < 3 ? 'Lv.3 可选炮塔专精' : mod ? '专精 · ' + designList(id)[mod][0] + '　更换' : '选择炮塔专精', level < 3 ? 'lock' : 'gear', 'fRefit ' + (level >= 3 && !mod ? 'fReady' : ''), code(id))}`
+}
 function gunList(s, { car, index }) {
   const c = carOf(s, car),
     slot = c.mounts[index],
@@ -71,8 +181,7 @@ function gunList(s, { car, index }) {
  <label>索敌 <select id="fAim" aria-label="索敌策略">${Object.entries(aims)
    .map(([v, n]) => `<option value="${v}" ${slot.aim === v ? 'selected' : ''}>${n}</option>`)
    .join('')}</select></label></div>
- <div class="fRow fGunLevel"><b>全列同型 Lv.${s.lab[chosen]}</b>
- ${action('research', '研发 +1 ' + currency('coins', labPrice(s, chosen)), '', 'fGold fSmall', code(1))}${action('research', '+10 ' + currency('coins', labPrice(s, chosen, 10)), '', 'fSmall', code(10))}</div>
+ ${researchButtons(s, chosen)}
  </div>`
     : ''
   return `${titleRow(chassis[car].name + ' · ' + (index + 1) + ' 号位', currency('coins', s.coins))}
@@ -81,11 +190,12 @@ function gunList(s, { car, index }) {
    .map((id) => {
      const w = weapons[id],
        owned = s.lab[id],
-       equipped = id === chosen
-     return `<button data-f="install" ${code(id)} aria-pressed="${equipped}" style="--hue:${tint(w.paint)}" ${equipped ? 'disabled' : ''}>
+       equipped = id === chosen,
+       locked = !owned && rankOf(s) < gunRank(id)
+     return `<button data-f="${locked ? 'engineering' : 'install'}" ${code(id)} aria-pressed="${equipped}" style="--hue:${tint(w.paint)}" ${equipped ? 'disabled' : ''}>
   <span>${icon(w.icon, 23)} <b>${w.name}</b></span>
   <small>${w.text}</small>
-  <span>${owned ? 'Lv.' + owned : '新图纸'}<strong>${equipped ? '已安装' : owned ? '免费安装' : currency('coins', w.price)}</strong></span></button>`
+  <span>${owned ? 'Lv.' + owned : locked ? '图纸' : '新图纸'}<strong>${equipped ? '已安装' : owned ? '免费安装' : locked ? '工程 ' + ranks[gunRank(id)].name + ' 解锁' : currency('coins', w.price)}</strong></span></button>`
    })
    .join('')}</div>`
 }
@@ -102,13 +212,13 @@ function picker(s, m) {
     )
     .sort(
       (a, b) =>
-        efficiency(s, to, b.id) - efficiency(s, to, a.id) ||
-        Number(workers.has(a.id)) - Number(workers.has(b.id)),
+        Number(workers.has(a.id)) - Number(workers.has(b.id)) ||
+        efficiency(s, to, b.id) - efficiency(s, to, a.id),
     )
   const name = to.person === null ? '当前空岗' : passengers[to.person].name + ' · ' + efficiency(s, to) + '%'
   return `${titleRow(labelCar(m.car), to.name)}
  <div class="fListItem">${face(to.person)}<span><b>${name}</b><small>岗位效能 · ${to.gun ? '炮塔伤害' : chassis[m.car].trait}</small></span>${to.person === null ? '' : action('rest', '休息', 'back', 'fSmall')}</div>
- <div class="fRow fSort"><small>按效能排序 · 选择在岗成员将调岗</small>
+ <div class="fRow fSort"><small>待命优先 · 同组按效能排序</small>
  ${action('free', m.free ? '显示全部' : '只看待命', '', 'fSmall')}</div>
  <div class="fList">${
    ids
@@ -184,7 +294,7 @@ function tasks(s, records) {
        branch: 'hangNext',
        full: 'hangNext',
      }[g.id]
-     return `<div class="fListItem fGoal"><span><b>${g.name}</b><small>${g.desc} ${g.value}/${g.target}</small><span class="fRewards">${money(g.reward)}</span></span>
+     return `<div class="fListItem fGoal"><span><b>${g.name}${storyCredit[g.id] ? ' · 工程 +' + storyCredit[g.id] : ''}</b><small>${g.desc} ${g.value}/${g.target}</small><span class="fRewards">${money(g.reward)}</span></span>
    ${g.done ? '<small>已领</small>' : g.ready ? action('goal', '领取', '', 'fGold fSmall', code(g.id)) : action(target, '前往', 'arrow', 'fSmall', code(g.id))}</div>`
    })
    .join('')}</div>`
@@ -216,9 +326,15 @@ function instructions() {
   return `<div class="fHelp">${[
     [
       'train',
-      '挂机与闯关',
-      '列车自动迎战。点敌人集火，伤害提高 22%。按 C 看值班牌，点车厢直接整备。Q 释放脉冲打断首领，E 回复 36% 耐久。可开双倍速或选关重复刷取。',
+      '列车巡航',
+      '列车自动迎战。点敌人集火，伤害提高 22%。点「战术」查看编组或打开值班牌，点牌子整备车厢。Q 释放脉冲打断首领，E 回复 36% 耐久。可开双倍速或选关重复刷取。',
     ],
+    [
+      'route',
+      '改装与主线',
+      '巡航与主线共用列车。车库可直接升到新炮位，免费整备只补空炮位和空岗。点「主线」带车出发，回巡航时从当前关重新开战。',
+    ],
+    ['orbit', '自由视角', '双指拖动、捏合缩放，点「视角」后可单指旋转。电脑右键拖动，滚轮缩放，Z 回正。'],
     [
       'route',
       '世界地图 · M',
@@ -242,7 +358,12 @@ function instructions() {
     [
       'gear',
       '第一次升级',
-      '去车库把星火机车升到 3 级，给第二炮位安装免费图纸。6 级、10 级再开炮位，之后每 10 级变换涂装和翼片。升级没有等级表上限。',
+      '去车库升到 3 级，选择车体改装并免费补炮。工程 II、III 开放 6 级和 10 级炮位，工程 IV 后可无限升级。每 10 级变换涂装和翼片。',
+    ],
+    [
+      'cannon',
+      '炮塔专精与试射',
+      '同型炮塔共用研发等级。3 级可选专属弹药或狙击，免费切换。车库试射场可试用全部 8 种基础炮塔。',
     ],
     [
       'people',
@@ -257,20 +378,20 @@ function instructions() {
     [
       'star',
       '天赋觉醒',
-      '接到首封来信后，乘客的天赋会自动发动。工作岗照顾整节车厢，炮手只负责自己的炮塔。每人独立冷却 4 秒，调岗也会保留冷却。',
+      '接到首封来信后，乘客的天赋会自动发动。工作岗照顾整节车厢，炮手只负责自己的炮塔。冷却从 4 秒随默契降到 3 秒，调岗保留冷却。',
     ],
-    ['ticket', '招募与邀请', '领启程礼或做任务获得招募券。点乘务图鉴里的未招募乘客，可用信章定向邀请。'],
+    [
+      'ticket',
+      '招募与邀请',
+      '心愿可选一位 SSR，抽到其他 SSR 后下次 SSR 必得心愿乘客。点乘务图鉴里的未招募乘客，可用信章定向邀请。',
+    ],
     ['chest', '离线巡航', '在线与离线都能累计铆币和招募券。领取前最多积攒 12 小时，双倍速只影响战斗。'],
     [
       'pilot',
       '智能值守 · A',
       '开启后可自动换队、释放技能和重试前线。整备页可另选自动升级、外勤与省电模式。战报保留上次离线记录和最近一次失利。',
     ],
-    [
-      'save',
-      '自动存档',
-      '每次操作后保存到本机，换设备请先导出远征存档。主线与急援是独立玩法，进度互不覆盖。',
-    ],
+    ['save', '自动存档', '列车和巡航进度保存在远征存档，主线车站另存。60 秒急援使用固定列车，单独计分。'],
   ]
     .map(
       ([i, title, detail]) => `<article>${icon(i, 23)}<div><b>${title}</b><p>${detail}</p></div></article>`,
@@ -282,14 +403,14 @@ function settings(s, slot, issue) {
   const warn = issue || slot.message
   return `<div class="fSettings">
  <div>${action('help', '玩法说明', 'help')}${action('sound', audio.on ? '声音开' : '声音关', audio.on ? 'sound' : 'mute')}${document.fullscreenEnabled ? action('full', '全屏切换', 'full') : ''}</div>
- ${titleRow('星火远征 · 本机存档', slot.protected || slot.localOnly || slot.status === 'conflict' ? '仅暂存' : '自动保存')}
+ ${titleRow('列车巡航 · 本机存档', slot.protected || slot.localOnly || slot.status === 'conflict' ? '仅暂存' : '自动保存')}
  <div class="fNumbers">${infoRow('已通关', s.best)}${infoRow('累计胜场', s.wins)}${infoRow('乘客', countCrew(s) + '/80')}</div>
- ${warn ? `<p class="fWarn">${warn}</p>` : notice('换设备前请导出。远征存档和主线存档互不覆盖。')}
+ ${warn ? `<p class="fWarn">${warn}</p>` : notice('换设备前请导出。远征存档包含共享列车，主线存档包含旅程进度。')}
  <div>${action('export', '导出远征', 'exportFile')}${action('import', '导入远征', 'importFile', '', '', !slot.playable || slot.status === 'conflict')}</div>
  <div>${action('pilot', '智能值守 · ' + (s.pilot.on ? '已开启' : '已关闭'), 'pilot')}${action('pilot', '作战分析', 'journal', '', code('report'))}</div>
- ${titleRow('其他玩法', '保留远征进度')}
+ ${titleRow('驾驶列车', '保留远征进度')}
  <div>${action('story', '主线闯关', 'route')}${action('sprint', '60 秒急援', 'timer')}</div>
- </div>${actions(action('home', '返回主菜单', 'home'), action('close', '继续远征', 'play', 'fGold'))}`
+ </div>${actions(action('home', '返回主菜单', 'home'), action('close', '返回列车', 'play', 'fGold'))}`
 }
 function wallet(s) {
   return `<div class="fList">${Object.entries(units)
@@ -310,14 +431,21 @@ function wallet(s) {
 }
 function rateTable(s) {
   const next = drawChances(s)
+  const { wish, guaranteed } = s.engineering
+  const share = guaranteed ? 1 : 0.5
+  const odds = (group, i) =>
+    i === 2 && wish !== null
+      ? `${passengers[wish].name} ${next[i] * share}%，其他每位约 ${Number((((1 - share) * next[i]) / (group.length - 1)).toFixed(4))}%`
+      : `下次每位 ${next[i] / group.length}%`
   return `<div class="fList">${byGrade
     .map(
       (group, i) => `<div class="fListItem" data-rank="${i}"><strong class="fTag">${grades[i]}</strong>
- <span><b>基础 ${[65, 30, 5][i]}% · ${group.length} 人</b><small>下次每位 ${next[i] / group.length}%</small></span><strong>下次 ${next[i]}%</strong></div>`,
+ <span><b>基础 ${[65, 30, 5][i]}% · ${group.length} 人</b><small>${odds(group, i)}</small></span><strong>下次 ${next[i]}%</strong></div>`,
     )
     .join('')}</div>
  <div class="fSpec"><b>双保底 · 单抽十连共享</b><span>连续 9 次未获 SR 或以上，下次 SR 95%、SSR 5%。连续 39 次未获 SSR，下次必得 SSR。获得对应稀有度即重新计数，十连按顺序逐次计算。</span></div>
- <div class="fSpec"><b>全员常驻 · 同稀有度等概率</b><span>首次招募获得 1 信章。重复 R / SR / SSR 分别获得 2 / 4 / 8 信章，专属默契增加 1 级，强化岗位效能。定向邀请不改变保底。</span></div>
+ <div class="fSpec"><b>心愿 · ${wish === null ? '未设置' : passengers[wish].name}</b><span>未设置时同稀有度等概率。设置后，每次抽到 SSR 有 50% 概率为心愿乘客，其余 19 人平分另外 50%。未命中则下个 SSR 必得当前心愿，命中后重新按 50% 计算。改选保留保底。</span></div>
+ <div class="fSpec"><b>乘客默契</b><span>首次招募获得 1 信章。重复 R / SR / SSR 分别获得 2 / 4 / 8 信章，默契 +1，强化岗位效能。默契达到 2、4、7、11、16 时分别缩短天赋冷却 0.2 秒。信章邀请不改变保底。</span></div>
  ${actions(action('history', '查看记录', 'journal'), action('inviteBook', '定向邀请', 'user', 'fGold'))}`
 }
 function history(s) {
@@ -332,16 +460,74 @@ function history(s) {
      .join('') || '<p class="fNothing">还没有招募记录。</p>'
  }</div>`
 }
+function wishlist(s) {
+  const { wish, guaranteed } = s.engineering
+  const list = [...byGrade[2]].sort((a, b) => Number(!!s.copies[a.id]) - Number(!!s.copies[b.id]))
+  return `<div class="fWishRules"><b>${wish === null ? '从 20 位 SSR 中选择一人' : '心愿乘客 · ' + passengers[wish].name}</b>
+  <span>${guaranteed ? '下一个 SSR 必得心愿乘客，可改选，命中前不可取消。' : '抽到 SSR 时有 50% 概率遇见心愿乘客。若未遇见，下一个 SSR 必得。'}</span>
+  <small>SSR 基础概率 5% · 选择免费，保底次数保留</small></div>
+  <div class="fWishGrid">${list
+    .map(
+      (p) => `<button data-f="wish" ${code(p.id)} aria-pressed="${p.id === wish}">
+    ${portrait(p.id)}<b>${p.name}</b><small>${weapons[p.gun].name}</small>
+    ${p.id === wish ? icon('star', 21) : s.copies[p.id] ? icon('check', 16) : ''}</button>`,
+    )
+    .join('')}</div>
+  ${actions(wish !== null && !guaranteed ? action('unwish', '取消心愿', 'reset') : '', action('close', '返回招募', 'back', 'fGold'))}`
+}
+function results(s, m) {
+  const pending = m.drawn.length - m.seen.size
+  return `<div class="fPicks ${m.drawn.length === 1 ? 'fOnly' : ''}">${m.drawn
+    .map((item, i) => {
+      const revealed = m.seen.has(i)
+      return `<div class="fLetterCard ${revealed ? '' : 'wrapped'}" style="--order:${i}">
+    ${tile(passengers[item.id], item.first ? '新伙伴' : '默契 +1')}
+    ${
+      revealed
+        ? ''
+        : `<button type="button" class="fTicketBack" data-f="reveal" ${code(i)} aria-label="揭晓第 ${i + 1} 位乘客">
+      <small>星火号</small><span>${icon('train', 34)}</span><b>NO. ${String(i + 1).padStart(2, '0')}</b></button>`
+    }
+    </div>`
+    })
+    .join('')}</div>
+  <div class="fOpenTickets" ${pending ? '' : 'hidden'}>
+    <span>轻点车票，逐张揭晓</span>${action('revealAll', `全部揭晓 · ${pending}`, 'ticket', 'fGold')}</div>
+  <div class="fGatherResults" ${pending ? 'hidden' : ''}>
+   <div class="fRow fEarned"><span>新乘客 ${m.drawn.filter((a) => a.first).length} · 信章 +${m.drawn.reduce((a, b) => a + b.medals, 0)}</span>${currency('tickets', s.tickets)}</div>
+   ${actions(action('close', '收下', 'check'), action('toCrew', '去排班', 'people', 'fGold'))}</div>`
+}
 function offer(s, id) {
   const item = bundles.find((b) => b.id === id)
   return `<div class="fOfferInfo"><h2>${item.name}</h2><div class="fRewards">${money(item.reward)}</div></div>
  ${titleRow('需要消耗', money(item.cost))}${titleRow('当前持有', money(Object.fromEntries(Object.keys(item.cost).map((k) => [k, s[k]]))))}
  ${actions(action('close', '取消'), action('buy', canPay(s, item.cost) ? '确认兑换' : '余额不足', 'check', 'fGold', code(id), !canPay(s, item.cost) || bought(s, item)))}`
 }
+function tactics(f) {
+  const { s, battle, showDuty } = f
+  const command = (name, symbol, label, detail) =>
+    `<button data-f="${name}">${icon(symbol, 22)}<span><b>${label}</b><small>${detail}</small></span>${icon('arrow', 16)}</button>`
+  return `<p class="fNote">第 ${battle.stage} 关 · 调整战术时战斗暂停</p>
+   <div class="battleCommands">
+    ${command('formations', 'formation', '编组与演练', '切换整列装备，试打当前关卡')}
+    ${command('duty', 'people', showDuty ? '隐藏值班牌' : '显示值班牌', '点值班牌可直接改装对应车厢')}
+    ${command('push', s.auto ? 'reset' : 'speed', s.auto ? '改为本关巡航' : '开启自动推进', s.auto ? '当前胜利后自动前进' : s.pilot.retryIn ? `当前再胜 ${s.pilot.retryIn} 场挑战前线` : '当前停留在本关重复作战')}
+    ${command('report', 'pulse', '查看全列属性', '炮塔、乘客天赋与伤害加成')}
+   </div>
+   ${actions(action('close', '返回巡航', 'back', 'fGold'))}`
+}
 function board(f, m) {
   const { s, battle: b, host, slot } = f,
     p = passengers[m.id]
   switch (m.kind) {
+    case 'combos':
+      return ['同车联动 · ' + chassis[m.car].name, comboCards(s, carOf(s, m.car))]
+    case 'engineering':
+      return ['工程手册', engineering(s)]
+    case 'refit':
+      return [m.kindKey === 'car' ? '车体改装' : '炮塔专精', refitPanel(s, { item: m.item, kind: m.kindKey })]
+    case 'tactics':
+      return ['战术指挥', tactics(f)]
     case 'route':
       return ['世界地图', mapView(s, m, b)]
     case 'formations':
@@ -410,20 +596,17 @@ function board(f, m) {
       return ['招募概率', rateTable(s)]
     case 'history':
       return ['招募记录', history(s)]
+    case 'wishlist':
+      return ['心愿乘客', wishlist(s)]
     case 'results':
-      return [
-        '到站欢迎礼',
-        `<div class="fPicks ${m.drawn.length === 1 ? 'fOnly' : ''}">${m.drawn.map((item, i) => `<div style="--order:${i}">${tile(passengers[item.id], item.first ? '新伙伴' : '默契 +1')}</div>`).join('')}</div>
-   <div class="fRow fEarned"><span>新乘客 ${m.drawn.filter((a) => a.first).length} · 信章 +${m.drawn.reduce((a, b) => a + b.medals, 0)}</span>${currency('tickets', s.tickets)}</div>
-   ${actions(action('close', '收下', 'check'), action('toCrew', '去排班', 'people', 'fGold'))}`,
-      ]
+      return ['到站欢迎礼', results(s, m)]
     case 'offer':
       return ['确认兑换', offer(s, m.id)]
     case 'charge':
       return [
         '模拟充值 · 不扣费',
         `<div class="fOfferInfo"><h2>试玩星晶</h2>${currency('stars', charges[m.id], 42)}</div>
-    ${notice('仅向本机试玩存档增加虚拟星晶，没有真实交易。无需输入账号或支付信息。')}
+    ${notice('每档限领一次。仅增加本机试玩存档的虚拟星晶，无需输入账号或支付信息。')}
     ${actions(action('close', '取消'), action('simulate', '确认模拟领取', 'check', 'fMint'))}`,
       ]
     case 'receipt':
@@ -435,8 +618,8 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice(m.migrated ? `这是 0.${m.sourceFormat === 1 ? '4' : '5'} 版的远征存档。导入后会升级格式，替换当前远征。智能值守默认关闭。请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
-   ${m.migrated ? '' : notice(pilotSummary(m.data.pilot))}
+        `${notice(m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入后会升级格式，替换当前远征。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
+   ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}
    ${titleRow('乘客来信', m.data.mail.length + ' 封 · 外勤 ' + m.data.trips.length + ' 人')}
@@ -519,7 +702,7 @@ function letter(s, m) {
   return `${m.reward ? titleRow('外勤完成', money(m.reward)) : ''}<article class="fPostcard">
  <div>${portrait(id)}<div><small>寄给列车长 · ${p.line}</small><h2>${title}</h2></div>${icon('train', 36)}</div>
  <p>${body}</p><b>你的乘客 ${p.name}</b></article>
- ${talentCard(p, true)}
+ ${talentCard(p, true, s.copies[id])}
  ${notice('在工作岗时可由本节任意炮塔触发。担任炮手时由自己的炮塔触发。')}
  ${m.reward ? actions(action('place', '安排' + p.name + '上岗', 'user', 'fMint')) : ''}
  ${chapter && !m.story ? actions(action('episodeDetail', chapter.title + ' · ' + (readyStory(s, chapter.id) ? '已解锁' : '查看故事'), 'journal', '', code(chapter.id))) : ''}

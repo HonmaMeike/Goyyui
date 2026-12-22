@@ -1,5 +1,6 @@
 import { stats, clearStage, plus, travel } from './fleetState.js'
 import { activate } from './fleetTalents.js'
+import { launch, landShots, isHeavy, armorFactor } from './ballistics.js'
 import {
   zone,
   isBoss,
@@ -48,9 +49,8 @@ export function wave(n) {
   return table
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-const tough = (e) => armored(e) || e.kind === 'queen'
 function weight(e, mode) {
-  const danger = Math.max(0, Math.abs(e.z) - monsters[e.kind].reach)
+  const danger = Math.max(0, Math.abs(e.z) - (monsters[e.kind]?.reach ?? 5))
   if (mode === 'weak') return e.hp
   if (mode === 'strong') return -e.max + danger * 0.01
   if (mode === 'air' && airborne(e)) return danger - 100
@@ -63,7 +63,9 @@ export function lock(enemies, mode, focus = -1, delay = 0) {
     if (e.hp > 0) {
       if (e.id === focus) return e
       if (e.age < delay) continue
-      const value = weight(e, mode)
+      // Avoid pointing an entire formation at a nearly dead bug when
+      // another turret already has lethal damage on its way.
+      const value = weight(e, mode) + (e.incoming >= e.hp ? 1e18 : 0)
       if (value < score) {
         score = value
         pick = e
@@ -71,6 +73,73 @@ export function lock(enemies, mode, focus = -1, delay = 0) {
     }
   return pick
 }
+// Both journeys use the same weapon handling, including multi-target shots,
+// reload effects and individual crew talent cooldowns. Each supplies its own
+// enemy damage, objectives and rewards.
+export function fireVolley(battle, t, target, c) {
+  const type = t.gun,
+    special = t.mod === 1,
+    cluster = []
+  const mods = activate(battle, t, target)
+  const hit = (e, mult) => {
+    const precise = t.mod === 2 && (battle.focus === e.id || e.kind === 'queen' || e.kind === 'titan')
+    const base = t.hit * mult * (mods?.factor || 1)
+    const power = base * armorFactor(t, e) * (precise ? 1.35 : 1)
+    cluster.push({ e, amount: 0, power, base })
+  }
+  c.streak = target.id === c.last ? Math.min(5, c.streak + 1) : 0
+  c.last = target.id
+  if (type === 'arc') {
+    let last = target
+    for (let n = 0; n < (special ? 6 : 4) && last; n++) {
+      hit(last, 1 - 0.13 * n)
+      let best = 6,
+        next
+      for (const e of battle.enemies)
+        if (e.hp > 0 && !cluster.some((v) => v.e === e) && dist(e, last) < best) {
+          best = dist(e, last)
+          next = e
+        }
+      last = next
+    }
+  } else if (type === 'flak') {
+    hit(target, airborne(target) ? 2 : 0.74)
+    const next = lock(
+      battle.enemies.filter((e) => e !== target),
+      'air',
+    )
+    if (next) hit(next, airborne(next) ? 1.3 : 0.32)
+    if (special) {
+      const third = lock(
+        battle.enemies.filter((e) => e !== target && e !== next && airborne(e)),
+        'air',
+      )
+      if (third) hit(third, 1.3)
+    }
+  } else if (type === 'laser') hit(target, 1 + Math.min(1.5, c.streak * (special ? 0.6 : 0.3)))
+  else if (type === 'rail') hit(target, isHeavy(target) ? 1.7 : 1)
+  else hit(target, 1)
+  if (type === 'burst' && special) {
+    const next = lock(
+      battle.enemies.filter((e) => e !== target),
+      'close',
+    )
+    if (next) hit(next, 0.45)
+  }
+  if (mods?.echo) {
+    const next = lock(
+      battle.enemies.filter((e) => e !== target),
+      'close',
+    )
+    if (next) hit(next, 0.8 * mods.echo)
+    else if (target.hp > 0) hit(target, 0.4 * mods.echo)
+  }
+  battle.lastShot = t
+  launch(battle, t, cluster)
+  battle.notify('fire', { t, cluster, talents: mods?.ids })
+  return mods?.reload || 1
+}
+
 export class Expedition {
   constructor(s, notify = () => {}) {
     this.s = s
@@ -88,6 +157,7 @@ export class Expedition {
     this.cursor = 0
     this.defeated = 0
     this.enemies = []
+    this.inFlight = []
     this.focus = -1
     this.cool = { pulse: 0, repair: 0 }
     this.cannons = new Map()
@@ -183,63 +253,7 @@ export class Expedition {
     return value
   }
   fire(t, target, c) {
-    const type = t.gun,
-      cluster = []
-    const mods = activate(this, t, target)
-    const hit = (e, mult) =>
-      cluster.push({ e, amount: this.hurt(e, t.hit * mult * (mods?.factor || 1), type) })
-    c.streak = target.id === c.last ? Math.min(5, c.streak + 1) : 0
-    c.last = target.id
-    const aoe = (radius) => this.enemies.filter((e) => e !== target && e.hp > 0 && dist(e, target) <= radius)
-    if (type === 'arc') {
-      let last = target
-      for (let n = 0; n < 4 && last; n++) {
-        hit(last, 1 - 0.13 * n)
-        let best = 6,
-          next
-        for (const e of this.enemies)
-          if (e.hp > 0 && !cluster.some((v) => v.e === e) && dist(e, last) < best) {
-            best = dist(e, last)
-            next = e
-          }
-        last = next
-      }
-    } else if (type === 'flak') {
-      hit(target, airborne(target) ? 2 : 0.74)
-      const next = lock(
-        this.enemies.filter((e) => e !== target),
-        'air',
-      )
-      if (next) hit(next, airborne(next) ? 1.3 : 0.32)
-    } else if (type === 'rocket') {
-      hit(target, 1)
-      for (const e of aoe(3.8)) hit(e, 0.75)
-    } else if (type === 'frost') {
-      for (const e of [target, ...aoe(2.65)]) {
-        e.slow = 2
-        hit(e, e === target ? 1 : 0.64)
-      }
-    } else if (type === 'ember') {
-      for (const e of [target, ...aoe(3.2)]) {
-        if (!e.burn) e.flame = 0
-        e.burn = 2.4
-        e.flame = Math.max(e.flame, t.hit * 1.6)
-        hit(e, e === target ? 1 : 0.7)
-      }
-    } else if (type === 'laser') hit(target, 1 + c.streak * 0.3)
-    else if (type === 'rail') hit(target, tough(target) ? 1.7 : 1)
-    else hit(target, 1)
-    if (mods?.echo) {
-      const next = lock(
-        this.enemies.filter((e) => e !== target),
-        'close',
-      )
-      if (next) hit(next, 0.8 * mods.echo)
-      else if (target.hp > 0) hit(target, 0.4 * mods.echo)
-    }
-    this.lastShot = t
-    this.notify('fire', { t, cluster, talents: mods?.ids })
-    return mods?.reload || 1
+    return fireVolley(this, t, target, c)
   }
   use(key) {
     if (!Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
@@ -346,6 +360,7 @@ export class Expedition {
     }
     this.time += dt
     this.advanceWave()
+    landShots(this, dt)
     this.hp = Math.min(this.kit.hp, this.hp + this.kit.regen * dt)
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
     for (const t of this.kit.turrets) {

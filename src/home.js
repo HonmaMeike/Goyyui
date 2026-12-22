@@ -13,14 +13,29 @@ export const info = {
     intro: '循着最后的电波，把失联的队友带回曙光城。',
     resumeAt: '行驶中退出，续玩会回到本段发车前。',
     tips: [
-      ['锈湾整备', '点物资与幸存者，或按 F 依次收取。点乘员面板或按 C 分配炮手、机修和电工。'],
-      ['组装列车', '每站可加一节车厢。1 装机炮，2 装霜冻，3 强化主炮，4 维修。按回车发车。'],
+      [
+        '同一列车',
+        '巡航和主线共用车厢、炮塔与乘客。车站点「车库」改装，再点「回主线」返回原站。车体损伤和废铁只跟随本次旅程。',
+      ],
+      [
+        '第一门副炮',
+        '进车库，把机车升到 3 级，点「免费整备」补齐空位。去试射场免费比较八种武器，慢放看清落点。',
+      ],
+      ['锈湾整备', '点「收齐补给」接上幸存者，也可按 F 依次收取。按 C 调整随行队员的临时分工。'],
+      ['车站强化', '每站可用废铁加一门支援炮。1 机炮，2 霜冻，3 强化主炮，4 维修，回车发车。'],
+      [
+        '转动视角',
+        '双指拖动旋转，捏合缩放。点「视角」可单手转动，点「回正」恢复。电脑用右键拖动、滚轮缩放，Z 回正。',
+      ],
       [
         '抛缆救援',
         '第 1、2、4 程有求援信号。指针进入绿区时按 F 或点抛缆，每次点亮一扣。整备时按 V 查看车队电台。',
       ],
       ['岔路抉择', '点站名或按 M 查看路线。去冰湖能增援电工，去熔炉能强化主炮。每条支线都有不同奖励。'],
-      ['沿途火力', '按住敌人瞄准连射，直瞄威力更高。按住空格或「自动炮击」锁定近敌。点黄箱捡废铁。'],
+      [
+        '沿途火力',
+        '主炮默认自动开火。点敌人追踪集火，点空地解除，长按直瞄增伤。A 切换自动，空格临时开火。点黄箱捡废铁。',
+      ],
       ['冲过夜幕', 'W 提速或 Q 震荡都能避开落弹。电弧炮充满后按 E，留到铁脊巨兽蓄力时打断它。'],
       ['火种委托', '最后一站可按 R 挑战火种护送。迎战更强的巨兽，抵达曙光城，点亮万家灯火。'],
     ],
@@ -31,7 +46,7 @@ export function escapeText(value) {
   return String(value).replace(/[&<>"']/g, (c) => chars[c])
 }
 export function howto(id) {
-  return `<div class="tiplist">${info[id].tips.map(([t, d], i) => `<article><i>0${i + 1}</i><div><b>${t}</b><p>${d}</p></div></article>`).join('')}</div>`
+  return `<div class="tiplist" role="region" aria-label="操作说明" tabindex="0">${info[id].tips.map(([t, d], i) => `<article><i>${String(i + 1).padStart(2, '0')}</i><div><b>${t}</b><p>${d}</p></div></article>`).join('')}</div>`
 }
 export const btn = (act, label, symbol = 'play', cls = 'primary') =>
   `<button class="${cls}" data-ui="${act}">${icon(symbol, 18)}${escapeText(label)}</button>`
@@ -109,13 +124,16 @@ export function logPage(id, slot, notice = '') {
   return [content, controls]
 }
 export function startText(slot) {
-  return slot.value.run ? '继续游戏' : slot.value.lastWin ? '再玩一局' : info[slot.game].opening
+  return slot.value.run ? '继续主线' : slot.value.lastWin ? '重走主线' : info[slot.game].opening
 }
 export function home(slot, best = 0, fleet) {
   const id = slot.game,
     a = info[id],
     { run, wins } = slot.value
   const label = startText(slot)
+  const roster =
+    fleet?.cars.flatMap((c) => [c.work, ...c.mounts.map((t) => t.op)]).filter((id) => id !== null) || []
+  const faces = [...new Set([...roster, 12, 4, 1])].slice(0, 3)
   const detail = run ? escapeText(run.label) : wins ? '已通关 ' + wins + ' 次' : ''
   const status = detail
     ? `<div class="lastPlace">${icon(run ? 'save' : 'award', 16)}<span>${detail}</span></div>`
@@ -123,14 +141,14 @@ export function home(slot, best = 0, fleet) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>失联车队
+        <div class="genre">${icon('train', 23)}<i></i>一路同行
           <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
         </div>
         <h1>${a.title}</h1>
-        <p class="pitch">向曙光城进发，带每一位乘客回家。</p>
+        <p class="pitch">在车库改装，开同一列车闯主线、跑巡航。</p>
         <button class="fleetLink" data-ui="fleet">
-        <span class="fleetLineup">${[8, 64, 79].map((id) => portrait(id)).join('')}</span>
-        <span><b>星火远征</b><small>${fleet ? `${fleet.pilot?.on ? '值守中' : '挂机中'} · 机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关` : '移动堡垒 · 智能值守'}</small></span>${icon('arrow', 25)}</button>
+        <span class="fleetLineup">${faces.map((id) => portrait(id)).join('')}</span>
+        <span><b>列车巡航</b><small>${fleet ? `机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关 · ${fleet.pilot?.on ? '值守中' : '自动战斗'}` : '挂机战斗 · 车库改装 · 乘客排班'}</small></span>${icon('arrow', 25)}</button>
         <div class="calls">
           <button class="launch" data-ui="start-${id}" aria-label="${label} · ${a.title}">${icon('play', 18)}${label}</button>
           <div class="sideCalls">
@@ -141,7 +159,7 @@ export function home(slot, best = 0, fleet) {
         ${status}
       </div>
       <button class="rushLink" data-ui="sprint" aria-label="60 秒急援 · 计时挑战">
-        ${icon('timer', 25)}<span><b>60 秒急援</b><small>${best ? '最高 ' + best + ' 分' : '独立挑战'}</small></span>${icon('arrow', 18)}
+        ${icon('timer', 25)}<span><b>60 秒急援</b><small>${best ? '最高 ' + best + ' 分' : '固定列车'}</small></span>${icon('arrow', 18)}
       </button>
     </section>`
 }
@@ -160,7 +178,7 @@ function faceLinks(caption) {
 export function sprintBrief(best) {
   return `<div class="rushCrew">${faceLinks(true)}</div>
     <p class="copy rushDesc">守住列车 60 秒，接回三位队友。全员归队且没有失手，就能拿到 S 级评价。</p>
-    <div class="rushInstructions"><p>${icon('shot', 18)}<span>按住空格或「自动炮击」开火。用震荡波或提速拦截落弹，点补给箱修复 8 点车体。</span></p>
+    <div class="rushInstructions"><p>${icon('shot', 18)}<span>使用固定列车，主炮自动开火。点敌人集火，震荡或提速拦截落弹，补给箱修复 8 点车体。</span></p>
     <p>${icon('cable', 18)}<span>指针进绿区时按 F 或点「抛缆」。救人得 1000 分，越快越高。击退敌人得 10 分，补给得 30 分。</span></p></div>
     <p class="rushBest">${best ? '最高 ' + best + ' 分 · ' : ''}独立计分，保留主线存档</p>`
 }
@@ -174,6 +192,6 @@ export function sprintSummary(report, record, fresh) {
       ['击退', kills],
       ['失手', errors],
     ])}
-    <p class="copy">${survived ? (rank === 'S' ? '全员归队，六扣全中！海岸电台已收到你的呼叫。' : '接回三人且全程抛缆零失误，就能获得 S 级。') : '按住自动炮击，用震荡波清理近敌。每个补给箱能修复 8 点车体。'}</p>
+    <p class="copy">${survived ? (rank === 'S' ? '全员归队，六扣全中！海岸电台已收到你的呼叫。' : '接回三人且全程抛缆零失误，就能获得 S 级。') : '开启主炮自动开火，用震荡波清理近敌。每个补给箱能修复 8 点车体。'}</p>
     <p class="rushBest">救援 ${score - kills * 10 - boxes * 30} · 击退 ${kills * 10} · 补给 ${boxes * 30}</p>`
 }

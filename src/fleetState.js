@@ -13,6 +13,10 @@ import {
 } from './fleetCatalog.js'
 import { passengers, byGrade } from './fleetCast.js'
 import { newOrders } from './fleetOrders.js'
+import { circuit, isBoss } from './fleetRoutes.js'
+import { linked } from './fleetCombos.js'
+import { progressDefaults, rankOf, carRank, gunRank, ceiling, chooseSSR, packRanks } from './fleetProgress.js'
+import { talentCooldown } from './fleetTalents.js'
 
 // These are the only resources that can be spent. All four are obtainable offline.
 export const units = { coins: '铆币', stars: '星晶', tickets: '招募券', medals: '信章' }
@@ -40,11 +44,12 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [makeCar('engine', 12, 4), makeCar('guard', 1, 2), makeCar('cargo', 0)]
   return {
-    format: 3,
+    format: 4,
+    engineering: progressDefaults(),
     pilot: newOrders(),
     ...journeyDefaults(),
-    coins: 2600,
-    stars: 120,
+    coins: 1650,
+    stars: 60,
     tickets: 10,
     medals: 0,
     cars,
@@ -119,7 +124,7 @@ export function assign(s, car, slot, id) {
   place(s, to, id)
   return true
 }
-export function autoStaff(s) {
+export function autoStaff(s, priorityCar) {
   const all = posts(s),
     on = new Set(all.map((t) => t.person)),
     filled = new Set()
@@ -128,7 +133,11 @@ export function autoStaff(s) {
   for (const t of all.filter((t) => t.person === null)) {
     for (const p of passengers)
       if (!on.has(p.id) && s.copies[p.id])
-        pool.push({ id: p.id, t, weight: efficiency(s, t, p.id) - efficiency(s, t) })
+        pool.push({
+          id: p.id,
+          t,
+          weight: efficiency(s, t, p.id) - efficiency(s, t) + (priorityCar === t.car ? 200 : 0),
+        })
   }
   for (const { id, t } of pool.sort((a, b) => b.weight - a.weight)) {
     if (filled.has(t) || on.has(id)) continue
@@ -148,7 +157,13 @@ export function pairBonus(s) {
   return Object.fromEntries(links.map((link, i) => [link.key, (Math.floor(counts[i] / 2) * link.buff) / 100]))
 }
 export function buyCar(s, id) {
-  if (!carIds.includes(id) || carOf(s, id) || !pay(s, { coins: chassis[id].price })) return false
+  if (
+    !carIds.includes(id) ||
+    carOf(s, id) ||
+    rankOf(s) < carRank(id) ||
+    !pay(s, { coins: chassis[id].price })
+  )
+    return false
   const item = makeCar(id)
   s.cars.push(item)
   const gun = chassis[id].start
@@ -159,18 +174,47 @@ export function buyCar(s, id) {
 function batchPrice(first, step, n) {
   return n * (first + ((n - 1) * step) / 2)
 }
+// Add fabrication costs from each threshold onward. This is equivalent to
+// buying one level at a time even for a six-figure batch.
+function fabrication(lv, n, rows) {
+  return rows.reduce((total, [start, price, step]) => {
+    const first = Math.max(lv, start),
+      count = Math.max(0, lv + n - first)
+    return total + batchPrice(price + (first - start) * step, step, count)
+  }, 0)
+}
 export function carPrice(c, n = 1) {
   const engine = c.id === 'engine'
-  return batchPrice((engine ? 120 : 75) + (c.lv - 1) * (engine ? 34 : 22), engine ? 34 : 22, n)
+  return fabrication(c.lv, n, [
+    [1, engine ? 120 : 75, engine ? 34 : 22],
+    [3, 170, 64],
+    [5, 390, 141],
+    [9, 1150, 265],
+    [14, 1750, 410],
+  ])
 }
 export function labPrice(s, gun, n = 1) {
   const level = s.lab[gun]
   if (!level) return weapons[gun].price
-  return batchPrice(100 + level * 42, 42, n)
+  return fabrication(level, n, [
+    [1, 142, 42],
+    [2, 185, 65],
+    [3, 341, 112],
+    [6, 850, 191],
+    [10, 2300, 325],
+  ])
 }
 export function upgrade(s, id, n = 1) {
   const c = carOf(s, id)
-  if (!c || !Number.isSafeInteger(n) || n < 1 || !pay(s, { coins: carPrice(c, n) })) return false
+  if (
+    !c ||
+    !Number.isSafeInteger(n) ||
+    n < 1 ||
+    !Number.isSafeInteger(c.lv + n) ||
+    c.lv + n > ceiling(s, 'car', c.lv) ||
+    !pay(s, { coins: carPrice(c, n) })
+  )
+    return false
   c.lv += n
   while (c.mounts.length < sockets(c.lv)) c.mounts.push(mount())
   return true
@@ -180,7 +224,9 @@ export function research(s, gun, n = 1) {
     !gunIds.includes(gun) ||
     !Number.isSafeInteger(n) ||
     n < 1 ||
-    (!s.lab[gun] && n !== 1) ||
+    (!s.lab[gun] && (n !== 1 || rankOf(s) < gunRank(gun))) ||
+    !Number.isSafeInteger(s.lab[gun] + n) ||
+    s.lab[gun] + n > ceiling(s, 'gun', s.lab[gun]) ||
     !pay(s, { coins: labPrice(s, gun, n) })
   )
     return false
@@ -228,7 +274,7 @@ export function stats(s) {
   let hp = 90
   for (const c of s.cars) {
     values[c.id] = benefits(s, c)
-    hp += 40 + 13 * (c.lv - 1)
+    hp += (40 + 13 * (c.lv - 1)) * (s.engineering.refits[c.id] === 2 ? 1.6 : 1)
   }
   const haste = 1 + b.haste + values.volt,
     power = (1 + values.engine) * (1 + b.damage)
@@ -237,9 +283,26 @@ export function stats(s) {
     .map((t) => {
       const c = carOf(s, t.car),
         g = weapons[t.gun]
-      const hit = (g.hit * power * carPower(c.lv) * gunPower(s.lab[t.gun]) * efficiency(s, t)) / 100
+      const refit = s.engineering.refits[c.id],
+        rapid = refit === 1
+      const hit =
+        ((g.hit * power * carPower(c.lv) * gunPower(s.lab[t.gun]) * efficiency(s, t)) / 100) *
+        (rapid ? 0.92 : 1)
       const talents = [c.work, t.person].filter((id) => id !== null && s.mail.includes(id))
-      return { ...t, key: t.car + '-' + t.slot, hit, cd: g.cd / haste, aim: c.mounts[t.slot].aim, talents }
+      const delays = Object.fromEntries(talents.map((id) => [id, talentCooldown(s.copies[id])]))
+      const link = t.person === null ? null : linked(c, t.gun)
+      return {
+        ...t,
+        key: t.car + '-' + t.slot,
+        hit,
+        cd: g.cd / haste / (rapid ? 1.25 : 1),
+        aim: c.mounts[t.slot].aim,
+        talents,
+        delays,
+        refit,
+        link,
+        mod: s.engineering.mods[t.gun],
+      }
     })
   const dps = turrets.reduce((v, t) => v + t.hit / t.cd, 0)
   return {
@@ -294,7 +357,8 @@ export function recruit(s, n, rng = Math.random) {
       roll = rng() * 100
     const rank = roll < r ? 0 : roll < r + sr ? 1 : 2
     const list = byGrade[rank],
-      p = list[Math.floor(rng() * list.length)]
+      sample = rng(),
+      p = rank === 2 ? chooseSSR(s, list, sample) : list[Math.floor(sample * list.length)]
     s.sinceSSR = rank === 2 ? 0 : s.sinceSSR + 1
     s.sinceSR = rank > 0 ? 0 : s.sinceSR + 1
     const first = !s.copies[p.id],
@@ -329,7 +393,7 @@ export const bundles = [
     name: '启程见面礼',
     once: true,
     cost: {},
-    reward: { coins: 1500, tickets: 5, medals: 5 },
+    reward: { coins: 450, tickets: 2, medals: 3 },
   },
   {
     id: 'morning',
@@ -338,7 +402,7 @@ export const bundles = [
     name: '每日补给',
     daily: true,
     cost: {},
-    reward: { stars: 60, tickets: 1, coins: 360 },
+    reward: { stars: 60, tickets: 1, coins: 250 },
   },
   {
     id: 'workshop',
@@ -347,7 +411,7 @@ export const bundles = [
     name: '整备站礼包',
     once: true,
     cost: { stars: 120 },
-    reward: { coins: 4100, tickets: 2 },
+    reward: { coins: 1500, tickets: 1 },
   },
   {
     id: 'meet',
@@ -367,19 +431,26 @@ export const bundles = [
     cost: { stars: 540 },
     reward: { tickets: 10 },
   },
-  { id: 'coins', tab: 'shop', icon: 'chest', name: '铆币箱', cost: { stars: 60 }, reward: { coins: 1200 } },
+  { id: 'coins', tab: 'shop', icon: 'chest', name: '铆币箱', cost: { stars: 60 }, reward: { coins: 900 } },
   {
     id: 'post',
     tab: 'shop',
     icon: 'journal',
     name: '远方来信',
-    cost: { coins: 1800 },
+    cost: { coins: 4200 },
     reward: { medals: 2 },
   },
 ]
 export const charges = [120, 680, 1680]
 export function simulate(s, index) {
-  if (!Number.isInteger(index) || !charges[index]) return false
+  if (
+    !Number.isInteger(index) ||
+    !charges[index] ||
+    s.engineering.packs[index] ||
+    rankOf(s) < packRanks[index]
+  )
+    return false
+  s.engineering.packs[index] = true
   s.orders = plus(s.orders, 1)
   s.lastPack = charges[index]
   earn(s, { stars: charges[index] })
@@ -406,7 +477,7 @@ export const goals = [
     name: '一车双炮',
     desc: '一节车厢装上 2 座炮塔',
     target: 2,
-    reward: { coins: 500, stars: 60 },
+    reward: { coins: 500, medals: 3 },
     metric: (s) => Math.max(...s.cars.map((c) => c.mounts.filter((a) => a.gun).length)),
   },
   {
@@ -414,7 +485,7 @@ export const goals = [
     name: '加挂新车',
     desc: '列车扩充至 4 节',
     target: 4,
-    reward: { coins: 800, tickets: 2 },
+    reward: { coins: 800, medals: 4 },
     metric: (s) => s.cars.length,
   },
   {
@@ -422,7 +493,7 @@ export const goals = [
     name: '穿过锈谷',
     desc: '远征通关第 5 关',
     target: 5,
-    reward: { coins: 1000, tickets: 3 },
+    reward: { coins: 1000, tickets: 1 },
     metric: (s) => s.best,
   },
   {
@@ -430,7 +501,7 @@ export const goals = [
     name: '满座',
     desc: '招募 12 位不同的乘客',
     target: 12,
-    reward: { medals: 8, stars: 60 },
+    reward: { medals: 8, coins: 300 },
     metric: countCrew,
   },
   {
@@ -446,7 +517,7 @@ export const goals = [
     name: '万里同乡',
     desc: '同时安排 4 名同乡上岗',
     target: 4,
-    reward: { medals: 6, stars: 120 },
+    reward: { medals: 6, stars: 30 },
     metric: (s) => Math.max(...lineCounts(s)),
   },
   {
@@ -504,11 +575,15 @@ export function takeGoal(s, id, record = {}) {
 }
 export function stagePrize(s, stage, prize = stats(s).prize) {
   const first = s.best < stage,
-    boss = stage % 5 === 0
+    boss = isBoss(stage)
+  // Save the larger payouts for the end of a circuit. Each stop only
+  // grants tickets and crystals on the first successful visit.
+  const tier = stage > circuit ? 2 : 1
+  const tickets = stage % circuit === 0 ? 5 : stage > circuit ? 2 : Math.ceil(stage / 10)
   return {
     coins: Math.round((45 + stage * 5) * (boss ? 1.7 : 1) * (first ? 2 : 1) * prize),
-    stars: first ? (boss ? 90 : 30) : 0,
-    tickets: first && boss ? 2 : 0,
+    stars: first ? (boss ? 30 : 5) * tier : 0,
+    tickets: first && boss ? tickets : 0,
   }
 }
 export function clearStage(s, prize) {

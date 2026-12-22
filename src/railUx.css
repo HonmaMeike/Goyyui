@@ -1,0 +1,703 @@
+/* Main story. The workshop uses persistent resources. The lower row
+   consumes only scrap earned on this journey. */
+#game.rail {
+  --story-base: max(3.8vh, env(safe-area-inset-bottom), 18px);
+  --station-row: 74px;
+}
+#game.rail #stationDock {
+  bottom: calc(var(--story-base) + var(--station-row));
+  width: min(618px, 94vw);
+  gap: 6px;
+  justify-content: center;
+}
+#stationDock > * {
+  flex: 1;
+  background: #16242eee;
+  border: 1px solid #b5d4dd55;
+  border-radius: 9px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 47px;
+  padding: 5px 8px;
+  color: #fff3da;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  gap: 6px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px #0815192e;
+}
+#stationDock .stationGarage {
+  flex: 1.28;
+  text-align: left;
+}
+#stationDock .stationGarage small {
+  display: block;
+  font: 600 11px/1.35 system-ui;
+  color: #aed5de;
+}
+#stationDock [data-act='gather'] {
+  flex: 1.24;
+  border-color: #9af9dd;
+  color: #122831;
+  background: #9af4d6;
+}
+#stationDock .stationReady {
+  flex: 1.24;
+  color: #a3f4d6;
+}
+#stationDock button:active {
+  transform: translateY(2px);
+}
+#game.rail:has(#stationDock:not([hidden])) #objective {
+  bottom: calc(var(--story-base) + var(--station-row) + 52px);
+}
+#game.rail [data-act='auto']:not(.active) {
+  background: var(--glass);
+  color: #ffe2aa;
+  border: 1px solid #ffbc6677;
+}
+#game.rail [data-act='auto'].active {
+  color: #132d32;
+  background: #9af4d6;
+  box-shadow:
+    inset 0 1px 0 #eafffa,
+    0 4px 12px #16383130;
+}
+#game.rail #cross.locked {
+  color: #ffe59f;
+  filter: drop-shadow(0 1px 2px #481000);
+}
+#game.rail #cross.locked::before {
+  content: '集火';
+  position: absolute;
+  bottom: 116%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #38281fe6;
+  color: #ffe5a0;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 750;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+#game.rail #cross.locked svg {
+  stroke-width: 2.4;
+}
+#game.rail .reward,
+#game.rail #radioBadge,
+#game.rail #railBeacon,
+#game.rail .tool,
+#game.rail .rpRoster button {
+  min-height: 42px;
+  min-width: 42px;
+}
+@media (max-width: 880px), (max-height: 540px) {
+  #game.rail {
+    --story-base: max(12px, env(safe-area-inset-bottom));
+    --station-row: 61px;
+  }
+}
+@media (max-width: 680px) {
+  #game.rail {
+    --station-row: 78px;
+  }
+  #game.rail #stationDock {
+    width: calc(90vw + 16px);
+    gap: 4px;
+  }
+  #stationDock > * {
+    font-size: clamp(11px, 3.2vw, 13px);
+    gap: 4px;
+    padding: 4px;
+    letter-spacing: 0;
+  }
+  #stationDock .stationGarage small {
+    font-size: 10px;
+  }
+  #game.rail:has(#stationDock:not([hidden])) #objective {
+    font-size: clamp(10px, 3.1vw, 13px);
+    padding-inline: 8px;
+    max-width: 98vw;
+    width: max-content;
+    border-radius: 6px;
+    background: #171d26c9;
+  }
+}
+@media (max-width: 380px) {
+  #game.rail .railhp {
+    padding: 4px 7px;
+    gap: 6px;
+  }
+  #game.rail .railhp .stores {
+    display: grid;
+    gap: 2px;
+    padding-left: 6px;
+    font-size: 12px;
+  }
+  #game.rail .railhp .stores svg {
+    width: 15px;
+    height: 16px;
+  }
+}
+@media (max-width: 359px) {
+  #game.rail .tools {
+    gap: 2px;
+  }
+  #game.rail .tool {
+    min-width: 38px;
+    min-height: 40px;
+  }
+  #stationDock .stationGarage > svg {
+    display: none;
+  }
+}
+@media (max-height: 495px) {
+  #game.rail:has(#stationDock:not([hidden])) #objective {
+    display: none;
+  }
+  #game.rail #stationDock {
+    width: 476px;
+    max-width: 96vw;
+  }
+}
+@media (max-height: 425px) and (max-width: 680px) and (orientation: landscape) {
+  #game.rail {
+    --station-row: 51px;
+  }
+  #game.rail #shop .action {
+    flex-direction: row;
+    gap: 4px;
+    min-height: 45px;
+    padding-block: 4px;
+  }
+  #game.rail #shop .action svg {
+    width: 18px;
+    height: 18px;
+  }
+  #game.rail #shop .action b {
+    font-size: 12px;
+  }
+  #game.rail #stationDock > * {
+    min-height: 43px;
+  }
+}
+#game.rail .reward.stationMark {
+  width: 62px;
+  gap: 4px;
+  padding-inline: 2px;
+}
+#game.rail .stationMark.shifted:after {
+  left: 50%;
+  top: 100%;
+  height: 1.5px;
+  border: none;
+  width: var(--pointer-length);
+  transform-origin: left center;
+  transform: rotate(var(--pointer-angle));
+  background: currentColor;
+  opacity: 0.75;
+  pointer-events: none;
+}
+#game.rail .stationMark.shifted {
+  animation: none;
+}
+
+/* Navigation and refitting */
+#game.fleet .fTopTools .fCircle,
+#game.fleet .fHome,
+#game.fleet .fWallet,
+#game.fleet .fGarage :is(.fBtn, .fFastFit, [data-f='look'], .fCircle, .fPost) {
+  min-height: 42px;
+  min-width: 42px;
+}
+#game.fleet .fHome {
+  justify-content: center;
+  font-size: 15px;
+  letter-spacing: 0;
+  gap: 5px;
+}
+#game.fleet .fHome[data-f='returnBattle'] {
+  color: #b6f3e5;
+  background: #19333e;
+  border: 1px solid #6fddcb4a;
+  border-radius: 12px;
+  padding-right: 12px;
+}
+#game.fleet .fHome[data-f='returnBattle'] svg {
+  background: none;
+  border: 0;
+  color: currentColor;
+  padding: 5px;
+  width: 30px;
+  height: 30px;
+}
+#game.fleet .fHome[data-f='returnBattle'] span {
+  display: block;
+}
+#game.fleet .fNeeded button.fExpand {
+  color: #ffe4a3;
+  background: #6a45273b;
+  border: 1px solid #ecb15778;
+  font-size: inherit;
+  font-weight: 720;
+  border-radius: 9px;
+  padding: 5px 10px;
+}
+#game.fleet .fExpand .fCash {
+  font-size: inherit;
+  gap: 3px;
+}
+.fFitRow {
+  border-radius: 12px;
+  border: 1px solid #63d4bb6b;
+  margin-block: 10px;
+  background: linear-gradient(126deg, #145050, #173945);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #a9ffdf;
+  font-weight: 720;
+}
+.fFitRow [data-f='quickFit'],
+.fFitRow > span,
+.fFitRow b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fFitRow [data-f='quickFit'],
+.fFitRow > span {
+  padding: 8px 11px;
+  flex: 1;
+  min-height: 50px;
+  font-size: 14px;
+}
+.fFitRow > .fBtn {
+  margin-right: 5px;
+}
+.fFitRow small {
+  margin-left: 4px;
+  color: #b5d7d6;
+  font-size: 11px;
+  font-weight: 500;
+}
+.fFitRow b {
+  margin-left: auto;
+  font-size: 13px;
+  gap: 3px;
+}
+.fFitRow [data-f='quickFit']:hover {
+  background: #b9fff810;
+}
+@media (max-width: 720px), (max-height: 495px) {
+  #game.fleet .fTop {
+    padding-block: max(4px, env(safe-area-inset-top)) 4px;
+    gap: 4px;
+  }
+  #game.fleet .fHome[data-f='returnBattle'] {
+    font-size: 13px;
+    padding-right: 9px;
+    gap: 0;
+  }
+  #game.fleet .fHome[data-f='returnBattle'] svg {
+    width: 25px;
+  }
+  #game.fleet .fWallet .fCash[data-unit='medals'] {
+    display: none;
+  }
+  #game.fleet .fWallet.dense .fCash[data-unit='tickets'] {
+    display: none;
+  }
+  #game.fleet .fTopTools {
+    gap: 3px;
+  }
+  #game.fleet .fHome[data-f='home'] svg {
+    width: 42px;
+    height: 42px;
+  }
+  #game.fleet .fWallet .fCash {
+    font-size: 13px;
+  }
+}
+@media (max-width: 359px), (max-height: 495px) {
+  .fFitRow small,
+  #game.fleet .fWallet .fCash[data-unit='tickets'] {
+    display: none;
+  }
+  #game.fleet .fNeeded button.fExpand {
+    padding-inline: 5px;
+    letter-spacing: 0;
+    font-size: 11px;
+    gap: 3px;
+  }
+  #game.fleet .fNeeded button[data-f='look'] {
+    padding-left: 0;
+    white-space: nowrap;
+  }
+  .fFitRow [data-f='quickFit'],
+  .fFitRow > span {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .fFitRow b {
+    font-size: 12px;
+  }
+}
+
+/* A single combat toolbar, in the same order at all screen sizes. */
+.fBattleTop .vWayTools {
+  grid-area: auto;
+  align-self: center;
+  justify-self: end;
+  margin: 0;
+  gap: 6px;
+}
+.fBattleTop .vWayTools button,
+#game.fleet #fChallenge {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+  font-weight: 720;
+  line-height: 1;
+  padding: 8px 11px;
+}
+.fBattleTop .vWayTools .storyJump {
+  background: linear-gradient(125deg, #ffe4a0, #ffb158);
+  border-color: #ffe6ad;
+  color: #342114;
+  box-shadow:
+    inset 0 1px 0 #fff8,
+    0 3px 12px #371a0a30;
+}
+#fWeather {
+  display: grid;
+  font-size: 11px;
+  justify-items: center;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+.fBattleTop .fArea .fGauge,
+.fBattleTop .fHealth .fGauge {
+  min-width: 0;
+}
+.fBattleTop .fGauge strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fBattleTop .fGauge small {
+  white-space: nowrap;
+}
+.battleCommands {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0;
+}
+.battleCommands button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 65px;
+  gap: 14px;
+  padding: 10px 15px;
+  color: var(--gold);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(117deg, #254256, #152638);
+}
+.battleCommands button span {
+  flex: 1;
+  color: #fff;
+  display: grid;
+  gap: 5px;
+}
+.battleCommands button small {
+  color: #b7cfde;
+  font-size: 13px;
+}
+.battleCommands button:hover {
+  border-color: #ffcf77;
+}
+#game.fleet #fChallenge {
+  min-height: 40px;
+  font-size: 13px;
+}
+@media (max-width: 990px) {
+  .fBattleTop .vWayTools button {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  .fBattleTop .vWayTools {
+    gap: 4px;
+  }
+  #fWeather span {
+    display: none;
+  }
+  .fBattleTop .fArea,
+  .fBattleTop .fHealth {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 735px) and (min-height: 521px),
+  (max-aspect-ratio: 3/4),
+  (max-width: 699px) and (orientation: portrait) {
+  .fBattleTop {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 6px;
+  }
+  .fBattleTop .fHealth,
+  .fBattleTop .fArea {
+    width: 100%;
+  }
+  .fBattleTop .vWayTools {
+    grid-column: 1/-1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .fBattleTop .vWayTools button {
+    flex: 1;
+    padding: 6px 5px;
+    gap: 4px;
+    min-height: 43px;
+  }
+  .fBattleTop .vWayTools button:nth-last-child(-n + 2) {
+    flex: none;
+    width: 44px;
+  }
+  .fBattleTop .vWayTools .storyJump {
+    flex: 1.55;
+  }
+  #fWeather {
+    display: flex;
+  }
+}
+@media (max-width: 380px) {
+  .fBattleTop .vWayTools button {
+    font-size: 12px;
+  }
+  .fBattleTop .vWayTools button:nth-last-child(-n + 2) {
+    min-width: 40px;
+    width: 40px;
+  }
+  .fBattleTop .vWayTools button:nth-child(-n + 2) svg {
+    display: none;
+  }
+  #fWeather svg {
+    width: 14px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fBattleTop {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr) auto;
+    gap: 6px;
+  }
+  .fBattleTop .vWayTools {
+    grid-column: auto;
+    width: auto;
+  }
+  .fBattleTop .vWayTools button {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .fBattleTop .fHealth,
+  .fBattleTop .fArea {
+    padding: 6px;
+    width: 100%;
+    min-height: 40px;
+  }
+  #fWeather {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 700px) {
+  .fBattleTop .vWayTools button:nth-child(-n + 3) svg,
+  .fBattleTop .fArea > svg {
+    display: none;
+  }
+  .fBattleTop .fGauge > span {
+    gap: 2px;
+  }
+  #fCount {
+    display: none;
+  }
+  .fBattleTop .vWayTools button {
+    padding-inline: 5px;
+    gap: 2px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 559px) {
+  #fLv {
+    display: none;
+  }
+  .fBattleTop {
+    grid-template-columns: minmax(0, 0.71fr) minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .fBattleTop .vWayTools {
+    gap: 3px;
+  }
+}
+
+/* Keep the frontier prompt and camera relative to the unobscured field. */
+#game.fleet #fChallenge,
+.fArena .cameraTools {
+  position: relative;
+  inset: auto;
+  align-self: start;
+  grid-area: 2/1;
+  z-index: 2;
+  margin-top: 7px;
+}
+#game.fleet #fChallenge {
+  justify-self: start;
+}
+.fArena .cameraTools {
+  justify-self: end;
+}
+.cameraTools {
+  display: flex;
+  gap: 5px;
+  flex-direction: row-reverse;
+  pointer-events: none;
+}
+#game.rail .cameraTools {
+  position: absolute;
+  right: var(--safe);
+  top: max(172px, 22%);
+}
+#game.rail:has(#railPanel:not([hidden])) .cameraTools {
+  display: none;
+}
+#game .cameraTools button {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+  min-height: 46px;
+  width: 46px;
+  color: #fff6e2;
+  background: linear-gradient(130deg, #142c40de, #081621d9);
+  font-size: 11px;
+  font-weight: 750;
+  border: 1px solid #fff4;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px #13233422;
+}
+#game .cameraTools button[aria-pressed='true'] {
+  color: #b5ffe9;
+  border-color: #83eed0;
+  background: #114437f2;
+}
+#game .cameraTools [data-ui='recenter'] {
+  color: #ffe1a3;
+}
+#game .cameraTools button:hover {
+  border-color: #ffe8b1;
+}
+#game.fleet .fSceneInput {
+  touch-action: none;
+}
+#game.freeCamera .fSceneInput,
+#game.freeCamera #stage {
+  cursor: grab;
+}
+#game.freeCamera .fSceneInput:active,
+#game.freeCamera #stage:active {
+  cursor: grabbing;
+}
+@media (min-width: 681px) {
+  #game.rail .cameraTools {
+    top: calc(var(--safe) + 70px);
+  }
+  #game .cameraTools button {
+    flex-direction: row;
+    width: auto;
+    padding: 5px 12px;
+    gap: 6px;
+    font-size: 13px;
+    min-height: 42px;
+  }
+}
+@media (max-height: 520px) {
+  #game.rail .cameraTools {
+    top: calc(var(--safe) + 105px);
+  }
+  #game .cameraTools button {
+    min-height: 40px;
+    min-width: 40px;
+    width: 40px;
+    padding: 4px;
+  }
+  #game .cameraTools button span {
+    display: none;
+  }
+}
+
+/* The radio and the optional beacon have the right rail to themselves. */
+@media (min-width: 800px) {
+  #game.rail .cameraTools {
+    top: var(--safe);
+    right: calc(var(--safe) + 154px);
+  }
+}
+@media (min-width: 800px) and (max-width: 1060px) {
+  #game.rail .cameraTools button {
+    width: 42px;
+    min-width: 42px;
+    padding: 4px;
+  }
+  #game.rail .cameraTools button span {
+    display: none;
+  }
+}
+@media (min-width: 681px) and (max-width: 799px) {
+  #game.rail:has(#stationDock:not([hidden])) .cameraTools {
+    left: var(--safe);
+    right: auto;
+    top: calc(var(--safe) + 110px);
+  }
+}
+@media (min-width: 465px) and (max-width: 680px) and (max-height: 520px) {
+  #game.rail:has(#stationDock:not([hidden])) .cameraTools {
+    top: var(--safe);
+    right: calc(var(--safe) + 145px);
+  }
+}
+@media (max-width: 464px) and (max-height: 425px) {
+  #game.rail:has(#stationDock:not([hidden])) .cameraTools {
+    top: calc(var(--safe) + 108px);
+    left: var(--safe);
+    right: auto;
+  }
+}
+@media (max-width: 464px) and (min-height: 426px) and (max-height: 520px) {
+  #game.rail:has(#stationDock:not([hidden])) .cameraTools {
+    top: calc(var(--safe) + 160px);
+  }
+}
+@media (min-width: 681px) {
+  #game.rail:has(#distress:not([hidden])) .cameraTools {
+    top: calc(var(--safe) + 97px);
+    right: var(--safe);
+  }
+}
+@media (max-width: 680px) and (min-height: 426px) and (max-height: 520px),
+  (max-width: 439px) and (max-height: 425px) {
+  #game.rail:has(#distress:not([hidden])) .cameraTools {
+    top: calc(var(--safe) + 132px);
+  }
+}

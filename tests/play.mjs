@@ -46,7 +46,6 @@ export async function play() {
   const ui = (id) => select('[data-ui="' + id + '"]')
   const act = (id) => select('[data-act="' + id + '"]')
   const cdp = touch ? await page.context().newCDPSession(page) : null
-  let held
   let touching = false
   async function touchInput(type, touchPoints = []) {
     // If a skill ended the leg, both fingers were already lifted. Chromium
@@ -56,7 +55,17 @@ export async function play() {
     touching = type === 'touchStart'
   }
   const center = async (id, index) => {
-    const { x, y, width: w, height: h } = await page.locator('[data-act="' + id + '"]:visible').boundingBox()
+    // The leg can finish between observing the cooldown and tapping. Read
+    // phase and geometry in one frame, skipping inputs after arrival.
+    const box = await page.evaluate((name) => {
+      const { phase, panel } = window.inspectGame()
+      if (phase !== 'run' || panel) return null
+      const button = document.querySelector('[data-act="' + name + '"]')
+      if (!button?.getClientRects().length) throw Error('Missing battle control ' + name)
+      return button.getBoundingClientRect().toJSON()
+    }, id)
+    if (!box) return null
+    const { x, y, width: w, height: h } = box
     const { width, height } = page.viewportSize()
     assert(x >= -0.8 && y >= -0.8 && x + w <= width + 0.8 && y + h <= height + 0.8, 'out of bounds ' + id)
     return { x: x + w / 2, y: y + h / 2, id: index }
@@ -67,8 +76,8 @@ export async function play() {
   async function startFire() {
     cable = null
     if (!touch) return p.keyboard.down('Space')
-    held = await center('auto', 1)
-    await touchInput('touchStart', [held])
+    if (!(await state()).auto) await act('auto')
+    assert((await state()).auto, 'touch auto-fire remains on after release')
   }
   const endFire = () => (touch ? touchInput('touchEnd') : p.keyboard.up('Space'))
   async function signal(rescue) {
@@ -80,13 +89,11 @@ export async function play() {
   }
   const press = async (k) => {
     if (!touch) return key(k)
-    if (!touching) return
     const name = { w: 'turbo', q: 'shock', e: 'arc', f: 'cable' }[k]
     const button = k === 'f' ? cable.button : await center(name, 2)
-    await touchInput('touchStart', [held, button])
+    if (!button) return
+    await touchInput('touchStart', [button])
     await touchInput('touchEnd')
-    const current = await state()
-    if (current.phase === 'run' && !current.panel) await touchInput('touchStart', [held])
   }
   async function log(id) {
     const s = await state()

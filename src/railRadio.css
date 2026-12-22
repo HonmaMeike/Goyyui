@@ -483,8 +483,10 @@
   }
   #game.rail #distress {
     top: var(--safe);
-    left: 51%;
-    width: calc(100vw - 267px);
+    left: calc(var(--safe) + 128px);
+    right: calc(var(--safe) + 145px);
+    transform: none;
+    width: auto;
   }
   #game #radioBadge,
   #game:has(#railBeacon:not([hidden])) #radioBadge {
@@ -498,6 +500,13 @@
   }
   #game.rail:has(#railBeacon:not([hidden])) #railBeacon {
     top: calc(var(--safe) + 108px);
+  }
+}
+@media (max-width: 439px) and (max-height: 425px) {
+  #game.rail #distress {
+    left: var(--safe);
+    right: var(--safe);
+    top: calc(var(--safe) + 56px);
   }
 }
 @media (max-height: 425px) and (max-width: 540px) {

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { landShots } from '../src/ballistics.js'
 import assert from 'node:assert/strict'
 import { talents, talentDelay } from '../src/fleetTalents.js'
 import { passengers } from '../src/fleetCast.js'
@@ -82,6 +83,7 @@ test('all 80 first letters unlock unique playable skills. Every trigger, effect 
     }
     const before = e.z
     const reload = b.fire(t, e, c)
+    landShots(b, 1)
     assert.deepEqual(detail.talents, [id])
     assert.equal(b.lastTalent.id, id)
     assert.equal(b.nextTalent.get(id), b.time + talentDelay)

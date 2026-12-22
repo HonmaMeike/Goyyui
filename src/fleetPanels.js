@@ -1,10 +1,12 @@
 import { icon } from './icons.js'
+import { cameraTools } from './trainCamera.js'
 import { passengers } from './fleetCast.js'
 import { portrait, shortButton, filters, options, matchesPerson, tile } from './fleetCards.js'
 import {
   chassis,
   weapons,
   carIds,
+  gunIds,
   links,
   bodyForm,
   tint,
@@ -32,6 +34,20 @@ import {
   remaining,
 } from './fleetState.js'
 import { isBoss } from './fleetBattle.js'
+import { quickFitPlan } from './fleetFormations.js'
+import { combinations, readyPair } from './fleetCombos.js'
+import {
+  ranks,
+  rankOf,
+  experience,
+  ceiling,
+  carRank,
+  upgradeRank,
+  packRanks,
+  lockInfo,
+  workshops,
+  designList,
+} from './fleetProgress.js'
 import { regionAt, weatherHigh } from './fleetRoutes.js'
 
 const emblems = {
@@ -73,7 +89,7 @@ export const labelCar = (id) =>
 export const labelGun = (id) =>
   `<span class="fColor" style="--hue:${tint(weapons[id].paint)}">${icon(weapons[id].icon, 18)} ${weapons[id].name}</span>`
 export const navItems = [
-  ['fight', 'train', '远征'],
+  ['fight', 'train', '巡航'],
   ['garage', 'gear', '车库'],
   ['crew', 'people', '乘务'],
   ['draw', 'ticket', '招募'],
@@ -83,7 +99,7 @@ export const navItems = [
 export function shell() {
   return `<div class="fShell">
  <header class="fTop">
- <button class="fHome" data-f="home" aria-label="返回主菜单">${icon('back', 20)}<span>星火远征</span></button>
+ <button class="fHome" data-f="home" aria-label="返回主菜单"></button>
  <button class="fWallet" data-f="wallet" aria-label="查看货币和获取方式">${Object.keys(units)
    .map((k) => currency(k))
    .join('')}</button>
@@ -103,20 +119,24 @@ export const stageName = (n) => regionAt(n).name
 function skill(key, bind, symbol, label) {
   return `<button data-f="skill" data-id="${key}" class="fSkill"><i></i><span>${icon(symbol, 26)}<em></em></span><b>${label}</b><kbd>${bind}</kbd></button>`
 }
-export function arena(s, showDuty) {
+export function arena(s, showDuty, storyStage) {
   return `<div class="fArena">
   <div class="fBattleTop">
-   <button class="fHealth fGlass" data-f="report"><span class="fLoc">${icon('train', 22)}</span><span class="fGauge"><span><strong id="fLv"></strong><small id="fHP"></small></span><span class="fBar"><i id="fHPbar"></i><i id="fShield"></i></span></span></button>
-   <button class="fArea fGlass" data-f="routes" aria-label="世界地图与选关">${icon('route', 22)}<span class="fGauge"><span><strong id="fLocation"></strong><small id="fCount"></small></span><span class="fBar"><i id="fProgress"></i></span></span>${icon('arrow', 16)}</button>
-   <div class="fToggles"><button data-f="duty" aria-label="车厢值班牌" aria-pressed="${showDuty}" class="fGlass">${icon('people', 18)}<span>值班</span></button><button data-f="push" class="fGlass"></button><button data-f="speed" class="fGlass"></button><button class="fGlass" data-f="pause" aria-label="暂停战斗"></button></div>
+   <div class="fHealth fGlass"><span class="fLoc">${icon('train', 22)}</span><span class="fGauge"><span><strong id="fLv"></strong><small id="fHP"></small></span><span class="fBar"><i id="fHPbar"></i><i id="fShield"></i></span></span></div>
+   <button class="fArea fGlass" data-f="routes" id="vWeatherPin" aria-label="巡航地图与选关">
+     <span id="fWeather"></span><span class="fGauge"><span><strong id="fLocation"></strong><small id="fCount"></small></span><span class="fBar"><i id="fProgress"></i></span></span>${icon('arrow', 16)}
+   </button>
+   <div class="fToggles vWayTools">
+     <button class="fGlass storyJump" data-f="story">${icon('route', 17)}主线 · 第${storyStage}程</button>
+     <button data-f="tactics" class="fGlass" aria-label="战术、编组与值班">${icon('formation', 18)}战术</button>
+     <button class="fGlass" id="pilotPin" data-f="pilot" title="智能值守 · A">${icon('pilot', 18)}值守<i></i></button>
+     <button data-f="speed" class="fGlass" aria-label="切换战斗速度"></button>
+     <button class="fGlass" data-f="pause" aria-label="暂停战斗"></button>
+   </div>
   </div>
   <div class="fFocus" aria-hidden="true"></div>
-  <div class="vWayTools">
-    <button class="fGlass" data-f="routes" aria-label="世界地图" id="vWeatherPin"></button>
-    <button class="fGlass" data-f="formations">${icon('formation', 16)}编组</button>
-    <button class="fGlass" id="pilotPin" data-f="pilot" title="智能值守 · A">${icon('pilot', 18)}值守<i></i></button>
-  </div>
   <div class="fSceneInput" data-f="aimEnemy"></div>
+  ${cameraTools()}
   <div class="fBadges" ${showDuty ? '' : 'hidden'}>${s.cars
     .map((c) => {
       const person = passengers[c.work],
@@ -129,7 +149,7 @@ export function arena(s, showDuty) {
   <div id="fResult" hidden></div>
   <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
   <div class="fBattleBar">
-    <button class="fLive fGlass" data-f="live"></button>
+    <div class="fLive fGlass"></div>
     <div class="fSpeedTip"><span id="fClock"></span><small id="fTip"></small></div>
     <div class="fSkills">${skill('pulse', 'Q', 'pulse', '脉冲')}${skill('repair', 'E', 'shield', '抢修')}</div>
     <button class="fReceive fGlass" data-f="idle">${icon('chest', 26)}<span><small>巡航收益</small><strong id="fBank"></strong></span></button>
@@ -138,7 +158,7 @@ export function arena(s, showDuty) {
 }
 export function resultRibbon(b) {
   const { win, first, reward, stage, timeout } = b.result
-  return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
+  return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${first ? 5 : 1}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
  <span>${win ? money(reward) : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '转至第 ' + b.s.stage + ' 关巡航'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
 }
 export function liveRow(t, ability) {
@@ -205,13 +225,32 @@ function bench(t) {
   return `<button class="fPost" data-f="pick" ${code(t.slot)} aria-label="${t.name} · ${p?.name || '分配乘客'}">${p ? portrait(p.id) : icon('plus', 17)}
  <span>${p?.name || '分配'}<small>${t.slot === -1 ? '工作岗' : '炮手'}</small></span></button>`
 }
-export function garage(s, id, look) {
+function fitRow(s, id, undo) {
+  const { staff, guns, changed } = quickFitPlan(s, id)
+  if (!changed && !undo) return ''
+  const detail = [guns && '装 ' + guns + ' 炮', staff && staff + ' 人上岗'].filter(Boolean).join(' · ')
+  return `<div class="fFitRow">
+    ${changed ? `<button data-f="quickFit">${icon('gear', 20)}<span>免费整备 <small>只补全列空位</small></span><b>${detail} ${icon('arrow', 15)}</b></button>` : `<span>${icon('check', 18)}列车已整备</span>`}
+    ${undo ? action('undoFit', '撤销', 'back', 'fSmall') : ''}
+  </div>`
+}
+function comboBadge(car) {
+  const active = combinations.filter((p) => readyPair(car, p))
+  const hint = car.lv < 6 ? 'Lv.6 解锁' : active.length ? active.map((p) => p.name).join(' · ') : '搭配炮塔'
+  return `<button data-f="combos" class="fComboLink" data-ready="${active.length > 0}">
+    ${icon(car.lv < 6 ? 'lock' : 'power', 18)}<b>同车联动</b><span>${hint}</span>${icon('arrow', 15)}
+  </button>`
+}
+export function garage(s, id, look, undo = false) {
+  const rank = rankOf(s),
+    xp = experience(s),
+    next = ranks[rank + 1]
   const list = carIds
     .map((k) => {
       const a = chassis[k],
         owned = carOf(s, k)
       return `<button data-f="car" data-id="${k}" style="--hue:${tint(a.paint)}" aria-pressed="${id === k}">
-    ${icon(a.icon, 25)}<span>${a.name}<small>${owned ? 'Lv.' + owned.lv : '＋ 加挂'}</small></span></button>`
+    ${icon(a.icon, 25)}<span>${a.name}<small>${owned ? 'Lv.' + owned.lv : rank < carRank(k) ? '工程 ' + ranks[carRank(k)].name : '＋ 加挂'}</small></span></button>`
     })
     .join('')
   const item = chassis[id],
@@ -221,23 +260,51 @@ export function garage(s, id, look) {
   const crew = c ? posts(s).filter((t) => t.car === id) : []
   const top = `<div class="fCarHead"><div><small>${c ? '列车编组 ' + idLabel(s.cars.indexOf(c)) : '待加挂'} / ${item.role}</small>
  <h2>${item.name} ${c ? `<i>Lv.${c.lv}</i>` : ''}</h2></div>
- ${c ? action('report', '全列属性', 'pulse', 'fSmall') : ''}</div><p class="fNote">${item.text}</p>`
+ <button class="fEngineering" data-f="engineering"><span>工程 ${ranks[rank].name} ${icon('arrow', 14)}</span><small>${next ? xp + ' / ' + next.xp + ' 经验' : '全阶段解锁'}</small>
+ <i style="width:${next ? (xp / next.xp) * 100 : 100}%"></i></button></div><div class="fCarBrief"><p class="fNote">${item.text}</p>${action('report', '属性', 'pulse', 'fSmall fGhost')}</div>`
   let body
   if (c) {
     const f = bodyForm(c.lv),
+      cap = ceiling(s, 'car', c.lv),
+      refit = s.engineering.refits[id],
+      batch = Math.min(10, cap - c.lv),
+      workshop = action(
+        'refit',
+        c.lv < 3 ? 'Lv.3 选改装' : refit ? workshops[refit].name + ' · 改装' : '选择车体改装',
+        c.lv < 3 ? 'lock' : workshops[refit].icon,
+        'fRefit ' + (c.lv >= 3 && !refit ? 'fReady' : ''),
+      ),
       empty = c.mounts.findIndex((o) => !o.gun)
     body = `<div class="fGrow">
    <div class="fRow"><b>${carBonus(s, c)}</b><small>下级 ${carBonus(s, { ...c, lv: c.lv + 1 })}</small></div>
    <div class="fRow fTrainBtns">
-    ${action('upgrade', '升 1 级 ' + currency('coins', carPrice(c)), '', 'fGold', code(1))}
-    ${action('upgrade', '升 10 级 ' + currency('coins', carPrice(c, 10)), '', '', code(10))}
+    ${c.lv === cap ? action('engineering', '工程 ' + ranks[upgradeRank('car', c.lv + 1)].name + ' 继续升级', 'lock', 'fCap') : action('upgrade', '升 1 级 ' + currency('coins', carPrice(c)), '', 'fGold', code(1))}
+    ${batch >= 2 && (c.lv >= 10 || batch === 10) ? action('upgrade', '升 ' + batch + ' 级 ' + currency('coins', carPrice(c, batch)), '', '', code(batch)) : workshop}
    </div>
    <div class="fRow fNeeded">${
-     empty < 0
-       ? `<span>Lv.${f.next} ${f.count < 4 ? '解锁第 ' + (f.count + 1) + ' 炮位' : '切换涂装和翼片'}</span>`
-       : `<button data-f="gun" data-id="${empty}" class="fFastFit">${icon('plus', 16)} 安装第 ${empty + 1} 座炮塔</button>`
+     empty >= 0
+       ? `<button data-f="gun" data-id="${empty}" class="fFastFit">${icon('plus', 16)} 手选第 ${empty + 1} 门炮</button>`
+       : f.count < 4
+         ? f.next > cap
+           ? action(
+               'engineering',
+               `工程 ${ranks[upgradeRank('car', f.next)].name} · Lv.${f.next} 开 ${f.count + 1} 炮位`,
+               'lock',
+               'fOpenRank fGhost',
+             )
+           : action(
+               'expand',
+               `升至 ${f.next} 级 · 开 ${f.count + 1} 炮位 ${currency('coins', carPrice(c, f.next - c.lv), 16)}`,
+               '',
+               'fExpand',
+               code(f.next - c.lv),
+             )
+         : `<span>Lv.${f.next} 切换涂装和翼片</span>`
    }
-   <button data-f="look">${look ? '查看当前' : empty >= 0 ? '预览 Lv.' + f.next : '预览形态'} ${icon('switch', 16)}</button></div></div>
+   <button data-f="look">${look ? '查看当前' : empty >= 0 ? '预览 Lv.' + f.next : '预览形态'} ${icon('switch', 16)}</button></div>
+    ${batch >= 2 && (c.lv >= 10 || batch === 10) ? workshop : ''}</div>
+   ${fitRow(s, id, undo)}
+   ${comboBadge(c)}
    <div class="fRow fPlace">
     <div><b>${item.role}</b><small>${item.trait} · 效能 ${efficiency(s, crew[0])}%</small></div>${bench(crew[0])}
    </div>
@@ -257,7 +324,8 @@ export function garage(s, id, look) {
     body = `<div class="fNewCar">
     <div class="fSpec"><b>${icon(item.icon)} ${item.trait}</b><span>${carBonus(s, { id, lv: 1, work: null })} · 1 个工作岗</span></div>
     <div class="fSpec"><b>随车附赠</b>${labelGun(item.start)}<span>${weapons[item.start].text} 图纸全列通用。</span></div>
-    ${action('build', '加挂车厢 ' + currency('coins', item.price), 'plus', 'fGold')}
+    ${rank < carRank(id) ? action('engineering', lockInfo(s, carRank(id)), 'lock', 'fCap') : action('build', '加挂车厢 ' + currency('coins', item.price), 'plus', 'fGold')}
+    ${rank < carRank(id) ? `<small>解锁后加挂需 ${currency('coins', item.price)} · 可提前预览</small>` : ''}
     <small>每款车厢可挂一节，升级不限次数。</small></div>`
   }
   return `<div class="fGarage">
@@ -265,10 +333,32 @@ export function garage(s, id, look) {
  <div class="fBay"><div class="fPreview">
  <div class="fPreviewTitle"><span>${look ? '形态预览' : '整备车库'}</span><b>Lv.${d.lv} · ${form.name}</b></div>
  <div class="fFocus" data-orbit></div>
+ ${action('range', '试射场', 'shot', 'fRangeGo')}
  <div class="fOrbit">${shortButton('rotateL', 'back', '向左转')}<span>拖动旋转</span>${shortButton('rotateR', 'arrow', '向右转')}</div>
  </div>
  <div class="fCarBody fScroll"><div class="fCarInner">${top}${body}</div></div></div>
  </div>`
+}
+
+export function rangePage(gun, mod, slow) {
+  const g = weapons[gun],
+    designs = designList(gun)
+  return `<section class="fRange" style="--hue:${tint(g.paint)}">
+  <div class="fRangeTop"><div><b>${icon('shot', 19)} 炮塔试射场</b><span>免费试射 · 巡航暂停</span></div>
+  <div class="fRangeActions"><span class="fRangeStats"><span id="fRangeHits"></span><strong id="fRangeDamage"></strong></span>${action('slowMo', slow ? '慢放 0.4×' : '常速 1×', '', 'fSmall', `aria-pressed="${slow}"`)}</div>
+  <div class="fRangeMode" role="group" aria-label="试射专精，不改变装备">
+    ${designs.map(([name], i) => action('trialMod', name, '', 'fSmall', code(i) + ` aria-pressed="${i === mod}"`)).join('')}
+  </div></div>
+  <div class="fFocus"></div>
+  <div class="fRangeBottom">
+    <div class="fRangeNote"><strong>${icon(g.icon, 22)} ${g.name}</strong><b>${g.cd} 秒 / 轮</b><span>${mod === 0 ? g.text : designs[mod][1]}</span></div>
+    <div class="fRangePick">${gunIds
+      .map((id) => {
+        const def = weapons[id]
+        return `<button type="button" data-f="range" data-id="${id}" aria-pressed="${id === gun}" style="--hue:${tint(def.paint)}">${icon(def.icon, 25)}${def.name.slice(-2)}</button>`
+      })
+      .join('')}</div>
+  </div></section>`
 }
 
 export function filtered(s, f) {
@@ -341,7 +431,10 @@ export function pairList(s) {
    .join('')}</div>`
 }
 export function recruitPage(s) {
-  const showcase = [70, 79, 64]
+  const { wish, guaranteed } = s.engineering
+  const target = passengers[wish]
+  const sides = [70, 64, 76].filter((i) => i !== wish)
+  const showcase = [sides[0], wish ?? 79, sides[1]]
   const ready = s.tickets
   return `<section class="fDraw fPage fScroll">
  <div class="fDrawBanner">
@@ -351,10 +444,11 @@ export function recruitPage(s) {
   <div class="fDrawDesc">
   <span class="fKicker">${icon('radio', 18)} 常驻招募 / 全线 80 人</span>
   <h2>下一站<span>，相遇</span></h2>
-  <p>给远方发一封邀请，和新伙伴并肩出发。</p>
+  <button class="fWishlist" data-f="wishlist">${icon('star', 21)}
+  <span><b>${target ? '心愿 · ' + target.name : '选择 SSR 心愿乘客'}</b><small>${guaranteed ? '下一个 SSR 必得心愿乘客' : target ? '抽到 SSR 时有 50% 概率遇见，未中则下个 SSR 必得' : '20 位任选一位，SSR 基础概率仍为 5%'}</small></span>${icon('arrow', 18)}</button>
   <div class="fPity">
-   <div><small>至多</small><b>${10 - s.sinceSR}</b> 抽获 <strong>SR 或以上</strong></div>
-   <div><small>至多</small><b>${40 - s.sinceSSR}</b> 抽获 <strong>SSR</strong></div>
+   <div><small>至多</small><b>${10 - s.sinceSR}</b> 抽获 <strong>SR 或以上</strong><i style="width:${s.sinceSR * 10}%"></i></div>
+   <div><small>至多</small><b>${40 - s.sinceSSR}</b> 抽获 <strong>SSR</strong><i style="width:${s.sinceSSR * 2.5}%"></i></div>
   </div>
   <div class="fDrawTools">${action('rates', '概率说明', 'help', 'fSmall')}${action('history', '招募记录', 'journal', 'fSmall')}${action('inviteBook', '定向邀请', 'user', 'fSmall')}</div>
   <div class="fDrawBtns">${[1, 10].map((n) => action('recruit', `<span>${n === 10 ? '招募十次' : '招募一次'}<small>${ready >= n ? '消耗' : '去换券'} ${currency('tickets', n, 17)}</small></span>`, '', n === 10 ? 'fGold' : 'fMint', code(n))).join('')}</div>
@@ -378,10 +472,10 @@ export function storePage(s, tab) {
     .join('')
   const packs = charges
     .map(
-      (n, i) => `<article class="fOffer tone${i}"><span class="fOfferTag">试玩模拟</span>
+      (n, i) => `<article class="fOffer tone${i}"><span class="fOfferTag">每档限领 1 次</span>
  <div class="fPrize">${currency('stars', '', 56)}</div>
  <h3>${['晨星袋', '星光箱', '银河箱'][i]}</h3><div class="fRewards">${currency('stars', n)}</div>
- ${action('charge', '模拟领取 · 免费', '', 'fMint', code(i))}</article>`,
+ ${s.engineering.packs[i] ? action('charge', '已领取', 'check', '', code(i), true) : rankOf(s) < packRanks[i] ? action('engineering', '工程 ' + ranks[packRanks[i]].name + ' 解锁', 'lock', 'fCap') : action('charge', '模拟领取 · 免费', '', 'fMint', code(i))}</article>`,
     )
     .join('')
   return `<div class="fPage fScroll fMarket">

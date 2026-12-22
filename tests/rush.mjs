@@ -46,6 +46,7 @@ try {
   await ui('resume')
   await wait('s.phase==="run"')
   assert.deepEqual(await campaign(), archived)
+  if (fail) await key('a')
   if (!fail) {
     await startFire()
     await press('w')

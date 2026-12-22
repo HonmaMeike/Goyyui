@@ -1,6 +1,6 @@
 import { passengers } from './fleetCast.js'
 import { saveImage } from './device.js'
-import { talents, talentDelay } from './fleetTalents.js'
+import { talents, talentCooldown, milestones } from './fleetTalents.js'
 import {
   lines,
   chassis,
@@ -36,10 +36,12 @@ export function tile(p, label = '', action = 'person', extras = '') {
 export function shortButton(cmd, sym, label, disabled = false) {
   return `<button class="fCircle" data-f="${cmd}" title="${label}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(sym)}</button>`
 }
-export function talentCard(p, unlocked = false) {
+export function talentCard(p, unlocked = false, copies = 0) {
+  const next = milestones.find((n) => n > copies)
   return `<div class="fSpec fAbility ${unlocked ? 'known' : ''}">
- <b>${icon(unlocked ? 'star' : 'journal', 17)} ${p.talent}<small>${unlocked ? '已觉醒' : '首次外勤后觉醒'} · ${talentDelay} 秒冷却</small></b>
- <span>${talents[p.id].detail}</span></div>`
+ <b>${icon(unlocked ? 'star' : 'journal', 17)} ${p.talent}<small>${unlocked ? '已觉醒' : '首次外勤后觉醒'} · ${talentCooldown(copies)} 秒冷却</small></b>
+ <span>${talents[p.id].detail}</span>
+ ${copies ? `<div class="fBond"><span>${milestones.map((n) => `<i class="${copies >= n ? 'lit' : ''}"></i>`).join('')}</span>${next ? '默契 ' + next + ' 时冷却降至 ' + talentCooldown(next) + ' 秒' : '默契已达最高减冷却效果'}</div>` : ''}</div>`
 }
 export function profile(p, copies = 0, active = null, unlocked = false) {
   const link = links[lineIndex(p.id)],
@@ -54,7 +56,7 @@ export function profile(p, copies = 0, active = null, unlocked = false) {
  <span>任意岗位效能 +${bonus}% · 以下专长再 +${affinity}%</span>
  <div class="fCert">${[chassis[p.car], weapons[p.gun]].map((it) => `<span style="color:${tint(it.paint)}">${icon(it.icon, 16)}${it.name}</span>`).join('')}</div>
  </div>
- ${talentCard(p, unlocked)}
+ ${talentCard(p, unlocked, copies)}
  <div class="fSpec"><b>${icon('people', 17)} ${link.name}${active == null ? '' : `<small>同乡在岗 ${active} / 8</small>`}</b>
  <span>每 2 位同乡在岗，全列${link.stat.replace('全列', '')} +${link.buff}%。</span></div></div></div>`
 }

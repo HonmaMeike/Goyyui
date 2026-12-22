@@ -1,4 +1,5 @@
-import { autoStaff, posts, tripOf, carOf } from './fleetState.js'
+import { autoStaff, posts, tripOf, carOf, install, efficiency } from './fleetState.js'
+import { combinations, readyPair } from './fleetCombos.js'
 import { Expedition } from './fleetBattle.js'
 import { chassis, weapons, aims, carIds, gunIds } from './fleetCatalog.js'
 import { passengers } from './fleetCast.js'
@@ -12,7 +13,7 @@ export const doctrines = [
     ink: '#ffab73',
     focus: '压制成群近敌',
     tip: '雷暴线圈接力跳电，火箭覆盖敌群。',
-    order: ['arc', 'rocket', 'ember', 'frost', 'arc', 'rocket'],
+    order: ['arc', 'arc', 'ember', 'frost', 'arc', 'rocket'],
     aim: 'close',
     backup: 'rocket',
   },
@@ -44,7 +45,115 @@ export function layout(s) {
     mounts: mounts.map(({ gun, op, aim }) => ({ gun, op, aim })),
   }))
 }
+// A change of carriage level can expose more hardpoints. Do not remove
+// those upgrades or import the old shape when rolling back an outfit.
 const signature = (s) => JSON.stringify(layout(s))
+const copyCars = (s) => layout(s).map((car, i) => ({ ...car, lv: s.cars[i].lv }))
+
+// Unlike swapping formations, a quick fit is strictly additive. Work on
+// a draft so previewing it never changes the player's roster or wallet.
+export function quickFitPlan(s, priority) {
+  const cars = copyCars(s)
+  const draft = { ...s, cars }
+  const used = new Set(posts(s).map((t) => t.person))
+  const reserve = passengers.filter((p) => s.copies[p.id] && !used.has(p.id) && !tripOf(s, p.id))
+  const available = gunIds.filter((gun) => s.lab[gun] > 0)
+  const count = Object.fromEntries(available.map((gun) => [gun, 0]))
+  for (const { gun } of posts(s)) if (gun) count[gun]++
+  let guns = 0
+  for (const c of [...cars].sort((a, b) => Number(b.id === priority) - Number(a.id === priority))) {
+    for (const [i, mount] of c.mounts.entries()) {
+      if (mount.gun) continue
+      // Prefer a waiting gunner's specialty, then diversify with known designs.
+      const partner = (gun) =>
+        c.lv >= 6 &&
+        combinations.some(
+          (p) =>
+            [p.source, p.gun].includes(gun) &&
+            c.mounts.some((m) => m.gun === (gun === p.gun ? p.source : p.gun)) &&
+            !c.mounts.some((m) => m.gun === gun),
+        )
+      const score = (gun) =>
+        Number(partner(gun)) * 6 +
+        Number(reserve.some((p) => p.gun === gun)) * 4 +
+        Math.log2(s.lab[gun]) -
+        count[gun] +
+        Number(chassis[c.id].start === gun) * 0.1
+      const gun = available.sort((a, b) => score(b) - score(a))[0]
+      if (!gun || !install(draft, c.id, i, gun)) continue
+      const p = reserve.findIndex((person) => person.gun === gun)
+      if (p >= 0) reserve.splice(p, 1)
+      count[gun]++
+      guns++
+    }
+  }
+  const staff = autoStaff(draft, priority)
+  return { cars, staff, guns, changed: !!(guns || staff) }
+}
+
+export function quickFit(s, priority) {
+  const plan = quickFitPlan(s, priority)
+  if (!plan.changed) return null
+  const before = layout(s)
+  s.cars = plan.cars
+  return { before, after: signature(s), staff: plan.staff, guns: plan.guns }
+}
+// A paired fit is explicit and previewable. Consider both orders on every
+// pair of hardpoints, protecting active combinations, manual crew and aims.
+export function pairPlan(s, id, index) {
+  const pair = combinations[index],
+    car = carOf(s, id)
+  if (!car || !pair || car.lv < 6 || readyPair(car, pair)) return null
+  const guns = [pair.source, pair.gun]
+  if (guns.some((gun) => !s.lab[gun])) return null
+  const busy = new Set(posts(s).map((t) => t.person))
+  const free = passengers.filter((p) => s.copies[p.id] && !busy.has(p.id) && !tripOf(s, p.id))
+  const current = combinations.filter((p) => readyPair(car, p))
+  const positions = car.mounts.map((_, i) => i)
+  let best = null
+  for (const first of positions)
+    for (const second of positions) {
+      if (first === second) continue
+      const cars = copyCars(s),
+        work = { ...s, cars },
+        next = carOf(work, id)
+      const slots = [first, second]
+      const reserve = [...free]
+      let score = 0
+      for (const [j, slot] of slots.entries()) {
+        const gun = guns[j],
+          m = next.mounts[slot]
+        if (m.gun !== gun) {
+          score += m.gun ? 200 : 60
+          install(work, id, slot, gun)
+        }
+        const skill = (p) => efficiency(s, { gun, slot, car: id }, p.id)
+        if (m.op === null && reserve.length) {
+          m.op = reserve.sort((a, b) => skill(b) - skill(a)).shift().id
+        }
+        score -= efficiency(s, { gun, slot, car: id }, m.op) * 0.1
+      }
+      if (!readyPair(next, pair)) continue
+      for (const prior of current) if (!readyPair(next, prior)) score += 1000
+      if (!best || score < best.score) best = { score, slots, cars }
+    }
+  return best
+}
+export function fitPair(s, id, index) {
+  const plan = pairPlan(s, id, index)
+  if (!plan) return null
+  const before = layout(s)
+  s.cars = plan.cars
+  return { before, after: signature(s) }
+}
+// Session-only undo. Never roll back currency, upgrades, later manual
+// changes, departures, or the user's saved formation/withdrawal history.
+export const canUndoFit = (s, change) => !!change && signature(s) === change.after
+export function undoFit(s, change) {
+  if (!canUndoFit(s, change)) return false
+  s.cars = change.before.map((car, i) => ({ ...car, lv: s.cars[i].lv }))
+  return true
+}
 export function suggest(s, i) {
   const d = doctrines[i]
   let index = 0

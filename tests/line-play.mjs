@@ -13,7 +13,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     assert.equal((await state()).focus, id)
   }
   const map = async () => {
-    if (touch) await cmd('routes', undefined, '.vWayTools ')
+    if (touch) await cmd('routes', undefined, '.fBattleTop ')
     else await key('m')
     await modal('route')
   }

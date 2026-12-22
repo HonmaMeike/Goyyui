@@ -1,3 +1,4 @@
+import { catchUp } from '../src/fleetPilot.js'
 import assert from 'node:assert/strict'
 import {
   newFleet,
@@ -31,8 +32,13 @@ export function firstCircuit(now = Date.now()) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
   }
+  // Repeat the starter patrol to build engineering experience before
+  // ordering a full train. Only the normal idle and income paths are used.
+  assert(travel(s, 1, false))
+  s.pilot.on = true
   for (let i = 0; i < 2 * days; i++) {
-    accrue(s, s.lastAt + capacity)
+    catchUp(s, s.lastAt + capacity)
+    if (i === 4) s.pilot.on = false
     collect(s)
     while (s.tickets >= 10) assert(recruit(s, 10, random))
   }
@@ -50,6 +56,8 @@ export function firstCircuit(now = Date.now()) {
     assert(research(s, gun, 5))
   }
   for (const id of carIds) assert(upgrade(s, id, 9))
+  assert(s.wins >= 600)
+  assert(travel(s, 1, true))
   const b = new Expedition(s)
   for (let stage = 1; stage <= circuit; stage++) {
     applyPlan(s, forecast(stage))

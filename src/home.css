@@ -331,6 +331,31 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--tone), 0.5) transparent;
 }
+#veil[data-panel='help'] #sheet:has(> .tiplist) {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+#sheet .tiplist[tabindex] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 8px 6px 12px 0;
+  scrollbar-width: thin;
+  border-block: 1px solid #fff2;
+}
+#sheet .tiplist[tabindex]:focus-visible {
+  outline-offset: -2px;
+}
+#sheet:has(> .tiplist) .dialogBtns {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+}
+#sheet:has(> .tiplist) .dialogBtns button {
+  min-height: 44px;
+  white-space: nowrap;
+}
 #sheet h2 {
   overflow-wrap: anywhere;
 }
