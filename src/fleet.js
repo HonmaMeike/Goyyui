@@ -1,4 +1,5 @@
 import { audio } from './audio.js'
+import { chooseFile } from './device.js'
 import { $, text, meter } from './ui.js'
 import { icon } from './icons.js'
 import { downloadSave, MAX_SAVE_SIZE } from './saves.js'
@@ -34,6 +35,9 @@ import {
   labPrice,
 } from './fleetState.js'
 import { Expedition, isBoss } from './fleetBattle.js'
+import { afterBattle, assist, autoTeam, catchUp, dispatch } from './fleetPilot.js'
+import { pilotCommands } from './fleetPilotUI.js'
+import { doctrines } from './fleetFormations.js'
 import { remaining, sendTrip, endTrip } from './fleetState.js'
 import { FleetWorld } from './fleetWorld.js'
 import {
@@ -103,14 +107,17 @@ export class Fleet {
   market = 0
   stack = []
   stopped = false
+  suspended = false
   showDuty = false
   issue = ''
   poll = 0
+  jobPoll = 0
+  drawTime = 0
   constructor(slot, host) {
     this.slot = slot
     this.host = host
     this.s = slot.snapshot()
-    const gap = accrue(this.s)
+    const { gap, report } = catchUp(this.s)
     this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
     this.world = new FleetWorld(this.battle)
     this.view = this.world.view
@@ -134,14 +141,15 @@ export class Fleet {
       this.back()
     })
     this.render()
+    if (gap && !slot.message) this.savePoint()
     if (slot.message) this.open('settings')
-    else if (gap >= 60000 || this.s.idleMs >= capacity) this.open('idle')
+    else if (gap >= 60000 || this.s.idleMs >= capacity || report) this.open('idle', { report })
   }
   get modal() {
     return this.stack.at(-1)
   }
   get paused() {
-    return this.stopped || this.modal?.kind === 'settings' || this.stack.some((m) => m.kind === 'settings')
+    return this.stopped || this.stack.some((m) => m.kind === 'settings' || m.kind === 'pilot')
   }
   press(e) {
     this.pressed = e.target.closest('[data-f]')
@@ -192,10 +200,10 @@ export class Fleet {
         /* show the same format error */
       }
     if (this.closed || source !== this.modal) return
-    const { value, problem, migrated } = this.slot.parse(raw)
+    const { value, problem, migrated, sourceFormat } = this.slot.parse(raw)
     if (problem)
       return this.toast(problem === 'newer' ? '请用更新版本导入。' : '请选择本游戏导出的远征存档。')
-    this.open('import', { data: value.run.data, raw, migrated })
+    this.open('import', { data: value.run.data, raw, migrated, sourceFormat })
   }
   render(keep = false, changed = false) {
     const el = this.main,
@@ -360,6 +368,7 @@ export class Fleet {
     audio.unlock()
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
     if (Object.hasOwn(journeyCommands, f)) return journeyCommands[f](this, id, e)
+    if (Object.hasOwn(pilotCommands, f)) return pilotCommands[f](this, id)
     switch (f) {
       case 'tab':
         return this.go(id)
@@ -410,13 +419,16 @@ export class Fleet {
         return downloadSave(this.slot)
       }
       case 'import':
-        return $('#fImport').click()
+        return chooseFile($('#fImport'))
       case 'accept': {
         if (m.kind !== 'import' || !this.slot.replace(m.raw)) return this.toast('无法导入该存档')
         const data = this.slot.snapshot()
         Object.assign(s, data)
+        // A portable backup restores its settled battles, never replays the
+        // time the file has spent on disk as new unattended combat.
         accrue(s)
         b.start()
+        this.jobPoll = 0
         this.stopped = false
         this.car = 'engine'
         this.filters = {}
@@ -460,6 +472,7 @@ export class Fleet {
         return
       case 'push':
         s.auto = !s.auto
+        s.pilot.retryIn = 0
         this.savePoint()
         this.refresh()
         return this.toast(s.auto ? '胜利后自动挑战新关卡' : '留在本关巡航')
@@ -706,6 +719,7 @@ export class Fleet {
         KeyE: '[data-id="repair"]',
         KeyR: '[data-f="routes"]',
         KeyC: '[data-f="duty"]',
+        KeyA: '#pilotPin',
       }[code]
       if (button) {
         e.preventDefault()
@@ -716,10 +730,17 @@ export class Fleet {
   event(key, data) {
     this.world.event(key, data)
     if (key === 'result') {
+      accrue(this.s, Date.now(), this.battle.kit.perMin)
+      const purchase = afterBattle(this.battle, !this.modal && this.page === 'fight')
       this.savePoint()
       // Preserve the previous rate up to the exact clear. The next wave uses
       // the new level even while the player is editing another page.
       this.battle.refit()
+      if (purchase) {
+        if (purchase.car) this.render(true, true)
+        const title = purchase.car ? chassis[purchase.car].name : weapons[purchase.gun].name
+        this.toast(`值守升级 · ${title} −${compact(purchase.price)} 铆币`)
+      }
       this.poll = 0
       if (
         data.win &&
@@ -829,7 +850,14 @@ export class Fleet {
     text('#fTip', currentTip(s, b))
     text('#fBank', activeHint(s))
     setHTML($('.fLive'), liveRow(b.lastShot || b.kit.turrets[0], this.recentTalent()))
-    setHTML($('[data-f="push"]'), icon(s.auto ? 'speed' : 'reset', 18) + (s.auto ? '自动推进' : '本关巡航'))
+    const pilot = s.pilot
+    $('#pilotPin').classList.toggle('running', pilot.on)
+    $('#pilotPin').setAttribute('aria-label', '智能值守' + (pilot.on ? '已开启' : '已关闭'))
+    setHTML(
+      $('[data-f="push"]'),
+      icon(s.auto ? 'speed' : 'reset', 18) +
+        (s.auto ? '自动推进' : pilot.retryIn ? `${pilot.retryIn}胜再战` : '本关巡航'),
+    )
     text('[data-f="speed"]', s.speed + '×')
     const pause = $('[data-f="pause"]')
     setHTML(pause, icon(this.stopped ? 'play' : 'pause', 18))
@@ -855,7 +883,33 @@ export class Fleet {
     const b = this.battle
     if (this.modal?.task) activityTick(this, dt)
     if (!this.paused) {
-      for (let i = 0; i < this.s.speed; i++) b.tick(dt)
+      const live = this.s.pilot.on && !this.modal && this.page === 'fight'
+      // Avoid rearranging posts, spending or sending people away under a
+      // player's fingers in a management screen or confirmation dialog.
+      if (live && this.s.pilot.jobs && (this.jobPoll -= dt) <= 0) {
+        this.jobPoll = 1
+        accrue(this.s, Date.now(), b.kit.perMin)
+        const previous = this.s.mail.length
+        if (dispatch(this.s)) {
+          b.refit()
+          this.savePoint()
+          if (previous < this.s.mail.length) this.toast('外勤归来 · 收到新的乘客来信')
+        }
+      }
+      for (let i = 0; i < this.s.speed; i++) {
+        if (live && b.time === 0 && !b.result && this.s.pilot.team) {
+          accrue(this.s, Date.now(), b.kit.perMin)
+          const index = autoTeam(this.s)
+          if (index >= 0) {
+            b.refit()
+            this.savePoint()
+            this.render(true, true)
+            this.toast('值守换队 · ' + doctrines[index].name + '出战')
+          }
+        }
+        if (this.s.pilot.on) assist(b)
+        b.tick(dt)
+      }
     }
     this.poll -= dt
     if (this.poll <= 0) {
@@ -864,9 +918,9 @@ export class Fleet {
       this.poll = this.page === 'fight' ? 0.12 : 0.35
     }
   }
-  savePoint() {
-    if (this.closed) return null
-    accrue(this.s, Date.now(), this.battle.kit.perMin)
+  savePoint(now = Date.now()) {
+    if (this.closed || this.suspended) return null
+    accrue(this.s, now, this.battle.kit.perMin)
     const ok = this.slot.persist(this.s)
     const msg = ok ? this.slot.message : this.slot.message || '校验失败，请保留上次存档。'
     if (this.issue !== msg) {
@@ -875,10 +929,25 @@ export class Fleet {
     }
     return null
   }
+  suspend(now = Date.now()) {
+    // Activity and WebView notifications can arrive in either order. The
+    // first one closes the earning interval, even if pagehide follows later.
+    if (this.suspended) return
+    this.savePoint(now)
+    this.suspended = true
+  }
   returned() {
-    const gap = accrue(this.s, Date.now(), this.battle.kit.perMin)
-    this.refresh()
-    if (gap >= 60000 && !this.modal) this.open('idle')
+    if (!this.suspended) return
+    this.suspended = false
+    const live = !this.paused && (!this.modal || this.modal.kind === 'idle')
+    const { gap, report } = catchUp(this.s, Date.now(), live)
+    if (report) {
+      if (report.wins || report.losses) this.battle.start()
+      else this.battle.refit()
+      this.render(true, !!(report.swaps || report.upgrades))
+    } else this.refresh()
+    if (gap) this.savePoint()
+    if (report || (gap >= 60000 && !this.modal)) this.open('idle', { report }, this.modal?.kind === 'idle')
   }
   snapshot() {
     const b = this.battle
@@ -921,7 +990,10 @@ export class Fleet {
     this.world.resize()
   }
   draw(dt) {
-    this.world.draw(dt, this.paused)
+    this.drawTime += dt
+    if (dt && this.s.pilot.eco && this.drawTime < 1 / 30 - 0.0005) return
+    this.world.draw(this.drawTime, this.paused)
+    this.drawTime = 0
   }
   destroy() {
     this.savePoint()

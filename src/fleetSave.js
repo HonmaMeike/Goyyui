@@ -1,6 +1,7 @@
 import { SaveSlot, MAX_SAVE_SIZE, browserStorage } from './saves.js'
 import { newFleet, journeyDefaults, capacity, hour, bundles, goals, charges, errands } from './fleetState.js'
 import { validPlan } from './fleetFormations.js'
+import { newOrders, validOrders } from './fleetOrders.js'
 import { episodes, ownsTrinket, readyStory } from './fleetEpisodes.js'
 import { passengers } from './fleetCast.js'
 import { carIds, gunIds, aims, sockets, chassis } from './fleetCatalog.js'
@@ -12,7 +13,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const older = keys.filter((k) => !Object.hasOwn(journeyDefaults(), k))
+const v2 = keys.filter((k) => k !== 'pilot')
+const older = v2.filter((k) => !Object.hasOwn(journeyDefaults(), k))
 const fixed = (array, n) => Array.isArray(array) && array.length === n
 function validJourney(s) {
   if (!fixed(s.plans, 3) || ![...s.plans, s.previous].every((plan) => validPlan(s, plan, exact))) return false
@@ -35,12 +37,13 @@ function validJourney(s) {
 // Decode the previous shape strictly before adding defaults. Never accept a
 // format number edited down to smuggle partial progress or unknown fields.
 export function migrateFleet(s) {
-  if (s?.format === 1 && exact(s, older)) return { ...s, ...journeyDefaults(), format: 2 }
+  if (s?.format === 1 && exact(s, older)) s = { ...s, ...journeyDefaults(), format: 2 }
+  if (s?.format === 2 && exact(s, v2)) return { ...s, pilot: newOrders(), format: 3 }
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 2 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  if (!exact(s, keys) || s.format !== 3 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
     return false
   if (
     ![
@@ -171,7 +174,7 @@ export function validFleet(s) {
       }
     }
   }
-  return armed && validJourney(s)
+  return armed && validJourney(s) && validOrders(s, whole, exact)
 }
 export function archive(s) {
   const total = s.copies.filter(Boolean).length
@@ -201,13 +204,14 @@ export class FleetSlot extends SaveSlot {
     if (result.value && (!result.value.run || result.value.wins !== 0)) return { problem: 'bad' }
     if (result.value) {
       const { run } = result.value
-      result.migrated = run.data.format === 1
+      result.sourceFormat = run.data.format
+      result.migrated = run.data.format < 3
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 2) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 3) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

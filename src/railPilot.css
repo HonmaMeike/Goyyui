@@ -1,0 +1,436 @@
+/* Dispatch console. Keep the fight controls in the clear above the train. */
+#pilotPin {
+  color: #e2ecfe;
+}
+#pilotPin i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #899db3;
+  box-shadow: inset 0 1px 2px #14203480;
+}
+#pilotPin.running {
+  color: #a3ffeb;
+  border-color: #52ddbc;
+  background: linear-gradient(130deg, #16535a, #11313c);
+}
+#pilotPin.running i {
+  background: #7affcd;
+  box-shadow: 0 0 9px #55f7c4;
+}
+#fResult {
+  z-index: 2;
+}
+#fResult [data-f='pilot'] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 11px;
+  pointer-events: auto;
+  color: #e7f9ff;
+  background: #354a62;
+  border: 1px solid #9edbff44;
+  border-radius: 10px;
+}
+#fModal[data-kind='pilot'] {
+  width: 576px;
+}
+.pDesk {
+  --p-up: #8cffdb;
+  --p-ice: #b8cfe1;
+  --p-bg: #0d1b2b8a;
+  --p-edge: 1px solid #b1dbff24;
+}
+.pDesk small,
+.pLog small,
+.pNote,
+.pFoot,
+.pHint,
+.pLoss p {
+  color: #bed3e6;
+  line-height: 1.55;
+  font-size: 0.88em;
+  font-weight: 400;
+  margin: 0;
+}
+.pLeader,
+.pHeading,
+.pSelect > div:first-child,
+.pPay,
+.pLinks {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pLeader {
+  padding: 11px 15px;
+  background:
+    linear-gradient(90deg, #253c54, transparent),
+    repeating-linear-gradient(-55deg, #ffffff06 0 2px, transparent 2px 9px), #182d44;
+  border: var(--p-edge);
+  border-radius: 16px;
+  color: var(--p-ice);
+}
+.pLeader.running {
+  background:
+    linear-gradient(108deg, #196262, #18354a99 68%),
+    repeating-linear-gradient(-55deg, #4ab6bc20 0 2px, transparent 2px 9px), #143447;
+  border-color: #78f3cf70;
+  color: var(--p-up);
+}
+.pLeader .fArt {
+  flex: 0 0 58px;
+  height: 58px;
+  border-radius: 15px;
+  border: 2px solid #ffe4a3;
+  --crop: 19%;
+}
+.pLeader > div {
+  flex: 1;
+  min-width: 0;
+}
+.pLeader strong {
+  display: block;
+  font-size: 1.19em;
+  margin-top: 1px;
+}
+.pLeader .fBtn {
+  padding-inline: 13px;
+  flex-shrink: 0;
+}
+.pTabs,
+.pOptions,
+.pCounters {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.pTabs,
+.pOptions {
+  padding: 4px;
+  background: var(--p-bg);
+  border: var(--p-edge);
+  border-radius: 14px;
+}
+.pTabs {
+  margin: 12px 0;
+}
+.pTabs button,
+.pOptions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  color: #c7dbe9;
+  font-weight: 700;
+  gap: 6px;
+  border-radius: 10px;
+  padding: 5px 2px;
+  border: 1px solid transparent;
+}
+.pTabs button[aria-pressed='true'] {
+  color: #2d231c;
+  background: linear-gradient(#ffdc93, #ffb961);
+  box-shadow: inset 0 1px 1px #fff5cc;
+}
+.pSwitch {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 42px;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 11px 4px;
+  border-bottom: var(--p-edge);
+}
+.pSwitch b,
+.pSwitch small,
+.pBudget small,
+.pLog > small {
+  display: block;
+}
+.pSwitch b {
+  margin-bottom: 3px;
+}
+.pSwitch > svg {
+  color: var(--p-ice);
+}
+.pSwitch > i {
+  width: 42px;
+  height: 25px;
+  border-radius: 22px;
+  padding: 3px;
+  background: #51657a;
+  box-shadow: inset 0 1px 4px #04132860;
+}
+.pSwitch > i::after {
+  content: '';
+  display: block;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #f9fbfe;
+  box-shadow: 0 2px 4px #020d2360;
+}
+.pSwitch[aria-pressed='true'] > svg {
+  color: var(--p-up);
+}
+.pSwitch[aria-pressed='true'] > i {
+  background: #62e0bd;
+}
+.pSwitch[aria-pressed='true'] > i::after {
+  transform: translateX(17px);
+  background: #102e36;
+}
+.pSelect {
+  padding: 12px 0 8px;
+}
+.pSelect > div:first-child {
+  justify-content: space-between;
+  margin: 0 2px 8px;
+}
+.pOptions {
+  gap: 3px;
+}
+.pOptions button {
+  min-height: 36px;
+  font-size: 0.94em;
+}
+.pOptions button[aria-pressed='true'] {
+  border-color: #7beccc91;
+  background: #144c50;
+  color: var(--p-up);
+}
+@media (hover: hover) {
+  .pTabs button:hover,
+  .pOptions button:hover,
+  .pSwitch:hover {
+    background-color: #64ccff1c;
+    border-color: #f5d39977;
+  }
+}
+.pHint {
+  color: #ffd18b;
+  padding: 0 3px;
+}
+.pNote {
+  margin-block: 8px;
+}
+.pFoot {
+  font-size: 0.84em;
+  color: #adc2d5;
+  margin-top: 12px;
+}
+.pBudget,
+.pLoss,
+.pTotals,
+.pLog {
+  background: var(--p-bg, #0c1a2e8a);
+  border: 1px solid #b1dbff24;
+  border-radius: 14px;
+  padding: 14px;
+  margin: 10px 0;
+  line-height: 1.55;
+}
+.pBudget {
+  padding: 9px 12px;
+  color: #ffdc9b;
+  font-size: 0.94em;
+}
+.pBudget b {
+  margin-right: 8px;
+}
+.pLog {
+  margin-bottom: 13px;
+  border-color: #6adec74d;
+  background: radial-gradient(ellipse at 98% 0%, #2f92805e, transparent 70%), #0d2336;
+}
+.pHeading {
+  color: #95edd8;
+  margin-bottom: 8px;
+}
+.pHeading small {
+  margin-left: auto;
+}
+.pLog strong {
+  font-size: 1.04em;
+}
+.pLog i {
+  display: inline-block;
+  font-size: 0.86em;
+  font-style: normal;
+  color: #a8ffe9;
+  margin-left: 10px;
+}
+.pPay {
+  color: #ffdc95;
+  flex-wrap: wrap;
+  margin: 7px 0;
+  gap: 6px 12px;
+}
+.pCounters {
+  gap: 6px;
+  margin-block: 9px;
+}
+.pCounters .fMetric {
+  gap: 3px;
+  padding: 8px 3px;
+}
+.pCounters b {
+  font-size: 1em;
+  overflow-wrap: anywhere;
+}
+.pLoss {
+  background: linear-gradient(130deg, #49353d, #1d293b);
+  border-color: #fda78266;
+}
+.pLoss .pHeading {
+  color: #ffd39a;
+}
+.pLoss p {
+  color: #edf4fc;
+  margin: 3px 0;
+}
+.pDamage {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 5px;
+  margin: 6px 0;
+}
+.pKey {
+  display: flex;
+  gap: 3px 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pKey small {
+  font-variant-numeric: tabular-nums;
+}
+.pLinks {
+  margin-top: 12px;
+}
+.pLinks button {
+  flex: 1;
+}
+.pLinks .fBtn {
+  padding-inline: 5px;
+}
+@media (max-width: 860px) {
+  /* Both destination buttons stay reachable on narrow displays. */
+  .vEast > .vTwin:last-of-type {
+    position: sticky;
+    bottom: -12px;
+    z-index: 2;
+    padding-block: 8px 12px;
+    background: linear-gradient(transparent, #172638 12%, #172638 95%, transparent);
+  }
+  #fModal[data-kind='route'] {
+    scroll-padding-bottom: 84px;
+  }
+}
+@media (max-width: 699px) and (min-height: 521px), (max-aspect-ratio: 3/4) {
+  .vWayTools button {
+    min-height: 37px;
+  }
+  #fResult {
+    top: calc(140px + var(--gap));
+  }
+}
+@media (max-width: 520px) {
+  .pLeader {
+    padding: 9px;
+    gap: 7px;
+    border-radius: 13px;
+  }
+  .pLeader .fArt {
+    flex-basis: 47px;
+    height: 47px;
+    border-radius: 11px;
+  }
+  .pLeader strong {
+    font-size: 1.05em;
+    line-height: 1.37;
+  }
+  .pLeader .fBtn {
+    padding-inline: 10px;
+    font-size: 0.94em;
+  }
+  .pSwitch {
+    gap: 8px;
+    padding: 10px 2px;
+  }
+  .pTabs,
+  .pOptions {
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .pOptions button {
+    font-size: 13px;
+  }
+  .pNote,
+  .pHint,
+  .pFoot,
+  .pLoss p,
+  .pDesk small,
+  .pLog small {
+    font-size: 12px;
+  }
+  .pBudget,
+  .pLoss,
+  .pTotals,
+  .pLog {
+    padding: 10px;
+  }
+  .pHeading {
+    gap: 5px;
+  }
+  .pCounters .fMetric {
+    font-size: 13px;
+  }
+  .pTabs {
+    margin-block: 10px;
+  }
+  .pSelect {
+    padding: 9px 0 6px;
+  }
+}
+@media (max-width: 380px) {
+  .pLeader .fBtn svg {
+    display: none;
+  }
+  .pLeader .fArt {
+    flex-basis: 42px;
+    height: 42px;
+  }
+  .vWayTools button {
+    padding-inline: 8px;
+  }
+  .pOptions button {
+    font-size: 12px;
+  }
+  .pSwitch {
+    grid-template-columns: 20px minmax(0, 1fr) 42px;
+  }
+  .pHeading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #fResult {
+    top: 41%;
+  }
+  #fResult [data-f='pilot'] {
+    min-height: 31px;
+  }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  #fResult {
+    top: calc(120px + var(--gap));
+  }
+}

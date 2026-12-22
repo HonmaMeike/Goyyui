@@ -1,4 +1,6 @@
 const paths = {
+  pilot:
+    '<path d="M12 5V2m-2 0h4M4 10H2v4h2m16-4h2v4h-2M7 5h10q3 0 3 3v9q0 3-3 3H7q-3 0-3-3V8q0-3 3-3Z"/><path d="M9 10v2m6-2v2m-5 4h4"/>',
   formation: '<path d="M7 5h14M3 5h.2M3 12h.2M7 12h7M3 19h.2M7 19h5M19 11l4 4-4 5-4-5z"/>',
   cup: 'M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M7 6q-2-2 0-4m6 4q-2-2 0-4',
   moon: 'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11ZM17 2v7M13.5 5.5h7',

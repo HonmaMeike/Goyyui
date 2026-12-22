@@ -75,7 +75,7 @@ test('0.4.0 export migrates once including three letters, deployed crew, time an
   const slot = new FleetSlot(storage),
     s = slot.snapshot()
   assert.equal(slot.parse(raw).migrated, true)
-  assert.equal(s.format, 2)
+  assert.equal(s.format, 3)
   assert.equal(data.format, 1)
   assert.equal(slot.status, '')
   for (const [k, v] of Object.entries(data)) if (k !== 'format') assert.deepEqual(s[k], v)
@@ -91,7 +91,7 @@ test('0.4.0 export migrates once including three letters, deployed crew, time an
   assert.equal(storage.getItem(slot.backup), raw)
   assert.deepEqual(new FleetSlot(storage).snapshot(), s)
   assert(slot.replace(raw))
-  assert.equal(JSON.parse(storage.getItem(slot.key)).run.data.format, 2)
+  assert.equal(JSON.parse(storage.getItem(slot.key)).run.data.format, 3)
   assert.equal(slot.parse(slot.serialize()).migrated, false)
   assert.deepEqual(slot.snapshot().mail, [2, 1, 0])
 })
@@ -106,7 +106,7 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
   const slot = new FleetSlot(storage),
     s = slot.snapshot()
   assert.equal(slot.status, 'recovered')
-  assert.equal(s.format, 2)
+  assert.equal(s.format, 3)
   assert(keepPlan(s, 0))
   assert(arrange(s, 1, 2))
   assert(spendTime(s, 1, 2))
@@ -115,7 +115,7 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
   assert.deepEqual(new FleetSlot(storage).snapshot(), s)
   assert.equal(store.get(backup), raw)
   const patch = JSON.parse(store.get(key))
-  patch.run.data.format = 3
+  patch.run.data.format = 4
   store.set(key, JSON.stringify(patch))
   const protectedSlot = new FleetSlot(storage)
   assert.equal(protectedSlot.status, 'newer')

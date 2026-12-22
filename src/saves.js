@@ -1,4 +1,5 @@
 import { validMarks } from './mementos.js'
+import { device } from './device.js'
 // Each title owns its own versioned slot. The browser can disable storage for
 // file URLs, so the in-memory copy and export always work independently.
 // Version 1 archives from 0.2 are read as-is. On the first new write, mark
@@ -185,9 +186,7 @@ export class SaveSlot {
 }
 
 export function downloadSave(slot) {
-  const link = document.createElement('a')
-  const url = URL.createObjectURL(new Blob([slot.serialize()], { type: 'application/json' }))
-  link.download =
+  const name =
     'Goyyui-' +
     slot.game +
     '-' +
@@ -196,6 +195,10 @@ export function downloadSave(slot) {
       .replace(/[^0-9]/g, '')
       .slice(0, 14) +
     '.json'
+  if (device) return device.saveFile(name, slot.serialize())
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(new Blob([slot.serialize()], { type: 'application/json' }))
+  link.download = name
   link.href = url
   document.body.append(link)
   link.click()

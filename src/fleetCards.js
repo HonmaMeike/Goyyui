@@ -1,4 +1,5 @@
 import { passengers } from './fleetCast.js'
+import { saveImage } from './device.js'
 import { talents, talentDelay } from './fleetTalents.js'
 import {
   lines,
@@ -112,10 +113,7 @@ export function exportPrint(id, root) {
     canvas.width = Math.floor((x + 1) * w) - sx - 2
     canvas.height = Math.floor((y + 1) * h) - sy - 2
     canvas.getContext('2d').drawImage(image, -sx, -sy)
-    const a = document.createElement('a')
-    a.href = canvas.toDataURL()
-    a.download = `末日列车-${idLabel(id)}-${passengers[id].name}.png`
-    a.click()
+    saveImage(`末日列车-${idLabel(id)}-${passengers[id].name}.png`, canvas.toDataURL())
   }
   image.src = url.replace(/^url\(["']?|["']?\)$/g, '')
 }

@@ -36,6 +36,7 @@ async function check(page) {
       const name = (n) => n.dataset.f || n.dataset.ui || n.id || String(n.className)
       for (const n of [
         root,
+        ...match('.pDesk,.pTabs,.pLeader,.pOptions,.pSwitch,.pCounters,.pLog,.pLinks,.pSelect'),
         ...match(
           '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline,.vCabin,.vCabTop,.vRoomTabs,.vCabBay,.vChat,.vGive,.vMemories,.vWayTools,.vEast,.vWest,.vLineNav,.vPlan,.vTestTop,.vChapter,.vTask,.vBookTop,.vScript,.vShelf,.vTwin',
         ),
@@ -104,6 +105,17 @@ try {
   await cmd('pause')
   await cmd('push')
   await check('fight')
+  await cmd('pilot')
+  await check('pilot')
+  await cmd('order', 'on')
+  await cmd('pilotTab', 'supply')
+  await cmd('policy', 'priority-2')
+  await cmd('policy', 'reserve-3')
+  await check('automation')
+  await cmd('pilotTab', 'report')
+  await check('pilot-report')
+  await cmd('order', 'on')
+  await key('Escape')
   await cmd('formations')
   await cmd('drill')
   await check('formations')

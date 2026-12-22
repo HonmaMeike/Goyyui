@@ -12,6 +12,7 @@ import {
   exchangeCost,
 } from './fleetCatalog.js'
 import { passengers, byGrade } from './fleetCast.js'
+import { newOrders } from './fleetOrders.js'
 
 // These are the only resources that can be spent. All four are obtainable offline.
 export const units = { coins: '铆币', stars: '星晶', tickets: '招募券', medals: '信章' }
@@ -39,7 +40,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [makeCar('engine', 12, 4), makeCar('guard', 1, 2), makeCar('cargo', 0)]
   return {
-    format: 2,
+    format: 3,
+    pilot: newOrders(),
     ...journeyDefaults(),
     coins: 2600,
     stars: 120,
@@ -521,6 +523,7 @@ export function travel(s, n, auto = false) {
   if (!Number.isSafeInteger(n) || n < 1 || n > s.best + 1) return false
   s.stage = n
   s.auto = auto
+  s.pilot.retryIn = 0
   return true
 }
 

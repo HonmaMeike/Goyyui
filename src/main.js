@@ -25,6 +25,7 @@ import { completeTeam } from './railRescue.js'
 import { showPortrait } from './railRadio.js'
 import { RushRecords } from './railRush.js'
 import { audio } from './audio.js'
+import { device, chooseFile, saveImage } from './device.js'
 
 const gameId = 'rail',
   homeTitle = document.title
@@ -393,17 +394,14 @@ function ui(action) {
       album.close()
       break
     case 'keepsake': {
-      const file = document.createElement('a')
-      file.href = photo.src
-      file.download = '末日列车-曙光城合影.webp'
-      file.click()
+      saveImage('末日列车-曙光城合影.webp', photo.src)
       break
     }
     case 'inspect':
       inspectMark(panelId, Number(id))
       break
     case 'import':
-      $('#importFile').click()
+      chooseFile($('#importFile'))
       break
     case 'export':
       downloadSave(slotData)
@@ -459,6 +457,39 @@ function dismiss() {
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
   else if (['pause', 'help', 'log', 'sprint'].includes(panel)) ui('resume')
   else if (panel === 'error') ui('menu')
+}
+if (device) {
+  window.railSave = capture
+  window.railSuspend = (at) => {
+    if (current?.fleet) current.suspend(at)
+    else {
+      capture()
+      pause()
+    }
+    audio.blur(true)
+    blurKeys()
+  }
+  window.railResume = () => {
+    if (document.hidden) return
+    audio.blur(false)
+    if (current?.fleet) current.returned()
+    previous = performance.now()
+  }
+  window.railBack = () => {
+    if (gallery.open) gallery.close()
+    else if (album.open) album.close()
+    else if (panel === 'over' || panel === 'rushOver') menu()
+    else if (panel === 'choice') return false
+    else if (panel) dismiss()
+    else if (current?.fleet) {
+      if (current.modal) current.back()
+      else if (current.page !== 'fight') current.go('fight')
+      else current.open('settings')
+    } else if (current?.slotsOpen) current.action('closePanel', true)
+    else if (current) pause()
+    else return false
+    return true
+  }
 }
 
 document.addEventListener('fullscreenchange', tools)
@@ -621,8 +652,11 @@ window.addEventListener('pagehide', capture)
 document.addEventListener('visibilitychange', () => {
   audio.blur(document.hidden)
   if (document.hidden) {
-    capture()
-    pause()
+    if (current?.fleet) current.suspend()
+    else {
+      capture()
+      pause()
+    }
   } else if (current?.fleet) current.returned()
   previous = performance.now()
 })
@@ -649,7 +683,7 @@ function frame(t) {
   const active = playing()
   const score = current?.boss?.kind === 'titan' ? 'titan' : current?.id
   audio.tick(active && current.phase === 'run', score)
-  if (active && !(document.hidden && current.fleet)) {
+  if (active && !current.suspended && !(document.hidden && current.fleet)) {
     for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))
     current.draw(dt)
     if (t >= nextSave || panel) {

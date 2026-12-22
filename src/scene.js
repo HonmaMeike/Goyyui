@@ -351,9 +351,13 @@ export class View {
   resize() {
     this.w = innerWidth
     this.h = innerHeight
-    const maxPixels = this.software ? 740000 : 2350000
+    const maxPixels = this.eco ? 600000 : this.software ? 740000 : 2350000
     const px =
-      Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(maxPixels / (this.w * this.h))) * this.quality
+      Math.min(
+        window.devicePixelRatio || 1,
+        this.eco ? 1.15 : 1.65,
+        Math.sqrt(maxPixels / (this.w * this.h)),
+      ) * this.quality
     this.renderer.setPixelRatio(px)
     this.renderer.setSize(this.w, this.h, false)
     this.camera.aspect = this.w / this.h
@@ -480,7 +484,7 @@ export class View {
     this.renderer.render(this.scene, this.camera)
     if (dt > 0) {
       this.fps = mix(this.fps, 1 / dt, 0.08)
-      if (++this.sample > 50 && this.fps < (this.software ? 19 : 32) && this.quality > 0.76) {
+      if (++this.sample > 50 && this.fps < (this.software || this.eco ? 19 : 32) && this.quality > 0.76) {
         this.quality *= 0.86
         this.sample = 0
         this.resize()

@@ -82,6 +82,7 @@ export class Expedition {
     this.stage = this.s.stage
     this.region = zone(this.stage)
     this.dealt = this.taken = 0
+    this.incoming = { air: 0, heavy: 0, boss: 0, hits: 0 }
     this.wave = wave(this.stage)
     this.time = 0
     this.cursor = 0
@@ -305,7 +306,12 @@ export class Expedition {
         const blocked = Math.min(raw, this.shield),
           value = raw - blocked
         this.shield -= blocked
-        this.taken += Math.min(this.hp, value)
+        const damage = Math.min(this.hp, value)
+        this.taken += damage
+        if (damage > 0) this.incoming.hits++
+        if (kind === 'queen') this.incoming.boss += damage
+        else if (air) this.incoming.air += damage
+        else if (armored(e)) this.incoming.heavy += damage
         this.hp = Math.max(0, this.hp - value)
         this.notify('impact', { e, value, blocked })
       }
@@ -313,6 +319,7 @@ export class Expedition {
   }
   finish(win) {
     const first = this.stage > this.s.best
+    this.advancing = this.s.auto
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
     if (!win) {
       this.s.auto = false

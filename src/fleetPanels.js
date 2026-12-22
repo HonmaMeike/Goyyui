@@ -114,6 +114,7 @@ export function arena(s, showDuty) {
   <div class="vWayTools">
     <button class="fGlass" data-f="routes" aria-label="世界地图" id="vWeatherPin"></button>
     <button class="fGlass" data-f="formations">${icon('formation', 16)}编组</button>
+    <button class="fGlass" id="pilotPin" data-f="pilot" title="智能值守 · A">${icon('pilot', 18)}值守<i></i></button>
   </div>
   <div class="fSceneInput" data-f="aimEnemy"></div>
   <div class="fBadges" ${showDuty ? '' : 'hidden'}>${s.cars
@@ -138,7 +139,7 @@ export function arena(s, showDuty) {
 export function resultRibbon(b) {
   const { win, first, reward, stage, timeout } = b.result
   return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
- <span>${win ? money(reward) : `转至第 ${b.s.stage} 关巡航 · 可去车库强化`}</span>`
+ <span>${win ? money(reward) : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '转至第 ' + b.s.stage + ' 关巡航'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
 }
 export function liveRow(t, ability) {
   if (ability) {

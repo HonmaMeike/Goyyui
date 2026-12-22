@@ -108,6 +108,7 @@ export class FleetWorld {
     v.ambient.intensity = data.ambient
   }
   display(page, preview, changed = false, room = 0) {
+    this.economize()
     const switched = this.page !== page
     this.page = page
     const arena = page === 'fight',
@@ -148,6 +149,17 @@ export class FleetWorld {
     this.box = null
     this.badges = arena ? $('.fBadges') : null
     if (arena || workshop || this.cabin) this.theme()
+  }
+  economize() {
+    const v = this.view,
+      eco = this.state.pilot.eco
+    if (!!v.eco === eco) return
+    v.eco = eco
+    v.renderer.shadowMap.enabled = !v.software && !eco
+    v.sample = 0
+    v.fps = eco ? 30 : 60
+    v.quality = 1
+    this.resize()
   }
   resize() {
     this.view.resize()

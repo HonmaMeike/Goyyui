@@ -1,0 +1,258 @@
+import {
+  accrue,
+  plus,
+  capacity,
+  clearStage,
+  sendTrip,
+  endTrip,
+  remaining,
+  posts,
+  carPrice,
+  labPrice,
+  research,
+  upgrade,
+  units,
+  errands,
+} from './fleetState.js'
+import { Expedition } from './fleetBattle.js'
+import { isBoss } from './fleetRoutes.js'
+import { doctrines, previewPlan, layout } from './fleetFormations.js'
+import { dutyInterval, totals } from './fleetOrders.js'
+
+function count(o, key, n = 1) {
+  o.stats[key] = plus(o.stats[key], n)
+}
+
+// Identical decision rules in a live wave, a dry run and a settled offline fight.
+// A repair never spends more than the normal cooldown. Hold the pulse until a
+// boss telegraphs a strike, or a pack is in reach on a regular stage.
+export function assist(b, orders = b.s.pilot, counters = orders.stats) {
+  if (!orders.on || b.result || b.hp <= 0) return
+  if (orders.repair && b.hp * 100 <= orders.repair * b.kit.hp && b.use('repair'))
+    counters.repairs = plus(counters.repairs, 1)
+  if (!orders.pulse || b.cool.pulse > 0 || !b.enemies.length) return
+  const boss = b.enemies.find((e) => e.kind === 'queen')
+  const urgent = b.hp <= b.kit.hp * 0.25
+  if (!urgent && (boss ? !boss.mark : isBoss(b.stage) && b.time < 5)) return
+  if (
+    boss?.mark ||
+    urgent ||
+    b.enemies.filter((e) => Math.abs(e.z) < 5.4 && e.age > 0.5).length >= 3 ||
+    (!boss && b.cursor === b.wave.length && b.enemies.some((e) => e.age >= 1.2))
+  ) {
+    if (b.use('pulse')) counters.pulses = plus(counters.pulses, 1)
+  }
+}
+
+function diagnosis(b) {
+  const { air, heavy, boss, hits } = b.incoming
+  // Round the cumulative contributions, keeping every displayed subtotal
+  // consistent with the hit points lost even after partial shield absorption.
+  const a = Math.round(air),
+    h = Math.round(air + heavy)
+  return {
+    stage: b.stage,
+    count: b.wave.length,
+    defeated: b.defeated,
+    timeout: b.result.timeout,
+    air: a,
+    heavy: h - a,
+    boss: Math.min(b.result.taken, Math.round(air + heavy + boss)) - h,
+    hits,
+    damage: b.result.taken,
+  }
+}
+export function rehearsal(s, cars = s.cars) {
+  // Only counters and currencies on this disposable profile may be changed.
+  const b = new Expedition({ ...s, cars, auto: false })
+  const tally = { repairs: 0, pulses: 0 }
+  for (let frame = 0; !b.result && frame < 60 * (b.limit + 1); frame++) {
+    assist(b, s.pilot, tally)
+    b.tick(1 / 60)
+  }
+  return {
+    ...tally,
+    win: b.result.win,
+    seconds: b.result.seconds,
+    taken: b.result.taken,
+    kills: b.defeated,
+    loss: b.result.win ? null : diagnosis(b),
+  }
+}
+
+// Prefer the player's current loadout. Never buy equipment, spend stars,
+// overwrite a saved team or bring home anyone still out on a trip.
+export function recommend(s) {
+  const current = rehearsal(s)
+  if (current.win || !s.pilot.team) return { index: -1, fight: current }
+  let index = -1,
+    fight = current,
+    cars
+  for (const i of doctrines.keys()) {
+    const p = previewPlan(s, i)
+    if (!p.changed || p.locked.length || p.pending.length) continue
+    const alt = rehearsal(s, p.cars)
+    if (
+      alt.win &&
+      (!fight.win ||
+        alt.seconds < fight.seconds ||
+        (alt.seconds === fight.seconds && alt.taken < fight.taken))
+    ) {
+      index = i
+      fight = alt
+      cars = p.cars
+    }
+  }
+  return { index, fight, cars }
+}
+export function autoTeam(s, plan) {
+  if (!s.pilot.on || !s.pilot.team) return -1
+  const pick = plan || recommend(s)
+  if (pick.index < 0) return -1
+  s.previous = layout(s)
+  s.cars = pick.cars
+  s.pilot.used = pick.index
+  count(s.pilot, 'swaps')
+  return pick.index
+}
+
+export function nextPurchase(s) {
+  const pref = s.pilot.priority
+  if (pref === 'off') return null
+  const byCost = (a, b) => a.price - b.price
+  if (pref === 'gun') {
+    const guns = new Set(
+      posts(s)
+        .map((t) => t.gun)
+        .filter(Boolean),
+    )
+    return [...guns].map((gun) => ({ gun, price: labPrice(s, gun) })).sort(byCost)[0] || null
+  }
+  const list = s.cars.filter((c) => pref === 'even' || c.id === pref)
+  return (
+    list
+      .map((c) => ({ car: c.id, lv: c.lv, price: carPrice(c) }))
+      .sort((a, b) => a.lv - b.lv || byCost(a, b))[0] || null
+  )
+}
+export function provision(s) {
+  const o = s.pilot
+  if (!o.on) return null
+  const buy = nextPurchase(s)
+  if (!buy || s.coins - buy.price < o.reserve) return null
+  if (!(buy.gun ? research(s, buy.gun) : upgrade(s, buy.car))) return null
+  count(o, 'upgrades')
+  count(o, 'spent', buy.price)
+  return buy
+}
+
+export function dispatch(s) {
+  const o = s.pilot
+  if (!o.on || !o.jobs) return false
+  let changed = false
+  for (const t of [...s.trips]) {
+    if (remaining(s, t)) continue
+    const landed = endTrip(s, t.id)
+    if (!landed) continue
+    count(o, 'returned')
+    if (landed.fresh) count(o, 'letters')
+    changed = true
+  }
+  if (s.trips.length >= o.jobs) return changed
+  const reserved = new Set([...s.guests, ...s.trips.map((t) => t.id)])
+  for (const plan of [s.cars, ...s.plans, s.previous]) {
+    if (!plan) continue
+    for (const car of plan) {
+      reserved.add(car.work)
+      for (const a of car.mounts) reserved.add(a.op)
+    }
+  }
+  const pool = s.copies
+    .map((n, id) => ({ n, id, read: s.mail.includes(id) }))
+    .filter((p) => p.n && !reserved.has(p.id))
+    .sort((a, b) => Number(a.read) - Number(b.read))
+  for (const person of pool) {
+    if (s.trips.length >= o.jobs) break
+    // Short runs unlock the first letters. For repeat work choose 30/60/90 min.
+    const route = errands.findIndex(
+      (r, i) => (!person.read || r.minutes >= 30) && !s.trips.some((t) => t.route === i),
+    )
+    if (sendTrip(s, route, person.id)) {
+      changed = true
+      count(o, 'started')
+    }
+  }
+  return changed
+}
+
+// A failed frontier wave goes back to normal patrol. Three patrol wins are
+// needed before another attempt. Choosing a map stop manually clears the order.
+function settle(s, loss, advancing, allowPurchase) {
+  const o = s.pilot
+  if (loss) o.loss = loss
+  if (!o.on) return null
+  if (loss) {
+    count(o, 'losses')
+    if (o.retry && (advancing || o.retryIn)) o.retryIn = 3
+    return null
+  }
+  count(o, 'wins')
+  if (o.retryIn && --o.retryIn === 0) {
+    s.stage = plus(s.best, 1)
+    s.auto = true
+  }
+  return allowPurchase ? provision(s) : null
+}
+export function afterBattle(b, allowPurchase) {
+  return settle(b.s, b.result.win ? null : diagnosis(b), b.advancing, allowPurchase)
+}
+
+// Offline time is charged once against lastAt. A patrol can repeat exactly,
+// so memoize results only while all combat-relevant inputs remain the same.
+// Recalculate currency, unlocks and mission deadlines at every settlement.
+export function catchUp(s, now = Date.now(), allow = true) {
+  const gap = Math.max(0, now - s.lastAt)
+  const o = s.pilot
+  if (!gap || !allow || !o.on || !o.offline) {
+    accrue(s, now)
+    return { gap, report: null }
+  }
+  const start = { ...o.stats },
+    from = s.best
+  const wallet = Object.fromEntries(Object.keys(units).map((k) => [k, s[k]]))
+  const until = s.lastAt + Math.min(gap, capacity)
+  let cache
+  const stamp = () => JSON.stringify([s.stage, s.cars, s.lab, s.mail.length, s.trips.map((t) => t.id)])
+  while (s.lastAt + dutyInterval - o.carry <= until) {
+    accrue(s, s.lastAt + dutyInterval - o.carry)
+    o.carry = 0
+    dispatch(s)
+    const key = stamp()
+    if (key !== cache?.key) {
+      const plan = recommend(s)
+      autoTeam(s, plan)
+      cache = { key: stamp(), fight: plan.fight }
+    }
+    const f = cache.fight,
+      advancing = s.auto
+    s.kills = plus(s.kills, f.kills)
+    count(o, 'pulses', f.pulses)
+    count(o, 'repairs', f.repairs)
+    if (f.win) clearStage(s)
+    else {
+      s.stage = Math.max(1, s.stage - 1)
+      s.auto = false
+    }
+    settle(s, f.loss, advancing, true)
+  }
+  o.carry += until - s.lastAt
+  accrue(s, now)
+  dispatch(s)
+  const diff = totals()
+  for (const k in diff) diff[k] = o.stats[k] - start[k]
+  if (!diff.wins && !diff.losses && !diff.returned) return { gap, report: null }
+  const report = { ...diff, from, to: s.best, elapsed: Math.min(gap, capacity) }
+  for (const k in units) report[k] = s[k] - wallet[k] + (k === 'coins' ? diff.spent : 0)
+  o.away = report
+  return { gap, report }
+}

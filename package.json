@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build && npm run test:unit && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "apk": "npm run build && node scripts/android.mjs",
+    "apk:release": "npm run build && node scripts/android.mjs --release",
+    "test": "npm run build && npm run test:unit && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
-    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs",
+    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
@@ -26,7 +28,10 @@
     "test:journey:touch": "node tests/crew-journey.mjs --touch && node tests/line-play.mjs --touch && node tests/chapters.mjs --touch",
     "test:visitors": "node tests/visitors.mjs",
     "test:expedition": "node tests/expedition.mjs",
-    "test:expedition:touch": "node tests/expedition.mjs --touch"
+    "test:expedition:touch": "node tests/expedition.mjs --touch",
+    "test:pilot": "node tests/pilot-play.mjs",
+    "test:pilot:touch": "node tests/pilot-play.mjs --touch",
+    "test:device": "node tests/device.mjs --touch"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -35,8 +40,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "0.5.0",
-  "description": "末日列车 · 沿途灯火 · 离线网页版",
+  "version": "0.6.0",
+  "description": "末日列车 · 移动堡垒 · Android 与离线网页版",
   "engines": {
     "node": ">=20"
   }

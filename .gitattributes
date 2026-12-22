@@ -1,8 +1,10 @@
 src/** text eol=lf
 scripts/** text eol=lf
+android/** text eol=lf
 tests/** text eol=lf
 assets/*.txt text eol=lf
 assets/*.woff binary
 assets/*.webp binary
+docs/preview/** binary
 dist/*.html text eol=lf -diff linguist-generated=true
 dist/*.csv text eol=lf linguist-generated=true
