@@ -43,6 +43,21 @@ final class GameRelease {
 
     String url() { return WEB + "download/v" + version + "/" + name(version); }
 
+    static GameRelease fromLatestPage(String location) throws JSONException {
+        String prefix = WEB + "tag/v";
+        if (location == null || !location.startsWith(prefix)) throw new JSONException("Invalid tag");
+        return new GameRelease(location.substring(prefix.length()), "", 0, "");
+    }
+
+    GameRelease withChecksum(String text, long length) throws JSONException {
+        String line = text.trim();
+        if (line.length() < 64 || !line.substring(64).equals("  " + name(version)))
+            throw new JSONException("Wrong checksum file");
+        GameRelease result = new GameRelease(version, "", length, "sha256:" + line.substring(0, 64));
+        if (!result.hasApk()) throw new JSONException("Invalid package metadata");
+        return result;
+    }
+
     static boolean allowedRedirect(URL url) {
         String host = url.getHost();
         return "https".equals(url.getProtocol()) && url.getUserInfo() == null &&

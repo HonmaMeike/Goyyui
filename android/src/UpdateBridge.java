@@ -150,7 +150,19 @@ public final class UpdateBridge {
         start(false, () -> {
             offer = null;
             send("checking", null);
-            GameRelease release = latest();
+            GameRelease release;
+            try {
+                release = latest();
+            } catch (IOException unavailable) {
+                if (unavailable instanceof Failure && !"limit".equals(unavailable.getMessage())) throw unavailable;
+                disconnect();
+                try {
+                    release = publishedTag();
+                } catch (IOException offline) {
+                    if (offline instanceof Failure) throw offline;
+                    throw unavailable;
+                }
+            }
             if (!release.newer(host)) send("current", release);
             else if (!release.hasApk()) send("missing", release);
             else if (host.getPackageName().endsWith(".preview")) fail("preview");
@@ -186,7 +198,27 @@ public final class UpdateBridge {
         int status = request.getResponseCode();
         if (status == 403 || status == 429) throw new Failure("limit");
         if (status != 200) throw new IOException();
-        int max = 512 * 1024;
+        return GameRelease.parse(new JSONObject(readText(request, 512 * 1024)));
+    }
+
+    // Shared connections can exhaust GitHub's unauthenticated API quota.
+    // Use the stable release redirect and its exact, published .sha256 file.
+    // The APK request is HEAD-only until the user actually chooses Download.
+    private GameRelease publishedTag() throws Exception {
+        HttpURLConnection page = connect(new URL(GameRelease.WEB + "latest"), false);
+        page.setRequestProperty("Accept", "text/html");
+        int status = page.getResponseCode();
+        if (status != 302 && status != 307) throw new IOException();
+        GameRelease release = GameRelease.fromLatestPage(page.getHeaderField("Location"));
+        disconnect();
+        if (!release.newer(host)) return release;
+        String hash = readText(asset(release, true, false), 256);
+        disconnect();
+        long length = asset(release, false, true).getContentLengthLong();
+        return release.withChecksum(hash, length);
+    }
+
+    private String readText(HttpURLConnection request, int max) throws IOException {
         if (request.getContentLengthLong() > max) throw new Failure("invalid");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (InputStream input = request.getInputStream()) {
@@ -197,13 +229,14 @@ public final class UpdateBridge {
                 bytes.write(buffer, 0, n);
             }
         }
-        return GameRelease.parse(new JSONObject(bytes.toString("UTF-8")));
+        return bytes.toString("UTF-8");
     }
 
-    private HttpURLConnection asset(GameRelease release) throws IOException {
-        URL url = new URL(release.url());
+    private HttpURLConnection asset(GameRelease release, boolean checksum, boolean head) throws IOException {
+        URL url = new URL(release.url() + (checksum ? ".sha256" : ""));
         for (int i = 0; i < 4; i++) {
             HttpURLConnection request = connect(url, false);
+            if (head) request.setRequestMethod("HEAD");
             int status = request.getResponseCode();
             if (status == 200) return request;
             if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308)
@@ -232,7 +265,7 @@ public final class UpdateBridge {
             partial.delete();
             if (host.getCacheDir().getUsableSpace() < release.size + 4 * 1024 * 1024)
                 throw new Failure("space");
-            HttpURLConnection request = asset(release);
+            HttpURLConnection request = asset(release, false, false);
             long length = request.getContentLengthLong();
             if (length >= 0 && length != release.size) throw new Failure("verify");
             long count = 0, last = 0;

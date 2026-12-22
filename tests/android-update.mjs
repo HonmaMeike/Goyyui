@@ -38,11 +38,26 @@ const cdn = 'release-assets.githubusercontent.com'
 const journal = []
 let mode = 'current'
 const server = createServer(async (req, res) => {
-  assert.equal(req.method, 'GET')
+  assert(['GET', 'HEAD'].includes(req.method))
   assert.equal(req.headers.authorization, undefined)
   assert.equal(req.headers.cookie, undefined)
-  journal.push([mode, req.url])
+  journal.push([mode, req.url, req.method])
   const payload = mode === 'signer' ? other : update
+  if (mode === 'valid') {
+    if (req.url === api) {
+      res.writeHead(429)
+      return res.end()
+    }
+    if (req.url === '/github.com/HonmaMeike/Goyyui/releases/latest') {
+      res.writeHead(302, { Location: 'https://github.com/HonmaMeike/Goyyui/releases/tag/v' + version })
+      return res.end()
+    }
+    if (req.url === path + '.sha256') {
+      res.writeHead(302, { Location: 'https://' + cdn + '/sum' })
+      return res.end()
+    }
+    if (req.url === '/' + cdn + '/sum') return res.end(digest(payload) + '  Last-Train-' + version + '.apk\n')
+  }
   if (req.url === api) {
     const tag = mode === 'current' ? previous : version
     const name = `Last-Train-${version}.apk`
@@ -75,6 +90,7 @@ const server = createServer(async (req, res) => {
   }
   if (req.url === '/' + cdn + '/fixture') {
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': payload.length })
+    if (req.method === 'HEAD') return res.end()
     const slow = mode === 'cancel'
     for (let i = 0; i < payload.length && !res.destroyed; i += 131072) {
       res.write(payload.subarray(i, i + 131072))
@@ -91,7 +107,19 @@ const xml = '/data/local/tmp/update-ui.xml'
 const text = (e) => e.text || e['content-desc'] || ''
 const isGame = (e) => e.package === trialId
 const isInstaller = (e) => /packageinstaller|permissioncontroller/i.test(e.package)
-async function tree() {
+async function tree(attempts = 3) {
+  // During an Android transition the accessibility service can report "not idle"
+  // without writing a file. Never reuse the previous window's dump.
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await readWindow()
+    } catch (error) {
+      if (i + 1 === attempts) throw error
+      await delay(800)
+    }
+  }
+}
+async function readWindow() {
   await shell('rm', '-f', xml)
   await shell('uiautomator', 'dump', xml)
   const data = await shell('cat', xml)
@@ -113,7 +141,7 @@ async function find(label, click = false, belongs = isGame) {
     await delay(550)
     let list
     try {
-      list = await tree()
+      list = await tree(1)
     } catch {
       continue
     }
@@ -209,9 +237,17 @@ try {
   notice(
     'PASS blocked third-party redirect, cancelled transfer, rejected wrong digest and correctly hashed APK with wrong signer',
   )
-  await download('valid', '重试')
+  mode = 'valid'
+  await find('重试', true)
+  await find('下载更新')
+  assert(journal.some(([m, u, method]) => m === 'valid' && u === path && method === 'HEAD'))
+  assert(!journal.some(([m, u, method]) => m === 'valid' && u === path && method === 'GET'))
+  await find('下载更新', true)
   await find('安装包已校验')
   await shot('verified')
+  notice(
+    'PASS fallback after API rate limit, metadata only until explicit download, validated SHA-256 and signing certificate',
+  )
   const count = journal.length
   await shell('am', 'force-stop', trialId)
   await start()

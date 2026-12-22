@@ -57,7 +57,7 @@ async function find(label, options = {}) {
         .join(' / ')
         .slice(0, 460)
       if (options.afterPick && (i === 0 || i === 3)) {
-        notify('After choosing file ' + (els[0]?.package || '-') + ' ' + observed)
+        console.log('After choosing file ' + (els[0]?.package || '-') + ' ' + observed)
       }
       if (options.afterPick && !confirmed && !controls.length) {
         const open = visible.find(
@@ -78,7 +78,7 @@ async function find(label, options = {}) {
         choices.find((e) => e.text === label) ||
         choices[0]
       if (el) {
-        if (options.file) notify('Selecting ' + el['resource-id'] + ' ' + el.bounds + ' in ' + observed)
+        if (options.file) console.log('Selecting ' + el['resource-id'] + ' ' + el.bounds + ' in ' + observed)
         if (options.tap) tap(el)
         return
       }
@@ -125,7 +125,7 @@ try {
     notify('PASS preserved watch settings after upgrading ' + previous + ' to ' + apk)
   }
   await find('列车巡航')
-  notify('WebView loaded the offline home screen')
+  console.log('WebView loaded the offline home screen')
   shot('01-home')
   await find('检查更新', { tap: true })
   await find('本机 v')
@@ -144,7 +144,7 @@ try {
   }
   notify('Installed ' + pkg + ' and launched the expedition and watch panel')
   await find('关闭值守')
-  notify('Enabled watch through touch')
+  console.log('Enabled watch through touch')
   shot('03-on-duty')
   sh('cmd', 'window', 'user-rotation', 'lock', '1')
   await delay(2200)
