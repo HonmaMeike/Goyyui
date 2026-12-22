@@ -1,0 +1,127 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '9.5.3'
+}
+
+def pkg = new JsonSlurper().parse(file('../package.json'))
+def semver = pkg.version.tokenize('.').collect { it.toInteger() }
+def mode = providers.gradleProperty('adMode').getOrElse('off')
+def official = providers.gradleProperty('official').getOrElse('false') == 'true'
+if (!(mode in ['off', 'test', 'reviewed'])) throw new GradleException('Unknown ad mode')
+def active = mode != 'off'
+def appId = 'ca-app-pub-3940256099942544~3347511713'
+def rewardId = 'ca-app-pub-3940256099942544/5224354917'
+
+// No real IDs or account credentials in source or in an ordinary test build.
+// Requesting a commercial build without an approved configuration fails closed.
+if (mode == 'reviewed') {
+    def path = System.getenv('RAIL_ADMOB_CONFIG')
+    if (!official || !path || !new File(path).isAbsolute() ||
+            new File(path).canonicalFile.toPath().startsWith(rootDir.parentFile.canonicalFile.toPath())) {
+        throw new GradleException('An external reviewed configuration is required')
+    }
+    def config = new JsonSlurper().parse(new File(path))
+    if (!['enabled', 'accountApproved', 'appApproved', 'consentReviewed', 'ageReviewed',
+            'policiesReviewed', 'dataSafetyReviewed'].every { config[it] == true } ||
+            !(config.appId ==~ /ca-app-pub-\d{16}~\d{10}/) ||
+            !(config.rewardedId ==~ /ca-app-pub-\d{16}\/\d{10}/) ||
+            config.appId.take(27) != config.rewardedId.take(27) ||
+            config.appId.take(27) == appId.take(27)) {
+        throw new GradleException('Ad serving disabled: missing review or invalid ID pair')
+    }
+    appId = config.appId
+    rewardId = config.rewardedId
+}
+
+def bundled = layout.buildDirectory.dir('railAssets')
+def collectGame = tasks.register('collectGame', Sync) {
+    from('../dist/Rail.html')
+    if (active) {
+        from('../src/rewardPolicy.json')
+        from('ads/notices') { into 'notices' }
+        from('../docs/PRIVACY.md') { into 'notices' }
+    }
+    into bundled
+    doFirst {
+        if (!file('../dist/Rail.html').isFile()) throw new GradleException('Run npm run build first')
+    }
+}
+
+android {
+    namespace 'io.github.honmameike.lasttrain'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'io.github.honmameike.lasttrain' + (official ? '' : '.preview')
+        versionName pkg.version
+        versionCode semver[0] * 10000 + semver[1] * 100 + semver[2]
+        minSdk 26
+        targetSdk 36
+        if (active) {
+            manifestPlaceholders = [adMobApplicationId: appId]
+            buildConfigField 'String', 'REWARDED_ID', '"' + rewardId + '"'
+            buildConfigField 'boolean', 'TEST_ADS', String.valueOf(mode == 'test')
+        }
+    }
+    buildFeatures { buildConfig = active }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    flavorDimensions += 'channel'
+    productFlavors {
+        github { dimension 'channel' }
+        play { dimension 'channel' }
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            java.exclude 'GameRelease.java', 'UpdateBridge.java', 'UpdateProvider.java'
+            java.srcDir active ? 'ads/src' : 'offline'
+            res.srcDirs = ['res']
+            assets.srcDir bundled.get().asFile
+        }
+        github {
+            java.srcDirs = ['src']
+            java.include 'GameRelease.java', 'UpdateBridge.java', 'UpdateProvider.java'
+        }
+        play {
+            manifest.srcFile 'play/AndroidManifest.xml'
+            java.srcDirs = ['play/src']
+        }
+        if (active) {
+            release.manifest.srcFile 'ads/AndroidManifest.xml'
+            debug.manifest.srcFile 'ads/AndroidManifest.xml'
+            test.java.srcDir 'ads/test'
+        }
+    }
+    buildTypes {
+        debug {
+            // Production ad IDs and the production sandbox never enter debug builds.
+            applicationIdSuffix '.developer'
+        }
+        release {
+            minifyEnabled = false
+            // Signing is done only after the unsigned edition has been checked.
+        }
+    }
+}
+androidComponents {
+    beforeVariants(selector().withBuildType('debug')) { variant ->
+        if (mode == 'reviewed') variant.enable = false
+    }
+}
+tasks.named('preBuild').configure { dependsOn collectGame }
+
+dependencies {
+    if (active) {
+        implementation 'com.google.android.gms:play-services-ads:25.6.0'
+        implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+        // Local parsing only. An explicit GPP opt-out is a veto, never an opt-in.
+        implementation 'com.iabgpp:iabgpp-encoder:3.2.5'
+        testImplementation 'junit:junit:4.13.2'
+        testImplementation 'org.json:json:20250517'
+    }
+}

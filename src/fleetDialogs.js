@@ -1,3 +1,6 @@
+import { settingsEntry, supplyDialog } from './fleetSupplyUI.js'
+import { activePlacement } from './gameRewards.js'
+import { offerFor } from './fleetSupply.js'
 import { gearDialog } from './fleetGearUI.js'
 import { partCost, slotLevel, gearTickets, supplyXP } from './fleetGear.js'
 import { icon } from './icons.js'
@@ -357,6 +360,7 @@ function idle(s, m) {
  <div class="fNumbers">${infoRow('每分钟', '<span id="fRate"></span>')}${infoRow('下一张券', '<span id="fNextTicket"></span>')}</div>
  ${notice('在线与离线都能积攒，最多储存 ' + capacity / 3600000 + ' 小时。累计每小时获得 1 张招募券，提前领取会保留零头。升级前的收益按原速率结算。')}
  ${notice(s.pilot.on && s.pilot.offline ? '离线值守已开启。每 5 分钟结算 1 场，战斗与自动接站奖励直接到账。' : '离线时仅积攒巡航收益。开启智能值守和离线作战后，还能自动闯关。')}
+ ${activePlacement('offline') && offerFor(s, 'offline') ? `<button class="spEntry" data-f="supply" data-id="offline">${icon('chest', 24)}<span><b>额外铆币 +${offerFor(s, 'offline').reward.coins}</b><small>可选视频奖励 · 可先领取免费收益</small></span>${icon('arrow', 18)}</button>` : ''}
  ${actions(action('pilot', s.pilot.away ? '值守战报' : '智能值守', 'pilot', '', code(s.pilot.away ? 'report' : 'tactics')), action('collect', '领取收益', 'chest', 'fGold'))}`
 }
 function instructions() {
@@ -452,7 +456,8 @@ function settings(s, slot, issue) {
  <div>${action('pilot', '智能值守 · ' + (s.pilot.on ? '已开启' : '已关闭'), 'pilot')}${action('pilot', '作战分析', 'journal', '', code('report'))}</div>
  ${titleRow('驾驶列车', '保留远征进度')}
  <div>${action('story', '主线闯关', 'route')}${action('sprint', '60 秒急援', 'timer')}</div>
- <div>${action('updates', '检查更新', 'exportFile')}</div>
+ <div>${action('updates', '检查更新', 'exportFile')}${action('supply', '物资仓', 'chest', '', code('daily'))}</div>
+ ${settingsEntry()}
  </div>${actions(action('home', '返回主菜单', 'home'), action('close', '返回列车', 'play', 'fGold'))}`
 }
 function wallet(s) {
@@ -563,6 +568,10 @@ function board(f, m) {
   const { s, battle: b, host, slot } = f,
     p = passengers[m.id]
   switch (m.kind) {
+    case 'supply':
+    case 'privacy':
+    case 'notice':
+      return supplyDialog(f, m)
     case 'gearEquip':
     case 'gearResults':
     case 'gearLog':
@@ -668,7 +677,7 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice(m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
+        `${notice(m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
    ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}

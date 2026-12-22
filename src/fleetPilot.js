@@ -1,3 +1,4 @@
+import { rememberAway } from './fleetSupply.js'
 import {
   accrue,
   plus,
@@ -197,7 +198,10 @@ export function dispatch(s) {
 // needed before another attempt. Choosing a map stop manually clears the order.
 function settle(s, loss, advancing, allowPurchase) {
   const o = s.pilot
-  if (loss) o.loss = loss
+  if (loss) {
+    o.loss = loss
+    s.freight = { ...s.freight, defeat: s.lastAt, story: false }
+  }
   if (!o.on) return null
   if (loss) {
     count(o, 'losses')
@@ -218,6 +222,12 @@ export function afterBattle(b, allowPurchase) {
 // Offline time is charged once against lastAt. A patrol can repeat exactly,
 // so memoize results only while all combat-relevant inputs remain the same.
 // Recalculate currency, unlocks and mission deadlines at every settlement.
+export function settleAbsence(s, now = Date.now(), allow = true) {
+  const { lastAt, bank } = s
+  const result = catchUp(s, now, allow)
+  rememberAway(s, lastAt, bank)
+  return result
+}
 export function catchUp(s, now = Date.now(), allow = true) {
   const gap = Math.max(0, now - s.lastAt)
   const o = s.pilot

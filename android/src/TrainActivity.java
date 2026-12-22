@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,6 +41,7 @@ public final class TrainActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private WebView web;
     private UpdateBridge updates;
+    private RewardPort rewards;
     private FrameLayout root;
     private int picking;
     private byte[] pending;
@@ -98,8 +100,10 @@ public final class TrainActivity extends Activity {
         loading.setTextColor(Color.rgb(255, 213, 149));
         loading.setTextSize(18);
         loading.setLineSpacing(0, 1.5f);
-        loading.setText("末日列车  ·  星轨工坊\n正在装载车厢…");
+        loading.setText("末日列车  ·  沿线补给\n正在装载车厢…");
         WebSettings settings = web.getSettings();
+        // Only the signed, packaged Three.js game runs in this WebView.
+        // All other documents and subframes are blocked below.
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
@@ -120,7 +124,11 @@ public final class TrainActivity extends Activity {
                 if (request.isForMainFrame() && "GET".equals(request.getMethod())
                         && GAME.equals(request.getUrl().toString())) {
                     try {
-                        return new WebResourceResponse("text/html", "UTF-8", getAssets().open("Rail.html"));
+                        WebResourceResponse document = new WebResourceResponse(
+                            "text/html", "UTF-8", getAssets().open("Rail.html"));
+                        document.setResponseHeaders(Collections.singletonMap("Content-Security-Policy",
+                            "frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"));
+                        return document;
                     } catch (IOException missing) { /* onPageFinished checks the game entry point. */ }
                 }
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Offline", null,
@@ -134,6 +142,8 @@ public final class TrainActivity extends Activity {
                     root.removeView(loading);
                     if (!"true".equals(result)) {
                         unavailable("无法打开离线游戏。请更新 Android 系统 WebView，并确认安装包完整。");
+                    } else if (rewards != null) {
+                        rewards.loaded();
                     }
                 });
             }
@@ -144,6 +154,10 @@ public final class TrainActivity extends Activity {
                 if (web == view && updates != null) {
                     updates.close();
                     updates = null;
+                }
+                if (web == view && rewards != null) {
+                    rewards.close();
+                    rewards = null;
                 }
                 view.destroy();
                 if (web == view) web = null;
@@ -161,6 +175,7 @@ public final class TrainActivity extends Activity {
         web.addJavascriptInterface(new Documents(), "RailDevice");
         updates = new UpdateBridge(this, web);
         web.addJavascriptInterface(updates, "RailUpdates");
+        rewards = new RewardPort(this, web);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         root.addView(loading, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(GAME);
@@ -183,11 +198,15 @@ public final class TrainActivity extends Activity {
         });
     }
 
+    // API 33+ uses the platform dispatcher registered in onCreate. Older
+    // platforms need this fallback, including the SDK-only APK.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() {
         goBack();
     }
 
     @Override protected void onPause() {
+        if (rewards != null) rewards.paused();
         if (web != null) {
             web.evaluateJavascript("window.railSuspend && window.railSuspend("
                 + System.currentTimeMillis() + ")", null);
@@ -202,16 +221,19 @@ public final class TrainActivity extends Activity {
             web.onResume();
             web.evaluateJavascript("window.railResume && window.railResume()", null);
             if (updates != null) updates.resumed();
+            if (rewards != null) rewards.resumed();
         }
     }
 
     @Override protected void onDestroy() {
         io.shutdown();
         if (updates != null) updates.close();
+        if (rewards != null) rewards.close();
         if (web != null) {
             root.removeView(web);
             web.removeJavascriptInterface("RailDevice");
             web.removeJavascriptInterface("RailUpdates");
+            web.removeJavascriptInterface("RailRewards");
             web.destroy();
             web = null;
         }

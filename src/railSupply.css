@@ -1,0 +1,392 @@
+/* Stock and optional video offers deliberately use separate visual surfaces. */
+#fModal:is([data-kind='supply'], [data-kind='privacy'], [data-kind='notice']) {
+  width: 580px;
+}
+#fModal[data-waiting] {
+  pointer-events: none;
+  overscroll-behavior: none;
+}
+#fModal[data-waiting] .spActions .fBtn {
+  opacity: 0.64;
+}
+.spPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  line-height: 1.55;
+  color: #edf5fc;
+}
+.spHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 15px 32% 17px 18px;
+  min-height: 114px;
+  background: linear-gradient(112deg, #183e4c 0%, #1d646c 67%, #349580);
+  border: 1px solid #6de6cf44;
+}
+.spHero::before,
+.spHero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.spHero::before {
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  right: -30px;
+  top: -35px;
+  box-shadow:
+    0 0 0 9px #8cf5cb2b,
+    0 0 0 26px #98f7e11a;
+  background: linear-gradient(150deg, #ffdf94, #f5ab5c);
+}
+.spHero::after {
+  inset: auto 0 0;
+  height: 5px;
+  background: repeating-linear-gradient(124deg, #ffd889 0 9px, #23454f 9px 18px);
+}
+.spHero h2 {
+  margin: 3px 0 6px;
+  font-size: clamp(20px, 4.7vw, 27px);
+  line-height: 1.15;
+  letter-spacing: 0.07em;
+  color: #ffedc5;
+}
+.spHero small {
+  font-size: 12px;
+  color: #99eedb;
+  font-weight: 700;
+}
+.spHero p {
+  margin: 0;
+  color: #e3f6f7;
+  font-size: 13px;
+}
+.spHero .fArt {
+  border-radius: 50%;
+  border: 3px solid #ffdfa3;
+  position: absolute;
+  right: 4px;
+  bottom: -13px;
+  width: min(34%, 140px);
+  height: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 5px 6px #152c4b50);
+}
+.spStock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.spStock > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 98px;
+  padding: 8px 7px;
+  gap: 7px;
+  min-width: 0;
+  background: #0d1d2e8a;
+  border: 1px solid #a1bee327;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.spStock > span > span {
+  min-width: 0;
+  display: grid;
+  line-height: 1.35;
+}
+.spStock b {
+  font-size: 16px;
+  color: #ffdfaa;
+  font-variant-numeric: tabular-nums;
+}
+.spStock small {
+  color: #cedce9;
+  font-size: 12px;
+}
+.spCargo {
+  width: clamp(30px, 7vw, 36px);
+  height: auto;
+  filter: drop-shadow(0 2px 3px #01081170);
+}
+.spLine,
+.spAlloy,
+.spFree,
+.spUsage > div,
+.fTheme button:is(.spEntry, .spPrivacyEntry) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.4;
+}
+.spLine,
+.spAlloy {
+  flex-wrap: wrap;
+}
+.spLine small,
+.spAlloy small {
+  font-size: 12px;
+  color: #bdd2e2;
+}
+.spFree,
+.spUsage > div,
+.spAlloy {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.spFree {
+  background: #ffbf5920;
+  border: 1px solid #ffc36759;
+  color: #ffda91;
+}
+.spFree small,
+.spUsage small,
+.spAlloy small,
+.spEntry small,
+.spPrivacyEntry small {
+  display: block;
+  color: #b9cddd;
+  margin-top: 3px;
+  line-height: 1.48;
+}
+.spFree .fBtn,
+.spUsage .fBtn {
+  flex-shrink: 0;
+}
+.spUsage > div {
+  background: #14263a82;
+  border-radius: 0;
+  border-bottom: 1px solid #b7d3fe26;
+}
+.spUsage {
+  border-radius: 11px;
+  overflow: hidden;
+}
+.spUsage b,
+.spFree b,
+.spLine b,
+.spAlloy > span {
+  font-size: 14px;
+}
+.spAlloy {
+  border: 1px solid #5779825c;
+  background: #1433459c;
+  margin-top: 6px;
+  gap: 7px;
+}
+.spAlloy > span {
+  margin-right: auto;
+  color: #8ce4d4;
+}
+.spAd {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #64bcbb66;
+  border-radius: 14px;
+  background: linear-gradient(148deg, #20434e, #16283d);
+}
+.spReceived {
+  border-color: #85f0c2;
+  color: #85f0c2;
+}
+.spAd p,
+.spIntro,
+.spStudio,
+.spNote p {
+  font-size: 13px;
+  margin: 0;
+  color: #ceddeb;
+  overflow-wrap: anywhere;
+}
+.spNote p {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.spNote h3 {
+  margin: 0;
+  color: #ffdb97;
+  font-size: 16px;
+}
+.spNote .spActions {
+  margin-top: 12px;
+}
+.spStudio {
+  text-align: center;
+  color: #abc0d2;
+  font-size: 12px;
+  padding: 4px 0;
+}
+.spActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.spActions .fBtn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.spActions > .fSmall {
+  flex: 0 1 auto;
+  color: #c5d6e2;
+}
+.spActions small {
+  font-size: 13px;
+  color: #ffdd9e;
+}
+.spStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fed896;
+  font-size: 13px;
+}
+.spStatus::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.spStatus[data-ready='true'] {
+  color: #6be0c1;
+}
+.fTheme button:is(.spEntry, .spPrivacyEntry) {
+  width: 100%;
+  padding: 11px 14px;
+  flex: none;
+  border: 1px solid #60919688;
+  background: linear-gradient(110deg, #23505b, #1d394d);
+  border-radius: 11px;
+  color: #eff8fc;
+  text-align: left;
+}
+.spEntry > span,
+.spPrivacyEntry > span,
+.spEntry > b {
+  flex: 1;
+  min-width: 0;
+}
+.spEntry > svg,
+.spPrivacyEntry > svg {
+  color: #9eebd8;
+}
+.spEntry b,
+.spPrivacyEntry b {
+  font-size: 14px;
+}
+.spEntry small,
+.spPrivacyEntry small {
+  font-size: 12px;
+  color: #c8dee9;
+}
+.fStation + .spEntry {
+  margin: 12px 0;
+}
+.vMeetAside .spEntry {
+  margin: 9px auto;
+  padding: 10px;
+}
+.fTheme button:is(.spEntry, .spPrivacyEntry):active {
+  background: #216564;
+}
+@media (max-width: 520px) {
+  .spHero {
+    min-height: 102px;
+    padding: 11px 33% 14px 13px;
+  }
+  .spHero::before {
+    width: 118px;
+    height: 118px;
+    right: -21px;
+    top: -15px;
+  }
+  .spHero .fArt {
+    right: -1px;
+    bottom: -6px;
+  }
+  .spStock > span {
+    flex-basis: 78px;
+    padding: 8px 3px;
+    gap: 4px;
+  }
+  .spStock .spCargo {
+    width: 25px;
+  }
+  .spAd .spStock > span {
+    flex-basis: 37%;
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+  .spAd,
+  .spUsage > div,
+  .spAlloy,
+  .spFree {
+    padding: 10px;
+  }
+  .spAd,
+  .spPanel {
+    gap: 10px;
+  }
+  .spActions {
+    gap: 7px;
+  }
+  .spActions .fBtn {
+    padding-inline: 0.65em;
+  }
+  .spActions > .fSmall {
+    flex: 1 1 auto;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .spHero {
+    min-height: 72px;
+    padding: 10px 110px 12px 14px;
+  }
+  .spHero h2 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .spHero .fArt {
+    width: 92px;
+    bottom: -10px;
+  }
+  .spHero::before {
+    width: 113px;
+    height: 113px;
+  }
+}
+
+.fTheme .spAlloy .fMint .fCash,
+.fTheme .spAlloy .fMint .fCash b {
+  color: #092e32;
+}
+
+.vHelloTop > .spCompact {
+  display: none;
+}
+@media (max-width: 730px) and (max-height: 680px) and (orientation: portrait) {
+  .fTheme .vMeetAside button.spEntry {
+    display: none;
+  }
+  .vHelloTop > .spCompact {
+    display: inline-flex;
+    color: #a1e9d8;
+    border-color: #629a90;
+  }
+  .vHelloTop > .spCompact + .fBtn {
+    margin-left: 0;
+  }
+  .vHelloTop > .fBtn.fSmall {
+    padding-inline: 9px;
+  }
+}

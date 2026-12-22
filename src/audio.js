@@ -10,11 +10,12 @@ const scales = {
 let ctx, master, noiseBuffer
 export const audio = {
   on: true,
+  held: false,
   scene: 'library',
   step: 0,
   next: 0,
   unlock() {
-    if (!this.on) return
+    if (!this.on || this.held) return
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext
       if (!AC) return
@@ -251,8 +252,17 @@ export const audio = {
         break
     }
   },
+  hold(flag) {
+    this.held = flag
+    if (!ctx) return
+    this.blur(flag || document.hidden)
+    if (flag) {
+      this.resumeAfterAd = ctx.state === 'running'
+      ctx.suspend().catch(() => {})
+    } else if (this.resumeAfterAd && this.on && !document.hidden) ctx.resume().catch(() => {})
+  },
   blur(flag) {
-    if (ctx) master.gain.setTargetAtTime(flag || !this.on ? 0 : 0.48, ctx.currentTime, 0.05)
+    if (ctx) master.gain.setTargetAtTime(flag || this.held || !this.on ? 0 : 0.48, ctx.currentTime, 0.05)
   },
 }
 function env(length, v, delay, attack) {

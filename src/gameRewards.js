@@ -1,0 +1,162 @@
+import { audio } from './audio.js'
+import { deliverReceipt, offerFor, policy, quota, supplyText, writable } from './fleetSupply.js'
+
+const bridge = typeof window !== 'undefined' && window.RailRewards
+export const hasRewards =
+  !!bridge && typeof bridge.status === 'function' && typeof bridge.perform === 'function'
+export function adState() {
+  if (hasRewards) {
+    try {
+      const current = JSON.parse(bridge.status())
+      if (current.v === 1 && typeof current.state === 'string') return current
+    } catch {
+      /* Continue without the optional native service. */
+    }
+  }
+  return { state: 'disabled', allowed: false }
+}
+export function activePlacement(spot) {
+  const rule = policy.placements[spot]
+  return (
+    hasRewards &&
+    policy.enabled &&
+    policy.dailyLimit > 0 &&
+    rule?.enabled &&
+    rule.dailyLimit > 0 &&
+    adState().state !== 'disabled'
+  )
+}
+let serial = 0
+
+// Advance only the time anchor. Do not earn bank interest, run dispatch,
+// tick the battle or catch up on a second visibility event during the video.
+export function skipAdTime(s, now) {
+  const gap = Math.max(0, now - s.lastAt)
+  if (!gap) return
+  s.lastAt = now
+  for (const trip of s.trips) trip.at += gap
+}
+// A process may have been killed after the SDK earned a receipt but before
+// the WebView returned. Preserve regular offline time after that callback.
+export function resumePendingClock(s, book, now = Date.now()) {
+  const pending = book?.pending
+  if (!pending || pending.id === s.freight.lastTx) return
+  const start = pending.started
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(book.last) || start <= 0 || book.last < start)
+    return
+  // Only the session saved immediately before the one-use request is eligible.
+  if (s.lastAt < start - 5000 || s.lastAt > book.last) return
+  skipAdTime(s, Math.min(now, book.last))
+}
+
+export class RewardSession {
+  constructor(fleet) {
+    this.f = fleet
+    if (!hasRewards) return
+    window.railRewardIntent = () => {
+      const command = this.intent
+      this.intent = null
+      if (!command || document.hidden || !this.locked || fleet.closed) return null
+      return command
+    }
+    window.railRewardChanged = () => this.sync()
+    // Restore an earned, unacknowledged receipt on the first writable session.
+    queueMicrotask(() => this.sync())
+  }
+  request(e, kind) {
+    const f = this.f
+    const m = f.modal
+    if (
+      !hasRewards ||
+      !e.isTrusted ||
+      this.locked ||
+      f.suspended ||
+      document.hidden ||
+      f.closed ||
+      !m ||
+      !f.box.open ||
+      !f.box.contains(e.target) ||
+      !['privacy', 'supply'].includes(m.kind)
+    )
+      return
+    const state = adState()
+    const command = { seq: ++serial, kind }
+    if (kind === 'watch') {
+      if (m.kind !== 'supply' || !activePlacement(m.spot) || !state.allowed || state.state !== 'ready') return
+      const offer = offerFor(f.s, m.spot)
+      if (!offer || quota(offer, state.book).reason) return f.drawModal(true)
+      Object.assign(command, { spot: offer.spot, basis: offer.basis, stamp: offer.stamp })
+    } else if (kind === 'prepare') {
+      if (!state.allowed || ['ready', 'loading', 'initializing'].includes(state.state)) return
+    } else if (m.kind !== 'privacy' || !['authorize', 'revoke', 'privacy'].includes(kind)) return
+    f.savePoint()
+    if (kind === 'watch' && !writable(f.slot)) return f.toast('请先恢复本机存档，免费功能照常使用')
+    this.locked = true
+    this.intent = command
+    this.seq = command.seq
+    f.release()
+    f.box.dataset.waiting = 'true'
+    f.box.setAttribute('aria-busy', 'true')
+    const status = f.box.querySelector('.spStatus')
+    if (status) {
+      status.dataset.ready = 'false'
+      status.textContent =
+        kind === 'watch' ? '正在打开视频…' : kind === 'prepare' ? '正在准备视频…' : '正在确认隐私选项…'
+    }
+    audio.hold(true)
+    this.started = performance.now()
+    try {
+      bridge.perform()
+      // Polling is a recovery path if WebView discarded a lifecycle callback.
+      this.timer = setInterval(() => this.sync(true), 500)
+    } catch {
+      this.unlock()
+      f.drawModal(true)
+      f.toast('暂时无法连接，游戏照常运行')
+    }
+  }
+  unlock() {
+    clearInterval(this.timer)
+    if (!this.locked) return
+    this.locked = false
+    this.intent = null
+    const f = this.f
+    delete f.box.dataset.waiting
+    f.box.removeAttribute('aria-busy')
+    skipAdTime(f.s, Date.now())
+    audio.hold(false)
+    f.host.resumeClock()
+    f.savePoint()
+  }
+  sync(polling = false, retry = false) {
+    const f = this.f
+    if (!hasRewards || f.closed || document.hidden) return
+    const state = adState()
+    if (this.locked) {
+      if (state.hold) return
+      if (state.reply !== this.seq && performance.now() - this.started < 4500) return
+      this.unlock()
+      if (state.reply !== this.seq) f.toast('请求已取消，未播放广告')
+    } else if (polling || f.suspended || state.hold) return
+    const pending = state.book?.pending
+    let message = ''
+    // A failed native acknowledgement remains durable. Retry it only from a
+    // fresh session or an explicit tap, never in a tight callback loop.
+    if (pending && (retry || state.state !== 'storage')) {
+      const result = deliverReceipt(f.slot, f.s, pending, (id) => bridge.confirm(id))
+      if (result === 'credited') {
+        message = '已到账 · ' + supplyText(pending.reward)
+        if (f.modal?.kind === 'supply') f.modal.received = pending.reward
+        f.refresh()
+      } else if (result === 'blocked') message = '补给已保留，请恢复本机存档后重新领取'
+    }
+    if (['settings', 'supply', 'privacy'].includes(f.modal?.kind)) f.drawModal(true)
+    if (message) f.toast(message)
+  }
+  close() {
+    if (!hasRewards) return
+    this.unlock()
+    delete window.railRewardChanged
+    delete window.railRewardIntent
+  }
+}

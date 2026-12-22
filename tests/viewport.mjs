@@ -42,6 +42,7 @@ async function check(page) {
         ...match(
           '.geBar,.geTabs,.geBalance,.geStore,.geCatalog,.geTile,.geLead,.gePity,.gePulls,.geHint,.geManifest,.geSlot,.geGunStats,.geParts,.geRules,.geRates,.geLocations',
         ),
+        ...match('.spAd,.spStock,.spPanel,.spFree,.spUsage,.spEntry,.spAlloy,.spPrivacyEntry,.spActions'),
         ...match('.pDesk,.pTabs,.pLeader,.pOptions,.pSwitch,.pCounters,.pLog,.pLinks,.pSelect'),
         ...match(
           '.fTop,.fWallet,.fArena,.fNav,.fBattleTop,.fBattleBar,.fPage:not(.fDraw),.fCarBody,.fFilters,.fRosterCount,.fActions,.fPicks,.fOffer,.fTrainBtns,.fPlace,.fMount,.fToggles,.fDialogTop,.fGunNow,.fSettings,.fDrawBtns,.fListItem,.fDrawDesc,.fInline,.vCabin,.vCabTop,.vRoomTabs,.vCabBay,.vChat,.vGive,.vMemories,.vWayTools,.vEast,.vWest,.vLineNav,.vPlan,.vTestTop,.vChapter,.vTask,.vBookTop,.vScript,.vShelf,.vTwin',
@@ -153,6 +154,16 @@ try {
   await check('lamps')
   await cmd('close')
   await cmd('tab', 'fight')
+  await cmd('settings')
+  await cmd('privacy')
+  await check('privacy')
+  await cmd('notice')
+  await check('privacy-policy')
+  await cmd('close')
+  await cmd('settings')
+  await cmd('supply', 'daily')
+  await check('stock')
+  await cmd('close')
   for (const d of ['settings', 'goals', 'routes', 'report', 'idle']) {
     if (d === 'report') await cmd('tactics')
     await cmd(d)

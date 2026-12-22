@@ -1,18 +1,36 @@
-# 末日列车 · 星轨工坊
+# 末日列车
 
 [![末日列车 0.7.2 主菜单，落日下的装甲列车驶向曙光城](docs/preview/departure.jpg)](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.2)
 
 <p align="center">
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk">下载 Android 安装包</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip">下载离线网页版</a></strong><br>
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk">0.7.2 正式版 · 安卓 APK</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip">0.7.2 正式版 · 离线网页</a></strong><br>
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Preview.mp4">实机短片 · 29 秒</a>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.2">0.7.2 更新说明</a>　·
-  <a href="试玩说明.md">玩法指南</a>
+  <a href="https://github.com/HonmaMeike/Goyyui/blob/v0.7.2/试玩说明.md">正式版指南</a>
 </p>
 
 **带上你亲手改装的列车，去荒原上接回失联的队友。** 从三节车厢、六名乘客出发。让列车长接管巡航，用巡航挣到的补给券抽车厢，再带着这批炮塔和炮手闯过五段主线。
 
-单机离线游玩，支持触屏和键鼠。无需账号，无广告。商城和充值只使用本地试玩数据，全程免费。
+单机离线游玩，支持触屏和键鼠。0.7.2 正式版和所有网页版本均无广告。无需账号，模拟充值不会扣款。
+
+## 0.7.3 沿线补给 · 自选测试版
+
+**不看视频也能领齐三种物资。** 每日免费礼包和首领首通都会送燃料、维修包与强化合金。在车内补给站把燃料换成铆币，再到车库用合金抵扣炮位升级费。原有铆币升级、离线收益和战败重试照常可用。
+
+[安卓测试包](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.3-adtest.1/Last-Train-0.7.3-AdTest.apk) · [无广告离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.3-adtest.1/Last-Train-0.7.3-Play.zip) · [29 秒玩法预览](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.3-adtest.1/Last-Train-0.7.3-Preview.mp4) · [预发布与校验文件](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.7.3-adtest.1)
+
+<p align="center">
+  <a href="docs/adtest/supply.png"><img alt="安卓补给站将每日免费礼包和测试视频分开展示" src="docs/adtest/supply.png" width="30%"></a>
+  <a href="docs/adtest/privacy.png"><img alt="设置中的本次启用、保持关闭和隐私选项" src="docs/adtest/privacy.png" width="30%"></a>
+  <a href="docs/adtest/credited.png"><img alt="真实 Google 测试回调后，物资和铆币写入本机进度" src="docs/adtest/credited.png" width="30%"></a>
+</p>
+
+只有安卓测试包提供 Google 官方激励测试广告，默认关闭。点「列车巡航 → 设置与存档 → 广告与隐私」可选择启用或撤回。每次播放都由玩家主动选择，测试不产生收入。正式版更新入口会跳过预发布。
+
+> **安装前先导出主线和远征两份存档。** 测试包用原包名、原签名覆盖升级。安卓通常不能直接降级，0.7.2 无法读取新版远征存档。只想尝鲜可以先开[网页单文件](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html)。
+
+[玩法与备份](试玩说明.md) · [安卓测试截图和结果](docs/AD_TESTS.md) · [广告配置与经济测试](docs/ADS.md) · [隐私说明](docs/PRIVACY.md) · [上线前核对单](docs/PLAY-DATA-SAFETY.md)
 
 ## 0.7.2 星轨工坊
 
@@ -87,13 +105,13 @@
 
 </details>
 
-## 安装和存档
+## 正式版安装和存档
 
 | 平台 | 开始游玩 |
 | --- | --- |
 | Android | 下载 [正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk) 并按系统提示安装。需要 Android 8 或更高版本、新版系统 WebView 和 WebGL 2。可覆盖安装 0.6.0、0.7.0 和 0.7.1 正式版。[APK 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2.apk.sha256) |
 | 浏览器 | 解压[离线网页版](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip)，用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。包内的 `试玩说明.html` 可离线查阅。[ZIP 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip.sha256) |
-| 单文件 | [游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Crew-80.html) · [角色表](dist/Crew-80.csv) |
+| 单文件 | [游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v0.7.2/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v0.7.2/dist/Crew-80.html) · [角色表](https://github.com/HonmaMeike/Goyyui/blob/v0.7.2/dist/Crew-80.csv) |
 
 **安卓验证**　正式 APK 在 [Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/51123284836/job/157874340701) 和 [Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/51123284836/job/157874341223) 模拟器上通过了从 0.7.1 覆盖安装、旋转、重启读档、存档导入导出、车库试射和主线发车测试。
 
@@ -103,15 +121,17 @@
 
 <a href="docs/artwork/locomotive.png"><img alt="末日列车装甲机车图标" src="docs/app-icon.png" width="104" height="104" align="left"></a>
 
-[查看车头图标原画](docs/artwork/locomotive.png)　·　[512 像素应用图标](docs/app-icon.png)
+[查看车头图标原画](docs/artwork/locomotive.png)　·　[512 像素应用图标](docs/app-icon.png)　·　[安卓应用列表](docs/adtest/launcher.png)　·　[安装详情](docs/adtest/icon.png)
 
-游戏采用 Three.js，离线包内保留第三方库和字体的许可声明。
+0.7.1 起，安卓应用图标、网页标签和主菜单都采用这幅红色装甲机车。
+
+© 2026 HonmaMeike Studio。游戏采用 Three.js，离线包保留库和字体的许可声明。[第三方许可](docs/OPEN_SOURCE.md)
 
 <br clear="left">
 
 ## 本地开发
 
-使用 Node.js 20 或更高版本。构建完成后打开 `dist/Rail.html`。
+建议使用 Node.js 24。`main` 对应 0.7.3，构建完成后打开 `dist/Rail.html`。稳定版本源码见 [v0.7.2](https://github.com/HonmaMeike/Goyyui/tree/v0.7.2)。
 
 ```sh
 npm ci

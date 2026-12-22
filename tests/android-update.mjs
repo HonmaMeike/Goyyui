@@ -171,20 +171,37 @@ const packageVersion = async () =>
 const grant = async () => {
   await find('允许此来源安装', true)
   await delay(1400)
-  const options = await tree()
-  const toggle = options.find(
-    (e) => e.package === 'com.android.settings' && (e.checkable === 'true' || e.class.endsWith('Switch')),
-  )
+  // Android 16 Settings may expose only the Compose row label until the
+  // switch has settled. Use its accessible title and verify the actual grant.
+  const allowed = async () =>
+    /REQUEST_INSTALL_PACKAGES:\s*allow\b/i.test(
+      await shell('cmd', 'appops', 'get', trialId, 'REQUEST_INSTALL_PACKAGES'),
+    )
+  const settings = (e) => e.package === 'com.android.settings'
+  const switchNode = (e) => settings(e) && (e.checkable === 'true' || e.class.endsWith('Switch'))
+  const label = (e) => settings(e) && /Allow from this source|允许来自此来源|允许此来源/i.test(text(e))
+  let options = await tree()
+  for (let i = 0; i < 3 && !options.some(switchNode); i++) {
+    await delay(800)
+    options = await tree()
+  }
+  const toggle = options.find(switchNode) || options.find(label)
   assert(toggle, 'No installation switch • ' + seen)
   await shot('permission')
-  if (toggle.checked !== 'true') await tap(toggle)
-  await delay(1000)
+  if (!(await allowed())) await tap(toggle)
+  await delay(1300)
   let current = await tree()
-  if (current.some((e) => e.package === 'com.android.settings')) {
-    const checked = current.find((e) => e.checkable === 'true' || e.class.endsWith('Switch'))
-    notice('Install unknown apps switch after tap • ' + checked?.checked + ' • ' + seen)
-    assert.equal(checked?.checked, 'true')
-    await shell('input', 'keyevent', 'KEYCODE_BACK')
+  if (current.some(settings)) {
+    if (!(await allowed()) && current.some(switchNode) && current.find(switchNode).checked !== 'true') {
+      await tap(current.find(switchNode))
+      await delay(1500)
+      current = await tree()
+    }
+    const checked = current.find(switchNode)
+    const granted = await allowed()
+    notice('Install unknown apps switch after tap • ' + checked?.checked + ' • app-op ' + granted)
+    assert(checked?.checked === 'true' || granted, 'Install switch not enabled via Settings • ' + seen)
+    if (current.some(settings)) await shell('input', 'keyevent', 'KEYCODE_BACK')
     await delay(1900)
     current = await tree()
   }

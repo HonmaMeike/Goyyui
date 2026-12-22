@@ -1,3 +1,4 @@
+import { freightDefaults, receiveSupplies, stock, alloyDiscount } from './fleetSupply.js'
 import {
   carIds,
   chassis,
@@ -43,7 +44,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 5,
+    format: 6,
+    freight: freightDefaults(),
     gear: gearDefaults(),
     engineering: progressDefaults(),
     pilot: newOrders(),
@@ -188,7 +190,7 @@ export function slotPrice(level, n = 1) {
     [15, 1040, 215],
   ])
 }
-export function upgradeSlot(s, id, index, n = 1) {
+export function upgradeSlot(s, id, index, n = 1, useAlloy = false) {
   const lv = slotLevel(s, id, index)
   if (
     !lv ||
@@ -196,9 +198,12 @@ export function upgradeSlot(s, id, index, n = 1) {
     n < 1 ||
     !Number.isSafeInteger(lv + n) ||
     lv + n > s.cars[0].lv ||
-    !pay(s, { coins: slotPrice(lv, n) })
+    (useAlloy && (n !== 1 || s.freight.alloy < stock.alloyCost))
   )
     return false
+  const price = slotPrice(lv, n)
+  if (!pay(s, { coins: useAlloy ? price - alloyDiscount(price) : price })) return false
+  if (useAlloy) s.freight.alloy -= stock.alloyCost
   s.gear.levels[id][index] += n
   return true
 }
@@ -459,6 +464,7 @@ export function trade(s, id, now = Date.now()) {
   if (!item || bought(s, item, now) || !pay(s, item.cost)) return false
   if (item.once) s.claimed.push(id)
   if (item.daily) s.daily = localDay(now)
+  if (item.id === 'morning') receiveSupplies(s, stock.morning)
   earn(s, item.reward)
   return true
 }
@@ -579,6 +585,7 @@ export function stagePrize(s, stage, prize = stats(s).prize) {
 }
 export function clearStage(s, prize) {
   const reward = stagePrize(s, s.stage, prize)
+  if (s.stage > s.best && isBoss(s.stage)) receiveSupplies(s, stock.firstBoss)
   earn(s, reward)
   s.wins = plus(s.wins, 1)
   s.best = Math.max(s.best, s.stage)

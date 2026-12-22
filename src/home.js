@@ -141,7 +141,7 @@ export function home(slot, best = 0, fleet) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>星轨工坊
+        <div class="genre">${icon('train', 23)}<i></i>沿线补给
           <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
         </div>
         <h1>${a.title}</h1>

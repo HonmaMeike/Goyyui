@@ -1,3 +1,5 @@
+import { stock, alloyDiscount } from './fleetSupply.js'
+import { activePlacement } from './gameRewards.js'
 import { gearTickets, partCost, slotLevel } from './fleetGear.js'
 import { icon } from './icons.js'
 import { cameraTools } from './trainCamera.js'
@@ -279,8 +281,25 @@ export function slotPanel(s, id, index, batch = false) {
       'fSmall ' + (count === 1 ? 'fMint' : ''),
       info + ' data-count="' + count + '"',
     )
+  let extra = ''
+  if (batch) {
+    const enough = s.freight.alloy >= stock.alloyCost
+    const price = slotPrice(level)
+    const discount = price - alloyDiscount(price)
+    const use =
+      enough && n > 0
+        ? action(
+            'slotUpgrade',
+            '用合金 +1 · ' + currency('coins', discount, 15),
+            '',
+            'fSmall fMint',
+            info + ' data-count="1" data-pay="alloy"',
+          )
+        : ''
+    extra = `<div class="spAlloy"><span>合金 ${s.freight.alloy} / ${stock.alloyCost}<small>单级可省 ${price - discount} 铆币</small></span>${use}${action('supply', enough ? '物资仓' : '工坊补给', 'chest', 'fSmall', code('workshop'))}</div>`
+  }
   return `<div class="geSlot"><span>${index + 1} 号炮位 <b>Lv.${compact(level)}</b><small>伤害 +${compact((level - 1) * 7)}%</small></span>${n > 0 ? step(1) : head.lv >= ceiling(s, 'car', head.lv) ? action('engineering', '工程 ' + ranks[upgradeRank('car', level + 1)].name, 'lock', 'fSmall') : action('slotRaise', '升车头 Lv.' + (head.lv + 1), 'train', 'fSmall', info)}
-  ${batch && n > 1 ? step(n) : ''}</div>`
+  ${batch && n > 1 ? step(n) : ''}</div>${extra}`
 }
 function starControl(s, c) {
   const count = s.gear.car.parts[c.id],
@@ -530,7 +549,7 @@ export function storePage(s, tab) {
       const tag = item.daily ? '每日 1 次' : item.once ? '限领 1 次' : '可重复兑换'
       const free = !Object.keys(item.cost).length
       return `<article class="fOffer tone${i}"><span class="fOfferTag">${tag}</span><div class="fPrize">${icon(item.icon, 40)}</div>
-   <h3>${item.name}</h3><div class="fRewards">${money(item.reward)}</div>
+   <h3>${item.name}</h3><div class="fRewards">${money(item.reward)}${item.id === 'morning' ? '<small>含燃料、合金与维修包</small>' : ''}</div>
    ${action('offer', taken ? '已领取' : free ? '免费领取' : money(item.cost), taken ? 'check' : free ? 'gift' : '', free ? 'fMint' : 'fGold', code(item.id), taken)}
    </article>`
     })
@@ -547,6 +566,7 @@ export function storePage(s, tab) {
  ${blockTitle('列车商城', 'shop', action('wallet', '货币说明', 'help', 'fSmall'))}
  <div class="fSegments">${marketTabs.map((name, i) => `<button data-f="market" ${code(i)} aria-pressed="${i === tab}">${name}${i === 1 && hasGift(s) ? '<i></i>' : ''}</button>`).join('')}</div>
  <div class="fStation"><div><h2>${['整备补给站', '乘务专列礼包', '模拟充值体验'][tab]}</h2><p>${['用星晶换券，或用铆币攒信章定向邀请。', '免费补给每天按本机日期刷新。', '仅限本机试玩，不扣费，无真实订单。'][tab]}</p></div>${[72, 76, 74].map((id) => portrait(id)).join('')}</div>
+ ${tab === 2 ? '' : `<button type="button" class="spEntry" data-f="supply" data-id="daily">${icon('chest', 26)}<span><b>每日补给箱</b><small>免费礼包 · 物资仓${activePlacement('daily') ? ' · 可选视频奖励' : ''}</small></span>${icon('arrow', 20)}</button>`}
  <div class="fOffers">${tab === 2 ? packs : offers}</div>
  ${tab === 2 ? `<p class="fNote fSim">星晶也可以通过闯关、每日礼包和任务获得。${s.orders ? `已模拟 ${s.orders} 次，最近一次获得 ${s.lastPack} 星晶。` : ''}</p>` : ''}</div>`
 }

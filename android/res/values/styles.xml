@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TrainTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="TrainBase" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0C1928</item>
-        <item name="android:windowSplashScreenBackground">#0C1928</item>
         <item name="android:colorAccent">#FFB759</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+    <style name="TrainTheme" parent="@style/TrainBase" />
 </resources>

@@ -123,10 +123,14 @@ function analysis(l) {
  <div class="pLinks">${action('review', '演练该关', 'formation', 'fSmall fMint')}${action('toGarage', '车库整备', 'gear', 'fSmall')}</div></section>`
 }
 
-function report(o) {
+function buttonsForLoss() {
+  return `<div class="pLinks">${action('supply', '战后补给', 'chest', 'fSmall', code('defeat'))}</div>`
+}
+function report(o, freight) {
   const r = o.stats
   return `${o.away ? awayCard(o.away) : '<p class="pNote">还没有离线战报。开启值守与离线作战后，离开远征 5 分钟再回来看看。</p>'}
  ${analysis(o.loss)}
+ ${o.loss && freight.defeat && !freight.story ? buttonsForLoss() : ''}
  <section class="pTotals"><b>累计值守记录</b>${counters(r)}
  <small>升级花费 ${compact(r.spent)} 铆币 · 派出 ${compact(r.started)} 人 · 接站 ${compact(r.returned)} 人 · 收信 ${r.letters} 封${o.used >= 0 ? ' · 最近换至' + doctrines[o.used].name : ''}</small></section>
  <div class="pLinks">${action('trips', '外勤委托', 'route', 'fSmall')}${action('mail', '乘客来信', 'journal', 'fSmall')}</div>`
@@ -149,7 +153,7 @@ export function pilotPanel(s, m) {
  ${action('order', o.on ? '关闭值守' : '开启值守', o.on ? 'pause' : 'play', o.on ? '' : 'fGold', code('on') + ` aria-pressed="${o.on}"`)}
  </div>
  <div class="pTabs" role="group" aria-label="值守面板">${tabs.map(([id, text, sym]) => `<button data-f="pilotTab" ${code(id)} aria-pressed="${m.tab === id}">${icon(sym, 18)}${text}</button>`).join('')}</div>
- ${m.tab === 'report' ? report(o) : `<p class="pHint">${o.on ? pilotSummary(o) : '以下设置会保留，开启值守后生效。'}</p>` + (m.tab === 'supply' ? supply(s) : tactics(o))}
+ ${m.tab === 'report' ? report(o, s.freight) : `<p class="pHint">${o.on ? pilotSummary(o) : '以下设置会保留，开启值守后生效。'}</p>` + (m.tab === 'supply' ? supply(s) : tactics(o))}
  <p class="pFoot">${m.tab === 'report' ? '演练不消耗资源，按不使用主动技能的结果比较。' : '设置自动保存。换队、升级和派遣仅在战场无弹窗或离线作战时执行。'}</p>
  <div class="pLinks">${action('close', '完成', 'check', 'fGold')}</div></div>`
 }

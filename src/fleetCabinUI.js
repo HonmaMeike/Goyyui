@@ -16,6 +16,7 @@ export function guestDetails(s, room, id, original = false) {
   return `<div class="vHelloTop">
       <button data-f="person" ${code(id)} aria-label="查看${guest.name}的档案">${portrait(id)}</button>
       <div><b>${guest.name}</b><small>${on ? chassis[on.car].name + ' · 轮休' : guest.job + ' · 待命'}</small></div>
+      ${action('supply', '补给', 'chest', 'fSmall spCompact', code('cabin'))}
       ${action('inviteGuest', '邀请', 'plus', 'fSmall')}
     </div>
     <p aria-live="polite">${done && !original ? replies[id][room] : greetings[id]}</p>
@@ -54,6 +55,7 @@ export function cabinPage(s, room, id) {
         <div class="vMemories">
         <button data-f="mail">${icon('journal', 22)}<span>明信片<small>已收 ${s.mail.length} 封</small></span></button>
         <button data-f="cabinet">${icon(charm?.icon || 'star', 22)}<span>${charm?.name || '纪念挂件'}<small>${charm ? '装饰中' : '完成故事解锁'}</small></span></button></div>
+        <button type="button" class="spEntry" data-f="supply" data-id="cabin">${icon('chest', 22)}<b>车内补给站</b>${icon('arrow', 18)}</button>
         <small class="vHostNote">点车里的人聊聊。每人在每个房间首次互动有礼物，轮休不影响本职工作。</small>
       </aside>
     </div></div>`

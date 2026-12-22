@@ -12,3 +12,7 @@ assets/*.webp binary
 docs/preview/** binary
 dist/*.html text eol=lf -diff linguist-generated=true
 dist/*.csv text eol=lf linguist-generated=true
+
+android/gradle/wrapper/gradle-wrapper.jar binary
+android/gradlew.bat text eol=crlf
+docs/adtest/*.png binary

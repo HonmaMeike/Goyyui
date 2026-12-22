@@ -11,9 +11,27 @@ fi
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 api="${API_LEVEL:-35}"
-[[ "$api" = 35 || "$api" = 36 ]]
+[[ "$api" = 34 || "$api" = 35 || "$api" = 36 ]]
+# On API 34 the stock WebView 113 can terminate the whole emulator when
+# SwiftShader enters the 3D scene. Use an isolated software GL display there.
+backend="${RAIL_RENDERER:-swiftshader}"
+if [[ "$api" = 34 ]]; then backend=mesa; fi
+[[ "$backend" = mesa || "$backend" = swiftshader ]]
+if [[ "$backend" = mesa && -z "${DISPLAY:-}" ]]; then
+  sudo apt-get update -qq
+  sudo apt-get install -y libgl1-mesa-dri libglx-mesa0 xvfb xauth
+  export LIBGL_ALWAYS_SOFTWARE=true GALLIUM_DRIVER=llvmpipe
+  exec xvfb-run -a -s "-screen 0 1600x2560x24 +extension GLX +render -noreset" bash "$0" "$@"
+fi
 image="system-images;android-$api;google_apis;x86_64"
-"$sdk/sdkmanager" "platform-tools" "emulator" "$image"
+for attempt in 1 2 3; do
+  if "$sdk/sdkmanager" "platform-tools" "emulator" "$image"; then
+    break
+  fi
+  echo "::warning::Failed to retrieve Android $api SDK packages on attempt $attempt"
+  if [[ $attempt = 3 ]]; then exit 1; fi
+  sleep $((attempt * 10))
+done
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd --name RailSmoke --device pixel_4 --package "$image"
@@ -24,15 +42,34 @@ if ! ldconfig -p | grep 'libpulse.so.0' > /dev/null; then
 fi
 mkdir -p playtest-output/android
 adb start-server
+# Keep diagnostics free of app data and network logs.
+report_emulator_failure() {
+  local state
+  state=$(timeout 8s adb -s emulator-5554 get-state 2>&1 || :)
+  echo "::notice::Android $api ADB $state, runner space $(df -h "$ANDROID_AVD_HOME" | tail -1), $(free -m | grep Mem)"
+  if kill -0 "$emu" >/dev/null 2>&1; then
+    echo "::notice::Emulator process is alive"
+  else
+    echo "::notice::Emulator process stopped"
+  fi
+  local info
+  info=$(grep -Ei 'error|fail|fatal|vulkan|graphics|swiftshader|segfault|aborted|crash|egl' "$RUNNER_TEMP/rail-emulator.log" | grep -Eiv 'http|token|key=|certificate|identifier|auth|secret' | tail -n 10 | cut -c1-105 | tr '\n' ' ' || :)
+  echo "::notice::Emulator renderer • ${info:-no renderer errors logged}"
+}
+renderer=(-gpu swiftshader -memory 3072 -cores 2 -feature -Vulkan)
+if [[ "$backend" = mesa ]]; then renderer=(-gpu host -memory 4096 -cores 3); fi
+echo "::notice::Emulator renderer ${renderer[*]}"
 emulator -avd RailSmoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim \
-  -no-metrics -camera-front none -camera-back none -gpu swiftshader \
-  -memory 3072 -cores 2 -feature -Vulkan > "$RUNNER_TEMP/rail-emulator.log" 2>&1 &
+  -no-metrics -camera-front none -camera-back none "${renderer[@]}" > "$RUNNER_TEMP/rail-emulator.log" 2>&1 &
 emu=$!
+trap report_emulator_failure ERR
 trap 'kill "$emu" >/dev/null 2>&1 || true' EXIT
 for i in {1..100}; do
   if [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]]; then
     if [[ "$1" == "--updates" ]]; then
       node tests/android-update.mjs emulator-5554
+    elif [[ "$1" == "--rewarded" ]]; then
+      node tests/android-rewarded.mjs emulator-5554 "$2"
     else
       node tests/android-smoke.mjs emulator-5554 "$1"
     fi
@@ -41,6 +78,6 @@ for i in {1..100}; do
   kill -0 "$emu" 2>/dev/null || break
   sleep 2
 done
-tail -n 40 "$RUNNER_TEMP/rail-emulator.log"
-echo "::error::Failed to start emulator on API $api. $(tail -n 15 "$RUNNER_TEMP/rail-emulator.log" | cut -c1-140 | tr '\n' ' ')"
+report_emulator_failure
+echo "::error::Failed to start emulator on API $api."
 exit 1

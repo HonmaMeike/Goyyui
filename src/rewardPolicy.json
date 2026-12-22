@@ -1,0 +1,49 @@
+{
+  "enabled": true,
+  "dailyLimit": 5,
+  "cooldownSeconds": 90,
+  "placements": {
+    "offline": {
+      "enabled": true,
+      "dailyLimit": 2,
+      "cooldownSeconds": 1800,
+      "percent": 20,
+      "coinCap": 600,
+      "reward": {}
+    },
+    "daily": {
+      "enabled": true,
+      "dailyLimit": 1,
+      "cooldownSeconds": 0,
+      "reward": { "fuel": 1, "coins": 180, "repair": 1, "alloy": 2 }
+    },
+    "workshop": {
+      "enabled": true,
+      "dailyLimit": 2,
+      "cooldownSeconds": 900,
+      "reward": { "alloy": 2 }
+    },
+    "defeat": {
+      "enabled": true,
+      "dailyLimit": 2,
+      "cooldownSeconds": 900,
+      "reward": { "repair": 1, "coins": 60 }
+    },
+    "cabin": {
+      "enabled": true,
+      "dailyLimit": 1,
+      "cooldownSeconds": 0,
+      "reward": { "fuel": 1, "coins": 80 }
+    }
+  },
+  "supplies": {
+    "morning": { "repair": 1, "alloy": 2, "fuel": 1 },
+    "firstBoss": { "repair": 1, "alloy": 2, "fuel": 1 },
+    "alloyCost": 2,
+    "alloyDiscount": 25,
+    "alloyCoinCap": 120,
+    "fuelMinutes": 3,
+    "fuelCoinCap": 300,
+    "repairPercent": 25
+  }
+}

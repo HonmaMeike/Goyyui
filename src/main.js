@@ -1,3 +1,5 @@
+import { activePlacement } from './gameRewards.js'
+import { writable } from './fleetSupply.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
 import { Fleet } from './fleet.js'
@@ -54,7 +56,7 @@ const album = $('#album')
 const gallery = $('#portraitGallery')
 const photo = $('#album img')
 const homeLabel = () => '返回主菜单'
-const playing = () => !!current && !panel
+const playing = () => !!current && !panel && !current.rewards?.locked
 const camera = new TrainCamera(game, () => (playing() ? current : null))
 const storeKey = 'goyyui.rail.sound'
 
@@ -177,6 +179,9 @@ const host = {
         gained +
         saveStatus(captureFailed ? '进度写入失败，已保留原存档。' : slotData.message),
       (checkpoint ? btn('retry', '从本段重试', 'reset') : '') +
+        (!won && activePlacement('defeat') && writable(fleetSlot) && !captureFailed
+          ? btn('relief', '战后补给', 'chest', 'secondary')
+          : '') +
         btn('fleet', '回到巡航', 'train', won ? 'primary' : 'secondary') +
         btn('restart', won ? '再玩一局' : '重新开始', 'reset', 'secondary') +
         btn('menu', homeLabel(), 'home', 'inline'),
@@ -237,6 +242,9 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
         menu,
         camera,
         fromStation,
+        resumeClock: () => {
+          previous = performance.now()
+        },
         storyStage: (slotData.value.run?.data.state.stage ?? 0) + 1,
         sound: () => ui('sound'),
         updates: () => ui('updates'),
@@ -362,6 +370,25 @@ function ui(action) {
       if (captureFailed) return notice('当前车站未能保存，请先检查存档')
       launch(gameId, null, false, true, a === 'workshop')
       break
+    case 'relief': {
+      if (
+        panel !== 'over' ||
+        !activePlacement('defeat') ||
+        !current?.train ||
+        current.victory ||
+        !writable(fleetSlot)
+      )
+        return
+      const station = current.checkpoint
+      launch(gameId, null, false, true)
+      if (!current?.fleet || !writable(fleetSlot)) return
+      current.close()
+      current.s.freight.defeat = current.s.lastAt
+      current.s.freight.story = true
+      current.savePoint()
+      current.open('supply', { spot: 'defeat', retry: station && (() => launch(gameId, station)) })
+      break
+    }
     case 'fleet':
       launch(gameId, null, false, true)
       break
@@ -510,6 +537,7 @@ function dismiss() {
 if (device) {
   window.railSave = capture
   window.railSuspend = (at) => {
+    if (current?.rewards?.locked) return
     if (current?.fleet) current.suspend(at)
     else {
       capture()
@@ -520,11 +548,13 @@ if (device) {
   }
   window.railResume = () => {
     if (document.hidden) return
+    if (current?.rewards?.locked) return current.rewards.sync()
     audio.blur(false)
     if (current?.fleet) current.returned(panel === 'updates')
     previous = performance.now()
   }
   window.railBack = () => {
+    if (current?.rewards?.locked) return true
     if (gallery.open) gallery.close()
     else if (album.open) album.close()
     else if (panel === 'over' || panel === 'rushOver') menu()
@@ -617,6 +647,7 @@ function focusNext(e, code) {
   if (panel) buttons[i].scrollIntoView({ block: 'nearest' })
 }
 window.addEventListener('keydown', (e) => {
+  if (current?.rewards?.locked) return e.preventDefault()
   const k = controlCode(e)
   if (gallery.open) {
     if (k === 'ArrowLeft' || k === 'ArrowRight') {
@@ -712,6 +743,10 @@ window.addEventListener('resize', resize)
 window.addEventListener('blur', blurKeys)
 window.addEventListener('pagehide', capture)
 document.addEventListener('visibilitychange', () => {
+  if (current?.rewards?.locked) {
+    if (!document.hidden) current.rewards.sync()
+    return
+  }
   audio.blur(document.hidden)
   if (document.hidden) {
     if (current?.fleet) current.suspend()
@@ -744,7 +779,7 @@ function frame(t) {
   previous = t
   const active = playing()
   const score = current?.boss?.kind === 'titan' ? 'titan' : current?.id
-  audio.tick(active && current.phase === 'run', score)
+  if (!current?.rewards?.locked) audio.tick(active && current.phase === 'run', score)
   if (active && !current.suspended && !(document.hidden && current.fleet)) {
     for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))
     current.draw(dt)

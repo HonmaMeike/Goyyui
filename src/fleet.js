@@ -1,3 +1,5 @@
+import { RewardSession, adState, hasRewards, resumePendingClock } from './gameRewards.js'
+import { stock, useFuel, useRepair, supplyText, policy } from './fleetSupply.js'
 import { gearTickets, slotLevel } from './fleetGear.js'
 import { supplyHub, gearCommand } from './fleetGearUI.js'
 import { audio } from './audio.js'
@@ -36,7 +38,7 @@ import {
   upgradeSlot,
 } from './fleetState.js'
 import { Expedition, isBoss } from './fleetBattle.js'
-import { afterBattle, assist, autoTeam, catchUp, dispatch, purchaseTitle } from './fleetPilot.js'
+import { afterBattle, assist, autoTeam, settleAbsence, dispatch, purchaseTitle } from './fleetPilot.js'
 import { pilotCommands } from './fleetPilotUI.js'
 import { doctrines, quickFit, undoFit, canUndoFit, fitPair } from './fleetFormations.js'
 import { combinations } from './fleetCombos.js'
@@ -137,9 +139,10 @@ export class Fleet {
     this.slot = slot
     this.host = host
     this.s = slot.snapshot()
+    if (hasRewards) resumePendingClock(this.s, adState().book)
     this.fromStation = host.fromStation
     if (this.fromStation) this.page = 'garage'
-    const { gap, report } = catchUp(this.s)
+    const { gap, report } = settleAbsence(this.s)
     this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
     this.world = new FleetWorld(this.battle, host.camera)
     this.view = this.world.view
@@ -162,6 +165,7 @@ export class Fleet {
       e.preventDefault()
       this.back()
     })
+    this.rewards = new RewardSession(this)
     this.render()
     if (gap && !slot.message) this.savePoint()
     if (slot.message) this.open('settings')
@@ -177,7 +181,7 @@ export class Fleet {
       this.page === 'range' ||
       this.fromStation ||
       this.stopped ||
-      this.stack.some((m) => ['settings', 'pilot', 'tactics'].includes(m.kind))
+      this.stack.some((m) => ['settings', 'pilot', 'tactics', 'supply', 'privacy', 'notice'].includes(m.kind))
     )
   }
   press(e) {
@@ -365,6 +369,7 @@ export class Fleet {
     this.box.replaceChildren()
   }
   back() {
+    if (this.rewards?.locked) return
     if (this.stack.length > 1) {
       this.stack.pop()
       this.drawModal()
@@ -403,7 +408,12 @@ export class Fleet {
   }
   buy(id) {
     const a = bundles.find((v) => v.id === id)
-    if (trade(this.s, id)) this.mutated({ model: false, message: rewardText(a.reward), action: 'close' })
+    if (trade(this.s, id))
+      this.mutated({
+        model: false,
+        message: rewardText(a.reward) + (id === 'morning' ? ' · 物资已入仓' : ''),
+        action: 'close',
+      })
   }
   insufficient(cost) {
     return this.toast('还差 ' + compact(Math.max(0, cost - this.s.coins)) + ' 铆币，可领取巡航收益')
@@ -442,6 +452,7 @@ export class Fleet {
     }
   }
   click(e) {
+    if (this.rewards?.locked) return
     const button = e.target.closest('[data-f]')
     if (!button || button.disabled || !this.hud.contains(button)) return
     if (e.detail > 0 && this.pressed !== button) return
@@ -456,6 +467,35 @@ export class Fleet {
     if (Object.hasOwn(journeyCommands, f)) return journeyCommands[f](this, id, e)
     if (Object.hasOwn(pilotCommands, f)) return pilotCommands[f](this, id)
     switch (f) {
+      case 'adAction':
+        return this.rewards.request(e, id)
+      case 'retryCredit':
+        return this.rewards.sync(false, true)
+      case 'privacy':
+        return this.open('privacy')
+      case 'notice':
+        return this.open('notice')
+      case 'supply':
+        if (!Object.hasOwn(policy.placements, id)) return
+        return this.open('supply', { spot: id })
+      case 'retryStory':
+        if (m?.kind === 'supply' && m.retry) {
+          this.savePoint()
+          return m.retry()
+        }
+        return
+      case 'fuel': {
+        const amount = useFuel(s, b.kit.perMin)
+        if (!amount) return
+        return this.mutated({ model: false, message: '燃料 −1 · 铆币 +' + amount })
+      }
+      case 'repairPack':
+        if (!useRepair(s, b)) return
+        return this.mutated({ model: false, message: '维修包 −1 · 已修复车体' })
+      case 'morning':
+        if (trade(s, 'morning'))
+          return this.mutated({ model: false, message: '每日礼包已领取 · ' + supplyText(stock.morning) })
+        return
       case 'tab':
         return this.go(id)
       case 'returnBattle':
@@ -521,6 +561,8 @@ export class Fleet {
       case 'import':
         return chooseFile($('#fImport'))
       case 'accept': {
+        if (hasRewards && adState().book?.pending)
+          return this.toast('请先在补给站领取待入账物资，再导入其他存档')
         if (m.kind !== 'import' || !this.slot.replace(m.raw)) return this.toast('无法导入该存档')
         const data = this.slot.snapshot()
         Object.assign(s, data)
@@ -646,7 +688,9 @@ export class Fleet {
         const lv = slotLevel(s, car, n)
         if (!lv || !Number.isInteger(levels) || levels < 1 || levels > 10 || levels + lv > s.cars[0].lv)
           return
-        if (!upgradeSlot(s, car, n, levels)) return this.insufficient(slotPrice(lv, levels))
+        const alloy = button.dataset.pay === 'alloy'
+        if (!upgradeSlot(s, car, n, levels, alloy))
+          return alloy ? this.toast('铆币或合金不足，物资未消耗') : this.insufficient(slotPrice(lv, levels))
         return this.mutated({
           message: `${chassis[car].name} · ${n + 1} 号炮位 Lv.${lv + levels}`,
           model: false,
@@ -997,6 +1041,10 @@ export class Fleet {
     return b.lastTalent && b.time - b.lastTalent.at < 1.6 && !b.result ? b.lastTalent : null
   }
   refresh() {
+    if (this.modal?.kind === 'supply' && this.modal.refreshAt <= Date.now()) {
+      delete this.modal.refreshAt
+      this.drawModal(true)
+    }
     const s = this.s,
       b = this.battle
     for (const el of this.hud.querySelectorAll('.fWallet [data-unit]')) {
@@ -1148,7 +1196,7 @@ export class Fleet {
     }
   }
   savePoint(now = Date.now()) {
-    if (this.closed || this.suspended) return null
+    if (this.closed || this.suspended || this.rewards?.locked) return null
     accrue(this.s, now, this.battle.kit.perMin)
     const ok = this.slot.persist(this.s)
     const msg = ok ? this.slot.message : this.slot.message || '校验失败，请保留上次存档。'
@@ -1159,6 +1207,7 @@ export class Fleet {
     return null
   }
   suspend(now = Date.now()) {
+    if (this.rewards?.locked) return
     // Activity and WebView notifications can arrive in either order. The
     // first one closes the earning interval, even if pagehide follows later.
     if (this.suspended) return
@@ -1169,7 +1218,7 @@ export class Fleet {
     if (!this.suspended) return
     this.suspended = false
     const live = !inUpdates && !this.paused && (!this.modal || this.modal.kind === 'idle')
-    const { gap, report } = catchUp(this.s, Date.now(), live)
+    const { gap, report } = settleAbsence(this.s, Date.now(), live)
     if (report) {
       if (report.wins || report.losses) this.battle.start()
       else this.battle.refit()
@@ -1215,6 +1264,8 @@ export class Fleet {
       resources: { ...this.view.renderer.info.memory },
       storage: this.slot.status,
       warning: this.issue,
+      adHold: !!this.rewards?.locked,
+      soundHeld: audio.held,
     }
   }
   resize() {
@@ -1232,6 +1283,7 @@ export class Fleet {
     this.drawTime = 0
   }
   destroy() {
+    this.rewards?.close()
     this.savePoint()
     this.closed = true
     this.events.abort()

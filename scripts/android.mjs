@@ -1,4 +1,4 @@
-// An SDK-only build. The release key must be supplied outside this checkout.
+// SDK-only by default. Optional Google dependencies are resolved by Gradle. The release key must be supplied outside this checkout.
 // Preview builds have their own package name, label, sandbox and temporary key.
 import { execFileSync } from 'node:child_process'
 import {
@@ -29,7 +29,14 @@ const release = process.argv.includes('--release')
 const [major, minor, patch] = version.split('.').map(Number)
 assert(/^\d+\.\d+\.\d+$/.test(version) && major < 10000 && minor < 100 && patch < 100)
 const code = major * 10000 + minor * 100 + patch
-const name = `Last-Train-${version}${release ? '' : '-preview'}.apk`
+const play = process.argv.includes('--play')
+const testing = process.argv.includes('--ads-test')
+const reviewed = process.argv.includes('--ads-reviewed')
+if (reviewed && (!release || testing))
+  throw Error('A reviewed ad build requires a signed release and cannot use test mode')
+const mode = testing ? 'test' : reviewed ? 'reviewed' : 'off'
+const useGradle = mode !== 'off' || play || process.argv.includes('--gradle')
+const name = `Last-Train-${version}${testing ? '-AdTest' : ''}${play ? '-PlayStore' : ''}${release ? '' : '-preview'}.apk`
 const app = 'io.github.honmameike.lasttrain' + (release ? '' : '.preview')
 const target = join(root, 'dist', name)
 const input = join(root, 'dist', 'Rail.html')
@@ -70,51 +77,77 @@ try {
       'CN=Last Train Preview',
     ])
   }
-  for (const d of ['assets', 'bytecode', 'dex']) mkdirSync(file(d))
-  copyFileSync(input, file('assets/Rail.html'))
-  let manifest = readFileSync(join(src, 'AndroidManifest.xml'), 'utf8')
-  if (!release)
-    manifest = manifest
-      .replace('package="io.github.honmameike.lasttrain"', 'package="' + app + '"')
-      .replace('io.github.honmameike.lasttrain.updates', app + '.updates')
-      .replace('android:label="末日列车"', 'android:label="末日列车·预览"')
-  writeFileSync(file('AndroidManifest.xml'), manifest)
-  command(tool('aapt2'), ['compile', '--dir', join(src, 'res'), '-o', 'res.zip'])
-  command(tool('aapt2'), [
-    'link',
-    '-o',
-    'base.apk',
-    '-I',
-    androidJar,
-    '--manifest',
-    'AndroidManifest.xml',
-    '--version-code',
-    String(code),
-    '--version-name',
-    version,
-    '-A',
-    'assets',
-    'res.zip',
-  ])
-  command(java('javac'), [
-    '-encoding',
-    'UTF-8',
-    '-source',
-    '8',
-    '-target',
-    '8',
-    '-bootclasspath',
-    androidJar + ':' + tool('core-lambda-stubs.jar'),
-    '-d',
-    'bytecode',
-    join(src, 'src', 'TrainActivity.java'),
-    join(src, 'src', 'GameRelease.java'),
-    join(src, 'src', 'UpdateBridge.java'),
-    join(src, 'src', 'UpdateProvider.java'),
-  ])
-  command(java('jar'), ['cf', 'app.jar', '-C', 'bytecode', '.'])
-  command(tool('d8'), ['--release', '--min-api', '26', '--lib', androidJar, '--output', 'dex', 'app.jar'])
-  command('zip', ['-q', '-X', '-j', 'base.apk', 'dex/classes.dex'])
+  if (useGradle) {
+    const channel = play ? 'Play' : 'Github'
+    const gradleEnv = Object.fromEntries(
+      Object.entries(env).filter(
+        ([k]) => !k.startsWith('ANDROID_SIGNING_') && !/^(GH_|GITHUB_|NPM_TOKEN)/.test(k),
+      ),
+    )
+    if (!reviewed) delete gradleEnv.RAIL_ADMOB_CONFIG
+    execFileSync(
+      join(src, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew'),
+      ['--console=plain', `-PadMode=${mode}`, `-Pofficial=${release}`, `:assemble${channel}Release`],
+      { cwd: src, env: gradleEnv, stdio: 'inherit' },
+    )
+    const variant = channel.toLowerCase()
+    const out = join(src, 'build/outputs/apk', variant, 'release')
+    const manifest = JSON.parse(readFileSync(join(out, 'output-metadata.json'), 'utf8'))
+    assert.equal(manifest.applicationId, app)
+    assert.equal(manifest.elements.length, 1)
+    const apk = manifest.elements[0].outputFile
+    assert(apk === basename(apk) && apk.endsWith('-unsigned.apk'))
+    copyFileSync(join(out, apk), file('base.apk'))
+  } else {
+    for (const d of ['assets', 'bytecode', 'dex']) mkdirSync(file(d))
+    copyFileSync(input, file('assets/Rail.html'))
+    let manifest = readFileSync(join(src, 'AndroidManifest.xml'), 'utf8')
+      .replace('<manifest ', `<manifest package="${app}" `)
+      .replace('${applicationId}', app)
+    if (!release) manifest = manifest.replace('android:label="末日列车"', 'android:label="末日列车·预览"')
+    writeFileSync(file('AndroidManifest.xml'), manifest)
+    command(tool('aapt2'), ['compile', '--dir', join(src, 'res'), '-o', 'res.zip'])
+    command(tool('aapt2'), [
+      'link',
+      '-o',
+      'base.apk',
+      '-I',
+      androidJar,
+      '--manifest',
+      'AndroidManifest.xml',
+      '--min-sdk-version',
+      '26',
+      '--target-sdk-version',
+      '36',
+      '--version-code',
+      String(code),
+      '--version-name',
+      version,
+      '-A',
+      'assets',
+      'res.zip',
+    ])
+    command(java('javac'), [
+      '-encoding',
+      'UTF-8',
+      '-source',
+      '8',
+      '-target',
+      '8',
+      '-bootclasspath',
+      androidJar + ':' + tool('core-lambda-stubs.jar'),
+      '-d',
+      'bytecode',
+      join(src, 'src', 'TrainActivity.java'),
+      join(src, 'offline', 'RewardPort.java'),
+      join(src, 'src', 'GameRelease.java'),
+      join(src, 'src', 'UpdateBridge.java'),
+      join(src, 'src', 'UpdateProvider.java'),
+    ])
+    command(java('jar'), ['cf', 'app.jar', '-C', 'bytecode', '.'])
+    command(tool('d8'), ['--release', '--min-api', '26', '--lib', androidJar, '--output', 'dex', 'app.jar'])
+    command('zip', ['-q', '-X', '-j', 'base.apk', 'dex/classes.dex'])
+  }
   command(tool('zipalign'), ['-f', '-P', '16', '4', 'base.apk', 'aligned.apk'])
   command(tool('apksigner'), [
     'sign',
@@ -151,12 +184,45 @@ try {
   assert(info.includes("minSdkVersion:'26'") && info.includes("targetSdkVersion:'36'"))
   assert(info.includes("uses-gl-es: '0x30000'"))
   assert(!/^application-debuggable/m.test(info))
-  assert.deepEqual(Array.from(info.matchAll(/^uses-permission: name='([^']+)'/gm), (m) => m[1]).sort(), [
-    'android.permission.INTERNET',
-    'android.permission.REQUEST_INSTALL_PACKAGES',
-  ])
+  const permissions = Array.from(info.matchAll(/^uses-permission: name='([^']+)'/gm), (m) => m[1]).sort()
+  const expected = ['android.permission.INTERNET']
+  if (!play) expected.push('android.permission.REQUEST_INSTALL_PACKAGES')
+  if (mode !== 'off') {
+    expected.push(
+      'android.permission.ACCESS_NETWORK_STATE',
+      'android.permission.WAKE_LOCK',
+      'android.permission.FOREGROUND_SERVICE',
+      app + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+    )
+    const policy = execFileSync('unzip', ['-p', file(name), 'assets/rewardPolicy.json'])
+    assert(policy.equals(readFileSync(join(root, 'src/rewardPolicy.json'))))
+    for (const notice of ['runtime.txt', 'Apache-2.0.txt', 'Checker-Framework-MIT.txt', 'PRIVACY.md']) {
+      const actual = execFileSync('unzip', ['-p', file(name), 'assets/notices/' + notice])
+      const origin = notice === 'PRIVACY.md' ? join(root, 'docs') : join(src, 'ads/notices')
+      assert(actual.equals(readFileSync(join(origin, notice))))
+    }
+  }
+  assert.deepEqual(permissions, expected.sort())
+  const xml = command(tool('aapt2'), ['dump', 'xmltree', name, '--file', 'AndroidManifest.xml'], true)
+  assert.equal(xml.includes('lasttrain.UpdateProvider'), !play)
+  assert.equal(xml.includes('com.google.android.gms.ads.APPLICATION_ID'), mode !== 'off')
+  assert.equal(xml.includes('ca-app-pub-3940256099942544~3347511713'), testing)
+  // Verify the actual packaged code in addition to the merged manifest. A
+  // Gradle source-set change must not reintroduce a store installer or put
+  // production IDs into a test package.
+  const dex = execFileSync('unzip', ['-p', file(name), 'classes*.dex'], { maxBuffer: 128 * 1024 * 1024 })
+  for (const type of ['GameRelease', 'UpdateProvider']) {
+    assert.equal(dex.includes('Lio/github/honmameike/lasttrain/' + type + ';'), !play)
+  }
+  for (const type of ['gms/ads/rewarded/RewardedAd', 'ump/UserMessagingPlatform']) {
+    assert.equal(dex.includes('Lcom/google/android/' + type + ';'), mode !== 'off')
+  }
+  const adIds = new Set(dex.toString('latin1').match(/ca-app-pub-\d+\/\d+/g) || [])
+  assert.equal(adIds.size, mode === 'off' ? 0 : 1)
+  assert.equal(adIds.has('ca-app-pub-3940256099942544/5224354917'), testing)
   const html = execFileSync('unzip', ['-p', file(name), 'assets/Rail.html'], { maxBuffer: 96 * 1024 * 1024 })
   assert(html.equals(readFileSync(input)))
+  assert(!html.includes('ca-app-pub-') && !html.includes('com.google.android.gms.ads'))
   const digest = createHash('sha256')
     .update(readFileSync(file(name)))
     .digest('hex')

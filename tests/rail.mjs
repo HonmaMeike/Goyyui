@@ -271,6 +271,14 @@ async function fight(i) {
         }
         await p.mouse.up()
         await wait('s.interrupts>0')
+        // Manual weak-point hits do not consume charge. The titan can die
+        // before another windup, especially after reloading the last leg.
+        // Verify that the first stun was manual, then actually use the arc.
+        const stunned = await state()
+        assert.equal(stunned.arcs, s.arcs)
+        assert.equal(stunned.charge, 100)
+        await press('e')
+        await wait('s.arcs>' + stunned.arcs)
         await checkpoint('manual-stun')
       } else await press('e')
     }

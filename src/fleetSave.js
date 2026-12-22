@@ -1,3 +1,4 @@
+import { freightDefaults, validFreight } from './fleetSupply.js'
 import { SaveSlot, MAX_SAVE_SIZE, browserStorage } from './saves.js'
 import { newFleet, journeyDefaults, capacity, hour, bundles, goals, charges, errands } from './fleetState.js'
 import { gearDefaults, validGear } from './fleetGear.js'
@@ -15,7 +16,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v4 = keys.filter((k) => k !== 'gear')
+const v5 = keys.filter((k) => k !== 'freight')
+const v4 = v5.filter((k) => k !== 'gear')
 const v3 = v4.filter((k) => k !== 'engineering')
 const v2 = v3.filter((k) => k !== 'pilot')
 const older = v2.filter((k) => !Object.hasOwn(journeyDefaults(), k))
@@ -53,13 +55,14 @@ export function migrateFleet(s) {
   ) {
     // All former levels already have the same stat scaling and hardpoints.
     // No reroll, re-equip or lossy refund, even above present traction limits.
-    return { ...s, gear: gearDefaults(), format: 5 }
+    s = { ...s, gear: gearDefaults(), format: 5 }
   }
+  if (s?.format === 5 && exact(s, v5)) return { ...s, freight: freightDefaults(), format: 6 }
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 5 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  if (!exact(s, keys) || s.format !== 6 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
     return false
   if (
     ![
@@ -194,6 +197,7 @@ export function validFleet(s) {
     armed &&
     validProgress(s, exact) &&
     validGear(s, exact, whole) &&
+    validFreight(s, exact, whole) &&
     (!s.orders || s.engineering.packs[charges.indexOf(s.lastPack)]) &&
     validJourney(s) &&
     validOrders(s, whole, exact)
@@ -228,13 +232,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 5
+      result.migrated = run.data.format < 6
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 5) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 6) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

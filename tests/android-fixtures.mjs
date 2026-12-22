@@ -68,6 +68,7 @@ export function fixtures() {
     for (const dir of ['android', 'dist', 'scripts']) mkdirSync(file(dir))
     for (const path of [
       'android/src',
+      'android/offline',
       'android/AndroidManifest.xml',
       'android/res',
       'scripts/android.mjs',

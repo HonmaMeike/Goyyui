@@ -1,0 +1,4 @@
+# Template only. This file authorizes no sellers.
+# After approval, replace the example with the exact line from AdMob.
+# Serve it as plain text at https://<developer-domain>/app-ads.txt
+# google.com, pub-<16-digit-publisher-id>, DIRECT, f08c47fec0942fa0

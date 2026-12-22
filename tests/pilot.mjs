@@ -1,3 +1,4 @@
+import { freightDefaults } from '../src/fleetSupply.js'
 import { gearDefaults } from '../src/fleetGear.js'
 import { progressDefaults } from '../src/fleetProgress.js'
 import test from 'node:test'
@@ -68,7 +69,8 @@ test('0.5 file migrates exactly once and preserves every saved preset, visit and
     ...old,
     pilot: newOrders(),
     engineering: progressDefaults(),
-    format: 5,
+    format: 6,
+    freight: freightDefaults(),
     gear: gearDefaults(),
   })
   assert.equal(migrateFleet(s), s)
@@ -447,7 +449,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 6
+  newer.run.data.format = 7
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

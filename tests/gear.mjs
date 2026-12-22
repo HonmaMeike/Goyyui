@@ -1,3 +1,4 @@
+import { freightDefaults } from '../src/fleetSupply.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -53,7 +54,7 @@ for (const v of ['0.7.0', '0.7.1']) {
     assert(migrated)
     assert.equal(sourceFormat, 4)
     const s = value.run.data
-    assert.deepEqual(s, { ...source, format: 5, gear: gearDefaults() })
+    assert.deepEqual(s, { ...source, format: 6, freight: freightDefaults(), gear: gearDefaults() })
     assert.deepEqual(migrateFleet(s), s)
     assert.deepEqual(migrateFleet(source), s)
     assert.deepEqual(source, saved)

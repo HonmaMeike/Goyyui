@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TrainTheme" parent="@style/TrainBase">
+        <item name="android:windowSplashScreenBackground">#0C1928</item>
+    </style>
+</resources>

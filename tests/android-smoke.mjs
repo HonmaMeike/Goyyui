@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 
 const [serial, apk] = process.argv.slice(2)
 assert(/^emulator-\d+$/.test(serial))
-assert(/Last-Train-\d+\.\d+\.\d+(-preview)?\.apk$/.test(apk))
+assert(/Last-Train-\d+\.\d+\.\d+(-AdTest)?(-preview)?\.apk$/.test(apk))
 const preview = apk.endsWith('-preview.apk')
 const base = 'io.github.honmameike.lasttrain'
 const pkg = base + (preview ? '.preview' : '')
@@ -33,6 +33,9 @@ const shot = (name, landscape = false) => {
 }
 const notify = (s) => console.log('::notice::' + s)
 let observed = ''
+let waitingForLegacy = false,
+  legacyWaitUsed = false
+const launcher = (e) => ['com.google.android.apps.nexuslauncher', 'com.android.launcher3'].includes(e.package)
 const picker = (e) => /^(com\.android|com\.google\.android)\.documentsui$/.test(e.package)
 function tap(el) {
   const [a, b, x, y] = el.bounds.match(/\d+/g).map(Number)
@@ -45,17 +48,52 @@ async function find(label, options = {}) {
     await delay(800)
     try {
       const path = '/data/local/tmp/rail-ui.xml'
+      sh('rm', '-f', path)
       sh('uiautomator', 'dump', path)
       const xml = sh('cat', path)
       const els = [...xml.matchAll(/<node\b[^>]*>/g)].map(([tag]) =>
         Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v])),
       )
       const visible = els.filter((e) => e.text || e['content-desc'])
-      const controls = visible.filter((e) => (options.documents ? picker(e) : e.package === pkg))
+      const controls = visible.filter((e) =>
+        options.documents
+          ? picker(e)
+          : options.launcher
+            ? launcher(e)
+            : e.package === (options.appInfo ? 'com.android.settings' : pkg),
+      )
       observed = (controls.length ? controls : visible)
         .map((e) => (e.text || e['content-desc']).slice(0, 40))
         .join(' / ')
         .slice(0, 460)
+      // The previous public build can take longer than Android's input
+      // timeout on a cold software renderer. Never hide a warning on the
+      // release candidate. Only let the old, already installed app finish.
+      if (waitingForLegacy && !legacyWaitUsed && observed.includes("末日列车 isn't responding")) {
+        const wait = visible.find(
+          (e) => e.package === 'android' && /^Wait$/i.test(e.text) && e.enabled === 'true',
+        )
+        if (wait) {
+          notify('Old APK slow startup: allowed Android to wait once, before installing the new APK')
+          legacyWaitUsed = true
+          tap(wait)
+          await delay(5000)
+          continue
+        }
+      }
+      // Only while seeding an old version, retry a dropped touch if the
+      // previous UI still offers the exact, enabled action after two reads.
+      if (waitingForLegacy && i === 2 && label === '关闭值守' && options.legacyToggle) {
+        const on = controls.find(
+          (e) => e.text === '开启值守' && e.enabled === 'true' && e.clickable === 'true',
+        )
+        if (on && !controls.some((e) => e.text === label)) {
+          notify('Previous APK still in manual mode, tapping its enabled watch toggle once more')
+          tap(on)
+          await delay(1000)
+          continue
+        }
+      }
       if (options.afterPick && (i === 0 || i === 3)) {
         console.log('After choosing file ' + (els[0]?.package || '-') + ' ' + observed)
       }
@@ -69,6 +107,11 @@ async function find(label, options = {}) {
           continue
         }
       }
+      if (options.cockpit && controls.some((e) => e.text === '可领取的巡航收益')) {
+        const dismiss = controls.find((e) => [e.text, e['content-desc']].includes('关闭'))
+        if (dismiss) tap(dismiss)
+        continue
+      }
       const choices = controls.filter((e) =>
         [e.text, e['content-desc']].some((s) => s?.toLowerCase().includes(label.toLowerCase())),
       )
@@ -78,10 +121,20 @@ async function find(label, options = {}) {
         choices.find((e) => e.text === label) ||
         choices[0]
       if (el) {
+        if (options.launcher) {
+          assert.equal(el.text || el['content-desc'], '末日列车')
+          shot('00-launcher')
+        }
         if (options.file) console.log('Selecting ' + el['resource-id'] + ' ' + el.bounds + ' in ' + observed)
-        if (options.tap) tap(el)
+        if (options.tap) {
+          if (el.enabled === 'false') continue
+          tap(el)
+          if (waitingForLegacy) await delay(950)
+        }
         return
       }
+      if (options.launcher && (i === 1 || i === 4) && controls.length)
+        sh('input', 'swipe', '330', '1200', '330', '400', '450')
       if (/重新上车|无法打开离线游戏|更新 Android 系统 WebView/.test(observed)) break
     } catch (e) {
       observed = e.message.slice(0, 210)
@@ -89,7 +142,22 @@ async function find(label, options = {}) {
   }
   throw Error('Missing ' + label + ' • ' + observed)
 }
-const start = () => sh('am', 'start', '-W', '-n', pkg + '/' + base + '.TrainActivity')
+const start = async () => {
+  sh(
+    'am',
+    'start',
+    '-W',
+    '-a',
+    'android.intent.action.MAIN',
+    '-c',
+    'android.intent.category.LAUNCHER',
+    '-f',
+    '0x10200000',
+    '-n',
+    pkg + '/' + base + '.TrainActivity',
+  )
+  await delay(4600)
+}
 try {
   assert.equal(sh('getprop', 'ro.kernel.qemu'), '1')
   assert.equal(sh('pm', 'list', 'packages', pkg), '', 'Use a fresh emulator with no saved game')
@@ -101,25 +169,59 @@ try {
   notify('Android API ' + sdk + ' · ' + engine?.trim())
   sh('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed')
   sh('settings', 'put', 'system', 'screen_off_timeout', '1800000')
-  sh('wm', 'size', '720x1440')
+  sh('cmd', 'window', 'user-rotation', 'lock', '0')
+  await delay(2200)
+  sh('wm', 'size', process.env.RAIL_PREVIOUS_APK ? '900x1920' : '720x1440')
   sh('wm', 'density', '300')
   sh('input', 'keyevent', 'KEYCODE_WAKEUP')
   sh('wm', 'dismiss-keyguard')
+  // Let the launcher's first-boot work finish before installing the old APK.
+  await delay(7500)
   const previous = process.env.RAIL_PREVIOUS_APK
   if (previous) {
     assert(!preview && /^.*Last-Train-\d+\.\d+\.\d+\.apk$/.test(previous))
     assert.match(run('install', '--no-streaming', previous).toString(), /Success/)
-    start()
+    notify('Booting previous APK before the upgrade')
+    waitingForLegacy = true
+    await start()
     await find('列车巡航', { tap: true })
-    await find('智能值守已关闭', { tap: true })
+    await delay(3000)
+    await find('智能值守已关闭', { tap: true, cockpit: true })
     await find('开启值守', { tap: true })
-    await find('关闭值守')
+    await find('关闭值守', { legacyToggle: true })
     sh('input', 'keyevent', 'KEYCODE_HOME')
     await delay(1500)
     sh('am', 'force-stop', pkg)
+    waitingForLegacy = false
+    sh('wm', 'size', '720x1440')
+    await delay(1800)
   }
   assert.match(run('install', '--no-streaming', ...(previous ? ['-r'] : []), apk).toString(), /Success/)
-  start()
+  if (process.env.RAIL_LAUNCHER_ONLY === '1') {
+    assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+    assert(!preview && !previous)
+    sh('input', 'keyevent', 'KEYCODE_HOME')
+    await delay(3000)
+    sh('input', 'swipe', '350', '1240', '350', '250', '365')
+    await delay(1800)
+    await find('末日列车', { launcher: true, tap: true })
+    await delay(4800)
+    await find('列车巡航')
+    shot('01-launched')
+    notify('PASS opened the game by its actual installed icon in the Android app drawer')
+    process.exit(0)
+  }
+  if (!preview) {
+    // Let Android render the installed adaptive icon with its own mask.
+    // Inspect the app header only. No settings or permissions are changed.
+    sh('am', 'start', '-W', '-a', 'android.settings.APPLICATION_DETAILS_SETTINGS', '-d', 'package:' + pkg)
+    await find('末日列车', { appInfo: true })
+    shot('00-android-icon')
+    notify('PASS Android app details shows the installed game and icon')
+    sh('input', 'keyevent', 'KEYCODE_BACK')
+    await delay(750)
+  }
+  await start()
   if (previous) {
     await find('值守中')
     notify('PASS preserved watch settings after upgrading ' + previous + ' to ' + apk)
@@ -136,8 +238,10 @@ try {
   sh('input', 'keyevent', 'KEYCODE_BACK')
   await find('列车巡航', { tap: true })
   await delay(4500)
+  const watch = previous ? '智能值守已开启' : '智能值守已关闭'
+  await find(watch, { cockpit: true })
   shot('02-expedition')
-  await find(previous ? '智能值守已开启' : '智能值守已关闭', { tap: true })
+  await find(watch, { tap: true, cockpit: true })
   if (!previous) {
     await find('开启值守')
     await find('开启值守', { tap: true })
@@ -162,7 +266,7 @@ try {
   sh('input', 'keyevent', 'KEYCODE_HOME')
   await delay(1400)
   sh('am', 'force-stop', pkg)
-  start()
+  await start()
   await find('值守中')
   shot('05-restart')
   notify('PASS touch, watch enabled, rotation, Android Back, keyboard shortcut and save after restart')
@@ -170,7 +274,7 @@ try {
   // Use only the file just created on this otherwise empty test device.
   await find('列车巡航', { tap: true })
   await delay(3000)
-  await find('设置与存档', { tap: true })
+  await find('设置与存档', { tap: true, cockpit: true })
   await find('导出远征', { tap: true })
   await find('Save', { documents: true, tap: true })
   await find('导入远征', { tap: true })

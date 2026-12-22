@@ -17,7 +17,8 @@ import {
   recruit,
   simulate,
 } from '../src/fleetState.js'
-import { gunIds } from '../src/fleetCatalog.js'
+import { policy, stock, useFuel, useRepair, alloyDiscount } from '../src/fleetSupply.js'
+import { carIds, gunIds } from '../src/fleetCatalog.js'
 import { pools, gearTickets, availableGear, gearStars, focusGear, supply, promote } from '../src/fleetGear.js'
 import { quickFit } from '../src/fleetFormations.js'
 import { rankOf, experience, ranks, specialize, carLimit, setWish } from '../src/fleetProgress.js'
@@ -29,11 +30,18 @@ const epoch = Date.UTC(2026, 11, 22)
 function sample(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
-function invest(s, rand, allowSimulation) {
+function invest(s, rand, allowSimulation, useStock, costs) {
   collect(s)
   if (allowSimulation) for (let i = 0; i < 3; i++) simulate(s, i)
   for (const id of ['welcome', 'morning']) trade(s, id, epoch)
   for (const { id } of goals) takeGoal(s, id)
+  if (useStock) {
+    while (s.freight.fuel) {
+      const converted = useFuel(s, stats(s).perMin)
+      if (!converted) break
+      costs.converted += converted
+    }
+  }
   while (trade(s, 'ten')) {
     // Convert every available bundle before counting complete ten-pulls.
   }
@@ -70,13 +78,20 @@ function invest(s, rand, allowSimulation) {
     for (const { car, slot, gun } of posts(s)) {
       if (!gun) continue
       const lv = s.gear.levels[car][slot]
-      if (lv < engine.lv) choices.push({ car, slot, cost: slotPrice(lv), weight: 1 })
+      if (lv < engine.lv) {
+        const price = slotPrice(lv)
+        const alloy = useStock && s.freight.alloy >= stock.alloyCost
+        const saved = alloy ? alloyDiscount(price) : 0
+        choices.push({ car, slot, cost: price - saved, saved, alloy, weight: 1 })
+      }
     }
     const best = choices
       .filter((x) => x.cost <= s.coins)
       .sort((a, b) => a.cost / a.weight - b.cost / b.weight)[0]
     if (!best) break
-    assert(best.car ? upgradeSlot(s, best.car, best.slot) : upgrade(s, 'engine'))
+    assert(best.car ? upgradeSlot(s, best.car, best.slot, 1, best.alloy) : upgrade(s, 'engine'))
+    costs.spent += best.cost
+    costs.discount += best.saved || 0
     quickFit(s, 'engine')
   }
 }
@@ -85,14 +100,16 @@ function trial({
   seed = 57,
   active = true,
   packs = false,
+  useStock = false,
   minutes = [1, 3, 5, 10, 20, 30, 45, 60, 90, 120],
 } = {}) {
   const rand = sample(seed),
     s = newFleet(epoch)
   Object.assign(s.pilot, { on: true, team: false, priority: active ? 'off' : 'even', reserve: 0 })
   s.speed = speed
+  const costs = { spent: 0, converted: 0, discount: 0, repairs: 0 }
   const act = () => {
-    if (active) invest(s, rand, packs)
+    if (active) invest(s, rand, packs, useStock, costs)
   }
   if (active) setWish(s, 79)
   act()
@@ -109,6 +126,7 @@ function trial({
   for (const min of minutes) {
     for (; ticks < min * 3600 * speed; ticks++) {
       assist(b)
+      if (useStock && b.hp > 0 && b.hp < 0.45 * b.kit.hp && useRepair(s, b)) costs.repairs++
       b.tick(1 / 60)
     }
     assert(validFleet(s))
@@ -131,6 +149,8 @@ function trial({
       tickets: s.tickets,
       posts: posts(s).filter((t) => t.person !== null).length,
       coins: s.coins,
+      funds: s.coins + costs.spent,
+      ...costs,
     })
   }
   return rows
@@ -146,7 +166,59 @@ function range(values) {
   return lo === hi ? String(lo) : lo + '–' + hi
 }
 const sweep = process.argv.includes('--sweep')
-if (sweep) {
+if (process.argv.includes('--supplies')) {
+  // Upper bound from the price list, no ad requests, simulated views or ledger writes.
+  // Excludes repair kits (no coin exchange). Assumes every fuel and alloy use
+  // hits its maximum and all eligible absences reach the bonus ceiling.
+  const ceiling = Object.entries(policy.placements)
+    .flatMap(([key, rule]) => {
+      const r = rule.reward
+      const equivalent =
+        (key === 'offline' ? rule.coinCap : r.coins || 0) +
+        (r.fuel || 0) * stock.fuelCoinCap +
+        ((r.alloy || 0) / stock.alloyCost) * stock.alloyCoinCap
+      return Array(policy.enabled && rule.enabled ? rule.dailyLimit : 0).fill(equivalent)
+    })
+    .sort((a, b) => b - a)
+    .slice(0, policy.dailyLimit)
+    .reduce((v, n) => v + n, 0)
+  console.log('Daily maximum coin equivalent excluding repair packs', ceiling)
+  console.log(
+    'Free play · no ads, no simulated packs, 2x, 7 seeds · funds include start and all upgrade costs',
+  )
+  for (const useStock of [false, true]) {
+    const checkpoints = [...minutes, 75, 90]
+    const rows = seeds.map((seed) => trial({ speed: 2, seed, useStock, minutes: checkpoints }))
+    console.log(useStock ? 'Free fuel, alloy and manual repairs' : 'Coin-only upgrades, no supply items')
+    console.table(
+      checkpoints.map((min, i) =>
+        Object.fromEntries(
+          [
+            'min',
+            'best',
+            'cars',
+            'xp',
+            'guns',
+            'gear',
+            'crew',
+            'funds',
+            'converted',
+            'discount',
+            'repairs',
+          ].map((k) => [k, range(rows.map((series) => series[i][k]))]),
+        ),
+      ),
+    )
+    const hour = rows.map((series) => series[minutes.indexOf(60)])
+    // Rank IV unlocks the last car at 600 XP. Allow time for five targeted
+    // draws after the unlock instead of requiring a lucky first draw.
+    assert(hour.every((r) => r.best >= 35 && r.xp >= ranks.at(-1).xp && r.cars >= carIds.length - 1))
+    assert(rows.every((series) => series.at(-1).cars === carIds.length))
+    const ratio = Math.max(...hour.map((r) => (100 * ceiling) / r.funds))
+    console.log('Full daily ceiling / lowest one-hour free funds', ratio.toFixed(2) + '%')
+    assert(ratio <= 10, 'Review optional rewards before releasing')
+  }
+} else if (sweep) {
   for (const speed of [1, 2]) {
     const rows = seeds.map((seed) => trial({ speed, seed, packs: true, minutes }))
     console.log(

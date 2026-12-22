@@ -15,6 +15,7 @@ import {
 } from './releaseInfo.js'
 
 const app = window.RailUpdates
+const storeBuild = app?.store?.() === true
 const storage = browserStorage()
 const pref = preferences(storage)
 const states = {
@@ -184,6 +185,7 @@ function openWeb(url) {
   a.click()
 }
 export function bootUpdates() {
+  if (storeBuild) return
   redraw()
   if (app) {
     window.railUpdate = (encoded) => {
@@ -202,6 +204,17 @@ export function bootUpdates() {
   if (shouldCheck(pref, Date.now())) check()
 }
 export function updatePanel(modal, unsaved) {
+  if (storeBuild) {
+    modal(
+      'rail',
+      '末日列车 / Google Play',
+      '版本更新',
+      `<div id="updatesBody"><p>当前版本 v${version}。请通过 Google Play 管理应用更新。</p>${btn('resume', '返回', 'back', 'secondary')}</div>`,
+      '',
+      'updates',
+    )
+    return
+  }
   warnSave = unsaved
   modal(
     'rail',
@@ -215,6 +228,7 @@ export function updatePanel(modal, unsaved) {
   if (['idle', 'error', 'cancelled', 'discarded'].includes(status.state)) check()
 }
 export function updateAction(action) {
+  if (storeBuild) return
   if (!$('#updatesBody')) return
   if (action === 'toggle') {
     pref.enabled = !pref.enabled
