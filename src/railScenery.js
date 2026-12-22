@@ -329,8 +329,69 @@ function city(b, l, r, index, root) {
 
 const styles = { lake, forge, hive, wind, marsh, city }
 
+// An orbit can look past the last detailed strip of track. Mount a low
+// polygon landscape underneath it. Its pattern repeats exactly when the
+// middle strip wraps, so both near and far scenery move at the same speed.
+function hinterland(parent, key, seed, length) {
+  const b = new Batch()
+  const bridge = key === 'wind' || key === 'storm'
+  const water = key === 'storm' || key === 'lake'
+  const colors =
+    surface[key] || (water ? [0x195776, 0x21617f, 0x204e71] : [0xd88b59, 0xc57a51, 0xe59a68, 0xb36a4e])
+  const base = key === 'wind' ? -9 : key === 'storm' ? -2.63 : -0.14
+  const edge = bridge ? 23 : key === 'rust' ? 32 : 38
+  const rows = [edge, edge + 9, edge + 20, edge + 39, edge + 66, edge + 110, 230, 440]
+  const h = water ? [0, 0.1, 0.18, 0.7, 3, 10, 15, 22] : [0, 1.8, 7, 13, 22, 38, 55, 80]
+  const floor = (c, y, z, width) =>
+    b.quad(c, [-1250, y, z - width], [-1250, y, z + width], [1250, y, z + width], [1250, y, z - width])
+  floor(colors[0], base - 0.08, 0, 1250)
+  if (bridge) floor(steel, -0.19, 0, 10.1)
+  floor(0x7b5450, -0.115, 0, 1.76)
+  for (const s of sides) floor(0xb9ada7, -0.09, 0.94 * s, 0.13)
+  for (let cycle = -5; cycle <= 5; cycle++) {
+    const r = random(seed + 17017)
+    const start = (cycle - 0.5) * length
+    for (const sign of sides) {
+      // Slope down toward the right of way. A flat band protects gameplay
+      // and the low locomotive camera from distant silhouette occlusion.
+      let previous
+      for (let j = 0; j < rows.length; j++) {
+        const points = []
+        for (let k = 0; k < 8; k++) {
+          const x = start + (length * (k + (k === 0 ? 0 : r(-0.25, 0.25)))) / 8
+          points.push([x, base + h[j] * r(0.13, 1), (rows[j] + (j ? r(-2.6, 2.6) : 0)) * sign])
+        }
+        points.push([start + length, points[0][1], points[0][2]])
+        if (previous)
+          for (let k = 0; k < 8; k++) {
+            const inner = sign > 0 ? previous : points
+            const outer = sign > 0 ? points : previous
+            const color = pick(r, colors)
+            b.tri(color, inner[k], outer[k], outer[k + 1])
+            b.tri(r() < 0.73 ? color : pick(r, colors), inner[k], outer[k + 1], inner[k + 1])
+          }
+        previous = points
+      }
+      for (let i = 0; i < 17; i++) {
+        const x = start + r(0, length),
+          z = r(4, edge) * sign,
+          width = r(0.8, 4.2)
+        b.quad(
+          pick(r, colors),
+          [x - width, base, z],
+          [x, base, z + 0.69],
+          [x + width, base, z],
+          [x + 0.2, base, z - 0.71],
+        )
+      }
+    }
+  }
+  const mesh = place(parent, b.build())
+  mesh.castShadow = mesh.receiveShadow = false
+}
+
 export function corridor(scene, key, seed) {
-  return Array.from({ length: 7 }, (_, i) => {
+  const tiles = Array.from({ length: 7 }, (_, i) => {
     if (key === 'rust') return desert(scene, i, seed)
     const root = group(scene),
       b = new Batch(),
@@ -346,6 +407,8 @@ export function corridor(scene, key, seed) {
     if (l.p.length) place(root, l.build('light'))
     return root
   })
+  hinterland(tiles[3], key, seed, tiles.length * TILE)
+  return tiles
 }
 
 // Geometry belongs to each moving strip. Materials are shared by the scene.

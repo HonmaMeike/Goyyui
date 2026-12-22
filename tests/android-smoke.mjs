@@ -44,12 +44,13 @@ function tap(el) {
 }
 async function find(label, options = {}) {
   let confirmed = false
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (options.attempts || 8); i++) {
     await delay(800)
     try {
       const path = '/data/local/tmp/rail-ui.xml'
       sh('rm', '-f', path)
-      sh('uiautomator', 'dump', path)
+      const dump = sh('uiautomator', 'dump', path)
+      if (dump.includes('ERROR')) throw Error(dump.slice(0, 180))
       const xml = sh('cat', path)
       const els = [...xml.matchAll(/<node\b[^>]*>/g)].map(([tag]) =>
         Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v])),
@@ -131,7 +132,7 @@ async function find(label, options = {}) {
           tap(el)
           if (waitingForLegacy) await delay(950)
         }
-        return
+        return el
       }
       if (options.launcher && (i === 1 || i === 4) && controls.length)
         sh('input', 'swipe', '330', '1200', '330', '400', '450')
@@ -156,7 +157,9 @@ const start = async () => {
     '-n',
     pkg + '/' + base + '.TrainActivity',
   )
-  await delay(4600)
+  // Give the old WebView time to compile its first shader programs on a
+  // cold software renderer before sending the first touch.
+  await delay(waitingForLegacy ? 13500 : 4600)
 }
 try {
   assert.equal(sh('getprop', 'ro.kernel.qemu'), '1')
@@ -171,15 +174,23 @@ try {
   sh('settings', 'put', 'system', 'screen_off_timeout', '1800000')
   sh('cmd', 'window', 'user-rotation', 'lock', '0')
   await delay(2200)
-  sh('wm', 'size', process.env.RAIL_PREVIOUS_APK ? '900x1920' : '720x1440')
-  sh('wm', 'density', '300')
+  sh('wm', 'size', '720x1440')
+  sh('wm', 'density', process.env.RAIL_PREVIOUS_APK ? '240' : '300')
   sh('input', 'keyevent', 'KEYCODE_WAKEUP')
   sh('wm', 'dismiss-keyguard')
   // Let the launcher's first-boot work finish before installing the old APK.
   await delay(7500)
+  // WebView 113 on the Android 14 system image can send UI events for
+  // every frame of a live fight. Use the player's normal pause shortcut
+  // before requesting a stable accessibility tree. The 3D view stays live.
+  const pauseForTree = async () => {
+    if (sdk !== '34') return
+    sh('input', 'keyevent', 'KEYCODE_P')
+    await delay(1100)
+  }
   const previous = process.env.RAIL_PREVIOUS_APK
   if (previous) {
-    assert(!preview && /^.*Last-Train-\d+\.\d+\.\d+\.apk$/.test(previous))
+    assert(!preview && /^.*Last-Train-\d+\.\d+\.\d+(-AdTest)?\.apk$/.test(previous))
     assert.match(run('install', '--no-streaming', previous).toString(), /Success/)
     notify('Booting previous APK before the upgrade')
     waitingForLegacy = true
@@ -193,7 +204,7 @@ try {
     await delay(1500)
     sh('am', 'force-stop', pkg)
     waitingForLegacy = false
-    sh('wm', 'size', '720x1440')
+    sh('wm', 'density', '300')
     await delay(1800)
   }
   assert.match(run('install', '--no-streaming', ...(previous ? ['-r'] : []), apk).toString(), /Success/)
@@ -229,6 +240,87 @@ try {
   await find('列车巡航')
   console.log('WebView loaded the offline home screen')
   shot('01-home')
+  if (process.env.RAIL_WORKSHOP_TRIAL === '1') {
+    // Let the captain protect the crate. Use the Android controls to fit
+    // the earned component and check its hardpoint again after process death.
+    assert(!previous)
+    await find('双轨列车战', { tap: true })
+    await find('夺货', { tap: true })
+    await find('开始追猎', { tap: true })
+    await find('追猎战报', { attempts: 72 })
+    await find('追猎成功')
+    await find('扩容弹匣')
+    shot('18-cargo')
+    await find('进化改装', { tap: true })
+    await find('武器进化与组件')
+    await find('穿甲机炮', { tap: true })
+    await find('恢复标准')
+    await find('扩容弹匣', { tap: true })
+    await find('拆下')
+    shot('19-fit')
+    notify('PASS captured the cargo, selected armour piercing and fitted the earned magazine')
+    const back = async () => {
+      sh('input', 'keyevent', 'KEYCODE_BACK')
+      await delay(800)
+    }
+    await back()
+    await find('编排车厢', { tap: true })
+    await find('车厢编排')
+    const arrow = async (label) => {
+      const el = await find(label)
+      const [x, y, x2, y2] = el.bounds.match(/\d+/g).map(Number)
+      assert(x > 0 && x2 > x && x2 < 720 && y > 0 && y2 > y && y2 < 1440)
+      return [Math.round((x + x2) / 2), Math.round((y + y2) / 2)]
+    }
+    const guard = '铁壁战车向后移动',
+      cargo = '拾荒货仓向前移动'
+    const [, front] = await arrow(guard)
+    const [up, rear] = await arrow(cargo)
+    assert(rear > front + 60)
+    shot('20-original')
+    const swipe = ['input', 'swipe', '90', String(front), '325', String(rear), '425']
+    sh(...swipe)
+    await delay(500)
+    const moved = await arrow('铁壁战车向前移动')
+    assert(Math.abs(moved[1] - rear) < 8)
+    shot('21-dragged')
+    sh('input', 'tap', String(up), String(rear))
+    assert(Math.abs((await arrow(guard))[1] - front) < 8)
+    shot('22-restored')
+    sh(...swipe)
+    sh('input', 'tap', String(up), String(rear))
+    assert(Math.abs((await arrow(guard))[1] - front) < 8)
+    await find(guard, { tap: true })
+    assert(Math.abs((await arrow('拾荒货仓向后移动'))[1] - front) < 8)
+    notify('PASS Android handle drag, arrow, quick drag then tap, final car order')
+    sh('input', 'keyevent', 'KEYCODE_HOME')
+    await delay(1500)
+    sh('am', 'force-stop', pkg)
+    await start()
+    await find('1 / 6')
+    await find('列车巡航', { tap: true })
+    await delay(3000)
+    await pauseForTree()
+    await find('车库', { tap: true, cockpit: true })
+    await find('编排车厢', { tap: true })
+    assert(Math.abs((await arrow('铁壁战车向前移动'))[1] - rear) < 8)
+    shot('23-restart')
+    await back()
+    await find('武器进化', { tap: true })
+    await find('武器进化与组件')
+    await find('恢复标准')
+    await find('拆下')
+    shot('24-persistent')
+    await find('扩容弹匣', { tap: true })
+    await find('安装')
+    await find('恢复标准', { tap: true })
+    await find('标准弹道')
+    shot('25-detached')
+    notify(
+      'PASS retained car order, evolution and module, then detached the module and restored the standard weapon',
+    )
+    process.exit(0)
+  }
   await find('检查更新', { tap: true })
   await find('本机 v')
   await delay(3500)
@@ -238,6 +330,7 @@ try {
   sh('input', 'keyevent', 'KEYCODE_BACK')
   await find('列车巡航', { tap: true })
   await delay(4500)
+  await pauseForTree()
   const watch = previous ? '智能值守已开启' : '智能值守已关闭'
   await find(watch, { cockpit: true })
   shot('02-expedition')
@@ -271,9 +364,75 @@ try {
   shot('05-restart')
   notify('PASS touch, watch enabled, rotation, Android Back, keyboard shortcut and save after restart')
 
+  if (process.env.RAIL_HUNT_TRIAL === '1') {
+    // This path runs on the stock signed release with system UI and input.
+    // The starter formation wins without clock manipulation or extra items.
+    await find('双轨列车战', { tap: true })
+    await find('开始追猎')
+    await find('夺货', { tap: true })
+    shot('12-contract')
+    await find('开始追猎', { tap: true })
+    // A live combat HUD emits accessibility events continuously. A UI
+    // Automator idle wait can outlast the first target. Use the fixed
+    // emulator viewport here and inspect the resulting lock and lens
+    // screenshots. Resume tree assertions on the paused screen.
+    await delay(4900)
+    shot('12-combat')
+    sh('input', 'tap', '186', '1254') // Priority fire on the command car
+    await delay(900)
+    shot('13-lock')
+    sh('input', 'keyevent', 'KEYCODE_C')
+    await delay(950)
+    sh('cmd', 'window', 'user-rotation', 'lock', '1')
+    await delay(2700)
+    shot('14-head', true)
+    sh('input', 'keyevent', 'KEYCODE_HOME')
+    await delay(1900)
+    await start()
+    await find('作战暂停')
+    await find('继续战斗')
+    shot('15-resumed', true)
+    await find('继续战斗', { tap: true })
+    await delay(1250)
+    sh('input', 'tap', '1299', '47') // 2× at 1440 × 720, 300 dpi
+    await delay(950)
+    shot('15-speed', true)
+    await find('追猎战报', { attempts: 72 })
+    await find('追猎成功')
+    shot('16-win', true)
+    notify(
+      'PASS rotation, suspended battle and first contract victory. Review targeting, speed and lens images.',
+    )
+    sh('cmd', 'window', 'user-rotation', 'lock', '0')
+    await delay(1700)
+    sh('input', 'keyevent', 'KEYCODE_HOME')
+    await delay(1400)
+    sh('am', 'force-stop', pkg)
+    await start()
+    await find('1 / 6')
+    await find('存档', { tap: true })
+    await find('完整备份', { tap: true })
+    await find('Save', { documents: true, tap: true })
+    await find('导入存档', { tap: true })
+    await find('Goyyui-rail.backup-', { documents: true, tap: true, file: true })
+    await find('恢复完整备份', { afterPick: true })
+    await find('确认恢复')
+    shot('17-backup')
+    await find('确认恢复', { tap: true })
+    await find('存档已导入')
+    sh('input', 'keyevent', 'KEYCODE_BACK')
+    await find('1 / 6')
+    await find('值守中')
+    notify(
+      'PASS restart, retained contract and watch settings, Android document picker combined save round trip',
+    )
+    process.exit(0)
+  }
+
   // Use only the file just created on this otherwise empty test device.
   await find('列车巡航', { tap: true })
   await delay(3000)
+  await pauseForTree()
   await find('设置与存档', { tap: true, cockpit: true })
   await find('导出远征', { tap: true })
   await find('Save', { documents: true, tap: true })
@@ -282,6 +441,7 @@ try {
   await find('导入远征存档', { afterPick: true })
   shot('06-confirm')
   await find('确认导入', { tap: true })
+  await pauseForTree()
   await find('智能值守已开启')
   notify('PASS Android document picker export, import, confirmation and watch settings')
 
@@ -302,6 +462,60 @@ try {
   await delay(650)
   sh('input', 'keyevent', 'KEYCODE_P')
   await find('主线 · 第1程', { tap: true })
+  await delay(2400)
+  shot('09-entering')
+  // WebView 113 can keep Android 14's UI Automator waiting for an
+  // accessibility-idle window throughout a moving 3D scene. The fixed
+  // emulator also exposes its real framebuffer. Verify controls there
+  // before tapping with adb, then check the next frame and save the PNG.
+  if (sdk === '34') {
+    const mint = [154, 244, 214],
+      gold = [255, 180, 84]
+    const frame = async (label, check) => {
+      let sample
+      for (let attempt = 0; attempt < 12; attempt++) {
+        await delay(550)
+        const data = run('exec-out', 'screencap')
+        assert.equal(data.readUInt32LE(0), 720)
+        assert.equal(data.readUInt32LE(4), 1440)
+        assert([1, 2].includes(data.readUInt32LE(8))) // RGBA or RGBX
+        const base = data.length - 720 * 1440 * 4
+        assert([12, 16].includes(base))
+        const at = (x, y) => Array.from(data.subarray(base + (720 * y + x) * 4, base + (720 * y + x) * 4 + 3))
+        const close = (rgb, expected) => rgb.every((v, i) => Math.abs(v - expected[i]) < 12)
+        const dark = ([r, g, b]) => r < 68 && g < 80 && b < 96 && r < b
+        const [dock, fire, cam, reset] = [at(490, 1207), at(600, 1320), at(677, 365), at(528, 340)]
+        sample = { dock, fire, cam, reset }
+        if (
+          check({
+            gather: close(dock, mint),
+            ready: dark(dock),
+            depart: close(fire, gold),
+            auto: close(fire, mint),
+            rotate: close(cam, [28, 72, 56]),
+            reset: dark(reset),
+          })
+        ) {
+          shot(label)
+          return
+        }
+      }
+      throw Error('Android 14 story controls missing at ' + label + ' ' + JSON.stringify(sample))
+    }
+    await frame('09-station', (s) => s.gather && s.depart && !s.rotate)
+    sh('input', 'tap', '659', '365')
+    await frame('09-camera', (s) => s.rotate && s.reset)
+    sh('input', 'swipe', '430', '620', '196', '806', '365')
+    await frame('10-orbit', (s) => s.gather && s.rotate && s.reset)
+    sh('input', 'tap', '558', '365')
+    await frame('10-center', (s) => s.gather && !s.rotate && !s.reset)
+    sh('input', 'tap', '580', '1230')
+    await frame('10-collected', (s) => s.ready && s.depart)
+    sh('input', 'tap', '640', '1344')
+    await frame('11-battle', (s) => s.auto && !s.gather)
+    notify('PASS Android 14 range, garage, shared train, camera, collection and departure on screen')
+    process.exit(0)
+  }
   await find('收齐补给')
   shot('09-station')
   await find('自由视角', { tap: true })
@@ -317,6 +531,24 @@ try {
 } catch (e) {
   try {
     shot('failure')
+    const foreground = sh('dumpsys', 'window', 'windows')
+      .split('\n')
+      .find((l) => l.includes('mCurrentFocus'))
+    if (foreground) notify('Android focus after failure • ' + foreground.trim().slice(0, 160))
+    if (observed.includes("isn't responding")) {
+      const anr = sh('dumpsys', 'activity', 'lastanr')
+        .split('\n')
+        .filter((line) => /Reason:|ANR in|load:|Input dispatching|lasttrain/i.test(line))
+        .slice(0, 6)
+        .join(' ')
+      notify('App not responding • ' + anr.slice(0, 720))
+      const app = sh('dumpsys', 'activity', 'lastanr-traces').split('Cmd line: ' + pkg)[1]
+      const main = app?.split('"main"')[1]?.split('\n\n')[0]
+      if (main) {
+        const frames = main.split('\n').filter((s) => /^\s+at [^ ]+\(/.test(s))
+        notify('Main thread • ' + frames.slice(0, 16).join(' ').slice(0, 1320))
+      }
+    }
     const errors = sh('logcat', '-t', '400', '-d', '-v', 'brief')
       .split('\n')
       .filter((s) =>

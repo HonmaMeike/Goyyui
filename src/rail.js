@@ -3,7 +3,19 @@ import { mountTrain, attachSupport } from './storyArt.js'
 import { cameraTools } from './trainCamera.js'
 import { launch, landShots, supportImpact } from './ballistics.js'
 import { vehicle, bug, loot, depot, TILE } from './railArt.js'
-import { $, text, show, meter, makeMark, makeAction, notice, harm, cooldown } from './ui.js'
+import {
+  $,
+  text,
+  show,
+  setField,
+  setAttr,
+  meter,
+  makeMark,
+  makeAction,
+  notice,
+  harm,
+  cooldown,
+} from './ui.js'
 import { icon } from './icons.js'
 import { audio } from './audio.js'
 
@@ -581,7 +593,7 @@ export class Rail {
       text('#leg', stop ? `主线 ${s.stage + 1}/5 ›` : Math.floor(f * 100) + '%')
     }
     $('.railRoute').classList.toggle('readOnly', !stop)
-    $('.railRoute').tabIndex = stop ? 0 : -1
+    setField($('.railRoute'), 'tabIndex', stop ? 0 : -1)
     const t = this.rush ? f : (s.stage + f) / legs.length
     meter('#track i', t)
     document
@@ -593,14 +605,14 @@ export class Rail {
       text('[data-act="gather"] b', '收齐补给 ×' + this.loot.length)
       for (const id of ['gun', 'ice']) {
         const b = $(`[data-act="${id}"]`)
-        b.disabled = s.built
+        setField(b, 'disabled', s.built)
         const price = (id === 'gun' ? 14 : 12) + ' 废铁'
         const status = s.cars.at(-1) === id ? '已加装' : '本站已满'
-        b.querySelector('small').textContent = s.built ? status : price
+        setField(b.querySelector('small'), 'textContent', s.built ? status : price)
       }
-      $('[data-act="up"]').disabled = s.level >= maxTier
-      $('[data-act="up"] small').textContent = s.level === maxTier ? '已满级' : '10 废铁'
-      $('[data-act="fix"]').disabled = s.hp >= s.maxHp
+      setField($('[data-act="up"]'), 'disabled', s.level >= maxTier)
+      text('[data-act="up"] small', s.level === maxTier ? '已满级' : '10 废铁')
+      setField($('[data-act="fix"]'), 'disabled', s.hp >= s.maxHp)
       text('[data-act="depart"] b', this.route ? '发车' : '选路')
       text('[data-act="up"] b', s.level ? '主炮 Lv.' + (s.level + 1) : '强化主炮')
     }
@@ -635,11 +647,8 @@ export class Rail {
       cooldown('turbo', this.turbo, 13)
       const auto = $('[data-act="auto"]')
       auto.classList.toggle('active', this.auto)
-      auto.setAttribute('aria-pressed', String(this.auto))
-      auto.setAttribute(
-        'aria-label',
-        this.auto ? '主炮自动开火，点击切换为手动' : '主炮手动开火，点击切换为自动',
-      )
+      setAttr(auto, 'aria-pressed', String(this.auto))
+      setAttr(auto, 'aria-label', this.auto ? '主炮自动开火，点击切换为手动' : '主炮手动开火，点击切换为自动')
       text('[data-act="auto"] b', this.auto ? '自动开火' : '手动开火')
       $('[data-act="turbo"]').classList.toggle('active', this.boost > 0)
     }
@@ -1384,23 +1393,67 @@ export class Rail {
       this.hudTimer = 0.07
     }
   }
-  // Both control rows occupy the bottom of a landscape station. Move the
-  // projection center into the gap above them, keeping picking in sync.
-  // Recompute only when stopping or resizing, never on every orbit frame.
+  // Frame the train in the space between the station controls. Also cache
+  // the buttons the pickup labels have to avoid. Remeasure only when the
+  // layout or the number of camera controls changes.
   frameStation(stopped) {
     const { camera, w, h } = this.view
-    if (!stopped || camera.aspect < 1) {
+    if (!stopped || (camera.aspect < 1 && this.cars.length <= 7)) {
       if (camera.view?.enabled) camera.clearViewOffset()
       this.stationFrame = null
       return
     }
-    if (this.stationFrame) return
+    const tools = this.host.camera.free ? 3 : this.host.camera.changed ? 2 : 1
+    if (this.stationFrame?.tools === tools) return
     const top = $('.railRoute').getBoundingClientRect().bottom + 4
     const bottom =
       ($('#objective').getBoundingClientRect().top || $('#stationDock').getBoundingClientRect().top) - 5
     if (bottom <= top) return
-    this.stationFrame = { top, bottom, height: Math.max(0.24, (bottom - top) / h) }
+    const blocked = [
+      ...document.querySelectorAll('#radioBadge,#railBeacon,#crewBadge,.cameraTools,.railhp,.tools'),
+    ]
+      .filter((el) => el.getClientRects().length)
+      .map((el) => el.getBoundingClientRect())
+    this.stationFrame = { top, bottom, tools, blocked, height: Math.max(0.15, (bottom - top) / h) }
     camera.setViewOffset(w, h, 0, (h - top - bottom) / 2, w, h)
+  }
+  // At high zoom-out the three supplies project into a few pixels. Choose
+  // callout positions near their crates without masking the train or each
+  // other, even when the cars line up behind the locomotive.
+  arrangeCallouts(marks) {
+    const { w } = this.view
+    const { blocked, top, bottom } = this.stationFrame
+    const a = this.view.project(this.cars[0].body.position.x + 3.1, 2, 0)
+    const b = this.view.project(this.cars.at(-1).body.position.x - 2.2, 2, 0)
+    const dx = b.x - a.x,
+      dy = b.y - a.y,
+      len = dx * dx + dy * dy || 1
+    const slots = []
+    const first = top + 44,
+      last = bottom - 2
+    for (const m of marks) {
+      let score = Infinity
+      const xs = [clamp(m.left, 37, w - 37), 37, w - 37]
+      const ys = [clamp(m.top, first, last), first, last]
+      for (let j = -4; j <= 4; j++) xs.push(w / 2 + j * 68)
+      for (let j = -2; j <= 2; j++) ys.push((first + last) / 2 + j * 49)
+      for (const x of xs)
+        for (const y of ys) {
+          if (x < 35 || x > w - 35 || y < first || y > last) continue
+          if (slots.some((p) => Math.abs(p.x - x) < 67 && Math.abs(p.y - y) < 48)) continue
+          if (blocked.some((p) => x - 34 < p.right && x + 34 > p.left && y - 46 < p.bottom && y + 4 > p.top))
+            continue
+          const t = clamp(((x - a.x) * dx + (y - 21 - a.y) * dy) / len, 0, 1)
+          const away = Math.hypot(x - a.x - t * dx, y - 21 - a.y - t * dy)
+          const cost = Math.hypot(x - m.left, y - m.top) + 5 * Math.max(0, 51 - away)
+          if (cost < score) {
+            score = cost
+            m.x = x
+            m.y = y
+          }
+        }
+      slots.push(m)
+    }
   }
   placeStationMarks() {
     const { w, h } = this.view
@@ -1408,7 +1461,7 @@ export class Rail {
     // At head-on angles two crates may project onto the same spot. Separate
     // the buttons and leave a leader pointing to the item on the platform.
     const space = 68
-    const inset = frame && h <= 425 ? Math.min(148, (w - 2 * space) / 2) : 37
+    const inset = frame && w >= h && h <= 425 ? Math.min(148, (w - 2 * space) / 2) : 37
     const ceiling = frame ? frame.top + 49 : Math.min(h * 0.67, Math.max(h * 0.32, 270))
     const marks = this.loot
       .filter((item) => !item.el.hidden)
@@ -1427,6 +1480,9 @@ export class Rail {
       m.x = Math.min(m.x, w - inset)
       for (let j = i + 1; j < marks.length; j++)
         if (Math.abs(m.y - marks[j].y) < 51) m.x = Math.min(m.x, marks[j].x - space)
+    }
+    if (frame && this.cars.length > 7) this.arrangeCallouts(marks)
+    for (const m of marks) {
       const dx = m.left - m.x,
         dy = m.top - m.y + 12
       const shifted = Math.abs(dx) > 5 || Math.abs(dy - 12) > 5
@@ -1434,8 +1490,13 @@ export class Rail {
       m.el.style.top = m.y + 'px'
       m.el.classList.toggle('shifted', shifted)
       if (shifted) {
-        m.el.style.setProperty('--pointer-angle', Math.atan2(dy, dx) + 'rad')
-        m.el.style.setProperty('--pointer-length', Math.hypot(dx, dy) + 'px')
+        // Leave the card from its closest edge, never through its label.
+        const y = dy + 21
+        const length = Math.hypot(dx, y)
+        const edge = length / Math.max(Math.abs(dx) / 31, Math.abs(y) / 21, 1)
+        m.el.style.setProperty('--pointer-angle', Math.atan2(y, dx) + 'rad')
+        m.el.style.setProperty('--pointer-offset', edge + 'px')
+        m.el.style.setProperty('--pointer-length', length - edge + 'px')
       }
     }
   }

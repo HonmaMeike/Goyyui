@@ -1,13 +1,21 @@
 import { icon } from './icons.js'
 import { audio } from './audio.js'
 export const $ = (sel) => document.querySelector(sel)
+// Suppress duplicate HUD mutations. WebView dispatches accessibility
+// changes for some repeated writes even when nothing visibly changed.
+export function setField(el, name, value) {
+  if (el[name] !== value) el[name] = value
+}
+export function setAttr(el, name, value) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value)
+}
 export const text = (sel, t) => {
   let e = $(sel)
   if (e && e.textContent !== String(t)) e.textContent = t
 }
 export const show = (sel, v) => {
   let e = $(sel)
-  if (e) e.hidden = !v
+  if (e) setField(e, 'hidden', !v)
 }
 export function meter(sel, v) {
   $(sel).style.transform = `scaleX(${Math.min(1, Math.max(0, v))})`
@@ -38,7 +46,7 @@ export function cooldown(act, remaining, total) {
   if (!b) return
   const h = Math.max(0, remaining) / total
   b.querySelector('.cool').style.transform = 'scaleY(' + h + ')'
-  b.querySelector('em').textContent = h > 0 ? Math.ceil(remaining) + 's' : ''
+  setField(b.querySelector('em'), 'textContent', h > 0 ? Math.ceil(remaining) + 's' : '')
   b.classList.toggle('cooling', h > 0)
 }
 export function makeMark(label, cls, act) {

@@ -2,6 +2,7 @@
 import { journey } from './journey-ui.mjs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { expanded } from './catalog-fixture.mjs'
 import { stock, fuelValue, alloyDiscount } from '../src/fleetSupply.js'
 import { slotPrice } from '../src/fleetState.js'
 
@@ -67,7 +68,7 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
   await shot('workshop')
   await cmd('close')
   const raw = await backup()
-  assert.equal(JSON.parse(raw).run.data.format, 6)
+  assert.equal(JSON.parse(raw).run.data.format, 7)
   await cmd('settings')
   await cmd('home')
   await advance(2 * 3600000)
@@ -91,7 +92,8 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
   assert.equal(imported.cars.length, 4)
   assert.equal(imported.copies.filter(Boolean).length, 16)
   assert.deepEqual(imported.copies, source.copies)
-  assert.deepEqual(imported.gear, source.gear)
+  assert.deepEqual(imported.gear, expanded(source).gear)
+  assert.deepEqual(imported.lab, expanded(source).lab)
   assert.deepEqual(imported.cars, source.cars)
   assert.equal(imported.freight.alloy, 0)
   console.log(

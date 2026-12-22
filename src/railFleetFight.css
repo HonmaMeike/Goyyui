@@ -794,6 +794,119 @@
 .fBadge:enabled:active {
   transform: translate(-50%, -50%) scale(0.97);
 }
+.fShell[data-page='fight']:has(.fDutyStrip:not([hidden])) > .fToast {
+  bottom: 52%;
+}
+.fBadges.fDutyStrip {
+  position: relative;
+  inset: auto;
+  grid-area: 2/1;
+  width: 100%;
+  max-width: max-content;
+  min-width: 0;
+  align-self: end;
+  justify-self: center;
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+  margin-bottom: 8px;
+  padding: 5px;
+  border-radius: 15px;
+  background: #0c1928eb;
+  border: 1px solid #d1f6ff42;
+  box-shadow: 0 5px 16px #0e162844;
+}
+.fDutyList {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.fDutyList::-webkit-scrollbar {
+  display: none;
+}
+.fDutyStrip > button {
+  flex: 0 0 34px;
+  background: #253e53;
+  color: #b7eee8;
+  border: 1px solid #97c6eb5c;
+  border-radius: 10px;
+}
+.fDutyStrip > button:disabled {
+  opacity: 0.43;
+}
+.fDutyList .fBadge {
+  position: relative;
+  flex: 0 0 148px;
+  min-height: 48px;
+  transform: none;
+  justify-content: flex-start;
+  box-shadow: none;
+  scroll-snap-align: start;
+  touch-action: pan-x;
+  gap: 5px;
+  padding: 4px 5px;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #25394c, #122131);
+}
+.fDutyList .fBadge:enabled:active {
+  transform: none;
+  background: #325572;
+}
+.fDutyList .fBadge::before {
+  content: none;
+}
+.fDutyList .fBadge > span:last-child {
+  display: block;
+  line-height: 1.4;
+  font-size: 12px;
+}
+.fDutyList .fBadge b {
+  color: #ffda90;
+  font-size: 11px;
+}
+.fDutyList .fBadge .fArt {
+  flex: 0 0 30px;
+}
+.fDutyList .fBadge small {
+  margin-top: 1px;
+  font-size: 10px;
+}
+@media (max-width: 699px) and (min-height: 521px), (max-aspect-ratio: 3/4) and (min-height: 521px) {
+  .fBadges.fDutyStrip {
+    margin-bottom: 54px;
+  }
+}
+@media (max-height: 520px), (max-width: 700px) {
+  .fBadges.fDutyStrip {
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .fDutyStrip > button {
+    flex-basis: 30px;
+    padding: 0;
+  }
+  .fDutyList .fBadge {
+    flex-basis: 134px;
+    min-height: 39px;
+  }
+  .fDutyList .fBadge .fArt {
+    flex-basis: 26px;
+  }
+  .fDutyList .fBadge > span:last-child {
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) {
+  .fBadges.fDutyStrip {
+    margin-bottom: 4px;
+  }
+}
 .fToggles button[data-f='push'] {
   color: var(--gold);
 }

@@ -12,9 +12,12 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 api="${API_LEVEL:-35}"
 [[ "$api" = 34 || "$api" = 35 || "$api" = 36 ]]
-# On API 34 the stock WebView 113 can terminate the whole emulator when
-# SwiftShader enters the 3D scene. Use an isolated software GL display there.
-backend="${RAIL_RENDERER:-swiftshader}"
+# On stock WebView builds, SwiftShader can terminate the emulator on
+# entering a 3D scene. Use Mesa for the game and updater smoke tests.
+# Preserve the renderer used for the separate Mobile Ads SDK test suite.
+default_backend=mesa
+if [[ "$1" == "--rewarded" ]]; then default_backend=swiftshader; fi
+backend="${RAIL_RENDERER:-$default_backend}"
 if [[ "$api" = 34 ]]; then backend=mesa; fi
 [[ "$backend" = mesa || "$backend" = swiftshader ]]
 if [[ "$backend" = mesa && -z "${DISPLAY:-}" ]]; then
@@ -57,7 +60,10 @@ report_emulator_failure() {
   echo "::notice::Emulator renderer • ${info:-no renderer errors logged}"
 }
 renderer=(-gpu swiftshader -memory 3072 -cores 2 -feature -Vulkan)
-if [[ "$backend" = mesa ]]; then renderer=(-gpu host -memory 4096 -cores 3); fi
+if [[ "$backend" = mesa ]]; then
+  renderer=(-gpu host -memory 4096 -cores 3)
+  if [[ "$api" = 36 ]]; then renderer+=(-feature -Vulkan); fi
+fi
 echo "::notice::Emulator renderer ${renderer[*]}"
 emulator -avd RailSmoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim \
   -no-metrics -camera-front none -camera-back none "${renderer[@]}" > "$RUNNER_TEMP/rail-emulator.log" 2>&1 &

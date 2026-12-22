@@ -53,14 +53,14 @@ const clone = (s, fn) => {
 function kit(n = 1) {
   const s = newFleet(now)
   s.coins = 5e13
-  s.wins = 1600
+  s.wins = 4800
   for (const g of gunIds) if (!s.lab[g]) assert(unlock(s, 'gun', g))
   s.copies.fill(1)
   for (const [i, id] of carIds.entries()) {
     if (i >= 3 && !carOf(s, id)) assert(unlock(s, 'car', id))
     if (n > 1) assert(advanceCar(s, id, n - 1))
     const c = carOf(s, id)
-    for (let j = 1; j < c.mounts.length; j++) assert(install(s, id, j, gunIds[(i + j) % 8]))
+    for (let j = 1; j < c.mounts.length; j++) assert(install(s, id, j, gunIds[(i + j) % gunIds.length]))
   }
   autoStaff(s)
   return s
@@ -146,9 +146,9 @@ test('carriages are unique, blueprints can be reused, research is shared and the
   assert(install(s, 'guard', 0, null))
   assert(!install(s, 'cargo', 0, null))
   const all = kit(10)
-  assert.equal(posts(all).length, 35)
-  assert.equal(stats(all).turrets.length, 28)
-  assert.equal(all.cars.length, 7)
+  assert.equal(posts(all).length, 75)
+  assert.equal(stats(all).turrets.length, 62)
+  assert.equal(all.cars.length, 15)
   assert(validFleet(all))
 })
 test('crew swaps include passenger zero, efficiency affects fire and passive income and automatic shifts preserve manual work', () => {
@@ -310,7 +310,7 @@ test('separate save keys, conflict recovery, local-only export, damaged data and
   assert.equal(recovered.status, 'recovered')
   assert.deepEqual(recovered.snapshot(), s)
   const future = JSON.parse(other.serialize())
-  future.run.data.format = 7
+  future.run.data.format = 8
   mem.setItem(key, JSON.stringify(future))
   const newOnly = new FleetSlot(mem)
   assert.equal(newOnly.status, 'newer')
@@ -461,9 +461,9 @@ test('all regions, working mounts, target priorities and active controls', () =>
   assert(!b.use('repair'))
   const armed = kit(10)
   armed.best = 99
-  armed.wins = 1600
+  armed.wins = 4800
   const run100 = run(armed, 100, true)
-  assert.equal(run100.damage.size, 8)
+  assert.equal(run100.damage.size, 16)
   assert(validFleet(armed))
 })
 test('weapons apply distinct effects and operators really control shot damage', () => {

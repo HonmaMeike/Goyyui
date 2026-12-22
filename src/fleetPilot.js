@@ -19,7 +19,7 @@ import { chassis } from './fleetCatalog.js'
 import { Expedition } from './fleetBattle.js'
 import { isBoss } from './fleetRoutes.js'
 import { doctrines, previewPlan, layout } from './fleetFormations.js'
-import { dutyInterval, totals } from './fleetOrders.js'
+import { dutyInterval, totals, requiredBalance } from './fleetOrders.js'
 import { carLimit } from './fleetProgress.js'
 
 function count(o, key, n = 1) {
@@ -148,7 +148,7 @@ export function provision(s) {
   const o = s.pilot
   if (!o.on) return null
   const buy = nextPurchase(s)
-  if (!buy || s.coins - buy.price < o.reserve) return null
+  if (!buy || s.coins < requiredBalance(o.reserve, buy.price)) return null
   if (!(buy.slot === undefined ? upgrade(s, buy.car) : upgradeSlot(s, buy.car, buy.slot))) return null
   count(o, 'upgrades')
   count(o, 'spent', buy.price)

@@ -13,7 +13,10 @@ import {
   install,
   assign,
 } from '../src/fleetState.js'
-import { carIds, gunIds } from '../src/fleetCatalog.js'
+import { carIds as allCars, gunIds as allGuns } from '../src/fleetCatalog.js'
+// Preserve the published 0.7 endgame for story and pilot regressions.
+const carIds = allCars.slice(0, 7),
+  gunIds = allGuns.slice(0, 8)
 import { seekLetter } from '../src/fleetActivities.js'
 import { applyPlan } from '../src/fleetFormations.js'
 import { forecast, circuit } from '../src/fleetRoutes.js'

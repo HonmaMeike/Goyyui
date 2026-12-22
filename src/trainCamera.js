@@ -12,14 +12,14 @@ export function orbitVector(dx, dy, dz, pose, aspect, cars, heightFraction = 1) 
   const horizontal = Math.hypot(dx, dz)
   const initialAngle = Math.atan2(dx, dz)
   const angle = initialAngle + pose.yaw
-  const pitch = clamp(Math.atan2(dy, horizontal) + pose.tilt, 0.34, 1.28)
+  const pitch = clamp(Math.atan2(dy, horizontal) + pose.tilt, 0.34, pose.overhead ? 1.49 : 1.28)
   // Solve the four edges of the camera frustum against the train's bounding
   // box. The nearest end needs more room than the far end, even at rest.
   const sin = Math.sin(angle),
     cos = Math.cos(angle)
   const up = Math.sin(pitch),
     flat = Math.cos(pitch)
-  const half = cars * 2.4 + 0.65
+  const half = (cars - 1) * 2.43 + 3.1
   const limitX = 0.92 * aspect * Math.tan(Math.PI / 9)
   const limitY = Math.min(heightFraction, aspect < 1 ? 0.59 : 0.7) * Math.tan(Math.PI / 9)
   const depth = (x, y, z) => half * Math.abs(x) + (y > 0 ? 3.5 : -1.1) * y + 1.65 * Math.abs(z)
@@ -33,7 +33,9 @@ export function orbitVector(dx, dy, dz, pose, aspect, cars, heightFraction = 1) 
       depth(sin * (flat - up * vertical), up + flat * vertical, cos * (flat - up * vertical)),
     )
   }
-  const radius = clamp(distance * pose.zoom, 12, 144)
+  // A full 15-car train can need over 200 units between control rows
+  // on a short screen. Keep the entire computed frame at neutral zoom.
+  const radius = clamp(distance * pose.zoom, 12, 800)
   return [radius * flat * sin, radius * up, radius * flat * cos]
 }
 
@@ -46,14 +48,17 @@ function gesture([first, second]) {
   }
 }
 
-export function cameraTools() {
+const angles = ['侧追', '车头', '俯瞰', '电影']
+export function cameraTools(presets = true) {
   return `<div class="cameraTools">
     <button data-ui="camera" aria-pressed="false" aria-label="自由视角" title="自由视角 · X">${icon('orbit', 21)}<span>视角</span></button>
     <button data-ui="recenter" aria-label="视角回正" title="视角回正 · Z" hidden>${icon('reset', 18)}<span>回正</span></button>
+    ${presets ? `<button data-ui="lens" aria-label="切换镜头" title="切换镜头 · H" hidden>${icon('photo', 18)}<span>侧追</span></button>` : ''}
   </div>`
 }
 
 export class TrainCamera {
+  lens = 0
   pose = neutral()
   free = false
   points = new Map()
@@ -81,7 +86,8 @@ export class TrainCamera {
     const current = this.getCurrent()
     if (!current || current.suspended || current.modal || current.slotsOpen || current.victory !== undefined)
       return null
-    if (current.fleet ? current.page !== 'fight' : !['stop', 'run'].includes(current.phase)) return null
+    if (current.fleet ? !['fight', 'hunt'].includes(current.page) : !['stop', 'run'].includes(current.phase))
+      return null
     return current
   }
   scene(e) {
@@ -92,7 +98,7 @@ export class TrainCamera {
   }
   get changed() {
     const { yaw, tilt, zoom } = this.pose
-    return !!yaw || !!tilt || zoom !== 1
+    return !!yaw || !!tilt || zoom !== 1 || !!this.lens
   }
   refresh() {
     const active = this.game.querySelector('[data-ui="camera"]')
@@ -101,9 +107,16 @@ export class TrainCamera {
     active.querySelector('span').textContent = this.free ? '退出' : '视角'
     active.setAttribute('aria-label', this.free ? '退出自由视角' : '自由视角')
     this.game.querySelector('[data-ui="recenter"]').hidden = !this.changed && !this.free
+    const btn = this.game.querySelector('[data-ui="lens"]')
+    if (btn) {
+      btn.hidden = !this.free
+      btn.querySelector('span').textContent = angles[this.lens]
+      btn.setAttribute('aria-label', '切换镜头，当前' + angles[this.lens])
+    }
     this.game.classList.toggle('freeCamera', this.free)
   }
-  set({ yaw, tilt, zoom }) {
+  set({ yaw, tilt, zoom, lens = this.lens }) {
+    this.lens = lens
     const wasChanged = this.changed
     this.pose = { yaw: yaw % tau, tilt: clamp(tilt, -0.47, 0.72), zoom: clamp(zoom, 0.58, 1.58) }
     if (this.changed !== wasChanged) this.refresh()
@@ -111,8 +124,21 @@ export class TrainCamera {
   reset() {
     this.release()
     this.pose = neutral()
+    this.lens = 0
     this.free = false
     this.refresh()
+  }
+  cycle() {
+    const current = this.active
+    if (!current || current.hunt) return
+    if (current.phase === 'stop') return notice('发车后可切换跟车镜头，在车站拖动旋转视角', 1500)
+    this.release()
+    this.pose = neutral()
+    this.lens = (this.lens + 1) % angles.length
+    this.refresh()
+    const label = angles[this.lens] + '镜头 · Z 回正'
+    if (current.fleet) current.toast(label)
+    else notice(label, 1400)
   }
   toggle() {
     const current = this.active
@@ -131,7 +157,9 @@ export class TrainCamera {
   key(e, code) {
     if (!this.active || e.target.matches('input,select,textarea') || e.altKey || e.ctrlKey || e.metaKey)
       return false
-    if (code === 'KeyZ') this.reset()
+    if (code === 'KeyH' && !this.active.hunt) {
+      if (!e.repeat) this.cycle()
+    } else if (code === 'KeyZ') this.reset()
     else if (code === 'KeyX' || (code === 'Escape' && this.free)) {
       if (!e.repeat) this.toggle()
     } else {
@@ -149,7 +177,39 @@ export class TrainCamera {
     return true
   }
   aim(view, cars, x, y, z, dx, dy, dz, heightFraction) {
-    const offsets = orbitVector(dx, dy, dz, this.pose, view.camera.aspect, cars, heightFraction)
+    let pose = this.pose
+    // Close tracking is optional. Restore the wide frame automatically at
+    // stations, where the three platform pickups need to remain reachable.
+    if (this.lens && this.getCurrent()?.phase !== 'stop') {
+      const narrow = view.camera.aspect < 1
+      if (this.lens === 1) {
+        const yaw = 1.19 + pose.yaw,
+          pitch = clamp(0.36 + pose.tilt, 0.22, 1.37)
+        const length = Math.max(14.5, 10 / Math.min(1, view.camera.aspect)) * pose.zoom
+        view.scene.fog.density = 0.013
+        view.aim(
+          (cars - 1) * 2.34,
+          2,
+          0,
+          length * Math.sin(yaw) * Math.cos(pitch),
+          length * Math.sin(pitch),
+          length * Math.cos(yaw) * Math.cos(pitch),
+        )
+        return
+      }
+      const top = this.lens === 2
+      const clock = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : view.clock
+      const angle = (narrow ? Math.PI / 2 : 0) + (top ? 0 : 0.46 * Math.sin(clock * 0.49))
+      const pitch = top ? 1.48 : 0.56 + 0.19 * Math.sin(clock * 0.68)
+      pose = {
+        ...pose,
+        overhead: top,
+        yaw: angle - Math.atan2(dx, dz) + pose.yaw,
+        tilt: pitch - Math.atan2(dy, Math.hypot(dx, dz)) + pose.tilt,
+        zoom: pose.zoom * (top ? 1 : 0.86),
+      }
+    }
+    const offsets = orbitVector(dx, dy, dz, pose, view.camera.aspect, cars, heightFraction)
     // Keep atmospheric haze behind the train as the framing backs up.
     view.scene.fog.density = Math.min(0.015, 0.5 / Math.hypot(...offsets))
     view.aim(x, y, z, ...offsets)

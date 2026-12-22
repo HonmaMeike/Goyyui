@@ -1,3 +1,4 @@
+import { expanded } from './catalog-fixture.mjs'
 import { freightDefaults } from '../src/fleetSupply.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -54,7 +55,7 @@ for (const v of ['0.7.0', '0.7.1']) {
     assert(migrated)
     assert.equal(sourceFormat, 4)
     const s = value.run.data
-    assert.deepEqual(s, { ...source, format: 6, freight: freightDefaults(), gear: gearDefaults() })
+    assert.deepEqual(s, { ...expanded(source), freight: freightDefaults(), gear: gearDefaults() })
     assert.deepEqual(migrateFleet(s), s)
     assert.deepEqual(migrateFleet(source), s)
     assert.deepEqual(source, saved)
@@ -73,8 +74,8 @@ for (const v of ['0.7.0', '0.7.1']) {
       assert.equal(s.copies.filter(Boolean).length, 80)
       assert.equal(gearTickets(s), 121)
       assert.equal(s.draws, 770)
-      assert(gearOdds(s, 'car').rule === 'even')
-      assert(gearOdds(s, 'gun').rule === 'even')
+      assert.equal(gearOdds(s, 'car').rule, 'new')
+      assert.equal(gearOdds(s, 'gun').rule, 'new')
     }
     roundTrip(s)
   })

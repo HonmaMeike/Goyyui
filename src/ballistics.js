@@ -2,7 +2,7 @@ import { armored } from './fleetRoutes.js'
 import { respond } from './fleetCombos.js'
 
 export const isHeavy = (e) => armored(e) || e.kind === 'queen' || e.kind === 'titan'
-export const armorFactor = (t, e) => (t.refit === 2 && isHeavy(e) ? 1.2 : 1)
+export const armorFactor = (t, e) => (isHeavy(e) ? (t.refit === 2 ? 1.2 : 1) * (t.pierce || 1) : 1)
 
 // Seconds of simulation time. The 3D renderer and both combat loops use the
 // same clock. A shot retains a reference to its target, never a recycled mesh.
@@ -15,6 +15,14 @@ export const flight = {
   flak: 0.275,
   ember: 0.235,
   laser: 0.045,
+  void: 0.62,
+  orbit: 0.83,
+  swarm: 0.67,
+  barrage: 0.71,
+  plasma: 0.43,
+  saw: 0.39,
+  acid: 0.48,
+  gauss: 0.26,
   cannon: 0.115,
 }
 export const spread = {
@@ -22,7 +30,23 @@ export const spread = {
   ember: { radius: 3.2, factor: 0.7 },
   frost: { radius: 2.65, factor: 0.64 },
 }
-export function blast(t) {
+function areaOf(t) {
+  const bonus = t.bonus || 0,
+    special = t.mod === 1
+  switch (t.gun) {
+    case 'void':
+      return { radius: (special ? 7 : 5.8) + bonus * 0.4, factor: 0.86 }
+    case 'orbit':
+      return { radius: (special ? 7 : 5.2) + bonus * 0.4, factor: 0.69 }
+    case 'barrage':
+      return { radius: 5.4 + bonus * 0.3, factor: special ? 0.9 : 0.64 }
+    case 'plasma':
+      return { radius: 2.6, factor: 0.58 }
+    case 'acid':
+      return { radius: 3.85, factor: 0.7 }
+    case 'gauss':
+      return { radius: special ? 8.6 : 5.6, factor: 0.42 }
+  }
   if (t.gun === 'rocket')
     return {
       radius: (t.mod === 1 ? 5.4 : spread.rocket.radius) + 0.3 * (t.bonus || 0),
@@ -32,6 +56,15 @@ export function blast(t) {
     if (t.gun === 'rail') return { radius: 2.8, factor: 0.45 }
   }
   return spread[t.gun]
+}
+
+export function blast(t) {
+  const area = areaOf(t)
+  if (t.route !== 3 || !t.tier) return area
+  return {
+    radius: Math.max(area?.radius || 0, 4.8 + 0.45 * t.tier),
+    factor: (area?.factor || 0) + 0.22 * t.tier,
+  }
 }
 
 export function launch(battle, t, cluster) {
@@ -76,6 +109,21 @@ function turretImpact(battle, volley) {
   for (const hit of cluster) {
     const { e, power } = hit
     if (e.hp <= 0) continue
+    if (t.gun === 'void') {
+      e.slow = Math.max(e.slow || 0, t.mod === 1 ? 2.8 : 1.8)
+      if (!isHeavy(e) && !e.node && !e.section && e.side === cluster[0].e.side) {
+        const center = cluster[0].e
+        e.x += (center.x - e.x) * 0.46
+        e.z += (center.z - e.z) * 0.46
+      }
+    }
+    if (t.gun === 'acid') {
+      const duration = (t.mod === 1 ? 4 : 2.5) + 0.3 * (t.bonus || 0)
+      e.exposed = Math.max(e.exposed || 0, duration)
+      if (!e.burn) e.flame = 0
+      e.burn = Math.max(e.burn || 0, duration)
+      e.flame = Math.max(e.flame, t.hit * 0.68 * armorFactor(t, e))
+    }
     if (t.gun === 'frost') e.slow = Math.max(e.slow || 0, (t.mod === 1 ? 3.2 : 2) + 0.25 * (t.bonus || 0))
     if (t.gun === 'ember') {
       if (!e.burn) e.flame = 0
@@ -84,7 +132,7 @@ function turretImpact(battle, volley) {
     }
     const reaction = respond(t, e, battle.time)
     if (reaction) hit.combo = reaction.name
-    hit.amount = battle.hurt(e, power * (reaction ? 1 + reaction.boost / 100 : 1), t.gun)
+    hit.amount = battle.hurt(e, power * (reaction ? 1 + reaction.boost / 100 : 1), t.gun, t)
   }
   battle.notify('volleyHit', volley)
 }

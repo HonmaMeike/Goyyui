@@ -64,7 +64,7 @@ export class Rush {
   }
 }
 
-const highKey = 'goyyui.rail.rush.best'
+export const rushKey = 'goyyui.rail.rush.best'
 export class RushRecords {
   best = 0
   constructor(storage) {
@@ -73,7 +73,7 @@ export class RushRecords {
   }
   read() {
     try {
-      const current = Number(this.storage?.getItem(highKey))
+      const current = Number(this.storage?.getItem(rushKey))
       if (Number.isSafeInteger(current) && current > this.best && current <= 999999) this.best = current
     } catch {
       this.storage = null
@@ -84,7 +84,7 @@ export class RushRecords {
     if (!report.survived || this.read() >= report.score) return false
     this.best = report.score
     try {
-      this.storage?.setItem(highKey, String(this.best))
+      this.storage?.setItem(rushKey, String(this.best))
     } catch {
       this.storage = null
     }

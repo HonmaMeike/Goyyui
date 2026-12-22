@@ -22,7 +22,7 @@ await journey(
     let s = await data()
     for (const k of ['plans', 'visits', 'bookmarks', 'cars', 'mail']) assert.deepEqual(s[k], before[k])
     assert.equal(s.pilot.on, false)
-    assert.equal(s.format, 6)
+    assert.equal(s.format, 7)
 
     await load(newFleet(stamp))
     await open()
@@ -80,6 +80,9 @@ await journey(
     await open()
     await tab('supply')
     await choose('priority', 1)
+    await choose('reserve', 7)
+    assert.equal((await data()).pilot.reserve, '75%')
+    assert.match(await p.locator('.pDesk').innerText(), /升级前余额/)
     await choose('reserve', 2)
     await choose('jobs', 3)
     await toggle('eco')

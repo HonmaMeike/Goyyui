@@ -123,8 +123,8 @@ function noticeSheet() {
   <p>反馈与联系 · github.com/HonmaMeike/Goyyui/issues<br>请勿在公开反馈中提交个人信息或存档。</p>${buttons(close())}</article>`
 }
 function adPanel(f, m) {
-  if (!hasRewards) return ''
   const ad = adState()
+  if (!hasRewards && !ad.book?.pending) return ''
   if (m.received && ad.state !== 'storage')
     return `<section class="spAd spReceived"><b>补给已入仓</b>${boxList(m.received)}<p>已存入本机进度，不会重复发放。</p></section>`
   if (ad.book?.pending)

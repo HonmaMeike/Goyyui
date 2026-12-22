@@ -18,9 +18,12 @@ import { carOf, install } from './fleetState.js'
 import { action, code, recruitPage } from './fleetPanels.js'
 
 const data = (kind, id) => code(id) + ` data-pool="${kind}"`
-function art(kind, id) {
-  const pos = pools[kind].ids.indexOf(id) + (kind === 'car' ? 8 : 0)
-  return `<i class="geArt" aria-hidden="true" style="background-position:${((pos % 4) * 100) / 3}% ${(Math.floor(pos / 4) * 100) / 3}%"></i>`
+export function art(kind, id) {
+  const pos =
+    id === 'engine'
+      ? pools.gun.ids.length + pools.car.ids.length
+      : pools[kind].ids.indexOf(id) + (kind === 'car' ? pools.gun.ids.length : 0)
+  return `<i class="geArt" aria-hidden="true" style="background-position:${((pos % 4) * 100) / 3}% ${(Math.floor(pos / 4) * 100) / 7}%"></i>`
 }
 const ticket = (n) => `<span class="geTicket">${icon('ticket', 18)} ${compact(n)}</span>`
 function starTag(s, kind, id) {

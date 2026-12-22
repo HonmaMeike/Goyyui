@@ -7,11 +7,11 @@
     "pack:web": "npm run build && node scripts/pack-web.mjs",
     "apk": "npm run build && node scripts/android.mjs",
     "apk:release": "npm run build && node scripts/android.mjs --release",
-    "test": "npm run build && npm run test:unit && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "test": "npm run build && npm run test:unit && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
-    "test:unit": "node --test tests/saves.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs",
+    "test:unit": "node --test tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
@@ -32,7 +32,7 @@
     "test:expedition:touch": "node tests/expedition.mjs --touch",
     "test:pilot": "node tests/pilot-play.mjs",
     "test:pilot:touch": "node tests/pilot-play.mjs --touch",
-    "test:device": "node tests/device.mjs --touch",
+    "test:device": "node tests/campaign-play.mjs && node tests/device.mjs --touch",
     "test:controls": "node tests/controls.mjs",
     "test:controls:touch": "node tests/controls.mjs --touch",
     "balance": "node scripts/balance.mjs",
@@ -41,16 +41,25 @@
     "test:updates": "node tests/update-device.mjs --touch",
     "test:gear": "node tests/gear-play.mjs",
     "test:gear:touch": "node tests/gear-play.mjs --touch",
-    "art:gear": "node scripts/gear-art.mjs",
+    "art:gear": "node scripts/gear-art.mjs && node scripts/gear-art.mjs --rivals",
     "apk:ads": "npm run build && node scripts/android.mjs --ads-test",
     "apk:ads:release": "npm run build && node scripts/android.mjs --ads-test --release",
     "apk:play:preview": "npm run build && node scripts/android.mjs --ads-test --play",
     "test:supply": "node tests/supply-play.mjs",
     "test:supply:touch": "node tests/supply-play.mjs --touch",
     "test:ads:ledger": "cd android && ./gradlew --console=plain -PadMode=test :testGithubDebugUnitTest",
-    "test:rewards": "node tests/reward-controls.mjs",
+    "test:rewards": "node tests/reward-controls.mjs && node tests/receipt-resume.mjs",
     "test:rewards:touch": "node tests/reward-controls.mjs --touch",
-    "balance:supply": "node scripts/balance.mjs --supplies"
+    "balance:supply": "node scripts/balance.mjs --supplies",
+    "test:camera": "node tests/quality-play.mjs --touch && node tests/long-station.mjs --touch",
+    "test:history": "node tests/history-play.mjs --touch",
+    "test:duty": "node tests/duty-play.mjs && node tests/duty-play.mjs --touch",
+    "test:hunt:series": "node tests/hunt-series.mjs",
+    "test:hunt:limits": "node tests/hunt-limits.mjs",
+    "test:hunt:mix": "node tests/hunt-mix.mjs",
+    "test:hunt:tactics": "node tests/hunt-tactics.mjs",
+    "test:hunt": "node tests/hunt-play.mjs && node tests/deck-play.mjs && node tests/drag-play.mjs",
+    "test:hunt:touch": "node tests/hunt-play.mjs --touch && node tests/deck-play.mjs --touch && node tests/drag-play.mjs --touch && node tests/hunt-ark.mjs --touch"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -59,8 +68,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "0.7.3",
-  "description": "末日列车 · 沿线补给 · Android 与离线网页版",
+  "version": "0.8.0",
+  "description": "末日列车 · 钢铁追猎 · Android 与离线网页版",
   "engines": {
     "node": ">=20"
   }

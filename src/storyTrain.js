@@ -13,7 +13,7 @@ export function storyKit(fleet) {
     level: fleet.cars[0].lv,
     count: fleet.cars.length,
     staff: posts(fleet).filter((p) => p.person !== null).length,
-    armor: Math.round((24 * full.hp) / (full.hp + 900)),
+    armor: Math.round((24 * (full.hp + full.armorField)) / (full.hp + full.armorField + 900)),
     dps: full.dps * scale,
     turrets: full.turrets.map((t) => ({ ...t, hit: t.hit * scale })),
   }
@@ -81,8 +81,9 @@ export class StoryTrain {
   hurt(e, value, gun) {
     if (e.hp <= 0) return 0
     const k = this.kit
+    value *= 1 + Math.min(0.35, k.values.biolab)
     if (e.kind === 'queen' || e.kind === 'titan') value *= k.elite
-    if (e.kind === 'brute') value *= k.heavy * (gun === 'rail' ? 1 : 0.81)
+    if (e.kind === 'brute') value *= k.heavy * (['rail', 'gauss', 'plasma'].includes(gun) ? 1 : 0.81)
     if (e.kind === 'fly') value *= k.air
     if (e.slow > 0) value *= k.shatter
     if (e.exposed > 0) value *= 1.18
@@ -120,7 +121,7 @@ export class StoryTrain {
     for (const c of this.cannons) {
       c.reload = Math.max(-dt, c.reload - dt)
       if (c.reload > 0) continue
-      const target = lock(this.enemies, c.t.aim, this.focus, 0.55)
+      const target = lock(this.enemies, c.t.aim, this.focus, 0.55 - Math.min(0.5, this.kit.values.radar))
       if (!target) continue
       const z = target.z
       target.mark = target.windup > 0

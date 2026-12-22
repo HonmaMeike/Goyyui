@@ -7,7 +7,9 @@ import { dutyOf, hour, capacity } from '../src/fleetState.js'
 import { exchangeCost } from '../src/fleetCatalog.js'
 const { browser, p, dir, errors, touch, ui, wait, state } = await play()
 const root = 'http://127.0.0.1/?inspect'
-p.setDefaultTimeout(5800)
+// Software-rendered WebGL under concurrent CI jobs can take several
+// seconds to stabilize a new dialog. Keep Playwright's actionability checks.
+p.setDefaultTimeout(18000)
 const now = Date.now()
 const adjust = (offset) => p.clock.setFixedTime(new Date(now + offset))
 const click = async (selector) => {
@@ -142,6 +144,7 @@ try {
   await cmd('recruit', 10)
   await modal('results')
   s = await data()
+  assert.equal(await p.locator('.fRareWave button:visible').count(), 0)
   await cmd('reveal', 5)
   assert.equal(await p.locator('dialog .fTicketBack').count(), 9)
   await shot('ticket')
@@ -149,6 +152,10 @@ try {
   await shot('reveal')
   assert.equal(await p.locator('dialog .fTicketBack').count(), 0)
   assert.deepEqual(await data(), s)
+  assert.equal(
+    await p.locator('.fRareWave button:visible').count(),
+    s.log.filter(({ id }) => passengers[id].rank === 2).length,
+  )
   assert.equal(s.tickets, 0)
   assert.equal(s.draws, 10)
   assert(s.log.some((a) => passengers[a.id].rank > 0))

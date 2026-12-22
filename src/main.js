@@ -1,8 +1,9 @@
-import { activePlacement } from './gameRewards.js'
+import { activePlacement, hasLedger, adState } from './gameRewards.js'
 import { writable } from './fleetSupply.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
 import { Fleet } from './fleet.js'
+import { huntBoard } from './fleetHunt.js'
 import { FleetSlot } from './fleetSave.js'
 import { $, tools, choices, notice } from './ui.js'
 import {
@@ -23,6 +24,7 @@ import {
   photoButton,
 } from './home.js'
 import { awardsFor } from './mementos.js'
+import { backupFile, readBackup, restoreBackup, recoverBackup, MAX_BACKUP_SIZE } from './campaign.js'
 import { SaveSlot, downloadSave, browserStorage, MAX_SAVE_SIZE } from './saves.js'
 import { completeTeam } from './railRescue.js'
 import { showPortrait } from './railRadio.js'
@@ -39,6 +41,7 @@ function showHome() {
   home(slotData, rushRecords.read(), fleetSlot.value.run?.data)
 }
 const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
+recoverBackup(slotData, fleetSlot)
 let current = null
 let panel = '',
   panelId,
@@ -293,7 +296,8 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
   }
 }
 function book(id, message) {
-  const [content, buttons] = logPage(id, slotData, message)
+  pendingSave = null
+  const [content, buttons] = logPage(id, slotData, message, !!fleetSlot.value.run || !!rushRecords.read())
   modal(id, info[id].title, info[id].book, content, buttons, 'log')
 }
 function confirmNew(id, fromGame) {
@@ -317,7 +321,7 @@ $('#importFile').addEventListener('change', async (e) => {
   e.target.value = ''
   const id = panelId
   if (!file || panel !== 'log') return
-  if (file.size > MAX_SAVE_SIZE) return book(id, invalidMessages.bad)
+  if (file.size > MAX_BACKUP_SIZE) return book(id, invalidMessages.bad)
   let raw
   try {
     raw = await file.text()
@@ -326,6 +330,32 @@ $('#importFile').addEventListener('change', async (e) => {
     return
   }
   if (panel !== 'log' || id !== panelId) return
+  const bundle = readBackup(raw, slotData, fleetSlot)
+  if (bundle.value) {
+    const { story, fleet, best } = bundle.value,
+      profile = fleet?.run?.data
+    pendingSave = raw
+    return modal(
+      id,
+      info[id].title,
+      '恢复完整备份？',
+      (story
+        ? savedRun(story, '主线 · 通关 ' + story.wins + ' 次') +
+          (!story.run ? `<p class="copy">主线已通关 ${story.wins} 次，当前没有进行中的旅程。</p>` : '')
+        : '<p class="copy">不改变本机主线</p>') +
+        (profile
+          ? savedRun(
+              fleet,
+              '巡航 · 追猎已击破 ' + profile.hunt.records.filter((r) => r.level).length + ' 列敌车',
+            )
+          : '<p class="copy">不改变本机巡航和追猎</p>') +
+        `<p class="copy">急援最高分 ${best}，保留较高纪录。确认后将替换备份中包含的进度，无法合并资源。请先备份本机进度。</p>`,
+      btn('log-' + id, '取消', 'back', 'secondary') + btn('restore-' + id, '确认恢复', 'importFile'),
+      'import',
+    )
+  }
+  if (bundle.problem !== 'different') return book(id, invalidMessages[bundle.problem])
+  if (file.size > MAX_SAVE_SIZE) return book(id, invalidMessages.bad)
   const { value, problem } = slotData.parse(raw)
   if (problem) return book(id, invalidMessages[problem])
   pendingSave = raw
@@ -361,6 +391,8 @@ function ui(action) {
       return
     case 'camera':
       return camera.toggle()
+    case 'lens':
+      return camera.cycle()
     case 'recenter':
       return camera.reset()
     case 'workshop':
@@ -389,6 +421,13 @@ function ui(action) {
       current.open('supply', { spot: 'defeat', retry: station && (() => launch(gameId, station)) })
       break
     }
+    case 'hunt':
+      launch(gameId, null, false, true)
+      if (current?.fleet && !current.slot.message) {
+        if (current.modal?.kind === 'idle') current.close()
+        huntBoard(current)
+      }
+      break
     case 'fleet':
       launch(gameId, null, false, true)
       break
@@ -479,6 +518,32 @@ function ui(action) {
     case 'import':
       chooseFile($('#importFile'))
       break
+    case 'backup': {
+      if (current || panel !== 'log') return
+      const raw = backupFile(slotData, fleetSlot, rushRecords.read())
+      if (!raw) return book(gameId, '没有可备份的有效进度。')
+      return downloadSave({ game: 'rail.backup', serialize: () => raw })
+    }
+    case 'restore': {
+      if (current || panel !== 'import' || !pendingSave) return
+      const result = restoreBackup(
+        pendingSave,
+        slotData,
+        fleetSlot,
+        rushRecords,
+        hasLedger && !!adState().book?.pending,
+      )
+      showHome()
+      const message = {
+        ok: '存档已导入。',
+        memory: '已恢复到本次游戏。本机无法持久保存，请在退出前备份。',
+        score: '已恢复列车和主线，急援纪录仅暂存。',
+        storage: '无法完成写入。请检查设备存储空间，再重新打开游戏。',
+        conflict: '本机进度已变化或需要更新版本。请先备份当前进度，再重开游戏。',
+        pending: '有一份物资待确认，请进入巡航结算后再恢复。',
+      }[result]
+      return book(id, message || invalidMessages[result] || invalidMessages.bad)
+    }
     case 'export':
       downloadSave(slotData)
       break
@@ -690,6 +755,7 @@ window.addEventListener('keydown', (e) => {
   if (!current) {
     if (k === 'Digit1') ui('start-' + gameId)
     else if (k === 'Digit2') ui('fleet')
+    else if (k === 'Digit3') ui('hunt')
     else if ((k === 'Enter' || k === 'Space') && !e.target.matches('button')) {
       e.preventDefault()
       ui('start-' + gameId)
@@ -778,7 +844,7 @@ function frame(t) {
   const dt = Math.min(0.125, Math.max(0, (t - previous) / 1000))
   previous = t
   const active = playing()
-  const score = current?.boss?.kind === 'titan' ? 'titan' : current?.id
+  const score = current?.hunt || current?.boss?.kind === 'titan' ? 'titan' : current?.id
   if (!current?.rewards?.locked) audio.tick(active && current.phase === 'run', score)
   if (active && !current.suspended && !(document.hidden && current.fleet)) {
     for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))

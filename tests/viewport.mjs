@@ -22,10 +22,35 @@ const failures = []
 const pages = []
 async function check(page) {
   pages.push(page)
-  for (const [width, height] of sizes) {
+  if (process.env.TRACE_SIZES) console.log('Checking', page)
+  const screens = page === 'home' ? [...sizes, [320, 320], [405, 395], [430, 551], [390, 310]] : sizes
+  for (const [width, height] of screens) {
     await p.setViewportSize({ width, height })
     const issues = await p.evaluate(async () => {
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      await new Promise((resolve, reject) => {
+        const alarm = setTimeout(
+          () =>
+            reject(
+              new Error(
+                'No animation frame at ' +
+                  innerWidth +
+                  'x' +
+                  innerHeight +
+                  ' on ' +
+                  (document.querySelector('dialog[open]')?.dataset.kind ||
+                    document.querySelector('.fShell')?.dataset.page ||
+                    'home'),
+              ),
+            ),
+          18000,
+        )
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            clearTimeout(alarm)
+            resolve()
+          }),
+        )
+      })
       const issues = []
       const root =
         document.querySelector('dialog[open]') ||

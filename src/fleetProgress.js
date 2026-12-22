@@ -5,18 +5,43 @@ import { passengers } from './fleetCast.js'
 // settled by the idle pilot. It can never be bought or spent.
 export const ranks = [
   { name: 'I', xp: 0, car: 5, gun: 3, unlock: '流火工坊 · 双炮位 · 车体改装和炮塔专精' },
-  { name: 'II', xp: 40, car: 9, gun: 6, unlock: '雪线冷舱 · 三炮位 · 破晓磁轨' },
-  { name: 'III', xp: 160, car: 14, gun: 10, unlock: '雷鸣电站 · 四炮位 · 日冕激光' },
-  { name: 'IV', xp: 600, car: Infinity, gun: Infinity, unlock: '游隼天台 · 解锁持续升星与升级' },
+  { name: 'II', xp: 40, car: 9, gun: 6, unlock: '三炮位 · 导弹、维修、侦察、冷舱 · 磁轨等 4 种炮塔' },
+  { name: 'III', xp: 160, car: 14, gun: 10, unlock: '四炮位 · 航母、护盾、生物、电站 · 黑洞等 4 种炮塔' },
+  {
+    name: 'IV',
+    xp: 600,
+    car: Infinity,
+    gun: Infinity,
+    unlock: '反应、运输、天台 · 卫星轨道炮、电磁主炮 · 持续升星与升级',
+  },
 ]
-export const carRank = (id) => ({ frost: 1, volt: 2, sky: 3 })[id] || 0
-export const gunRank = (id) => ({ rail: 1, laser: 2 })[id] || 0
+export const carRank = (id) =>
+  ({
+    frost: 1,
+    volt: 2,
+    sky: 3,
+    silo: 1,
+    medic: 1,
+    radar: 1,
+    carrier: 2,
+    aegis: 2,
+    biolab: 2,
+    reactor: 3,
+    hauler: 3,
+  })[id] || 0
+export const gunRank = (id) =>
+  ({ rail: 1, laser: 2, saw: 1, barrage: 1, acid: 1, swarm: 2, plasma: 2, void: 2, orbit: 3, gauss: 3 })[
+    id
+  ] || 0
 export const packRanks = [0, 2, 3]
 export const storyCredit = { story: 35, saved: 10, rush: 10 }
 export const experience = (s) =>
   Math.min(
     Number.MAX_SAFE_INTEGER,
-    s.best * 4 + s.wins + s.claimed.reduce((sum, id) => sum + (storyCredit[id] || 0), 0),
+    s.best * 4 +
+      s.wins +
+      (s.hunt?.records.reduce((n, r) => n + r.cleared.length, 0) || 0) * 8 +
+      s.claimed.reduce((sum, id) => sum + (storyCredit[id] || 0), 0),
   )
 export function rankOf(s) {
   const xp = experience(s)
@@ -53,6 +78,14 @@ export const workshops = [
   { name: '重甲', icon: 'shield', desc: '本车基础耐久 +60%，本车对重甲、首领增伤 20%。' },
 ]
 export const designs = {
+  void: ['坍缩', '扩大引力范围并延长压制 1 秒。'],
+  orbit: ['天幕', '扩大轰击半径 1.8 米。'],
+  swarm: ['编队', '额外派出一架拦截机，孤立目标合击更强。'],
+  barrage: ['破片雨', '范围内次级目标承受 90% 伤害。'],
+  plasma: ['过载', '对重甲与首领的伤害倍率再加 0.35。'],
+  saw: ['回旋', '额外弹跳一次，返程威力提高。'],
+  acid: ['侵蚀', '腐蚀持续时间延长 1.5 秒。'],
+  gauss: ['电枢', '贯穿波及范围从 5.6 米扩大到 8.6 米。'],
   burst: ['跳弹', '追击另一个目标，造成 45% 伤害。'],
   rocket: ['集束弹', '基础爆炸半径 5.4 米，另加升星加成。'],
   frost: ['深寒', '基础减速 3.2 秒，另加升星加成。'],

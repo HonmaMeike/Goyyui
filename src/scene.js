@@ -1,6 +1,7 @@
 import * as T from 'three'
+import { deviceDetail } from './graphics.js'
 import { WeaponFx } from './weaponFx.js'
-import { $, floatText } from './ui.js'
+import { $, floatText, setField } from './ui.js'
 
 export const PI = Math.PI,
   TAU = PI * 2
@@ -308,7 +309,7 @@ const screenRay = new T.Raycaster(),
 export class View {
   scene = new T.Scene()
   ordnance = new WeaponFx(this.scene, matchMedia('(prefers-reduced-motion: reduce)').matches)
-  camera = new T.PerspectiveCamera(40, 1, 0.25, 175)
+  camera = new T.PerspectiveCamera(40, 1, 0.25, 900)
   key = new T.DirectionalLight(0xffebba, 2.05)
   ambient = new T.HemisphereLight(0xfff7ec, 0xf7b4a4, 1.7)
   fx = []
@@ -348,16 +349,37 @@ export class View {
     this.scene.fog = new T.FogExp2(0xffce96, 0.019)
     this.sparkBatch.frustumCulled = this.smokeBatch.frustumCulled = false
     this.sparkBatch.count = this.smokeBatch.count = 0
+    this.setDetail(deviceDetail(), false)
+  }
+  setDetail(detail, powerSave = this.powerSave) {
+    this.detail = detail
+    this.powerSave = powerSave
+    this.eco = powerSave || detail === 'lite'
+    this.ordnance.reduced = this.eco || matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (this.ordnance.reduced) this.shake = 0
+    this.renderer.shadowMap.enabled = !this.software && !this.eco
+    this.sample = 0
+    this.fps = this.eco ? 30 : 60
+    this.quality = 1
     this.resize()
   }
   resize() {
     this.w = innerWidth
     this.h = innerHeight
-    const maxPixels = this.eco ? 600000 : this.software ? 740000 : 2350000
+    const sharp = this.detail === 'sharp'
+    const maxPixels = this.eco
+      ? 540000
+      : this.software
+        ? sharp
+          ? 1100000
+          : 740000
+        : sharp
+          ? 3300000
+          : 2350000
     const px =
       Math.min(
         window.devicePixelRatio || 1,
-        this.eco ? 1.15 : 1.65,
+        this.eco ? 1.1 : sharp ? 2 : 1.65,
         Math.sqrt(maxPixels / (this.w * this.h)),
       ) * this.quality
     this.renderer.setPixelRatio(px)
@@ -369,6 +391,13 @@ export class View {
     const s = this.shake,
       ax = s ? rand(-s, s) : 0,
       ay = s ? rand(-s, s) : 0
+    // Raise the near plane for distant full-train orbits to keep small
+    // details from flickering against the hull on mobile depth buffers.
+    const near = Math.hypot(dx, dy, dz) > 120 ? 5 : 0.25
+    if (this.camera.near !== near) {
+      this.camera.near = near
+      this.camera.updateProjectionMatrix()
+    }
     this.camera.position.set(x + dx + ax, y + dy + ay, z + dz)
     this.camera.lookAt(x + ax, y + ay, z)
     this.camera.updateMatrixWorld()
@@ -384,7 +413,11 @@ export class View {
   stamp(el, x, y, z, visible = true) {
     if (!el) return
     let p = this.project(x, y, z)
-    el.hidden = !(visible && p.visible && p.x > -90 && p.x < this.w + 90 && p.y > -50 && p.y < this.h + 50)
+    setField(
+      el,
+      'hidden',
+      !(visible && p.visible && p.x > -90 && p.x < this.w + 90 && p.y > -50 && p.y < this.h + 50),
+    )
     if (!el.hidden) ((el.style.left = p.x.toFixed(1) + 'px'), (el.style.top = p.y.toFixed(1) + 'px'))
   }
   ground(x, y, h = 0) {
@@ -398,8 +431,7 @@ export class View {
     if (p.visible) floatText(p.x + rand(-12, 12), p.y, label, c, big)
   }
   kick(power) {
-    if (!window.matchMedia('(prefers-reduced-motion:reduce)').matches)
-      this.shake = Math.max(this.shake, power)
+    if (!this.ordnance.reduced) this.shake = Math.max(this.shake, power)
   }
   streak(a, b, c, width = 0.09, duration = 0.115) {
     const mesh = new T.Mesh(
@@ -484,16 +516,23 @@ export class View {
       batch.instanceMatrix.needsUpdate = true
       if (batch.instanceColor) batch.instanceColor.needsUpdate = true
     }
-    if (this.software) fastLights(this)
-    this.renderer.render(this.scene, this.camera)
+    // Changing the backing resolution clears the canvas. Do it before
+    // drawing the frame so a quality adjustment never flashes black.
     if (dt > 0) {
       this.fps = mix(this.fps, 1 / dt, 0.08)
-      if (++this.sample > 50 && this.fps < (this.software || this.eco ? 19 : 32) && this.quality > 0.76) {
+      if (
+        (this.detail !== 'sharp' || this.eco) &&
+        ++this.sample > 50 &&
+        this.fps < (this.software || this.eco ? 19 : 32) &&
+        this.quality > 0.76
+      ) {
         this.quality *= 0.86
         this.sample = 0
         this.resize()
       }
     }
+    if (this.software) fastLights(this)
+    this.renderer.render(this.scene, this.camera)
   }
   info() {
     return {
@@ -502,6 +541,8 @@ export class View {
       tris: this.renderer.info.render.triangles,
       scale: this.renderer.getPixelRatio(),
       soft: this.software,
+      detail: this.detail,
+      reduced: this.ordnance.reduced,
       weapons: this.ordnance.info(),
     }
   }

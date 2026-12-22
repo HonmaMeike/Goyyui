@@ -191,12 +191,12 @@
 }
 #game.rail .stationMark.shifted:after {
   left: 50%;
-  top: 100%;
+  top: 50%;
   height: 1.5px;
   border: none;
   width: var(--pointer-length);
   transform-origin: left center;
-  transform: rotate(var(--pointer-angle));
+  transform: rotate(var(--pointer-angle)) translateX(var(--pointer-offset));
   background: currentColor;
   opacity: 0.75;
   pointer-events: none;
@@ -645,6 +645,11 @@
   #game .cameraTools button span {
     display: none;
   }
+}
+
+/* Keep the wide station view while loading people and supplies. */
+#game.rail:has(#stationDock:not([hidden])) .cameraTools [data-ui='lens'] {
+  display: none;
 }
 
 /* The radio and the optional beacon have the right rail to themselves. */

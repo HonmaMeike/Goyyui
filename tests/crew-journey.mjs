@@ -119,10 +119,12 @@ await journey(
     await cmd('episodes')
     await cmd('episodeDetail', 1)
     const counter = p.locator('.vWant [data-f=trips][data-id="0"]')
-    const first = await counter.textContent()
+    assert.equal(await counter.textContent(), '00∶01∶00')
     await advance(30000)
     await wait('s.profile.lastAt===' + String(stamp + 30000))
-    assert.notEqual(await counter.textContent(), first)
+    // An autosave can advance lastAt before the next cabin HUD refresh.
+    // Wait for the displayed value and verify the exact elapsed time.
+    await counter.filter({ hasText: /^00∶00∶30$/ }).waitFor({ state: 'visible', timeout: 10000 })
     await advance(60001)
     await cmd('meetScout', 0)
     await modal('letter')
@@ -170,7 +172,7 @@ await journey(
     await cmd('close')
     const old = await readFile(new URL('./fixtures/rail-fleet-0.4.json', import.meta.url), 'utf8')
     const s = await load(old)
-    assert.equal(s.format, 6)
+    assert.equal(s.format, 7)
     assert.deepEqual(s.mail, [2, 1, 0])
     assert.equal(s.trips[0].id, 4)
     assert.deepEqual(s.cars, JSON.parse(old).run.data.cars)

@@ -1,3 +1,4 @@
+import { HuntScene } from './huntScene.js'
 import { Cabin } from './fleetCabin.js'
 import { ShootingRange } from './fleetRange.js'
 import { View, Batch, group, clamp, vec, PI, rand } from './scene.js'
@@ -56,15 +57,14 @@ export function drawVolley(world, { t, cluster }) {
   const to = cluster[0].e,
     src = m.yaw.getWorldPosition(vec())
   m.yaw.rotation.y = Math.atan2(src.z - to.z, to.x - src.x)
-  m.pitch.rotation.z =
-    t.gun === 'rocket'
-      ? 0.48
-      : t.gun === 'arc'
-        ? 0
-        : clamp(Math.atan2(to.y - src.y - 0.5, Math.hypot(src.x - to.x, src.z - to.z)), -0.36, 0.57)
+  m.pitch.rotation.z = ['rocket', 'barrage', 'swarm'].includes(t.gun)
+    ? 0.48
+    : t.gun === 'arc'
+      ? 0
+      : clamp(Math.atan2(to.y - src.y - 0.5, Math.hypot(src.x - to.x, src.z - to.z)), -0.36, 0.57)
   m.last = v.clock
   const a = m.muzzle.getWorldPosition(vec())
-  const loud = ['rocket', 'rail'].includes(t.gun)
+  const loud = ['rocket', 'rail', 'gauss', 'barrage', 'orbit'].includes(t.gun)
   if (v.clock - world.lastAudio > (loud ? 0.16 : 0.37)) {
     world.lastAudio = v.clock
     audio.fx('gun-' + t.gun)
@@ -76,6 +76,8 @@ export function drawVolley(world, { t, cluster }) {
     undefined,
     t.mod,
     t.bonus,
+    t.route,
+    t.tier,
   )
 }
 
@@ -92,7 +94,7 @@ function hitNumber(world, { t, cluster }) {
     e.z,
     combo ? combo + ' ' + number : number,
     combo ? '#ffe992' : tint(weapons[t.gun].paint),
-    !!combo || ['rocket', 'rail'].includes(t.gun),
+    !!combo || ['rocket', 'rail', 'gauss', 'barrage', 'orbit'].includes(t.gun),
   )
   world.lastNumber = v.clock
 }
@@ -128,6 +130,7 @@ export class FleetWorld {
         this.state.charm,
         this.state.engineering.refits[c.id],
         this.state.lab,
+        this.state.hunt.rigs,
       ),
     )
     this.towers = new Map(this.cars.flatMap((c) => Array.from(c.towers)))
@@ -164,7 +167,11 @@ export class FleetWorld {
     v.ambient.groundColor.set(data.ground)
     v.ambient.intensity = data.ambient
   }
-  display(page, preview, changed = false, room = 0) {
+  display(page, preview, changed = false, room = 0, run = null) {
+    if (this.chase && this.chase.run !== run) {
+      this.chase.destroy()
+      this.chase = null
+    }
     this.economize()
     const switched = this.page !== page
     this.page = page
@@ -172,11 +179,11 @@ export class FleetWorld {
       range = page === 'range',
       workshop = page === 'garage'
     if (changed || !this.towers) this.needBuild = true
-    if (arena && this.needBuild) this.rebuild()
+    if ((arena || run) && this.needBuild) this.rebuild()
     this.rail.visible = arena
     this.pad.visible = workshop || range
     $('#marks').hidden = !arena
-    $('#numbers').hidden = !arena
+    $('#numbers').hidden = !arena && !run
     if (switched) {
       this.view.update(4)
       $('#numbers').replaceChildren()
@@ -206,32 +213,38 @@ export class FleetWorld {
     if (workshop) {
       const refit = this.state.engineering.refits[preview.id]
       const trim = preview.mounts.map(({ gun }) => gunStage(this.state.lab[gun] || 1))
-      const key = JSON.stringify([preview, this.state.charm, refit, trim])
+      const key = JSON.stringify([preview, this.state.charm, refit, trim, this.state.hunt.rigs])
       if (key !== this.previewKey) {
         if (this.model) disposeCar(this.model)
-        this.model = trainModel(this.pad, preview, 0, this.state.charm, refit, this.state.lab)
+        this.model = trainModel(
+          this.pad,
+          preview,
+          0,
+          this.state.charm,
+          refit,
+          this.state.lab,
+          this.state.hunt.rigs,
+        )
         this.previewKey = key
       }
     }
     if (this.model) this.model.root.visible = workshop
     this.box = null
     this.badges = arena ? $('.fBadges') : null
+    if (run && !this.chase) this.chase = new HuntScene(this, run)
     if (arena || workshop || range || this.cabin) this.theme()
   }
   economize() {
     const v = this.view,
       eco = this.state.pilot.eco
-    if (!!v.eco === eco) return
-    v.eco = eco
-    v.renderer.shadowMap.enabled = !v.software && !eco
-    v.sample = 0
-    v.fps = eco ? 30 : 60
-    v.quality = 1
+    if (v.powerSave === eco) return
+    v.setDetail(v.detail, eco)
     this.resize()
   }
   resize() {
     this.view.resize()
     this.cabin?.resize()
+    if (this.chase) this.chase.box = null
     this.box = null
   }
   animateBuild() {
@@ -370,6 +383,14 @@ export class FleetWorld {
   }
   badgesUI() {
     if (!this.badges || this.badges.hidden) return
+    if (this.badges.classList.contains('fDutyStrip')) {
+      const [prev, list, next] = this.badges.children
+      const x = list.scrollLeft,
+        end = list.scrollWidth - list.clientWidth
+      if (prev.disabled !== x <= 1) prev.disabled = x <= 1
+      if (next.disabled !== x >= end - 1) next.disabled = x >= end - 1
+      return
+    }
     const narrow = this.narrow,
       v = this.view
     this.badges.classList.toggle('side', narrow)
@@ -405,6 +426,11 @@ export class FleetWorld {
     return nearest
   }
 
+  huntEvent(key, data) {
+    if (key === 'fire') drawVolley(this, data)
+    else if (key === 'volleyHit') hitNumber(this, data)
+    else this.chase?.event(key, data)
+  }
   event(key, data) {
     if (this.page !== 'fight') return
     const v = this.view
@@ -454,6 +480,7 @@ export class FleetWorld {
     }
   }
   draw(dt, paused, playback = 1) {
+    if (this.chase) return this.chase.draw(dt, paused)
     if (this.cabin) return this.cabin.draw(dt)
     if (this.range) {
       this.camera()
@@ -493,6 +520,7 @@ export class FleetWorld {
     v.draw(dt)
   }
   destroy() {
+    this.chase?.destroy()
     this.cabin?.destroy()
     this.view.destroy()
   }

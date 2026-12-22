@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 /** An offline, single-origin player. The game has no arbitrary URL or filesystem API. */
 public final class TrainActivity extends Activity {
     static final String GAME = "https://appassets.androidplatform.net/game/Rail.html";
-    private static final int OPEN = 11, WRITE = 12, LIMIT = 96 * 1024;
+    private static final int OPEN = 11, WRITE = 12, LIMIT = 193 * 1024;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private WebView web;
     private UpdateBridge updates;
@@ -100,7 +100,7 @@ public final class TrainActivity extends Activity {
         loading.setTextColor(Color.rgb(255, 213, 149));
         loading.setTextSize(18);
         loading.setLineSpacing(0, 1.5f);
-        loading.setText("末日列车  ·  沿线补给\n正在装载车厢…");
+        loading.setText("末日列车  ·  钢铁追猎\n正在装载车厢…");
         WebSettings settings = web.getSettings();
         // Only the signed, packaged Three.js game runs in this WebView.
         // All other documents and subframes are blocked below.
@@ -234,6 +234,7 @@ public final class TrainActivity extends Activity {
             web.removeJavascriptInterface("RailDevice");
             web.removeJavascriptInterface("RailUpdates");
             web.removeJavascriptInterface("RailRewards");
+            web.removeJavascriptInterface("RailCargo");
             web.destroy();
             web = null;
         }
@@ -256,6 +257,7 @@ public final class TrainActivity extends Activity {
                 if (name.endsWith(".json") && data.length() <= LIMIT) {
                     mime = "application/json";
                     bytes = data.getBytes(StandardCharsets.UTF_8);
+                    if (bytes.length > LIMIT) throw new IllegalArgumentException();
                 } else {
                     if (name.endsWith(".png")) mime = "image/png";
                     else if (name.endsWith(".webp")) mime = "image/webp";

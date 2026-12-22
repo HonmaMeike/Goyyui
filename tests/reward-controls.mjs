@@ -41,6 +41,9 @@ try {
     }
     window.RailRewards = {
       status: () => JSON.stringify(info),
+      confirm() {
+        throw Error('A failed request has no receipt')
+      },
       perform() {
         const input = window.railRewardIntent()
         if (!input || input.kind !== 'authorize' || window.railRewardIntent())

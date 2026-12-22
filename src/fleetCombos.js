@@ -29,6 +29,38 @@ export const combinations = [
     when: '机炮追击激光在 1.5 秒内照射过的目标',
     ready: (e, time) => time < e.litUntil,
   },
+  {
+    name: '坍缩轰炸',
+    source: 'void',
+    gun: 'orbit',
+    boost: 46,
+    when: '轨道炮击中引力井压制的目标',
+    ready: (e, time) => time < e.voidUntil && e.slow > 0,
+  },
+  {
+    name: '蜂群校射',
+    source: 'swarm',
+    gun: 'barrage',
+    boost: 38,
+    when: '火箭巢追击无人机 1.5 秒内标记的目标',
+    ready: (e, time) => time < e.swarmUntil,
+  },
+  {
+    name: '熔甲贯穿',
+    source: 'plasma',
+    gun: 'gauss',
+    boost: 45,
+    when: '电磁主炮命中 1.5 秒内被等离子击中的敌人',
+    ready: (e, time) => time < e.plasmaUntil,
+  },
+  {
+    name: '蚀骨锯链',
+    source: 'acid',
+    gun: 'saw',
+    boost: 42,
+    when: '锯刃命中 1.5 秒内被腐蚀云标记的目标',
+    ready: (e, time) => time < e.acidUntil,
+  },
 ]
 
 export function pairFor(gun) {
@@ -48,6 +80,7 @@ export function linked(car, gun) {
 export function respond(t, e, time) {
   if (!t.link) return null
   if (t.gun === 'laser') e.litUntil = time + 1.5
+  else if (['void', 'swarm', 'plasma', 'acid'].includes(t.gun)) e[t.gun + 'Until'] = time + 1.5
   if (t.gun !== t.link) return null
   const pair = pairFor(t.gun)
   return pair.ready(e, time) ? pair : null

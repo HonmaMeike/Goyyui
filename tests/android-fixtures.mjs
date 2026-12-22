@@ -65,9 +65,10 @@ export function fixtures() {
     return file(`dist/Last-Train-${v}.apk`)
   }
   try {
-    for (const dir of ['android', 'dist', 'scripts']) mkdirSync(file(dir))
+    for (const dir of ['android', 'dist', 'scripts', 'src']) mkdirSync(file(dir))
     for (const path of [
       'android/src',
+      'src/rewardPolicy.json',
       'android/offline',
       'android/AndroidManifest.xml',
       'android/res',

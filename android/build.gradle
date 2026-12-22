@@ -37,8 +37,8 @@ if (mode == 'reviewed') {
 def bundled = layout.buildDirectory.dir('railAssets')
 def collectGame = tasks.register('collectGame', Sync) {
     from('../dist/Rail.html')
+    from('../src/rewardPolicy.json')
     if (active) {
-        from('../src/rewardPolicy.json')
         from('ads/notices') { into 'notices' }
         from('../docs/PRIVACY.md') { into 'notices' }
     }

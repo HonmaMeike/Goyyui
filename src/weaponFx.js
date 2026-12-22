@@ -98,7 +98,7 @@ export class WeaponFx {
     this.shots.length = 0
     for (const m of this.batches) m.count = 0
   }
-  fire(gun, start, enemies, paint, mod = 0, bonus = 0) {
+  fire(gun, start, enemies, paint, mod = 0, bonus = 0, route = 0, tier = 0) {
     const duration = flight[gun],
       hue = paint ?? weapons[gun].paint
     const extra =
@@ -118,13 +118,25 @@ export class WeaponFx {
       gun,
       mod,
       bonus,
+      route,
+      tier,
       hue,
       a: start.clone(),
       b: targets[0].to,
       targets,
       age: 0,
       duration,
-      extra,
+      extra:
+        {
+          void: 0.74,
+          orbit: 0.53,
+          swarm: 0.42,
+          barrage: 0.52,
+          plasma: 0.48,
+          acid: 0.82,
+          saw: 0.38,
+          gauss: 0.46,
+        }[gun] || extra,
       seed: ++this.serial,
     })
   }
@@ -157,7 +169,51 @@ export class WeaponFx {
       const fade = sat((s.age - s.duration) / s.extra)
       basis(s.a, s.b)
       if (s.age < 0.1) this.glow(s.a, s.hue, (1 - 10 * s.age) * (this.busy ? 1.4 : 2.55))
+      // Ejected shells follow a short ballistic arc, not the target.
+      if (
+        !this.busy &&
+        ['burst', 'cannon', 'flak', 'gauss', 'rail', 'barrage'].includes(s.gun) &&
+        s.age < 0.41
+      ) {
+        const d = s.age
+        tip
+          .copy(s.a)
+          .addScaledVector(unit, -0.85 - d)
+          .addScaledVector(right, 3.8 * d)
+        tip.y += d * (3.3 - 15 * d)
+        const spin = direction.set(Math.sin(d * 22), Math.cos(d * 22), 0.3).normalize()
+        put(this.bolt, tip, axis(spin), 0.077, 0.077, 0.2, 0xfad08a)
+      }
+      if (s.route && !this.busy) {
+        const p = [0, 0xffcf57, 0x68ceff, 0xff7150][s.route]
+        if (t < 1) {
+          tip.lerpVectors(s.a, s.b, t)
+          this.ring(tip, unit, p, 0.21 + 0.085 * s.tier)
+        } else if (s.route === 3) this.ring(s.b, yAxis, p, (4.8 + 0.45 * s.tier) * Math.sqrt(fade))
+      }
       switch (s.gun) {
+        case 'void':
+          this.singularity(s, t, fade)
+          break
+        case 'orbit':
+          this.orbital(s, t, fade)
+          break
+        case 'swarm':
+        case 'barrage':
+          this.squad(s, t, fade)
+          break
+        case 'plasma':
+          this.plasma(s, t, fade)
+          break
+        case 'saw':
+          this.blade(s, t, fade)
+          break
+        case 'acid':
+          this.corrosion(s, t, fade)
+          break
+        case 'gauss':
+          this.magnetic(s, t, fade)
+          break
         case 'rocket':
           this.rocket(s, t, fade)
           break
@@ -218,6 +274,159 @@ export class WeaponFx {
       tip.copy(p).addScaledVector(edge, reach)
       tail.copy(tip).addScaledVector(edge, -k * radius * 0.36)
       this.dash(tail, tip, i % 3 ? c : 0xfffcee, 0.093 * k)
+    }
+  }
+  singularity(s, t, f) {
+    arcPoint(tip, s, sat(t), 1.85)
+    const r = t < 1 ? 0.52 : (1 - f) * 1.27
+    this.glow(tip, 0x803cff, 7.6 * r)
+    this.orb(tip, 0x100b23, r)
+    edge.set(0.25, 0.55, 1).normalize()
+    this.ring(tip, edge, 0xf1cfff, r * 1.14)
+    this.ring(tip, yAxis, 0xb460fa, r * 1.65)
+    const n = this.busy ? 3 : 10
+    for (let i = 0; i < n; i++) {
+      const a = (i * full) / n + s.age * 8
+      const k = (i % 3) * 0.65 + 1.5
+      temp.copy(tip).addScaledVector(yAxis, Math.sin(a * 2) * r * 0.4)
+      temp.x += Math.cos(a) * r * k
+      temp.z += Math.sin(a) * r * k
+      this.orb(temp, i % 2 ? 0xa666ff : 0xffe4ff, r * 0.14)
+    }
+  }
+  orbital(s, t, f) {
+    temp.copy(s.b)
+    temp.y += 0.36
+    const radius = blast(s).radius
+    this.ring(temp, yAxis, 0xfbb645, (t < 1 ? 1.14 - t * 0.85 : Math.sqrt(f)) * radius)
+    if (t < 1) {
+      this.ring(temp, yAxis, 0xffefb4, 0.47 + t * 0.48)
+      for (let i = 0; i < 4; i++) {
+        const a = (i * full) / 4 + s.age * 3
+        edge.set(Math.sin(a), 0, Math.cos(a))
+        tip.copy(temp).addScaledVector(edge, 1.12)
+        tail.copy(temp).addScaledVector(edge, 1.72)
+        this.dash(tip, tail, s.hue, 0.106)
+      }
+      tip.copy(temp)
+      tip.y += 2 + 29 * (1 - t)
+      this.ring(tip, yAxis, s.hue, 0.64)
+    } else {
+      tip.copy(temp)
+      tip.y += 26
+      this.dash(tip, temp, 0xffb120, 1.32 * (1 - f))
+      this.dash(tip, temp, 0xfffdd8, 0.74 * (1 - f))
+      this.glow(temp, s.hue, 9 * (1 - f))
+      this.sparks(s, temp, f, 0xffc235, 16, 5.1)
+    }
+  }
+  squad(s, t, f) {
+    const drone = s.gun === 'swarm',
+      n = drone ? Math.max(3, s.targets.length) : this.busy ? 3 : 5
+    for (let i = 0; i < n; i++) {
+      const to = s.targets[i % s.targets.length].to
+      basis(s.a, to)
+      const bend = (i - (n - 1) / 2) * (drone ? 1.6 : 1.04)
+      const path = { a: s.a, b: to },
+        h = (drone ? 2.54 : 3.88) + (i % 2) * 0.86
+      if (t < 1) {
+        const u = sat((t - 0.054 * i) / (1 - 0.054 * i))
+        arcPoint(tip, path, u, h, bend)
+        arcPoint(tail, path, Math.max(0, u - 0.22), h, bend)
+        edge.subVectors(tip, tail).normalize()
+        this.dash(tail, tip, drone ? 0x57efcf : 0xff7235, 0.083)
+        this.glow(tip, s.hue, drone ? 1.25 : 1.96)
+        put(this.body, tip, axis(edge), 0.13, 0.14, drone ? 0.29 : 0.46, drone ? 0xe1fcff : 0xfff6d2)
+        if (drone) {
+          put(this.bolt, tip, axis(edge), 0.9, 0.064, 0.18, 0x41c2bb)
+          for (const side of [-1, 1]) {
+            temp.copy(tip).addScaledVector(right, side * 0.38)
+            this.orb(temp, 0x114159, 0.135)
+          }
+        }
+      } else {
+        temp.copy(to).addScaledVector(right, bend * (drone ? 0.22 : 0.78))
+        this.glow(temp, s.hue, (1 - f) * (drone ? 2.16 : 4.7))
+        this.sparks(s, temp, f, s.hue, drone ? 4 : 6, drone ? 1.44 : 2.55)
+        if (!drone) this.orb(temp, i % 2 ? 0xff813a : 0xffd185, 1.15 * (1 - f))
+      }
+    }
+  }
+  plasma(s, t, f) {
+    tip.lerpVectors(s.a, s.b, sat(t))
+    const r = t < 1 ? 0.42 + 0.14 * Math.sin(t * 10) : (1 - f) * 1.28
+    this.orb(tip, 0xeaffff, r)
+    this.glow(tip, s.hue, 8 * r)
+    for (let i = 0; i < 3; i++) {
+      const a = s.age * 9 + (i * full) / 3
+      edge.copy(unit).addScaledVector(right, Math.cos(a)).addScaledVector(up, Math.sin(a)).normalize()
+      this.ring(tip, edge, i ? 0x2ad5ff : 0xc9faff, r * 1.53)
+    }
+    if (t >= 1) this.sparks(s, s.b, f, 0x5de9ff, 12, 2.1)
+    else {
+      tail.lerpVectors(s.a, s.b, t * 0.52)
+      this.dash(tail, tip, 0x1bbff2, 0.26)
+    }
+  }
+  blade(s, t, f) {
+    const n = this.busy ? 5 : 10
+    for (const [j, hit] of s.targets.entries()) {
+      const path = { a: j ? s.targets[j - 1].to : s.a, b: hit.to }
+      const u = sat(t * s.targets.length - j)
+      if (!u) continue
+      arcPoint(temp, path, u, 0.85, j % 2 ? -1.5 : 1.5)
+      const scale = 1 - f
+      this.ring(temp, yAxis, 0xffcf79, 0.58 * scale)
+      this.orb(temp, 0x8c5a35, 0.24 * scale)
+      for (let i = 0; i < n; i++) {
+        const a = s.age * 15 + (full * i) / n
+        edge.set(Math.cos(a), 0, Math.sin(a))
+        tip.copy(temp).addScaledVector(edge, 0.56 * scale)
+        tail.copy(tip).addScaledVector(edge, 0.2 * scale)
+        tail.z += Math.cos(a) * 0.23 * scale
+        tail.x -= Math.sin(a) * 0.23 * scale
+        this.dash(tip, tail, 0xfff2d2, 0.128 * scale)
+      }
+      if (t >= 1) this.sparks(s, hit.to, f, s.hue, 7, 1.5)
+    }
+  }
+  corrosion(s, t, f) {
+    const n = this.busy ? 4 : 11
+    for (let i = 0; i < n; i++) {
+      const a = radius(s, i)
+      arcPoint(tip, s, sat(t), 1.44 + noise(a), Math.cos(a))
+      if (t >= 1) {
+        tip.x += Math.sin(a) * 3 * Math.sqrt(f)
+        tip.z += Math.cos(a) * 3 * Math.sqrt(f)
+        tip.y += f * 1.32
+      } else tip.y += Math.sin(a) * 0.32
+      const r = (0.18 + 0.19 * noise(a)) * (t < 1 ? 1 : 3.4 * (1 - f))
+      this.orb(tip, i % 2 ? 0x69be37 : 0xbfe75e, r)
+      this.glow(tip, 0x96ed3c, r * 5)
+    }
+    if (t >= 1) this.ring(s.b, yAxis, s.hue, 3.85 * Math.sqrt(f))
+  }
+  magnetic(s, t, f) {
+    tip.lerpVectors(s.a, s.b, Math.min(1.34, t))
+    if (t < 1.34) {
+      tail.copy(tip).addScaledVector(unit, -4.26)
+      this.dash(tail, tip, 0xf0faff, 0.41)
+      this.glow(tip, s.hue, 4.36)
+      for (const side of [-1, 1]) {
+        temp.copy(s.a).addScaledVector(right, side * 0.23)
+        edge.copy(tip).addScaledVector(right, side * 0.23)
+        this.dash(temp, edge, 0x4c79ff, 0.14)
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const u = i / 8
+      if (t < u) break
+      temp.lerpVectors(s.a, s.b, u)
+      this.ring(temp, unit, i % 2 ? 0x90dafe : 0x9176fa, 1.14 * (1 - f))
+    }
+    if (t >= 1) {
+      this.sparks(s, s.b, f, 0xb6ddff, 17, 3.75)
+      this.ring(s.b, yAxis, 0x769eff, blast(s).radius * Math.sqrt(f))
     }
   }
   bullets(s, t, f) {

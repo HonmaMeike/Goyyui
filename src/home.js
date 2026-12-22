@@ -15,17 +15,25 @@ export const info = {
     tips: [
       [
         '同一列车',
-        '巡航和主线共用车厢、炮塔与乘客。车站点「车库」改装，再点「回主线」返回原站。车体损伤和废铁只跟随本次旅程。',
+        '追猎、巡航和主线共用车厢、炮塔与乘客。车站点「车库」改装，再点「回主线」返回原站。车体损伤和废铁只跟随本次旅程。',
       ],
       [
         '第一门副炮',
         '车库里先把车头升到 3 级，点「免费整备」补齐空位。去「招募」抽车厢与炮塔，用同名卡升星。升级炮位后，换炮也能保留加成。',
       ],
+      [
+        '钢铁追猎',
+        '点敌方车厢或下方目标集火，再点一次交回列车长。先拆动力，保住物资车。Q 脉冲打断，W 屏障减伤，点己方车厢按 E 抢修。P 暂停，A 切换自动技能。',
+      ],
+      [
+        '编排与进化',
+        '在车库拖动车厢左侧把手调整顺序。击败 1、3、6 种敌车后，对应星级的炮塔可进化。每个炮位单独选路线、装组件，随时免费更换。',
+      ],
       ['锈湾整备', '点「收齐补给」接上幸存者，也可按 F 依次收取。按 C 调整随行队员的临时分工。'],
       ['车站强化', '每站可用废铁加一门支援炮。1 机炮，2 霜冻，3 强化主炮，4 维修，回车发车。'],
       [
         '转动视角',
-        '双指拖动旋转，捏合缩放。点「视角」可单手转动，点「回正」恢复。电脑用右键拖动、滚轮缩放，Z 回正。',
+        '双指拖动旋转，捏合缩放，点「视角」可单手转动。电脑右键拖动、滚轮缩放、Z 回正。追猎按 C 换镜头，主线行车和巡航可在「视角」里切换，快捷键 H。',
       ],
       [
         '抛缆救援',
@@ -100,7 +108,7 @@ export function inspectMark(id, n) {
     mark.setAttribute('aria-pressed', String(open && mark === b))
   hint.textContent = open ? designs[id][n][3] : hint.dataset.hint
 }
-export function logPage(id, slot, notice = '') {
+export function logPage(id, slot, notice = '', hasTrain = false) {
   const entry = info[id],
     { value } = slot
   const win = value.lastWin
@@ -109,15 +117,17 @@ export function logPage(id, slot, notice = '') {
     : ''
   const hasData = !!(value.run || win)
   const content =
-    saveStatus(slot.message || notice, !slot.message && notice === '存档已导入。') +
+    saveStatus(slot.message) +
+    saveStatus(notice, notice === '存档已导入。') +
     savedRun(value, slot.localOnly || slot.status === 'conflict' ? '本次进度' : '本地自动存档') +
     latest +
     collection(id, value.marks) +
-    `<p class="copy bookTip">${entry.resumeAt}换设备或版本前请先导出。</p>`
+    `<p class="copy bookTip">${entry.resumeAt}「完整备份」可把主线、巡航、追猎和急援纪录一起带走。「导入存档」可读取主线单档或完整备份。</p>`
   const controls =
     (!slot.playable
       ? ''
       : (value.run ? btn('start-' + id, '继续游戏') : btn('start-' + id, entry.opening)) +
+        (hasData || hasTrain ? btn('backup', '完整备份', 'exportFile', 'secondary') : '') +
         `<div class="dialogRow">${hasData ? btn('export-' + id, '导出存档', 'exportFile', 'secondary') : ''}${btn('import-' + id, '导入存档', 'importFile', 'secondary')}</div>` +
         (value.run ? btn('new-' + id, '另开新局', 'reset', 'inline') : '')) +
     btn('resume', '返回', 'back', 'inline')
@@ -141,11 +151,12 @@ export function home(slot, best = 0, fleet) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>沿线补给
+        <div class="genre">${icon('train', 23)}<i></i>钢铁追猎
           <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
         </div>
         <h1>${a.title}</h1>
-        <p class="pitch">在车库改装，开同一列车闯主线、跑巡航。</p>
+        <p class="pitch">改装你的列车，闯过荒原，追猎六列钢铁巨兽。</p>
+        <button class="huntLink" data-ui="hunt">${icon('shot', 27)}<span><b>钢铁追猎</b><small>双轨列车战 · ${fleet?.hunt?.records.filter((r) => r.level).length || 0} / 6</small></span>${icon('arrow', 21)}</button>
         <button class="fleetLink" data-ui="fleet">
         <span class="fleetLineup">${faces.map((id) => portrait(id)).join('')}</span>
         <span><b>列车巡航</b><small>${fleet ? `机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关 · ${fleet.pilot?.on ? '值守中' : '自动战斗'}` : '挂机战斗 · 车库改装 · 乘客排班'}</small></span>${icon('arrow', 25)}</button>

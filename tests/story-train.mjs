@@ -77,14 +77,14 @@ test('the story carries over operators, levels and priorities with a bounded dam
   upgrade(s, 'engine', 2)
   assert(storyKit(s).dps > staffed.dps)
   s.coins = 1e13
-  s.wins = 1e6
+  s.wins = 4e6
   for (const id of carIds) {
     if (!s.cars.some((c) => c.id === id)) assert(unlock(s, 'car', id))
     assert(advanceCar(s, id, 5000))
   }
   quickFit(s, 'engine')
   const full = storyKit(s)
-  assert.equal(full.turrets.length, 28)
+  assert.equal(full.turrets.length, 62)
   assert(full.dps > 50 && full.dps < 54)
   assert(full.armor <= 24 && full.armor > initial.armor)
   assert(Math.abs(full.dps - full.turrets.reduce((n, t) => n + t.hit / t.cd, 0)) < 1e-8)
@@ -122,13 +122,14 @@ function encounter(s) {
   const train = new StoryTrain(game, s, ({ t, cluster }) => shots.push({ t, target: cluster[0].e.id }))
   return { game, train, shots }
 }
-test('all eight weapons, locked fire and crew effects operate in the story without mutating the profile', () => {
+test('all sixteen weapons, locked fire and crew effects operate in the story without mutating the profile', () => {
   const s = newFleet()
   s.coins = 1e6
-  s.wins = 160
+  s.wins = 2000
   for (const id of gunIds) if (!s.lab[id]) assert(unlock(s, 'gun', id))
-  for (const id of ['engine', 'guard']) advanceCar(s, id, 9)
-  for (const [i, gun] of gunIds.entries()) install(s, i < 4 ? 'engine' : 'guard', i % 4, gun)
+  assert(unlock(s, 'car', 'forge'))
+  for (const id of ['engine', 'guard', 'cargo', 'forge']) advanceCar(s, id, 9)
+  for (const [i, gun] of gunIds.entries()) install(s, s.cars[Math.floor(i / 4)].id, i % 4, gun)
   assign(s, 'engine', 1, 3)
   s.mail = [0, 1, 2, 3, 4, 12]
   const before = structuredClone(s)
@@ -138,7 +139,7 @@ test('all eight weapons, locked fire and crew effects operate in the story witho
     game.elapsed += 1 / 60
     train.tick(1 / 60)
   }
-  assert.equal(new Set(shots.map(({ t }) => t.gun)).size, 8)
+  assert.equal(new Set(shots.map(({ t }) => t.gun)).size, 16)
   assert(shots.every((s) => s.target === game.locked.id))
   assert(train.nextTalent.size > 0)
   assert(game.locked.hp < 50000)
@@ -149,7 +150,7 @@ test('all eight weapons, locked fire and crew effects operate in the story witho
   train.depart()
   assert.equal(train.nextTalent.size, 0)
   assert.equal(train.protection, train.kit.armor)
-  assert.equal(stats(s).turrets.length, 10)
+  assert.equal(stats(s).turrets.length, 16)
   assert.equal(s.cars[3].id, 'forge')
 })
 test('fractional turret and burn damage accumulate independently of frame rate', () => {

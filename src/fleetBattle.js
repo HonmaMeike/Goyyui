@@ -90,13 +90,29 @@ export function fireVolley(battle, t, target, c) {
   }
   c.streak = target.id === c.last ? Math.min(5, c.streak + 1) : 0
   c.last = target.id
-  if (type === 'arc') {
+  // Cargo can take splash damage, but it is never a secondary direct target.
+  const secondary = battle.hull ? battle.enemies.filter((e) => e.section !== 'cargo') : battle.enemies
+  if (type === 'swarm' || type === 'saw') {
+    const sky = type === 'swarm'
+    const spread = sky ? 18 : 6.5 + bonus
+    const list = secondary
+      .filter((e) => e !== target && e.hp > 0 && dist(e, target) <= spread)
+      .sort(
+        (a, b) => (sky ? Number(airborne(b)) - Number(airborne(a)) : 0) || dist(a, target) - dist(b, target),
+      )
+      .slice(0, special ? 3 : 2)
+    const power = (e) => (sky && airborne(e) ? 1.65 + 0.1 * bonus : 1)
+    hit(target, power(target) * (list.length ? 1 : special ? 1.84 : 1.5))
+    list.forEach((e, i) => hit(e, power(e) * (0.78 - i * 0.14)))
+  } else if (type === 'gauss') hit(target, isHeavy(target) ? 1.6 + 0.1 * bonus : 1)
+  else if (type === 'plasma') hit(target, isHeavy(target) ? (special ? 1.71 : 1.36) + 0.08 * bonus : 1)
+  else if (type === 'arc') {
     let last = target
     for (let n = 0; n < (special ? 6 : 4) && last; n++) {
       hit(last, 1 - 0.13 * n)
       let best = 6 + 0.6 * bonus,
         next
-      for (const e of battle.enemies)
+      for (const e of secondary)
         if (e.hp > 0 && !cluster.some((v) => v.e === e) && dist(e, last) < best) {
           best = dist(e, last)
           next = e
@@ -106,13 +122,13 @@ export function fireVolley(battle, t, target, c) {
   } else if (type === 'flak') {
     hit(target, airborne(target) ? 2 + 0.15 * bonus : 0.74)
     const next = lock(
-      battle.enemies.filter((e) => e !== target),
+      secondary.filter((e) => e !== target),
       'air',
     )
     if (next) hit(next, airborne(next) ? 1.3 : 0.32)
     if (special) {
       const third = lock(
-        battle.enemies.filter((e) => e !== target && e !== next && airborne(e)),
+        secondary.filter((e) => e !== target && e !== next && airborne(e)),
         'air',
       )
       if (third) hit(third, 1.3)
@@ -123,14 +139,14 @@ export function fireVolley(battle, t, target, c) {
   else hit(target, 1)
   if (type === 'burst' && special) {
     const next = lock(
-      battle.enemies.filter((e) => e !== target),
+      secondary.filter((e) => e !== target),
       'close',
     )
     if (next) hit(next, 0.45)
   }
   if (mods?.echo) {
     const next = lock(
-      battle.enemies.filter((e) => e !== target),
+      secondary.filter((e) => e !== target),
       'close',
     )
     if (next) hit(next, 0.8 * mods.echo)
@@ -176,7 +192,10 @@ export class Expedition {
   }
   refit() {
     const initial = this.kit ? this.hp / this.kit.hp : 1
+    const was = this.kit
     this.kit = stats(this.s)
+    // Refitting during a wave cannot refill a depleted shield.
+    this.field = was ? Math.min(this.field, this.kit.armorField) : this.kit.armorField
     this.hp = initial * this.kit.hp
     this.shield = Math.min(this.shield, 0.12 * this.kit.hp)
     // Keep the reload on the hardpoint, even through a quick formation
@@ -233,12 +252,13 @@ export class Expedition {
   hurt(e, value, kind) {
     if (e.hp <= 0) return 0
     const k = this.kit
+    value *= 1 + k.values.biolab
     value *= weatherPower(this.region, kind, this.time)
     if (e.kind === 'queen') {
       value *= k.elite
       if (!(e.region === 'marsh' && kind === 'rail')) value *= 1 - barrier(this, e)
     }
-    if (armored(e)) value *= k.heavy * (kind === 'rail' ? 1 : 0.81)
+    if (armored(e)) value *= k.heavy * (['rail', 'gauss', 'plasma'].includes(kind) ? 1 : 0.81)
     if (airborne(e)) value *= k.air
     if (e.slow > 0) value *= k.shatter
     if (e.exposed > 0) value *= 1.18
@@ -320,7 +340,9 @@ export class Expedition {
           if (e.region === 'lake') for (const t of this.kit.turrets) this.cannons.get(t.key).reload += 0.6
         }
         const blocked = Math.min(raw, this.shield),
-          value = raw - blocked
+          guarded = Math.min(this.field, raw - blocked),
+          value = raw - blocked - guarded
+        this.field -= guarded
         this.shield -= blocked
         const damage = Math.min(this.hp, value)
         this.taken += damage
@@ -371,7 +393,7 @@ export class Expedition {
       if (cannon.reload > 0) continue
       // Let newcomers enter the frame before the crew acquires them. A manual
       // focus overrides the delay, even on a very high-level train.
-      const target = lock(this.enemies, t.aim, this.focus, 0.55)
+      const target = lock(this.enemies, t.aim, this.focus, 0.55 - Math.min(0.5, this.kit.values.radar))
       if (!target) continue
       cannon.reload += t.cd * this.fire(t, target, cannon)
     }

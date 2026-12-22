@@ -1,4 +1,4 @@
-import { autoStaff, posts, tripOf, carOf, install, efficiency } from './fleetState.js'
+import { autoStaff, posts, tripOf, carOf, install, efficiency, specialty } from './fleetState.js'
 import { combinations, readyPair } from './fleetCombos.js'
 import { Expedition } from './fleetBattle.js'
 import { chassis, weapons, aims, carIds, gunIds } from './fleetCatalog.js'
@@ -38,6 +38,16 @@ export const doctrines = [
     backup: 'burst',
   },
 ]
+// The locomotive is the traction anchor. Movement carries a car's physical
+// mounts, crew, upgrade levels and fittings; it never creates or deletes a car.
+export function reorder(s, from, to) {
+  const a = s.cars.findIndex((c) => c.id === from),
+    b = s.cars.findIndex((c) => c.id === to)
+  if (a < 1 || b < 1 || a === b) return false
+  const [car] = s.cars.splice(a, 1)
+  s.cars.splice(b, 0, car)
+  return true
+}
 export function layout(s) {
   return s.cars.map(({ id, work, mounts }) => ({
     id,
@@ -75,13 +85,13 @@ export function quickFitPlan(s, priority) {
         )
       const score = (gun) =>
         Number(partner(gun)) * 6 +
-        Number(reserve.some((p) => p.gun === gun)) * 4 +
+        Number(reserve.some((p) => specialty(p, { slot: i, gun }))) * 4 +
         Math.log2(s.lab[gun]) -
         count[gun] +
         Number(chassis[c.id].start === gun) * 0.1
       const gun = available.sort((a, b) => score(b) - score(a))[0]
       if (!gun || !install(draft, c.id, i, gun)) continue
-      const p = reserve.findIndex((person) => person.gun === gun)
+      const p = reserve.findIndex((person) => specialty(person, { slot: i, gun }))
       if (p >= 0) reserve.splice(p, 1)
       count[gun]++
       guns++
@@ -226,6 +236,9 @@ export function previewPlan(s, i) {
     if (!old && reserved.has(c.work)) c.work = null
     for (const a of c.mounts.slice(old?.mounts.length || 0)) if (reserved.has(a.op)) a.op = null
   }
+  // Restore recorded order by ID. Later acquisitions keep their relative order.
+  const rank = new Map(wanted.map((c, j) => [c.id, j]))
+  cars.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
   const list = posts({ cars })
   return {
     cars,
@@ -290,7 +303,7 @@ export function validPlan(s, plan, exact) {
       !exact(c, ['id', 'work', 'mounts']) ||
       !carIds.includes(c.id) ||
       ids.has(c.id) ||
-      (i < 3 && c.id !== carIds[i]) ||
+      (i === 0 && c.id !== 'engine') ||
       !staff(c.work) ||
       !Array.isArray(c.mounts) ||
       c.mounts.length < 1 ||
@@ -312,5 +325,5 @@ export function validPlan(s, plan, exact) {
       else armed = true
     }
   }
-  return armed
+  return armed && ['engine', 'guard', 'cargo'].every((id) => ids.has(id))
 }

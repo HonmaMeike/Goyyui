@@ -37,6 +37,7 @@ export function mountTrain(game, fleet) {
       fleet.charm,
       fleet.engineering.refits[c.id],
       fleet.lab,
+      fleet.hunt.rigs,
     )
     for (const [key, mount] of towers) world.towers.set(key, mount)
     const car = { body: root, type: i ? c.id : 'loco', t: 0 }

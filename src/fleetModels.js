@@ -1,3 +1,4 @@
+import { advancedWeapon, equipmentBay, fittedTrim } from './steelModels.js'
 import { souvenir } from './fleetCharms.js'
 import { Batch, group, glow, PI } from './scene.js'
 import { chassis as wheels, engine } from './railArt.js'
@@ -79,7 +80,7 @@ function wagon(b, l, id, color) {
         l.cyl(i % 2 ? 0x84e7ff : 0xee8dff, x, 1.83, j * 1.13, 0.224, 0.224, 0.59)
       }
       b.box(ink, 0, 1.8, j * 1.366, 4, 0.09, 0.08)
-    } else {
+    } else if (id === 'sky') {
       for (let i = -2; i <= 2; i++) {
         b.box(alloy, i * 0.66, 1.5, j * 1.14, 0.6, 0.35, 0.2, 0.12)
         l.box(0x8ef9ff, i * 0.66, 1.5, j * 1.25, 0.44, 0.09, 0.04, 0.12)
@@ -87,7 +88,7 @@ function wagon(b, l, id, color) {
       b.box(color, 0, 1.73, j * 1.52, 2.64, 0.11, 1.06, 0, j * 0.38)
       b.box(ink, -1.34, 1.95, j * 1.94, 0.83, 0.44, 0.14, 0.23)
       l.box(0xff88a7, -1.24, 2.12, j * 1.94, 0.7, 0.07, 0.155, 0.23)
-    }
+    } else equipmentBay(b, l, id, color, j)
   }
   return y + 0.135
 }
@@ -164,7 +165,7 @@ function gunTrim(b, l, id, stage) {
   }
 }
 // The pivot yaws around Y. The barrel pitches around Z and slides back under recoil.
-function armament(root, id, x, y, z, scale, op, angle, level) {
+function armament(root, id, x, y, z, scale, op, angle, level, rig) {
   const color = weapons[id].paint
   const yaw = group(root, x, y, z, scale)
   yaw.rotation.y = angle
@@ -184,7 +185,9 @@ function armament(root, id, x, y, z, scale, op, angle, level) {
   b.box(ink, -0.22, 0.31, 0, 0.81, 0.13, 0.8)
   b.box(color, -0.22, 0.365, 0, 0.59, 0.092, 0.68)
   if (op !== null) l.box(0x99ffe9, -0.645, 0, 0, 0.05, 0.22, 0.48)
-  if (id === 'rocket') {
+  if (weapons[id].affinity) {
+    ;[tip, height] = advancedWeapon(b, l, id, color)
+  } else if (id === 'rocket') {
     b.box(ink, 0.16, 0.17, 0, 1.44, 0.85, 1.41, 0.11)
     b.box(color, 0.14, 0.56, 0, 1.25, 0.17, 1.34, 0.11)
     for (const j of [-1, 0, 1])
@@ -252,6 +255,8 @@ function armament(root, id, x, y, z, scale, op, angle, level) {
     if (!ice) l.tube(warm, 1.67, 0, 0, 2.1, 0, 0, 0.141, 0.01)
     tip = 1.67
   }
+  fittedTrim(b, l, rig, id)
+  if (id === 'burst' && rig?.route) tip = [tip, 2.31, 2.64, 1.9][rig.route]
   gunTrim(b, l, id, gunStage(level))
   kick.add(b.build(), l.build('light'))
   const muzzle = group(kick, tip, height, 0)
@@ -276,7 +281,7 @@ const decks = [
     [-1.01, 0.75],
   ],
 ]
-export function trainModel(scene, c, x, charm = null, refit = 0, lab = {}) {
+export function trainModel(scene, c, x, charm = null, refit = 0, lab = {}, rigs = {}) {
   const root = group(scene, x, 0, 0),
     isLoco = c.id === 'engine'
   const { count, cycle } = bodyForm(c.lv)
@@ -328,7 +333,18 @@ export function trainModel(scene, c, x, charm = null, refit = 0, lab = {}) {
     if (gun)
       towers.set(
         c.id + '-' + i,
-        armament(root, gun, x, y, z, scale, op, (z <= 0 ? 0.51 : -0.43) + (i % 2 ? 0.62 : 0), lab[gun] || 1),
+        armament(
+          root,
+          gun,
+          x,
+          y,
+          z,
+          scale,
+          op,
+          (z <= 0 ? 0.51 : -0.43) + (i % 2 ? 0.62 : 0),
+          lab[gun] || 1,
+          rigs[c.id + '-' + i],
+        ),
       )
     else {
       b.cyl(carbon, x, y + 0.04, z, scale * 0.681, scale * 0.697, 0.09, 10)
@@ -336,6 +352,14 @@ export function trainModel(scene, c, x, charm = null, refit = 0, lab = {}) {
       l.box(0xa6ffe2, x, y + 0.092, z, 0.13, 0.022, scale * 0.81)
     }
   })
+  if (c.id === 'silo' || c.id === 'carrier') {
+    const id = c.id === 'silo' ? 'barrage' : 'swarm'
+    const yaw = group(root, 0, top + 0.44, -1.24),
+      pitch = group(yaw),
+      kick = group(pitch),
+      muzzle = group(kick)
+    towers.set(c.id + '-aux', { yaw, pitch, kick, muzzle, id, angle: 0, last: -5 })
+  }
   root.add(b.build(), l.build('light'))
   return { root, towers, top, id: c.id }
 }

@@ -1,5 +1,5 @@
 import { icon } from './icons.js'
-import { $, text, show } from './ui.js'
+import { $, text, show, setField } from './ui.js'
 import { specialists, completeTeam, barrierCapacity } from './railRescue.js'
 
 function face(person) {
@@ -78,7 +78,7 @@ export class RadioDisplay {
     if (stop) text('#radioBadge b', state.escorts.length + '/3')
     show('#guardNum', barrier + armor > 0)
     text('#guardNum b', barrier + armor)
-    $('#guardNum').title = `随车防护 ${armor} · 护盾 ${barrier}/${barrierCapacity}`
+    setField($('#guardNum'), 'title', `随车防护 ${armor} · 护盾 ${barrier}/${barrierCapacity}`)
   }
   hide() {
     this.element.hidden = true

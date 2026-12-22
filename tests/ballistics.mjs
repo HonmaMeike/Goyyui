@@ -277,13 +277,13 @@ test('3D flight paths have distinct geometry, track moving targets and expire af
   assert.equal(signatures.size, gunIds.length)
   fx.destroy()
 })
-test('repeated 28-gun volleys stay within a fixed geometry budget at both detail levels', () => {
+test('repeated 62-gun volleys stay within a fixed geometry budget at both detail levels', () => {
   for (const reduced of [false, true]) {
     const world = new T.Scene(),
       fx = new WeaponFx(world, reduced)
     const children = world.children.slice()
     for (let i = 0; i < 32; i++) {
-      for (let j = 0; j < 28; j++) fx.fire(gunIds[i % gunIds.length], start, targets, undefined, 1)
+      for (let j = 0; j < 62; j++) fx.fire(gunIds[i % gunIds.length], start, targets, undefined, 1)
       fx.advance(1 / 24)
       fx.draw(camera)
       assert(fx.shots.length <= 52)
@@ -293,7 +293,7 @@ test('repeated 28-gun volleys stay within a fixed geometry budget at both detail
     }
     assert.equal(
       Object.values(fx.fired).reduce((a, b) => a + b),
-      32 * 28,
+      32 * 62,
     )
     fx.clear()
     assert.equal(fx.shots.length, 0)

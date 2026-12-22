@@ -1,11 +1,12 @@
 // Real UI route. Accelerate only the wall clock while outside the expedition.
 // No localStorage injection, no hidden console actions or manufactured victory.
 import { play } from './play.mjs'
-import { carIds, gunIds } from '../src/fleetCatalog.js'
+import { carIds, exchangeCost, gunIds } from '../src/fleetCatalog.js'
+import { passengers } from '../src/fleetCast.js'
 import { hour, countCrew, posts } from '../src/fleetState.js'
 import { validFleet } from '../src/fleetSave.js'
 import assert from 'node:assert/strict'
-const { browser, p, dir, errors, ui, wait, key, state, select, touch } = await play()
+const { browser, p, dir, errors, ui, wait, key, state, select, touch } = await play({ actionTimeout: 25000 })
 const root = 'http://127.0.0.1/?inspect'
 const shot = async (label) => {
   await p.screenshot({ path: dir + '/expedition-' + label + '.jpg', quality: 92, animations: 'disabled' })
@@ -17,10 +18,11 @@ const armed = async () => {
   assert(validFleet(profile))
   assert.equal(warning, '')
   assert.equal(storage, '')
-  assert.equal(kit.turrets.length, 28)
-  assert.equal(profile.cars.length, 7)
-  assert.equal(new Set(kit.turrets.map((t) => t.gun)).size, 8)
-  assert.equal(posts(profile).filter((t) => t.person !== null).length, 35)
+  assert.equal(kit.turrets.length, 62)
+  assert.equal(kit.turrets.filter((t) => t.aux).length, 2)
+  assert.equal(profile.cars.length, 15)
+  assert.equal(new Set(kit.turrets.filter((t) => !t.aux).map((t) => t.gun)).size, 16)
+  assert.equal(posts(profile).filter((t) => t.person !== null).length, 75)
 }
 const route = async () => {
   await ui('fleet')
@@ -103,33 +105,41 @@ const maximum = async (start) => {
     await cmd('collect')
   }
   assert((await state()).profile.wins >= 600)
+  console.log('Collected 38 offline patrols and enabled high-rank draws')
   await cmd('pilot', undefined, '.vWayTools ')
   await cmd('order', 'on')
   await cmd('close', undefined, '.fDialogTop ')
   await cmd('pause')
   assert((await state()).paused)
   await cmd('tab', 'draw')
-  for (let i = 0; i < 8; i++) {
+  // Recruit until there are enough invitation seals to fill the rest of
+  // the 75 posts. This still exercises the same UI when pulls vary.
+  const unfilled = (s) =>
+    passengers
+      .filter((p) => !s.copies[p.id])
+      .sort((a, b) => exchangeCost(a) - exchangeCost(b))
+      .slice(0, Math.max(0, 75 - countCrew(s)))
+  for (;;) {
+    const s = (await state()).profile
+    if (s.draws >= 80 && unfilled(s).reduce((v, p) => v + exchangeCost(p), 0) <= s.medals) break
+    assert(s.tickets >= 10)
     await cmd('recruit', 10)
     await cmd('close')
   }
-  assert((await state()).profile.draws === 80)
-  // In the unlikely event a test roster has fewer than 35 unique recruits,
-  // spend earned invitation seals through the normal UI.
-  if (countCrew((await state()).profile) < 35) {
+  const invites = unfilled((await state()).profile)
+  if (invites.length) {
     await cmd('inviteBook')
-    for (const [id, n] of (await state()).profile.copies.entries()) {
-      if (countCrew((await state()).profile) >= 35) break
-      if (!n) {
-        await cmd('person', id)
-        await cmd('invite')
-        await cmd('join')
-        await cmd('close')
-      }
+    for (const { id } of invites) {
+      await cmd('person', id)
+      await cmd('invite')
+      await cmd('join')
+      await cmd('close')
     }
+    await cmd('tab', 'draw')
   }
-  // The maximum is reached via normal UI pulls. Even bad luck can fund
-  // 6 x 21 chassis pulls at the fifth-pull guarantee, plus five weapons.
+  assert(countCrew((await state()).profile) >= 75)
+  // Use only earned tickets and actual focused pulls to obtain each
+  // weapon and the duplicate cards needed for all fourteen carriages.
   await cmd('gearTab', 'gun')
   for (const gun of gunIds) {
     if ((await state()).profile.lab[gun]) continue
@@ -141,8 +151,10 @@ const maximum = async (start) => {
   for (const car of carIds.slice(1)) {
     await cmd('gearFocus', car)
     while ((await state()).profile.gear.car.parts[car] < 20) {
+      const pulls = (await state()).profile.gear.car.draws
       await cmd('gearPull', 10)
       await cmd('close')
+      assert.equal((await state()).profile.gear.car.draws, pulls + 10)
     }
   }
   await cmd('tab', 'garage')
@@ -155,7 +167,7 @@ const maximum = async (start) => {
         if (n < 4) await cmd('quickFit')
       }
     for (let j = 1; j < 4; j++) {
-      const wanted = gunIds[(i + j) % 8]
+      const wanted = gunIds[(i + j) % gunIds.length]
       const c = (await state()).profile.cars.find((c) => c.id === id)
       if (c.mounts[j].gun !== wanted) {
         await cmd('gun', j)
@@ -170,9 +182,11 @@ const maximum = async (start) => {
   await shot('form-20')
   await cmd('look')
   await armed()
+  console.log('Fully equipped 15 cars through the garage screens')
   await cmd('tab', 'fight')
   await cmd('tactics')
   await cmd('duty')
+  assert.equal(await p.locator('.fDutyList [data-f="inspectCar"]:visible').count(), 15)
   await shot('full-roster')
   await cmd('pause')
   await cmd('tactics')
@@ -187,11 +201,11 @@ const maximum = async (start) => {
   await shot('full-reload')
   const before = await state()
   await cmd('story')
-  await wait('s.phase==="stop" && s.train.count===7')
+  await wait('s.phase==="stop" && s.train.count===15')
   const train = (await state()).train
-  assert.equal(train.staff, 35)
-  assert.equal(train.mounts.length, 28)
-  assert.equal(new Set(train.mounts.map((t) => t.gun)).size, 8)
+  assert.equal(train.staff, 75)
+  assert.equal(train.mounts.length, 62)
+  assert.equal(new Set(train.mounts.map((t) => t.gun)).size, 16)
   assert(train.dps < 54 && train.dps > 25)
   for (const pnt of (await state()).ends) {
     assert(pnt.x > 0 && pnt.x < p.viewportSize().width, 'whole train fits portrait')
@@ -225,7 +239,10 @@ const maximum = async (start) => {
     })
     assert.equal(reachable, 3, 'all three supplies are reachable at ' + width + '×' + height)
     for (const point of (await state()).ends) {
-      assert(point.y > top && point.y < bottom, 'both ends clear station controls at ' + width + '×' + height)
+      assert(
+        point.visible && point.y > top && point.y < bottom,
+        'both ends clear station controls at ' + width + '×' + height,
+      )
     }
     await shot('station-orbit-' + width)
     await ui('recenter')
@@ -236,7 +253,7 @@ const maximum = async (start) => {
   await cmd('returnBattle')
   await select('[data-act="gather"]')
   await select('[data-act="depart"]')
-  await wait('s.train.shots>=28 && s.kills>0', 18000)
+  await wait('s.train.shots>=62 && s.kills>0', 30000)
   await shot('full-story-fire')
   await ui('pause')
   await ui('menu')
@@ -244,7 +261,7 @@ const maximum = async (start) => {
   await armed()
   assert.deepEqual((await state()).profile.cars, before.profile.cars)
   console.log(
-    'PASS seven carriages, 28 turrets, 35 staffed posts, all eight blueprints, level-20 preview, auto clear and reload',
+    'PASS 15 cars, 60 turrets plus two auxiliary systems, 75 staffed posts, all 16 guns, level-20 preview, auto clear and reload',
   )
 }
 try {

@@ -199,6 +199,10 @@
   min-height: 36px;
   font-size: 0.94em;
 }
+.pOptions.pReserves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .pOptions button[aria-pressed='true'] {
   border-color: #7beccc91;
   background: #144c50;

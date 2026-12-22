@@ -1,3 +1,5 @@
+import { huntDefaults, beaten, recovered } from './huntData.js'
+import { tuning } from './fleetArsenal.js'
 import { freightDefaults, receiveSupplies, stock, alloyDiscount } from './fleetSupply.js'
 import {
   carIds,
@@ -44,7 +46,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 6,
+    format: 7,
+    hunt: huntDefaults(),
     freight: freightDefaults(),
     gear: gearDefaults(),
     engineering: progressDefaults(),
@@ -105,7 +108,10 @@ export function posts(s) {
 }
 export const dutyOf = (s, id) => posts(s).find((t) => t.person === id)
 export const postAt = (s, car, slot) => posts(s).find((t) => t.car === car && t.slot === slot)
-export const specialty = (p, t) => (t.slot === -1 ? p.car === t.car : p.gun === t.gun)
+export const specialty = (p, t) =>
+  t.slot === -1
+    ? p.car === (chassis[t.car]?.affinity || t.car)
+    : p.gun === (weapons[t.gun]?.affinity || t.gun)
 export function efficiency(s, t, id = t.person) {
   if (id === null) return t.slot === -1 ? 100 : 50
   const p = passengers[id]
@@ -149,13 +155,14 @@ export function autoStaff(s, priorityCar) {
   }
   return filled.size
 }
-export function lineCounts(s) {
+export function lineCounts(s, disabled) {
   const result = links.map(() => 0)
-  for (const { person } of posts(s)) if (person !== null) result[lineIndex(person)]++
+  for (const { person, car } of posts(s))
+    if (person !== null && !disabled?.has(car)) result[lineIndex(person)]++
   return result
 }
-export function pairBonus(s) {
-  const counts = lineCounts(s)
+export function pairBonus(s, disabled) {
+  const counts = lineCounts(s, disabled)
   return Object.fromEntries(links.map((link, i) => [link.key, (Math.floor(counts[i] / 2) * link.buff) / 100]))
 }
 // Arithmetic progressions allow late-game upgrades without a level table.
@@ -251,6 +258,14 @@ export function benefits(s, c) {
     forge: 2.5 + 0.62 * (c.lv - 1),
     frost: 0.24 + 0.045 * (c.lv - 1),
     volt: 0.12 + 0.026 * (c.lv - 1),
+    silo: 22 + 4 * (c.lv - 1),
+    carrier: 15 + 3 * (c.lv - 1),
+    aegis: 22 + 5 * (c.lv - 1),
+    medic: 3.1 + 0.63 * (c.lv - 1),
+    reactor: 0.12 + 0.02 * (c.lv - 1),
+    biolab: 0.2 + 0.025 * (c.lv - 1),
+    radar: 0.28 + 0.04 * (c.lv - 1),
+    hauler: 0.13 + 0.015 * (c.lv - 1),
     sky: 0.22 + 0.04 * (c.lv - 1),
   }
   const a = amp * base[c.id]
@@ -258,18 +273,18 @@ export function benefits(s, c) {
 }
 export const carPower = (lv) => 1 + 0.13 * (lv - 1)
 export const gunPower = (lv) => 1 + 0.11 * (lv - 1)
-export function stats(s) {
-  const b = pairBonus(s)
+export function stats(s, disabled = null) {
+  const b = pairBonus(s, disabled)
   const values = Object.fromEntries(carIds.map((id) => [id, 0]))
   let hp = 90
   for (const c of s.cars) {
-    values[c.id] = benefits(s, c)
+    if (!disabled?.has(c.id)) values[c.id] = benefits(s, c)
     hp += (40 + 13 * (c.lv - 1)) * (s.engineering.refits[c.id] === 2 ? 1.6 : 1)
   }
   const haste = 1 + b.haste + values.volt,
-    power = (1 + values.engine) * (1 + b.damage)
+    power = (1 + values.engine) * (1 + b.damage) * (1 + values.reactor)
   const turrets = posts(s)
-    .filter((t) => t.gun)
+    .filter((t) => t.gun && !disabled?.has(t.car))
     .map((t) => {
       const c = carOf(s, t.car),
         g = weapons[t.gun]
@@ -278,7 +293,9 @@ export function stats(s) {
       const level = slotLevel(s, c.id, t.slot)
       const stars = s.lab[t.gun]
       const bonus = starBonus(stars)
+      const tuningData = tuning(s, t)
       const hit =
+        tuningData.force *
         ((g.hit * power * carPower(c.lv) * gunPower(stars) * slotPower(level) * efficiency(s, t)) / 100) *
         (rapid ? 0.92 : 1)
       const talents = [c.work, t.person].filter((id) => id !== null && s.mail.includes(id))
@@ -286,12 +303,13 @@ export function stats(s) {
       const link = t.person === null ? null : linked(c, t.gun)
       return {
         ...t,
+        ...tuningData,
         key: t.car + '-' + t.slot,
         hit,
         stars,
         level,
         bonus,
-        cd: g.cd / haste / (rapid ? 1.25 : 1) / (t.gun === 'burst' ? 1 + 0.04 * bonus : 1),
+        cd: g.cd / tuningData.rpm / haste / (rapid ? 1.25 : 1) / (t.gun === 'burst' ? 1 + 0.04 * bonus : 1),
         aim: c.mounts[t.slot].aim,
         talents,
         delays,
@@ -300,23 +318,55 @@ export function stats(s) {
         mod: s.engineering.mods[t.gun],
       }
     })
+  for (const [id, gun, cd] of [
+    ['silo', 'barrage', 2.55],
+    ['carrier', 'swarm', 1.65],
+  ]) {
+    if (!values[id]) continue
+    const c = carOf(s, id),
+      refit = s.engineering.refits[id]
+    turrets.push({
+      car: id,
+      slot: -2,
+      aux: true,
+      person: c.work,
+      gun,
+      key: id + '-aux',
+      name: chassis[id].trait,
+      hit: values[id] * power * (refit === 1 ? 0.92 : 1),
+      cd: cd / haste / (refit === 1 ? 1.25 : 1),
+      stars: c.lv,
+      level: 1,
+      bonus: starBonus(c.lv),
+      aim: weapons[gun].aim,
+      talents: [],
+      delays: {},
+      refit,
+      link: null,
+      mod: 0,
+    })
+  }
+  const pos = s.cars.findIndex((c) => c.id === 'aegis')
+  const cover = values.aegis ? s.cars.slice(pos - 1, pos + 2).map((c) => c.id) : []
   const dps = turrets.reduce((v, t) => v + t.hit / t.cd, 0)
   return {
     turrets,
     hp: Math.round((hp + values.guard) * (1 + b.armor)),
-    regen: values.forge,
+    cover,
+    armorField: Math.round(cover.length * values.aegis),
+    regen: values.forge + values.medic,
     haste,
     dps,
     power,
     values,
     pulse: dps * (1.55 + b.pulse),
-    pulseCd: 12 / Math.sqrt(haste),
+    pulseCd: 12 / Math.sqrt(haste * (1 + values.reactor)),
     air: 1 + values.sky + b.antiAir,
     elite: 1 + values.sky + b.elite,
     heavy: 1 + b.heavy,
     shatter: 1 + values.frost + b.shatter,
-    prize: 1 + b.prize,
-    perMin: Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate)),
+    prize: (1 + b.prize) * (1 + values.hauler),
+    perMin: Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate) * (1 + values.hauler)),
   }
 }
 
@@ -548,6 +598,46 @@ export const goals = [
     target: 1,
     reward: { coins: 1600, tickets: 3 },
     metric: (s, r) => Number(r.rush > 0),
+  },
+  {
+    id: 'rivals',
+    name: '双轨追逐',
+    desc: '击破不同种类的敌方列车',
+    target: 3,
+    reward: { coins: 800, medals: 5 },
+    metric: beaten,
+  },
+  {
+    id: 'spoils',
+    name: '完好交付',
+    desc: '胜利后累计缴获物资车',
+    target: 8,
+    reward: { coins: 1800, tickets: 2 },
+    metric: recovered,
+  },
+  {
+    id: 'ark',
+    name: '穿越永夜',
+    desc: '摧毁终焉方舟号',
+    target: 1,
+    reward: { stars: 300, medals: 10 },
+    metric: (s) => s.hunt.records[5].wins,
+  },
+  {
+    id: 'unbroken',
+    name: '一个也不能少',
+    desc: '分别战胜六种敌车且每战均无车厢失能',
+    target: 6,
+    reward: { stars: 400, tickets: 4 },
+    metric: (s) => s.hunt.records.filter((r) => r.intact).length,
+  },
+  {
+    id: 'arsenal',
+    name: '钢铁长城',
+    desc: '列车扩充至 15 节',
+    target: 15,
+    reward: { coins: 5000, tickets: 5 },
+    metric: (s) => s.cars.length,
   },
   {
     id: 'family',

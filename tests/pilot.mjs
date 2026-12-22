@@ -1,3 +1,4 @@
+import { expanded } from './catalog-fixture.mjs'
 import { freightDefaults } from '../src/fleetSupply.js'
 import { gearDefaults } from '../src/fleetGear.js'
 import { progressDefaults } from '../src/fleetProgress.js'
@@ -22,7 +23,7 @@ import {
 import { Expedition } from '../src/fleetBattle.js'
 import { layout, keepPlan, previewPlan, applyPlan } from '../src/fleetFormations.js'
 import { FleetSlot, validFleet, migrateFleet } from '../src/fleetSave.js'
-import { newOrders, dutyInterval, totals } from '../src/fleetOrders.js'
+import { newOrders, dutyInterval, totals, requiredBalance } from '../src/fleetOrders.js'
 import {
   catchUp,
   autoTeam,
@@ -66,10 +67,9 @@ test('0.5 file migrates exactly once and preserves every saved preset, visit and
   assert(result.migrated)
   const s = result.value.run.data
   assert.deepEqual(s, {
-    ...old,
+    ...expanded(old),
     pilot: newOrders(),
     engineering: progressDefaults(),
-    format: 6,
     freight: freightDefaults(),
     gear: gearDefaults(),
   })
@@ -183,6 +183,32 @@ test('no formation switches into a missing blueprint, occupied expedition or los
   assert.equal(autoTeam(s), -1)
   assert.deepEqual(s, before)
   assert(validFleet(s))
+})
+
+test('percentage reserves round the minimum up and apply separately to every automatic purchase', () => {
+  for (const share of ['10%', '25%', '50%', '75%']) {
+    const s = active(),
+      o = s.pilot
+    o.reserve = share
+    assert(travel(s, 1))
+    assert(run(s).result.win)
+    o.priority = 'engine'
+    const price = carPrice(s.cars[0])
+    const threshold = requiredBalance(share, price)
+    assert(Math.ceil((threshold * parseInt(share)) / 100) + price <= threshold)
+    s.coins = threshold - 1
+    assert.equal(provision(s), null)
+    s.coins++
+    assert.equal(provision(s).price, price)
+    assert.equal(s.coins, threshold - price)
+    assert.equal(provision(s), null)
+    assert(validFleet(s))
+    const slot = new FleetSlot(null)
+    assert(slot.persist(s))
+    assert.equal(slot.parse(slot.serialize()).value.run.data.pilot.reserve, share)
+    o.reserve = '101%'
+    assert(!validFleet(s))
+  }
 })
 
 test('upgrade policies use installed equipment, never buy a blueprint and respect exact reserves', () => {
@@ -449,7 +475,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 7
+  newer.run.data.format = 8
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

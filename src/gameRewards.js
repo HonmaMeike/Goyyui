@@ -1,11 +1,13 @@
 import { audio } from './audio.js'
 import { deliverReceipt, offerFor, policy, quota, supplyText, writable } from './fleetSupply.js'
 
-const bridge = typeof window !== 'undefined' && window.RailRewards
-export const hasRewards =
-  !!bridge && typeof bridge.status === 'function' && typeof bridge.perform === 'function'
+// An SDK-free update may still owe a previously earned receipt.
+const bridge = typeof window !== 'undefined' && (window.RailRewards || window.RailCargo)
+export const hasLedger =
+  !!bridge && typeof bridge.status === 'function' && typeof bridge.confirm === 'function'
+export const hasRewards = hasLedger && typeof bridge.perform === 'function'
 export function adState() {
-  if (hasRewards) {
+  if (hasLedger) {
     try {
       const current = JSON.parse(bridge.status())
       if (current.v === 1 && typeof current.state === 'string') return current
@@ -52,13 +54,14 @@ export function resumePendingClock(s, book, now = Date.now()) {
 export class RewardSession {
   constructor(fleet) {
     this.f = fleet
-    if (!hasRewards) return
-    window.railRewardIntent = () => {
-      const command = this.intent
-      this.intent = null
-      if (!command || document.hidden || !this.locked || fleet.closed) return null
-      return command
-    }
+    if (!hasLedger) return
+    if (hasRewards)
+      window.railRewardIntent = () => {
+        const command = this.intent
+        this.intent = null
+        if (!command || document.hidden || !this.locked || fleet.closed) return null
+        return command
+      }
     window.railRewardChanged = () => this.sync()
     // Restore an earned, unacknowledged receipt on the first writable session.
     queueMicrotask(() => this.sync())
@@ -130,7 +133,7 @@ export class RewardSession {
   }
   sync(polling = false, retry = false) {
     const f = this.f
-    if (!hasRewards || f.closed || document.hidden) return
+    if (!hasLedger || f.closed || document.hidden) return
     const state = adState()
     if (this.locked) {
       if (state.hold) return
@@ -154,7 +157,7 @@ export class RewardSession {
     if (message) f.toast(message)
   }
   close() {
-    if (!hasRewards) return
+    if (!hasLedger) return
     this.unlock()
     delete window.railRewardChanged
     delete window.railRewardIntent

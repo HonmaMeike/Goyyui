@@ -101,6 +101,7 @@ try {
   } else {
     for (const d of ['assets', 'bytecode', 'dex']) mkdirSync(file(d))
     copyFileSync(input, file('assets/Rail.html'))
+    copyFileSync(join(root, 'src/rewardPolicy.json'), file('assets/rewardPolicy.json'))
     let manifest = readFileSync(join(src, 'AndroidManifest.xml'), 'utf8')
       .replace('<manifest ', `<manifest package="${app}" `)
       .replace('${applicationId}', app)
@@ -140,6 +141,8 @@ try {
       'bytecode',
       join(src, 'src', 'TrainActivity.java'),
       join(src, 'offline', 'RewardPort.java'),
+      join(src, 'src', 'RewardBook.java'),
+      join(src, 'src', 'DeviceLedger.java'),
       join(src, 'src', 'GameRelease.java'),
       join(src, 'src', 'UpdateBridge.java'),
       join(src, 'src', 'UpdateProvider.java'),
@@ -185,6 +188,8 @@ try {
   assert(info.includes("uses-gl-es: '0x30000'"))
   assert(!/^application-debuggable/m.test(info))
   const permissions = Array.from(info.matchAll(/^uses-permission: name='([^']+)'/gm), (m) => m[1]).sort()
+  const policy = execFileSync('unzip', ['-p', file(name), 'assets/rewardPolicy.json'])
+  assert(policy.equals(readFileSync(join(root, 'src/rewardPolicy.json'))))
   const expected = ['android.permission.INTERNET']
   if (!play) expected.push('android.permission.REQUEST_INSTALL_PACKAGES')
   if (mode !== 'off') {
@@ -194,8 +199,6 @@ try {
       'android.permission.FOREGROUND_SERVICE',
       app + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
     )
-    const policy = execFileSync('unzip', ['-p', file(name), 'assets/rewardPolicy.json'])
-    assert(policy.equals(readFileSync(join(root, 'src/rewardPolicy.json'))))
     for (const notice of ['runtime.txt', 'Apache-2.0.txt', 'Checker-Framework-MIT.txt', 'PRIVACY.md']) {
       const actual = execFileSync('unzip', ['-p', file(name), 'assets/notices/' + notice])
       const origin = notice === 'PRIVACY.md' ? join(root, 'docs') : join(src, 'ads/notices')

@@ -1,10 +1,15 @@
-import { RewardSession, adState, hasRewards, resumePendingClock } from './gameRewards.js'
+import { changeDetail } from './graphics.js'
+import { huntCommand, leaveHunt } from './fleetHunt.js'
+import { cockpit, instruments } from './huntUI.js'
+import { RewardSession, adState, hasLedger, resumePendingClock } from './gameRewards.js'
 import { stock, useFuel, useRepair, supplyText, policy } from './fleetSupply.js'
 import { gearTickets, slotLevel } from './fleetGear.js'
+import { deckCommand } from './fleetDeck.js'
+import { rigCommand, OrderDrag } from './fleetRigUI.js'
 import { supplyHub, gearCommand } from './fleetGearUI.js'
 import { audio } from './audio.js'
 import { chooseFile } from './device.js'
-import { $, text, meter } from './ui.js'
+import { $, text, meter, setAttr, setField } from './ui.js'
 import { icon } from './icons.js'
 import { downloadSave, MAX_SAVE_SIZE } from './saves.js'
 import { passengers } from './fleetCast.js'
@@ -98,6 +103,7 @@ function remember(el) {
     at: el.scrollTop,
     focus: button?.dataset.f,
     id: button?.dataset.id,
+    car: button?.dataset.car,
   }
 }
 function restore(el, old) {
@@ -106,7 +112,7 @@ function restore(el, old) {
   el.querySelectorAll('.fScroll,.fRailTabs').forEach((n, i) => n.scrollTo(...(old.scroll[i] || [0, 0])))
   if (old.focus) {
     const same = [...el.querySelectorAll('[data-f]')].find(
-      (n) => n.dataset.f === old.focus && n.dataset.id === old.id,
+      (n) => n.dataset.f === old.focus && n.dataset.id === old.id && n.dataset.car === old.car,
     )
     same?.focus({ preventScroll: true })
   }
@@ -139,7 +145,7 @@ export class Fleet {
     this.slot = slot
     this.host = host
     this.s = slot.snapshot()
-    if (hasRewards) resumePendingClock(this.s, adState().book)
+    if (hasLedger) resumePendingClock(this.s, adState().book)
     this.fromStation = host.fromStation
     if (this.fromStation) this.page = 'garage'
     const { gap, report } = settleAbsence(this.s)
@@ -152,12 +158,23 @@ export class Fleet {
     this.main = $('.fMain')
     this.events = new AbortController()
     const listen = (el, ev, cb) => el.addEventListener(ev, cb, { signal: this.events.signal })
+    this.orderDrag = new OrderDrag(this)
     listen(this.hud, 'click', (e) => this.click(e))
     listen(this.hud, 'input', (e) => this.input(e))
     listen(this.hud, 'change', (e) => this.change(e))
+    // A plain wheel should also reach the last weapon and the tail cars.
+    // Leave horizontal trackpads, browser zoom and vertical lists alone.
+    listen(this.hud, 'wheel', (e) => {
+      if (e.ctrlKey || e.shiftKey || e.deltaX || !e.deltaY) return
+      const strip = e.target.closest('.rgTools,.htTargets,.htVitals,.fDutyList')
+      if (!strip || strip.scrollWidth <= strip.clientWidth) return
+      e.preventDefault()
+      strip.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 22 : e.deltaMode === 2 ? strip.clientWidth : 1)
+    })
     listen(this.hud, 'pointerdown', (e) => this.press(e))
     listen(this.hud, 'pointermove', (e) => this.spin(e))
-    listen(this.hud, 'pointerup', () => {
+    listen(this.hud, 'pointerup', (e) => {
+      this.orderDrag.end(e)
       this.orbit = null
     })
     listen(this.hud, 'pointercancel', () => this.release())
@@ -177,25 +194,42 @@ export class Fleet {
     return this.stack.at(-1)
   }
   get paused() {
+    if (this.hunt) return !!this.modal || !!this.suspended
     return (
       this.page === 'range' ||
       this.fromStation ||
       this.stopped ||
-      this.stack.some((m) => ['settings', 'pilot', 'tactics', 'supply', 'privacy', 'notice'].includes(m.kind))
+      this.stack.some((m) =>
+        [
+          'settings',
+          'pilot',
+          'tactics',
+          'supply',
+          'privacy',
+          'notice',
+          'htBoard',
+          'htGuide',
+          'rigs',
+          'order',
+        ].includes(m.kind),
+      )
     )
   }
   press(e) {
     this.pressed = e.target.closest('[data-f]')
+    this.orderDrag.start(e)
     const orbit = e.target.closest('[data-orbit]')
     if (!orbit || !e.isPrimary) return
     this.orbit = { start: e.clientX, angle: this.world.angle, id: e.pointerId }
     orbit.setPointerCapture(e.pointerId)
   }
   spin(e) {
+    this.orderDrag.move(e)
     if (this.orbit?.id !== e.pointerId) return
     this.world.angle = this.orbit.angle + (e.clientX - this.orbit.start) * 0.012
   }
   release() {
+    this.orderDrag?.cancel()
     this.pressed = null
     this.orbit = null
   }
@@ -213,6 +247,15 @@ export class Fleet {
     if (n.id === 'fAim' && m?.kind === 'gun') {
       aimAt(this.s, m.car, m.index, n.value)
       this.mutated({ message: '索敌策略已更新', model: false })
+    }
+    if (n.id === 'htThreatPick' && m?.kind === 'htBoard') {
+      const level = Number(n.value)
+      if (Number.isInteger(level) && level >= 1 && level <= n.options.length) {
+        m.level = level
+        this.drawModal(true)
+        this.box.querySelector('#htThreatPick')?.focus({ preventScroll: true })
+      }
+      return
     }
     if (n.id === 'fRoute' && m?.kind === 'route') {
       m.stage = Number(n.value)
@@ -255,8 +298,10 @@ export class Fleet {
       .forEach((n) =>
         n.setAttribute('aria-pressed', String((page === 'range' ? 'garage' : page) === n.dataset.id)),
       )
-    if (page === 'fight') el.innerHTML = arena(s, this.showDuty, this.host.storyStage)
-    else if (page === 'garage') el.innerHTML = garage(s, this.car, this.look, canUndoFit(s, this.fitChange))
+    if (page === 'hunt') el.innerHTML = cockpit(this.hunt)
+    else if (page === 'fight') el.innerHTML = arena(s, this.showDuty, this.host.storyStage)
+    else if (page === 'garage')
+      el.innerHTML = garage(s, this.car, this.look, canUndoFit(s, this.fitChange), this.fromStation)
     else if (page === 'range') el.innerHTML = rangePage(this.rangeGun, this.rangeMod, this.slowMo)
     else if (page === 'crew') {
       el.innerHTML = roster(s, this.filters)
@@ -281,7 +326,8 @@ export class Fleet {
         : page === 'range'
           ? { gun: this.rangeGun, mod: this.rangeMod }
           : null
-    this.world.display(page, preview, changed, this.room)
+    this.world.display(page, preview, changed, this.room, this.hunt)
+    if (this.hunt) this.hunt.bind()
     this.lastRank = rankOf(s)
     this.host.camera.refresh()
     this.refresh()
@@ -317,6 +363,7 @@ export class Fleet {
     this.render(old === page)
   }
   returnToBattle() {
+    if (this.hunt) return this.hunt.pause(true)
     if (this.page === 'range') return this.go('garage')
     if (!this.fromStation) return this.go('fight')
     this.close()
@@ -353,6 +400,7 @@ export class Fleet {
     if (!this.modal) return
     const m = this.modal
     const old = keep ? remember(this.box) : m.at
+    this.orderDrag.cancel()
     this.box.dataset.kind = m.kind
     this.box.innerHTML = content(this, m)
     enlarge(this.box, !!m.zoom)
@@ -364,12 +412,14 @@ export class Fleet {
     if (m.kind === 'trips') this.tripUI()
   }
   close() {
+    this.orderDrag.cancel()
     this.stack = []
     if (this.box.open) this.box.close()
     this.box.replaceChildren()
   }
   back() {
     if (this.rewards?.locked) return
+    if (this.modal?.kind === 'htEnd') return leaveHunt(this)
     if (this.stack.length > 1) {
       this.stack.pop()
       this.drawModal()
@@ -437,7 +487,12 @@ export class Fleet {
       el.style.setProperty('--order', order++)
       el.classList.remove('wrapped')
       el.querySelector('.fTicketBack')?.remove()
-      if (passengers[r.id].rank === 2) rare = true
+      if (passengers[r.id].rank === 2) {
+        rare = true
+        const signal = this.box.querySelector('[data-wave="' + i + '"]')
+        signal.style.setProperty('--order', order - 1)
+        signal.hidden = false
+      }
     }
     if (!order) return
     audio.fx(rare ? 'rare' : only === undefined ? 'arrive' : 'ding')
@@ -463,6 +518,10 @@ export class Fleet {
     accrue(s, Date.now(), b.kit.perMin)
     audio.unlock()
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
+    if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
+    if (f.startsWith('ht')) return huntCommand(this, button, e)
+    if (f.startsWith('deck')) return deckCommand(this, button)
+    if (f.startsWith('rig')) return rigCommand(this, button)
     if (f.startsWith('gear')) return gearCommand(this, button)
     if (Object.hasOwn(journeyCommands, f)) return journeyCommands[f](this, id, e)
     if (Object.hasOwn(pilotCommands, f)) return pilotCommands[f](this, id)
@@ -511,6 +570,13 @@ export class Fleet {
         this.close()
         this.savePoint()
         return host.sprint()
+      case 'picture': {
+        const saved = changeDetail(this.view, id)
+        this.resize()
+        this.drawModal(true)
+        if (!saved) this.toast('已临时应用画质，当前设备无法保存偏好')
+        return
+      }
       case 'sound':
         host.sound()
         return this.drawModal(true)
@@ -561,7 +627,7 @@ export class Fleet {
       case 'import':
         return chooseFile($('#fImport'))
       case 'accept': {
-        if (hasRewards && adState().book?.pending)
+        if (hasLedger && adState().book?.pending)
           return this.toast('请先在补给站领取待入账物资，再导入其他存档')
         if (m.kind !== 'import' || !this.slot.replace(m.raw)) return this.toast('无法导入该存档')
         const data = this.slot.snapshot()
@@ -608,6 +674,13 @@ export class Fleet {
       case 'duty':
         this.close()
         return this.toggleDuty()
+      case 'dutyPage': {
+        const list = $('.fDutyList')
+        const step = list.children[1].offsetLeft - list.children[0].offsetLeft
+        const cells = Math.max(1, Math.floor((list.clientWidth + 5) / step))
+        list.scrollBy({ left: n * cells * step, behavior: this.world.still ? 'instant' : 'smooth' })
+        return
+      }
       case 'inspectCar':
         if (this.have(id)) this.go('garage')
         return
@@ -757,6 +830,9 @@ export class Fleet {
       case 'gun':
         return this.open('gun', { index: n, car: this.car })
       case 'seeGun':
+        if (n === -2 && ['silo', 'carrier'].includes(car))
+          return this.open('pick', { car, index: -1, free: false })
+        if (!carOf(s, car)?.mounts[n]) return
         return this.open('gun', { index: n, car })
       case 'removeGun':
         if (install(s, m.car, m.index, null)) this.mutated({ message: '已卸下炮塔' })
@@ -936,18 +1012,26 @@ export class Fleet {
     }
   }
   focusEnemy(x, y) {
+    if (this.hunt) return this.hunt.pick(x, y)
     if (!this.paused && this.battle.target(this.world.pick(x, y))) audio.fx('inRange')
   }
   toggleDuty() {
     this.showDuty = !this.showDuty
     $('.fBadges').hidden = !this.showDuty
-    this.toast(this.showDuty ? '点值班牌进入相应车厢' : '已隐藏值班牌')
+    this.toast(
+      this.showDuty
+        ? $('.fDutyList')
+          ? '左右翻看值班牌 · 点车厢整备'
+          : '点值班牌进入相应车厢'
+        : '已隐藏值班牌',
+    )
   }
   keyboard(e, code) {
     if (e.repeat && ['Space', 'Enter'].includes(code)) {
       e.preventDefault()
       return
     }
+    if (this.hunt) return this.hunt.key(e, code)
     if (storyKeys(this, e, code)) return
     if (this.modal) {
       if (this.modal.kind === 'person' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
@@ -1041,6 +1125,7 @@ export class Fleet {
     return b.lastTalent && b.time - b.lastTalent.at < 1.6 && !b.result ? b.lastTalent : null
   }
   refresh() {
+    if (this.hunt) return instruments(this.hunt)
     if (this.modal?.kind === 'supply' && this.modal.refreshAt <= Date.now()) {
       delete this.modal.refreshAt
       this.drawModal(true)
@@ -1106,7 +1191,7 @@ export class Fleet {
       $('#fWeather'),
       icon(weather.icon, 17) + '<span>' + (b.region === 'rust' ? '地图' : weather.weather) + '</span>',
     )
-    pin.title = '打开巡航地图 · ' + weather.weather
+    setField(pin, 'title', '打开巡航地图 · ' + weather.weather)
     pin.classList.toggle('active', b.region !== 'rust' && weatherHigh(b.time))
     text('#fLv', '机车 Lv.' + s.cars[0].lv)
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
@@ -1132,23 +1217,26 @@ export class Fleet {
     setHTML($('.fLive'), liveRow(b.lastShot || b.kit.turrets[0], this.recentTalent()))
     const pilot = s.pilot
     $('#pilotPin').classList.toggle('running', pilot.on)
-    $('#pilotPin').setAttribute('aria-label', '智能值守' + (pilot.on ? '已开启' : '已关闭'))
+    setAttr($('#pilotPin'), 'aria-label', '智能值守' + (pilot.on ? '已开启' : '已关闭'))
     text('[data-f="speed"]', s.speed + '×')
-    $('[data-f="speed"]').setAttribute('aria-label', '战斗速度 ' + s.speed + ' 倍，点击切换')
+    setAttr($('[data-f="speed"]'), 'aria-label', '战斗速度 ' + s.speed + ' 倍，点击切换')
     const pause = $('[data-f="pause"]')
     setHTML(pause, icon(this.stopped ? 'play' : 'pause', 18))
-    pause.setAttribute('aria-label', this.stopped ? '继续战斗' : '暂停战斗')
+    setAttr(pause, 'aria-label', this.stopped ? '继续战斗' : '暂停战斗')
     const result = $('#fResult')
-    result.hidden = !b.result
+    setField(result, 'hidden', !b.result)
     if (b.result) setHTML(result, resultRibbon(b))
     const next = $('#fChallenge')
-    next.hidden = s.auto || !!b.result
+    setField(next, 'hidden', s.auto || !!b.result)
     if (!next.hidden) text('#fChallenge', '挑战第 ' + (s.best + 1) + ' 关 ›')
     for (const el of this.main.querySelectorAll('.fSkill')) {
       const skill = el.dataset.id,
         t = b.cool[skill]
-      el.disabled =
-        this.stopped || t > 0 || !!b.result || (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length)
+      setField(
+        el,
+        'disabled',
+        this.stopped || t > 0 || !!b.result || (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length),
+      )
       el.querySelector('i').style.transform = 'scaleY(' + t / (skill === 'repair' ? 16 : b.kit.pulseCd) + ')'
       const remain = t > 0 ? Math.ceil(t) + 's' : ''
       const em = el.querySelector('em')
@@ -1156,6 +1244,7 @@ export class Fleet {
     }
   }
   update(dt) {
+    if (this.hunt) return this.hunt.update(dt)
     const b = this.battle
     if (this.modal?.task) activityTick(this, dt)
     if (!this.paused) {
@@ -1217,6 +1306,11 @@ export class Fleet {
   returned(inUpdates = false) {
     if (!this.suspended) return
     this.suspended = false
+    if (this.hunt) {
+      this.savePoint()
+      if (!this.modal && !this.hunt.battle.result) this.hunt.pause()
+      return
+    }
     const live = !inUpdates && !this.paused && (!this.modal || this.modal.kind === 'idle')
     const { gap, report } = settleAbsence(this.s, Date.now(), live)
     if (report) {
@@ -1234,6 +1328,7 @@ export class Fleet {
       id: this.id,
       fleet: true,
       tab: this.page,
+      hunt: this.hunt?.snapshot(),
       range: this.world.range?.info(),
       dialog: this.modal?.kind || '',
       paused: this.paused,
@@ -1273,7 +1368,7 @@ export class Fleet {
   }
   draw(dt) {
     this.drawTime += dt
-    if (dt && this.s.pilot.eco && this.drawTime < 1 / 30 - 0.0005) return
+    if (dt && this.view.eco && this.drawTime < 1 / 30 - 0.0005) return
     this.world.draw(this.drawTime, this.paused, this.modal ? 0 : this.slowMo ? 0.4 : 1)
     if (this.world.range) {
       const { shots, hits, damage } = this.world.range

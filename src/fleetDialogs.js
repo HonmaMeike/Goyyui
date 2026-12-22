@@ -1,3 +1,5 @@
+import { pictureSettings } from './graphics.js'
+import { rigDialog } from './fleetRigUI.js'
 import { settingsEntry, supplyDialog } from './fleetSupplyUI.js'
 import { activePlacement } from './gameRewards.js'
 import { offerFor } from './fleetSupply.js'
@@ -43,6 +45,7 @@ import {
   countCrew,
   goalState,
   goals,
+  specialty,
   efficiency,
   capacity,
   bundles,
@@ -73,7 +76,7 @@ import {
   pairList,
   slotPanel,
 } from './fleetPanels.js'
-const slotLabel = (t) => chassis[t.car].name + ' · ' + (t.slot === -1 ? t.name : t.slot + 1 + ' 号炮')
+const slotLabel = (t) => chassis[t.car].name + ' · ' + (t.slot < 0 ? t.name : t.slot + 1 + ' 号炮')
 function face(id) {
   return id === null ? `<span class="fEmpty">${icon('plus')}</span>` : portrait(id)
 }
@@ -107,7 +110,7 @@ function engineering(s) {
   <span>${next ? '距下一阶段还差 ' + (next.xp - xp) : '全部工程阶段已解锁'}</span>
   <div><i style="width:${next ? (100 * xp) / next.xp : 100}%"></i></div></div>
   ${notice(`车头 Lv.${s.cars[0].lv}。车厢星级与炮位等级不能超过车头。工程阶段决定可抽取的装备、车头等级与装备星级上限。`)}
-  ${notice('巡航首通 +5，重打获胜 +1，离线值守同样累计。领取主线通关任务 +35，重逢车票和急援任务各 +10。工程经验不会被消耗。')}
+  ${notice('追猎每档首胜 +8。巡航首通 +5，重打获胜 +1，离线值守同样累计。领取主线通关任务 +35，重逢车票和急援任务各 +10。工程经验不会被消耗。')}
   <div class="fRankPath">${ranks
     .map(
       (r, i) => `<div class="${rank === i ? 'current' : rank > i ? 'done' : ''}">
@@ -212,6 +215,15 @@ function gunList(s, { car, index }) {
     slot = c.mounts[index],
     chosen = slot.gun
   const t = postAt(s, car, index)
+  const base = stats(s).dps
+  const estimate = (gun) => {
+    if (gun === chosen) return `<small>当前全列 ${compact(Math.round(base))} / 秒</small>`
+    const mounts = c.mounts.map((m, i) => (i === index ? { ...m, gun } : m))
+    const draft = { ...s, cars: s.cars.map((a) => (a === c ? { ...c, mounts } : a)) }
+    const dps = stats(draft).dps
+    const diff = Math.round(dps) - Math.round(base)
+    return `<small class="rigDelta" data-gain="${Math.sign(diff)}">全列 ${compact(Math.round(dps))} / 秒（${diff > 0 ? '+' : ''}${compact(diff)}）</small>`
+  }
   const top = chosen
     ? `<div class="fGunNow">
  <div class="fRow">${labelGun(chosen)}
@@ -225,7 +237,7 @@ function gunList(s, { car, index }) {
  </div>`
     : ''
   return `${titleRow(chassis[car].name + ' · ' + (index + 1) + ' 号位', currency('coins', s.coins))}
- ${slotPanel(s, car, index, true)}${top}${notice('每升 1 级，炮位伤害加成提高 7%。换炮保留等级和炮手，卸下让炮手休息。炮塔只从补给抽取，全列可重复安装。')}
+ ${slotPanel(s, car, index, true)}${top}${notice('每升 1 级，炮位伤害加成提高 7%。换炮保留等级和炮手，卸下让炮手休息。炮塔只从补给抽取，全列可重复安装。下方按当前炮手和装配对比全列基础秒伤，未计入溅射、克制和联动。')}
  <div class="fGunGrid">${gunIds
    .map((id) => {
      const w = weapons[id],
@@ -235,6 +247,7 @@ function gunList(s, { car, index }) {
      return `<button data-f="${locked ? 'engineering' : owned ? 'install' : 'gearGo'}" data-pool="gun" ${code(id)} aria-pressed="${equipped}" style="--hue:${tint(w.paint)}" ${equipped ? 'disabled' : ''}>
   <span>${icon(w.icon, 23)} <b>${w.name}</b></span>
   <small>${w.text}</small>
+  ${owned ? estimate(id) : ''}
   <span>${owned ? '★' + owned : locked ? '未入池' : '未获得'}<strong>${equipped ? '已安装' : owned ? '免费安装' : locked ? '工程 ' + ranks[gunRank(id)].name + ' 开放' : '定向补给'}</strong></span></button>`
    })
    .join('')}</div>`
@@ -264,7 +277,7 @@ function picker(s, m) {
    ids
      .map((p) => {
        const duty = workers.get(p.id),
-         match = to.gun ? to.gun === p.gun : to.car === p.car
+         match = specialty(p, to)
        return `<button class="fListItem" data-f="assign" data-id="${p.id}">
     ${portrait(p.id)}<span><b>${p.name} ${match ? ' · 专长' : ''}</b><small>${duty ? slotLabel(duty) : '待命 · ' + p.job}</small>${s.mail.includes(p.id) ? `<small>★ ${p.talent}</small>` : ''}</span>
     <strong>${efficiency(s, to, p.id)}%</strong><em>${duty ? '调岗' : '上岗'}</em></button>`
@@ -333,6 +346,11 @@ function tasks(s, records) {
        engine: 'fitNext',
        branch: 'hangNext',
        full: 'hangNext',
+       arsenal: 'hangNext',
+       rivals: 'htBoard',
+       spoils: 'htBoard',
+       ark: 'htBoard',
+       unbroken: 'htBoard',
      }[g.id]
      return `<div class="fListItem fGoal"><span><b>${g.name}${storyCredit[g.id] ? ' · 工程 +' + storyCredit[g.id] : ''}</b><small>${g.desc} ${g.value}/${g.target}</small><span class="fRewards">${money(g.reward)}</span></span>
    ${g.done ? '<small>已领</small>' : g.ready ? action('goal', '领取', '', 'fGold fSmall', code(g.id)) : action(target, '前往', 'arrow', 'fSmall', code(g.id))}</div>`
@@ -348,7 +366,7 @@ function report(s, b) {
  <div class="fList">${k.turrets
    .map(
      (t) => `<button class="fListItem" data-f="seeGun" data-car="${t.car}" data-id="${t.slot}">
- ${face(t.person)}<span><b>${t.name}</b><small>${chassis[t.car].name} · ${passengers[t.person]?.name || '机械托管'}</small>
+ ${face(t.person)}<span><b>${t.name}</b><small>${chassis[t.car].name} · ${t.aux ? '工作岗 · ' : ''}${passengers[t.person]?.name || '机械托管'}</small>
  ${t.talents.length ? `<small>★ ${t.talents.map((id) => passengers[id].talent).join(' · ')}</small>` : ''}</span><strong>${compact(t.hit / t.cd)}/秒</strong>${icon('arrow', 18)}</button>`,
    )
    .join('')}</div>
@@ -373,9 +391,23 @@ function instructions() {
     [
       'route',
       '改装与主线',
-      '巡航与主线共用列车。车库可直接升到新炮位，免费整备只补空炮位和空岗。点「主线」带车出发，回巡航时从当前关重新开战。',
+      '巡航、追猎与主线共用列车。车库可直接升到新炮位，免费整备只补空炮位和空岗。点「主线」带车出发，回巡航时从当前关重新开战。',
     ],
-    ['orbit', '自由视角', '双指拖动、捏合缩放，点「视角」后可单指旋转。电脑右键拖动，滚轮缩放，Z 回正。'],
+    [
+      'shot',
+      '钢铁追猎',
+      '选择平行轨道的敌车。点敌车或下方目标集火，点己方车厢后抢修。Q 脉冲打断，W 屏障减伤，E 抢修。A 开关自动技能，P 暂停查看战报。撤退不扣物资，战后自动恢复整列车。',
+    ],
+    [
+      'formation',
+      '编排与进化',
+      '在车库拖动车厢或用箭头调位。击破 1、3、6 种敌车并达到对应炮塔星级，解锁三阶进化。保住物资车缴获组件。路线与组件留在炮位上，换炮保留。',
+    ],
+    [
+      'orbit',
+      '自由视角',
+      '双指拖动、捏合缩放，点「视角」后可单指旋转。电脑右键拖动，滚轮缩放，Z 回正。按 H 换镜头，追猎中按 C。',
+    ],
     [
       'route',
       '世界地图 · M',
@@ -409,7 +441,7 @@ function instructions() {
     [
       'cannon',
       '炮塔专精与试射',
-      '同型炮塔共用星级，炮位等级留在原位。3 星可选专属弹药或狙击，免费切换。车库试射场可试用全部 8 种基础炮塔。',
+      '同型炮塔共用星级，炮位等级留在原位。3 星可选专属弹药或狙击，免费切换。车库试射场可免费试用全部 16 种炮塔。',
     ],
     [
       'people',
@@ -445,10 +477,11 @@ function instructions() {
     .join('')}</div>
  ${actions(action('toGarage', '去车库', 'gear', 'fGold'))}`
 }
-function settings(s, slot, issue) {
+function settings(s, slot, issue, view) {
   const warn = issue || slot.message
   return `<div class="fSettings">
  <div>${action('help', '玩法说明', 'help')}${action('sound', audio.on ? '声音开' : '声音关', audio.on ? 'sound' : 'mute')}${document.fullscreenEnabled ? action('full', '全屏切换', 'full') : ''}</div>
+ ${pictureSettings(view)}
  ${titleRow('列车巡航 · 本机存档', slot.protected || slot.localOnly || slot.status === 'conflict' ? '仅暂存' : '自动保存')}
  <div class="fNumbers">${infoRow('已通关', s.best)}${infoRow('累计胜场', s.wins)}${infoRow('乘客', countCrew(s) + '/80')}</div>
  ${warn ? `<p class="fWarn">${warn}</p>` : notice('换设备前请导出。远征存档包含共享列车，主线存档包含旅程进度。')}
@@ -539,6 +572,17 @@ function results(s, m) {
     </div>`
     })
     .join('')}</div>
+  <div class="fRareWave" aria-live="polite">
+    ${m.drawn
+      .map((item, i) => {
+        const p = passengers[item.id]
+        if (p.rank !== 2) return ''
+        return `<button type="button" data-f="person" ${code(p.id)} data-wave="${i}" ${m.seen.has(i) ? '' : 'hidden'}>
+        ${portrait(p.id)}<span><b>SSR · ${p.name}\u3000${p.job}</b><small>${p.quote}</small></span>${icon('star', 23)}
+      </button>`
+      })
+      .join('')}
+  </div>
   <div class="fOpenTickets" ${pending ? '' : 'hidden'}>
     <span>轻点车票，逐张揭晓</span>${action('revealAll', `全部揭晓 · ${pending}`, 'ticket', 'fGold')}</div>
   <div class="fGatherResults" ${pending ? 'hidden' : ''}>
@@ -564,7 +608,9 @@ function tactics(f) {
    </div>
    ${actions(action('close', '返回巡航', 'back', 'fGold'))}`
 }
+import { huntDialog } from './huntUI.js'
 function board(f, m) {
+  if (m.kind.startsWith('ht')) return huntDialog(f, m)
   const { s, battle: b, host, slot } = f,
     p = passengers[m.id]
   switch (m.kind) {
@@ -572,6 +618,9 @@ function board(f, m) {
     case 'privacy':
     case 'notice':
       return supplyDialog(f, m)
+    case 'rigs':
+    case 'order':
+      return rigDialog(f, m)
     case 'gearEquip':
     case 'gearResults':
     case 'gearLog':
@@ -606,7 +655,7 @@ function board(f, m) {
     case 'wallet':
       return ['货币一览', wallet(s)]
     case 'settings':
-      return ['设置与存档', settings(s, slot, f.issue)]
+      return ['设置与存档', settings(s, slot, f.issue, f.view)]
     case 'help':
       return ['乘车手册', instructions()]
     case 'pairs':
@@ -677,7 +726,7 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice(m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
+        `${notice(m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
    ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}

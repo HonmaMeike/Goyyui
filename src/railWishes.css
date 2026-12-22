@@ -146,6 +146,60 @@
   font-size: 0.9em;
   color: #c9d9f0;
 }
+.fRareWave > button:not([hidden]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 13px;
+  padding: 8px 18px 8px 10px;
+  margin-top: 10px;
+  width: 100%;
+  color: #ffe3a9;
+  border: 1px solid #fbd48f96;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #84542c, #34283c 62%, #242740);
+  box-shadow: inset 0 0 25px #ffae4326;
+}
+.fRareWave .fArt {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #ffdc93;
+}
+.fRareWave small {
+  display: block;
+  color: #ffecd6;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.fRareWave svg {
+  margin-left: auto;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fRareWave > button:not([hidden]) {
+    animation: fSignal 0.45s cubic-bezier(0.15, 0.83, 0.3, 1) calc(0.2s + 0.074s * var(--order, 0)) both;
+  }
+  .fRareWave button:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(120deg, transparent 42%, #ffeaaf59 51%, transparent 60%) 125% 0 / 300% 100%
+      no-repeat;
+    animation: fFoil 1.07s ease-out calc(0.4s + 0.074s * var(--order, 0)) both;
+  }
+}
+@keyframes fSignal {
+  from {
+    opacity: 0;
+    transform: translateX(-11px);
+  }
+}
 .fLetterCard {
   position: relative;
 }

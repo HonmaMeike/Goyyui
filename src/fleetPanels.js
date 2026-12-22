@@ -1,3 +1,4 @@
+import { rigAt, routeNames, partUsed, partLimit } from './fleetArsenal.js'
 import { stock, alloyDiscount } from './fleetSupply.js'
 import { activePlacement } from './gameRewards.js'
 import { gearTickets, partCost, slotLevel } from './fleetGear.js'
@@ -125,6 +126,29 @@ export const stageName = (n) => regionAt(n).name
 function skill(key, bind, symbol, label) {
   return `<button data-f="skill" data-id="${key}" class="fSkill"><i></i><span>${icon(symbol, 26)}<em></em></span><b>${label}</b><kbd>${bind}</kbd></button>`
 }
+// A long consist can project several cars onto the same few pixels.
+// Keep their controls in train order even with a head-on camera.
+function dutyBoard(s, visible) {
+  const strip = s.cars.length > 5
+  const badges = s.cars
+    .map((c, i) => {
+      const person = passengers[c.work],
+        name = chassis[c.id].name,
+        duty = person?.name || '空岗',
+        count = c.mounts.filter((a) => a.op !== null).length + '/' + c.mounts.filter((a) => a.gun).length
+      return `<button data-f="inspectCar" ${code(c.id)} class="fBadge" title="${name} · ${duty}" aria-label="整备${name} · ${duty}值班，${count} 炮手" style="--hue:${tint(chassis[c.id].paint)}">
+        ${person ? portrait(person.id) : icon('plus', 18)}
+        <span>${strip ? `<b>${String(i + 1).padStart(2, '0')}</b> ${name}` : duty}<small>${strip ? duty + ' · ' : ''}${count} 炮手</small></span></button>`
+    })
+    .join('')
+  if (!strip) return `<div class="fBadges" ${visible ? '' : 'hidden'}>${badges}</div>`
+  return `<div class="fBadges fDutyStrip" role="group" aria-label="全列值班 · ${s.cars.length} 节" ${visible ? '' : 'hidden'}>
+    <button data-f="dutyPage" data-id="-1" aria-label="向车头翻页">${icon('back', 19)}</button>
+    <div class="fDutyList">${badges}</div>
+    <button data-f="dutyPage" data-id="1" aria-label="向车尾翻页">${icon('arrow', 19)}</button>
+  </div>`
+}
+
 export function arena(s, showDuty, storyStage) {
   return `<div class="fArena">
   <div class="fBattleTop">
@@ -142,16 +166,9 @@ export function arena(s, showDuty, storyStage) {
   </div>
   <div class="fFocus" aria-hidden="true"></div>
   <div class="fSceneInput" data-f="aimEnemy"></div>
+  <button class="fGlass htEntry" data-f="htBoard" aria-label="钢铁追猎">${icon('shot', 19)}追猎</button>
   ${cameraTools()}
-  <div class="fBadges" ${showDuty ? '' : 'hidden'}>${s.cars
-    .map((c) => {
-      const person = passengers[c.work],
-        name = chassis[c.id].name,
-        duty = person?.name || '空岗'
-      return `<button data-f="inspectCar" ${code(c.id)} class="fBadge" title="${name} · ${duty}" aria-label="整备${name} · ${duty}值班" style="--hue:${tint(chassis[c.id].paint)}">
-      ${person ? portrait(person.id) : icon('plus', 18)}<span>${duty}<small>${c.mounts.filter((a) => a.op !== null).length} / ${c.mounts.filter((a) => a.gun).length} 炮手</small></span></button>`
-    })
-    .join('')}</div>
+  ${dutyBoard(s, showDuty)}
   <div id="fResult" hidden></div>
   <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
   <div class="fBattleBar">
@@ -173,7 +190,7 @@ export function liveRow(t, ability) {
     return `${portrait(who.id)}<span class="fSpark"><b>${who.name} <small>天赋发动</small></b><small>${icon('star', 13)} ${who.talent}</small></span>`
   }
   const p = passengers[t.person]
-  return `${p ? portrait(p.id) : `<span class="fLoc">${icon('cannon', 22)}</span>`}<span><b>${p?.name || '机械托管'}<small>${weapons[t.gun].name}</small></b><small>${chassis[t.car].name} · ${t.slot + 1} 号炮</small></span>`
+  return `${p ? portrait(p.id) : `<span class="fLoc">${icon('cannon', 22)}</span>`}<span><b>${p?.name || '机械托管'}<small>${weapons[t.gun].name}</small></b><small>${chassis[t.car].name} · ${t.aux ? '机组支援' : t.slot + 1 + ' 号炮'}</small></span>`
 }
 export function currentTip(s, b) {
   if (b.result) return b.result.win ? '全列整备中' : '提高火力，准备再战'
@@ -202,6 +219,20 @@ export function carBonus(s, c) {
       return '耐久 +' + Math.round(n)
     case 'cargo':
       return '巡航 +' + Math.round(n) + '/分'
+    case 'silo':
+    case 'carrier':
+      return '支援攻击 ' + Math.round(n)
+    case 'aegis':
+      return '相邻护盾 +' + Math.round(n)
+    case 'reactor':
+      return '火力与供能 +' + numberLabel(n)
+    case 'biolab':
+      return '变异增伤 +' + numberLabel(n)
+    case 'radar':
+      return '提前锁敌 ' + Math.min(0.5, n).toFixed(2) + ' 秒'
+    case 'hauler':
+      return '铆币收益 +' + numberLabel(n)
+    case 'medic':
     case 'forge':
       return '修复 +' + n.toFixed(1) + '/秒'
     case 'engine':
@@ -298,8 +329,10 @@ export function slotPanel(s, id, index, batch = false) {
         : ''
     extra = `<div class="spAlloy"><span>合金 ${s.freight.alloy} / ${stock.alloyCost}<small>单级可省 ${price - discount} 铆币</small></span>${use}${action('supply', enough ? '物资仓' : '工坊补给', 'chest', 'fSmall', code('workshop'))}</div>`
   }
+  const rig = rigAt(s, id, index)
   return `<div class="geSlot"><span>${index + 1} 号炮位 <b>Lv.${compact(level)}</b><small>伤害 +${compact((level - 1) * 7)}%</small></span>${n > 0 ? step(1) : head.lv >= ceiling(s, 'car', head.lv) ? action('engineering', '工程 ' + ranks[upgradeRank('car', level + 1)].name, 'lock', 'fSmall') : action('slotRaise', '升车头 Lv.' + (head.lv + 1), 'train', 'fSmall', info)}
-  ${batch && n > 1 ? step(n) : ''}</div>${extra}`
+  ${batch && n > 1 ? step(n) : ''}</div>${extra}
+ <button class="rigAccess" data-f="rigOpen" ${info}>${icon('tune', 16)} 武器进化 · ${routeNames[rig.route]}<span>组件 ${partUsed(rig.parts)} / ${partLimit(level)} ${icon('arrow', 15)}</span></button>`
 }
 function starControl(s, c) {
   const count = s.gear.car.parts[c.id],
@@ -324,11 +357,11 @@ function starButton(s, c, n = 1, expand = false) {
     info + ' data-n="' + n + '"',
   )
 }
-export function garage(s, id, look, undo = false) {
+export function garage(s, id, look, undo = false, fromStation = false) {
   const rank = rankOf(s),
     xp = experience(s),
     next = ranks[rank + 1]
-  const list = carIds
+  const list = [...s.cars.map((c) => c.id), ...carIds.filter((k) => !carOf(s, k))]
     .map((k) => {
       const a = chassis[k],
         owned = carOf(s, k)
@@ -344,7 +377,26 @@ export function garage(s, id, look, undo = false) {
   const top = `<div class="fCarHead"><div><small>${c ? '列车编组 ' + idLabel(s.cars.indexOf(c)) : '待抽取'} / ${item.role}</small>
  <h2>${item.name} ${c ? `<i>${grade(id, c.lv)}</i>` : ''}</h2></div>
  <button class="fEngineering" data-f="engineering"><span>工程 ${ranks[rank].name} ${icon('arrow', 14)}</span><small>${next ? xp + ' / ' + next.xp + ' 经验' : '全阶段解锁'}</small>
- <i style="width:${next ? (xp / next.xp) * 100 : 100}%"></i></button></div><div class="fCarBrief"><p class="fNote">${item.text}</p>${action('report', '属性', 'pulse', 'fSmall fGhost')}</div>`
+ <i style="width:${next ? (xp / next.xp) * 100 : 100}%"></i></button></div><div class="fCarBrief"><p class="fNote">${item.text}</p>${action('report', '属性', 'pulse', 'fSmall fGhost')}</div>
+ <div class="rigDock">${action('rigOrder', '编排车厢', 'formation', 'fSmall')}${
+   c
+     ? action(
+         'rigOpen',
+         '武器进化',
+         'tune',
+         'fSmall',
+         code(
+           Math.max(
+             0,
+             c.mounts.findIndex((m) => m.gun),
+           ),
+         ) +
+           ' data-car="' +
+           c.id +
+           '"',
+       )
+     : ''
+ }${fromStation ? '' : action('htBoard', '追猎', 'shot', 'fSmall')}</div>`
   let body
   if (c) {
     const engine = id === 'engine',

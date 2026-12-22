@@ -161,6 +161,39 @@ export const audio = {
         tone(740, 202, 0.29, 'sine', 0.14)
         tone(1108, 277, 0.22, 'triangle', 0.087)
         break
+      case 'gun-void':
+        tone(347, 33, 0.69, 'sine', 0.22)
+        tone(519, 44, 0.63, 'triangle', 0.1, 0.12)
+        break
+      case 'gun-orbit':
+        tone(1280, 1640, 0.58, 'sine', 0.045)
+        noise(0.28, 0.22, 1320, 0.58)
+        tone(90, 22, 0.39, 'triangle', 0.26, 0.59)
+        break
+      case 'gun-swarm':
+        for (const d of [0, 0.08, 0.19]) tone(180, 515, 0.23, 'triangle', 0.085, d)
+        break
+      case 'gun-barrage':
+        for (const d of [0, 0.048, 0.095, 0.15]) noise(0.18, 0.115, 1520, d)
+        tone(112, 487, 0.41, 'sine', 0.1)
+        break
+      case 'gun-plasma':
+        tone(736, 115, 0.35, 'triangle', 0.17)
+        tone(1020, 212, 0.32, 'sine', 0.1)
+        break
+      case 'gun-saw':
+        tone(150, 472, 0.29, 'sawtooth', 0.045)
+        noise(0.15, 0.081, 2120, 0.26)
+        break
+      case 'gun-acid':
+        noise(0.36, 0.14, 1740)
+        tone(804, 353, 0.13, 'sine', 0.06, 0.22)
+        break
+      case 'gun-gauss':
+        tone(155, 1024, 0.14, 'sine', 0.14)
+        noise(0.26, 0.26, 1820, 0.14)
+        tone(168, 25, 0.5, 'triangle', 0.28, 0.14)
+        break
       case 'gun-burst':
         for (const d of [0, 0.049, 0.098]) {
           noise(0.055, 0.104, 2400, d)

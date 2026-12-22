@@ -249,7 +249,7 @@ try {
   console.log(
     'PASS',
     touch ? 'touch + ' + sizes.length + ' station sizes' : 'mouse + keyboard',
-    'orbit, zoom, aim, refit, undo, all 8 live trials, shared train and station return',
+    `orbit, zoom, aim, refit, undo, all ${gunIds.length} live trials, shared train and station return`,
   )
 } catch (error) {
   await shot('failure')

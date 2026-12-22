@@ -128,7 +128,7 @@ h3 {
   transition: filter 0.5s;
 }
 .rail .art {
-  background-image: url(asset:rail.webp);
+  background-image: url(asset:hunt.webp);
   background-position: center 38%;
 }
 .art:after {

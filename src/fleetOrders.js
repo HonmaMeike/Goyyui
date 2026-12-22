@@ -1,7 +1,14 @@
 // Persist only settings and settled counters. No live targets or cooldowns.
 export const dutyInterval = 5 * 60000
 export const repairLevels = [0, 40, 60, 75]
-export const reserves = [0, 1000, 5000, 20000]
+export const reserves = [0, 1000, 5000, 20000, '10%', '25%', '50%', '75%']
+// A percentage protects that share of the balance immediately before each
+// purchase. The preview, active patrol and offline simulator share one gate.
+export function requiredBalance(reserve, price) {
+  if (typeof reserve === 'number') return price + reserve
+  if (!reserves.includes(reserve)) return Infinity
+  return Math.ceil((price * 100) / (100 - Number.parseInt(reserve, 10)))
+}
 export const priorities = ['off', 'even', 'engine', 'guard', 'gun']
 export const orderSwitches = ['on', 'team', 'pulse', 'retry', 'offline', 'eco']
 export function totals() {

@@ -140,7 +140,7 @@
   width: 100%;
   background-image: url('asset:rail-gear.webp');
   background-repeat: no-repeat;
-  background-size: 400% 400%;
+  background-size: 400% 800%;
 }
 .geSpecimen .geArt {
   width: min(82%, 386px);

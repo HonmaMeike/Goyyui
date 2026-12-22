@@ -1,3 +1,4 @@
+import { expanded } from './catalog-fixture.mjs'
 import { unlock, advanceCar, buildStars } from './gear-fixture.mjs'
 import { promote } from '../src/fleetGear.js'
 import test from 'node:test'
@@ -139,10 +140,10 @@ test('0.6 export keeps all cars, research, handles, pilot, currency, latest rece
   const { value, migrated, sourceFormat } = slot.parse(oldRaw)
   assert(migrated && sourceFormat === 3)
   const s = value.run.data
-  assert.equal(s.format, 6)
+  assert.equal(s.format, 7)
   assert(validFleet(s))
   const old = JSON.parse(oldRaw).run.data
-  for (const [k, v] of Object.entries(old)) if (k !== 'format') assert.deepEqual(s[k], v, k)
+  for (const [k, v] of Object.entries(expanded(old))) if (k !== 'format') assert.deepEqual(s[k], v, k)
   assert.equal(s.cars.length, 7)
   assert.equal(s.sinceSSR, 18)
   assert.equal(s.pilot.on, true)

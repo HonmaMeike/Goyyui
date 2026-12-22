@@ -1,3 +1,5 @@
+import { huntDefaults } from './huntData.js'
+import { validHunt } from './fleetArsenal.js'
 import { freightDefaults, validFreight } from './fleetSupply.js'
 import { SaveSlot, MAX_SAVE_SIZE, browserStorage } from './saves.js'
 import { newFleet, journeyDefaults, capacity, hour, bundles, goals, charges, errands } from './fleetState.js'
@@ -16,7 +18,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v5 = keys.filter((k) => k !== 'freight')
+const v6 = keys.filter((k) => k !== 'hunt')
+const v5 = v6.filter((k) => k !== 'freight')
 const v4 = v5.filter((k) => k !== 'gear')
 const v3 = v4.filter((k) => k !== 'engineering')
 const v2 = v3.filter((k) => k !== 'pilot')
@@ -42,7 +45,47 @@ function validJourney(s) {
 }
 // Decode the previous shape strictly before adding defaults. Never accept a
 // format number edited down to smuggle partial progress or unknown fields.
+const oldCars = ['engine', 'guard', 'cargo', 'forge', 'frost', 'volt', 'sky']
+const oldGuns = ['burst', 'frost', 'rocket', 'arc', 'rail', 'flak', 'ember', 'laser']
+function legacyLayout(cars) {
+  return (
+    Array.isArray(cars) && cars.every((c, i) => oldCars.includes(c?.id) && (i >= 3 || c.id === oldCars[i]))
+  )
+}
+function extendCatalog(s, format) {
+  if (
+    !exact(s.lab, oldGuns) ||
+    !legacyLayout(s.cars) ||
+    !Array.isArray(s.plans) ||
+    ![...s.plans, s.previous].every((p) => p === null || legacyLayout(p))
+  )
+    return s
+  const p = s.engineering,
+    g = s.gear
+  if (format >= 4 && (!exact(p?.refits, oldCars) || !exact(p?.mods, oldGuns))) return s
+  if (
+    format >= 5 &&
+    (!exact(g?.levels, oldCars) || !exact(g?.car?.parts, oldCars.slice(1)) || !exact(g?.gun?.parts, oldGuns))
+  )
+    return s
+  const base = progressDefaults(),
+    gear = gearDefaults()
+  return {
+    ...s,
+    format: 7,
+    hunt: huntDefaults(),
+    lab: { ...base.mods, ...s.lab },
+    engineering: { ...p, refits: { ...base.refits, ...p.refits }, mods: { ...base.mods, ...p.mods } },
+    gear: {
+      ...g,
+      levels: { ...gear.levels, ...g.levels },
+      car: { ...g.car, parts: { ...gear.car.parts, ...g.car.parts } },
+      gun: { ...g.gun, parts: { ...gear.gun.parts, ...g.gun.parts } },
+    },
+  }
+}
 export function migrateFleet(s) {
+  const format = s?.format
   if (s?.format === 1 && exact(s, older)) s = { ...s, ...journeyDefaults(), format: 2 }
   if (s?.format === 2 && exact(s, v2)) s = { ...s, pilot: newOrders(), format: 3 }
   if (s?.format === 3 && exact(s, v3))
@@ -57,12 +100,13 @@ export function migrateFleet(s) {
     // No reroll, re-equip or lossy refund, even above present traction limits.
     s = { ...s, gear: gearDefaults(), format: 5 }
   }
-  if (s?.format === 5 && exact(s, v5)) return { ...s, freight: freightDefaults(), format: 6 }
+  if (s?.format === 5 && exact(s, v5)) s = { ...s, freight: freightDefaults(), format: 6 }
+  if (s?.format === 6 && exact(s, v6)) return extendCatalog(s, format)
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 6 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  if (!exact(s, keys) || s.format !== 7 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
     return false
   if (
     ![
@@ -170,8 +214,7 @@ export function validFleet(s) {
       !exact(c, ['id', 'lv', 'work', 'mounts']) ||
       !carIds.includes(c.id) ||
       seen.has(c.id) ||
-      (i < 3 && c.id !== carIds[i]) ||
-      (i < 3 && !s.lab[chassis[c.id].start])
+      (i === 0 && c.id !== 'engine')
     )
       return false
     seen.add(c.id)
@@ -195,6 +238,8 @@ export function validFleet(s) {
   }
   return (
     armed &&
+    oldCars.slice(0, 3).every((id) => seen.has(id) && s.lab[chassis[id].start]) &&
+    validHunt(s, exact, whole) &&
     validProgress(s, exact) &&
     validGear(s, exact, whole) &&
     validFreight(s, exact, whole) &&
@@ -232,13 +277,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 6
+      result.migrated = run.data.format < 7
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 6) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 7) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

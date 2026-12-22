@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 // Exercise the actual offline build with keyboard or concurrent touch inputs.
-export async function play() {
+export async function play({ actionTimeout = 9000 } = {}) {
   const root = process.env.RAIL_HTML || fileURLToPath(new URL('../dist/Rail.html', import.meta.url))
   const dir = process.env.PLAY_OUTPUT || 'playtest-output'
   await mkdir(dir, { recursive: true })
@@ -40,8 +40,8 @@ export async function play() {
     if (touch && sel.includes('^="loot"')) {
       const rect = await loc.boundingBox({ timeout: 9000 })
       await p.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2)
-    } else if (touch) await loc.tap({ timeout: 9000 })
-    else await loc.click({ timeout: 9000 })
+    } else if (touch) await loc.tap({ timeout: actionTimeout })
+    else await loc.click({ timeout: actionTimeout })
   }
   const ui = (id) => select('[data-ui="' + id + '"]')
   const act = (id) => select('[data-act="' + id + '"]')

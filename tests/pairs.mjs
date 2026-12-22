@@ -9,7 +9,7 @@ import { storyKit } from '../src/storyTrain.js'
 import { validFleet } from '../src/fleetSave.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { landShots } from '../src/ballistics.js'
-const fresh = () => Object.assign(newFleet(), { wins: 160, coins: 1e6 })
+const fresh = () => Object.assign(newFleet(), { wins: 600, coins: 1e6 })
 function roster() {
   const s = fresh()
   const values = Array.from({ length: 10 }, (_, i) => [0, (i + 20) / 40]).flat()
@@ -104,6 +104,8 @@ test('reactions are checked at impact, per victim, and expire when the mark disa
     fire(pair.source)
     landShots(b, 1)
     other.slow = other.burn = 0
+    // Isolate this victim even when the priming shot is itself an area attack.
+    delete other[pair.source + 'Until']
     fire(pair.gun)
     if (pair.gun === 'arc') e.kind = 'fly'
     landShots(b, 1)
