@@ -231,7 +231,10 @@ try {
   await find(/^(update|install|更新|安装)$/i, true, isInstaller)
   for (let n = 0; n < 40 && (await packageVersion()) !== version; n++) await delay(800)
   assert.equal(await packageVersion(), version)
-  await start()
+  await delay(2400)
+  const done = await tree()
+  if (done.some(isInstaller)) await find(/^(open|打开)$/i, true, isInstaller)
+  else if (!done.some(isGame)) await start()
   await find('值守中')
   await shot('retained')
   notice(
