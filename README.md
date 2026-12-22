@@ -95,7 +95,7 @@
 | 浏览器 | 解压[离线网页版](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip)，用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。包内的 `试玩说明.html` 可离线查阅。[ZIP 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v0.7.2/Last-Train-0.7.2-Play.zip.sha256) |
 | 单文件 | [游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/heads/main/dist/Crew-80.html) · [角色表](dist/Crew-80.csv) |
 
-**安卓验证**　[Android 构建与验证记录](https://github.com/HonmaMeike/Goyyui/actions/workflows/android.yml) 包括覆盖安装、横竖屏切换、重启读档、存档导入导出、车库试射和主线发车。
+**安卓验证**　正式 APK 在 [Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/51123284836/job/157874340701) 和 [Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/51123284836/job/157874341223) 模拟器上通过了从 0.7.1 覆盖安装、旋转、重启读档、存档导入导出、车库试射和主线发车测试。
 
 **换设备或跨版本迁移**　先在旧版远征设置中导出远征 JSON，再到新版「列车巡航 → 设置 → 导入远征」确认。支持 0.4 至 0.7.1 的远征存档。已有装备、乘客、改装和保底全部继承，车厢与炮塔原等级等额转为星级。新加的炮位强化从 1 级起步。主线检查点和车票在主菜单「存档」中单独转移。网页版和安卓应用各自在本机存档，卸载或清除数据前请备份。
 
