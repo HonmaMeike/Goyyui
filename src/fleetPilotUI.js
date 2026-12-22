@@ -58,12 +58,14 @@ function supply(s) {
  )}
  <div class="pBudget">${
    buy
-     ? `<b>${budget ? '下次升级' : '暂缓升级'} · ${target}</b> ${currency('coins', buy.price)}
+     ? `<b>${budget ? (buy.traction ? '先补动力' : '下次升级') : '暂缓升级'} · ${target}</b> ${currency('coins', buy.price)}
  <small>${budget ? '预计剩余 ' + compact(s.coins - buy.price) + ' 铆币' : '再获得 ' + compact(buy.price + o.reserve - s.coins) + ' 铆币后可升级'}</small>`
-     : '关闭时不会自动花费铆币。均衡会优先升级等级最低的车厢。'
+     : o.priority === 'off'
+       ? '关闭时不会自动花费铆币。'
+       : '当前目标已达上限。提升工程阶段或更换升级策略。'
  }
  </div>
- <p class="pNote">只升级已加挂的车厢或已装备的炮塔。不会购买图纸、招募乘客或消耗星晶。</p>
+ <p class="pNote">${o.priority === 'guard' ? '装甲优先升级铁壁战车，牵引不足时先升车头。' : o.priority === 'even' ? '均衡优先补低等级车厢，同级先升车头。' : o.priority === 'engine' ? '只升级车头，提高全列伤害和车厢等级上限。' : o.priority === 'gun' ? '只研发已装备的炮塔，不受牵引限制。' : '自动升级只花铆币，不会购买图纸或招募乘客。'}不会动用保留铆币。</p>
  ${selectRow(o, 'jobs', '自动外勤', ['关闭', '1 人', '2 人', '3 人'], '在途 ' + s.trips.length + ' / 3')}
  <p class="pNote">自动接站，优先派还没写过信的待命乘客。跳过在岗、做客、已存编组与撤回编组的成员。减少人数不会召回在途乘客。</p>
  ${light(o, 'eco', '省电模式', 'lamp', '远征画面最高 30 帧，降低渲染分辨率和阴影。独立生效，不改变战斗速度。')}`

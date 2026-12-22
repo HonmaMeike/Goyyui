@@ -15,7 +15,16 @@ import { passengers, byGrade } from './fleetCast.js'
 import { newOrders } from './fleetOrders.js'
 import { circuit, isBoss } from './fleetRoutes.js'
 import { linked } from './fleetCombos.js'
-import { progressDefaults, rankOf, carRank, gunRank, ceiling, chooseSSR, packRanks } from './fleetProgress.js'
+import {
+  progressDefaults,
+  rankOf,
+  carRank,
+  gunRank,
+  ceiling,
+  carLimit,
+  chooseSSR,
+  packRanks,
+} from './fleetProgress.js'
 import { talentCooldown } from './fleetTalents.js'
 
 // These are the only resources that can be spent. All four are obtainable offline.
@@ -211,7 +220,7 @@ export function upgrade(s, id, n = 1) {
     !Number.isSafeInteger(n) ||
     n < 1 ||
     !Number.isSafeInteger(c.lv + n) ||
-    c.lv + n > ceiling(s, 'car', c.lv) ||
+    c.lv + n > carLimit(s, c) ||
     !pay(s, { coins: carPrice(c, n) })
   )
     return false

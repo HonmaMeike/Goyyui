@@ -1,0 +1,244 @@
+.mast .updateEntry {
+  width: auto;
+  padding-inline: 14px;
+  border-radius: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+  font-size: 15px;
+  position: relative;
+  font-weight: 650;
+}
+.mast.hasUpdate .updateEntry {
+  border-color: #ffc370;
+  color: #ffe4a3;
+  background: #472607ad;
+}
+.mast.hasUpdate .updateEntry:after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 100%;
+  background: #ff8555;
+  border: 1px solid #fff4d1;
+}
+#veil[data-panel='updates'] #sheet {
+  background: linear-gradient(154deg, #233748, #101e2d 54%, #142231);
+  border-radius: 20px;
+  max-width: min(100%, 480px);
+  padding: clamp(16px, 3vh, 28px);
+}
+#updatesBody {
+  display: grid;
+  gap: 12px;
+  line-height: 1.55;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+#updatesBody p {
+  margin: 0;
+}
+.upStatus {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 12px;
+  border-radius: 14px;
+  color: #a0f4e3;
+  border: 1px solid #63d8c84a;
+  background: linear-gradient(109deg, #15514896, #1938449c);
+  padding: 14px;
+}
+.upStatus[data-state='error'] {
+  color: #ffd39c;
+  border-color: #ffc57556;
+  background: #643e2959;
+}
+.upStatus span,
+.upStatus small,
+.upAuto small,
+.upPrivacy {
+  display: block;
+  font-size: 13px;
+  font-weight: 450;
+  color: #c3d6e4;
+}
+.upStatus b {
+  font-size: 18px;
+}
+.upStatus progress,
+.upStatus small {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: #72e3c2;
+}
+.upStatus progress {
+  height: 10px;
+  display: block;
+}
+.upStatus small {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.upAuto {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  color: #ffe7c0;
+  font-weight: 700;
+  padding-top: 9px;
+  border-top: 1px solid #c9e6ff29;
+}
+.upAuto i {
+  border-radius: 18px;
+  background: #354859;
+  flex: 0 0 46px;
+  padding: 3px;
+  border: 1px solid #98aeca55;
+}
+.upAuto i:before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: #eff7ff;
+  border-radius: 50%;
+  transition: transform 0.18s;
+}
+.upAuto[aria-checked='true'] i {
+  background: #42bda6;
+}
+.upAuto[aria-checked='true'] i:before {
+  transform: translateX(18px);
+  background: #102e36;
+}
+.upNews {
+  background: #0003;
+  border: 1px solid #87bddd3d;
+  border-radius: 12px;
+  padding: 10px 13px;
+  max-height: clamp(94px, 24vh, 240px);
+  overflow: auto;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+.upNews:focus-visible {
+  outline: 2px solid #ffca85;
+}
+.upNews b {
+  color: #ffdc9c;
+}
+.upNews ul {
+  padding-left: 1.25em;
+  margin: 4px 0 0;
+}
+.upNews li + li {
+  margin-top: 5px;
+}
+.upTip,
+.upNews li {
+  font-size: 14px;
+  color: #d9e8f4;
+}
+.upPrivacy {
+  font-size: 12px;
+}
+.upActions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 7px;
+}
+#updatesBody .upActions button {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 4px;
+  gap: 5px;
+  border-radius: 10px;
+}
+#updatesBody .upMain button {
+  min-height: 46px;
+  border-radius: 11px;
+}
+@media (max-width: 380px) {
+  .mast .updateEntry {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .mast .tools {
+    gap: 6px;
+  }
+  .mast .brand {
+    font-size: 14px;
+  }
+  #updatesBody .upActions svg {
+    display: none;
+  }
+  .upStatus {
+    padding: 10px;
+    gap: 7px;
+  }
+  .upStatus b {
+    font-size: 16px;
+  }
+  .upStatus span,
+  .upAuto small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 490px) and (min-width: 540px) {
+  #veil[data-panel='updates'] #sheet {
+    max-width: 760px;
+  }
+  #updatesBody {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 7px 16px;
+  }
+  .upStatus,
+  .upTip,
+  .upMain,
+  .upNews {
+    grid-column: 1;
+  }
+  .upAuto,
+  .upPrivacy,
+  .upActions {
+    grid-column: 2;
+  }
+  .upAuto {
+    grid-row: 1;
+    border: 0;
+    padding: 0;
+  }
+  .upPrivacy {
+    grid-row: 2;
+  }
+  .upActions {
+    grid-row: 3;
+  }
+  .upNews {
+    grid-row: 4;
+    grid-column: 1/-1;
+  }
+  #updatesBody .upActions svg {
+    display: none;
+  }
+  .upStatus {
+    padding: 9px 10px;
+  }
+  .upStatus b {
+    font-size: 16px;
+  }
+  #veil[data-panel='updates'] #sheet h2 {
+    margin-bottom: 8px;
+  }
+}

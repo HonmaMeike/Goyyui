@@ -180,7 +180,7 @@ test('upgrade policies use installed equipment, never buy a blueprint and respec
   const s = active(),
     o = s.pilot
   assert(travel(s, 1))
-  for (let i = 0; i < 5; i++) assert(run(s).result.win)
+  for (let i = 0; i < 6; i++) assert(run(s).result.win)
   const old = structuredClone(s)
   assert.equal(nextPurchase(s), null)
   assert.equal(provision(s), null)
@@ -198,6 +198,8 @@ test('upgrade policies use installed equipment, never buy a blueprint and respec
   assert.equal(provision(s).car, 'guard')
   assert.equal(provision(s).car, 'cargo')
   o.priority = 'guard'
+  assert.equal(provision(s).car, 'engine')
+  assert.equal(s.cars[1].lv, 2)
   assert.equal(provision(s).car, 'guard')
   assert.equal(s.cars[1].mounts.length, 2)
   assert.equal(s.cars[1].mounts[1].gun, null)
@@ -207,7 +209,7 @@ test('upgrade policies use installed equipment, never buy a blueprint and respec
   assert.equal(labPrice(s, n.gun), n.price)
   assert.equal(provision(s).gun, n.gun)
   assert.equal(s.lab[n.gun], 2)
-  assert.equal(o.stats.upgrades, 5)
+  assert.equal(o.stats.upgrades, 6)
   assert.equal(o.stats.spent, 5000 - s.coins + price)
   for (const key of ['stars', 'medals', 'tickets', 'orders']) assert.equal(s[key], old[key])
   assert.deepEqual(

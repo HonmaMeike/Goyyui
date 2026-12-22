@@ -74,6 +74,8 @@ export function tools() {
           document.fullscreenElement ? '退出全屏' : '全屏',
         )
       : '')
-  $('.mast .tools').innerHTML = common
+  $('.mast .tools').innerHTML =
+    `<button class="tool updateEntry" title="检查更新" aria-label="检查更新" data-ui="updates">${icon('exportFile', 19)}<span>更新</span></button>` +
+    common
   $('#corner').innerHTML = common + ico('pause', 'pause', '暂停游戏')
 }

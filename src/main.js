@@ -27,6 +27,7 @@ import { showPortrait } from './railRadio.js'
 import { RushRecords } from './railRush.js'
 import { audio } from './audio.js'
 import { device, chooseFile, saveImage, controlCode } from './device.js'
+import { bootUpdates, updatePanel, updateAction } from './gameUpdates.js'
 
 const gameId = 'rail',
   homeTitle = document.title
@@ -238,6 +239,7 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
         fromStation,
         storyStage: (slotData.value.run?.data.state.stage ?? 0) + 1,
         sound: () => ui('sound'),
+        updates: () => ui('updates'),
         full: () => ui('full'),
         story: () => {
           if (!slotData.playable || slotData.status === 'bad') menu()
@@ -335,6 +337,20 @@ function ui(action) {
   if (action !== 'sound') audio.fx('tap')
   const [a, id] = action.split('-')
   switch (a) {
+    case 'updates':
+      if (!panel && (!current || current.fleet)) {
+        const unsaved = [slotData, fleetSlot].some(
+          (slot) => slot.value.run && (slot.localOnly || ['bad', 'conflict', 'newer'].includes(slot.status)),
+        )
+        updatePanel(modal, unsaved || !!current?.issue)
+      }
+      return
+    case 'update':
+      if (panel === 'updates') {
+        if (id === 'install' || id === 'allow') capture()
+        updateAction(id)
+      }
+      return
     case 'camera':
       return camera.toggle()
     case 'recenter':
@@ -372,9 +388,12 @@ function ui(action) {
       close()
       pause()
       break
-    case 'resume':
+    case 'resume': {
+      const settings = panel === 'updates' && current?.fleet
       close()
+      if (settings) current.open('settings')
       break
+    }
     case 'sprint':
       modal(
         gameId,
@@ -485,7 +504,7 @@ function ui(action) {
 function dismiss() {
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
-  else if (['pause', 'help', 'log', 'sprint'].includes(panel)) ui('resume')
+  else if (['pause', 'help', 'log', 'sprint', 'updates'].includes(panel)) ui('resume')
   else if (panel === 'error') ui('menu')
 }
 if (device) {
@@ -502,7 +521,7 @@ if (device) {
   window.railResume = () => {
     if (document.hidden) return
     audio.blur(false)
-    if (current?.fleet) current.returned()
+    if (current?.fleet) current.returned(panel === 'updates')
     previous = performance.now()
   }
   window.railBack = () => {
@@ -586,7 +605,7 @@ gallery.addEventListener('lostpointercapture', () => {
 function focusNext(e, code) {
   const buttons = [
     ...document.querySelectorAll(
-      panel ? '#sheet button:enabled, #sheet .tiplist[tabindex]' : '#library button:enabled',
+      panel ? '#sheet button:enabled, #sheet [tabindex="0"]' : '#library button:enabled',
     ),
   ].filter((button) => button.getClientRects().length)
   const from = buttons.indexOf(document.activeElement)
@@ -700,7 +719,7 @@ document.addEventListener('visibilitychange', () => {
       capture()
       pause()
     }
-  } else if (current?.fleet) current.returned()
+  } else if (current?.fleet) current.returned(panel === 'updates')
   previous = performance.now()
 })
 window.addEventListener('storage', (event) => {
@@ -744,6 +763,7 @@ function boot() {
   }
   showHome()
   tools()
+  bootUpdates()
   requestAnimationFrame(frame)
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({

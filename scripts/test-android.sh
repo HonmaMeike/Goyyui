@@ -31,7 +31,11 @@ emu=$!
 trap 'kill "$emu" >/dev/null 2>&1 || true' EXIT
 for i in {1..100}; do
   if [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]]; then
-    node tests/android-smoke.mjs emulator-5554 "$1"
+    if [[ "$1" == "--updates" ]]; then
+      node tests/android-update.mjs emulator-5554
+    else
+      node tests/android-smoke.mjs emulator-5554 "$1"
+    fi
     exit 0
   fi
   kill -0 "$emu" 2>/dev/null || break

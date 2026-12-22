@@ -1,6 +1,10 @@
 src/** text eol=lf
 scripts/** text eol=lf
 android/** text eol=lf
+android/**/*.webp binary
+android/**/*.png binary
+docs/*.png binary
+docs/artwork/** binary
 tests/** text eol=lf
 assets/*.txt text eol=lf
 assets/*.woff binary

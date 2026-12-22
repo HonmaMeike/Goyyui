@@ -155,18 +155,32 @@ h3 {
 }
 .brand {
   font:
-    italic 1000 clamp(17px, 1.6vw, 29px)/1 Arial,
+    800 clamp(16px, 1.55vw, 26px)/1 Arial,
     sans-serif;
-  letter-spacing: 0.08em;
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
-  gap: 0.52em;
-  filter: drop-shadow(0 2px 6px #14212652);
-  -webkit-text-stroke: 0.65px;
+  gap: 0.53em;
+  filter: drop-shadow(0 2px 6px #0e162a94);
 }
-.brand svg {
-  width: 1.84em;
-  height: 1.46em;
+.brand img {
+  width: 2.45em;
+  height: 2.45em;
+  border-radius: 27%;
+  box-shadow: 0 0 0 1px #fff6;
+}
+.brand small {
+  display: block;
+  color: #ffe2b2;
+  margin-top: 0.4em;
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0.45em;
+}
+@media (max-width: 349px) {
+  .mast .brand span {
+    display: none;
+  }
 }
 .tools {
   display: flex;

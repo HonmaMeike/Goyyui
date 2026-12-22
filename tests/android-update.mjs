@@ -1,0 +1,263 @@
+// Manual release rehearsal, only on the fresh, disposable GitHub runner emulator.
+// Install a disposable game, reject untrusted updates, then use Android's own
+// confirmation dialog for an actual same-signer upgrade and check save retention.
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { writeFileSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { fixtures, digest, trialId, gameId, port, version, previous } from './android-fixtures.mjs'
+
+const serial = process.argv[2]
+assert.equal(process.env.GITHUB_ACTIONS, 'true')
+assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+assert.equal(serial, 'emulator-5554')
+const call = promisify(execFile)
+const adb = async (...args) =>
+  (
+    await call('adb', ['-s', serial, ...args], {
+      timeout: 45000,
+      maxBuffer: 10 * 1024 * 1024,
+      encoding: 'buffer',
+    })
+  ).stdout
+const shell = async (...args) => (await adb('shell', ...args)).toString().trim()
+assert.equal(await shell('getprop', 'ro.kernel.qemu'), '1')
+assert.equal(await shell('pm', 'list', 'packages', trialId), '')
+const shot = async (label) =>
+  writeFileSync('playtest-output/android/upgrade-' + label + '.png', await adb('exec-out', 'screencap', '-p'))
+const notice = (label) => console.log('::notice::' + label)
+const file = join(process.env.RUNNER_TEMP, 'older-test.apk')
+const { initial, update, other } = fixtures()
+const path = '/github.com/HonmaMeike/Goyyui/releases/download/v' + version + '/Last-Train-' + version + '.apk'
+const api = '/api.github.com/repos/HonmaMeike/Goyyui/releases/latest'
+const cdn = 'release-assets.githubusercontent.com'
+const journal = []
+let mode = 'current'
+const server = createServer(async (req, res) => {
+  assert.equal(req.method, 'GET')
+  assert.equal(req.headers.authorization, undefined)
+  assert.equal(req.headers.cookie, undefined)
+  journal.push([mode, req.url])
+  const payload = mode === 'signer' ? other : update
+  if (req.url === api) {
+    const tag = mode === 'current' ? previous : version
+    const name = `Last-Train-${version}.apk`
+    const info = {
+      draft: false,
+      prerelease: false,
+      tag_name: 'v' + tag,
+      body: '- 检查安装前后的本机进度',
+      assets:
+        tag === version
+          ? [
+              {
+                state: 'uploaded',
+                name,
+                size: payload.length,
+                digest: 'sha256:' + (mode === 'digest' ? '0'.repeat(64) : digest(payload)),
+                browser_download_url: 'https:/' + path,
+              },
+            ]
+          : [],
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    return res.end(JSON.stringify(info))
+  }
+  if (req.url === path) {
+    res.writeHead(302, {
+      Location: 'https://' + (mode === 'redirect' ? 'example.invalid' : cdn) + '/fixture',
+    })
+    return res.end()
+  }
+  if (req.url === '/' + cdn + '/fixture') {
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': payload.length })
+    const slow = mode === 'cancel'
+    for (let i = 0; i < payload.length && !res.destroyed; i += 131072) {
+      res.write(payload.subarray(i, i + 131072))
+      if (slow) await delay(400)
+    }
+    return res.end()
+  }
+  res.writeHead(404)
+  res.end()
+})
+const start = () => shell('am', 'start', '-W', '-n', trialId + '/' + gameId + '.TrainActivity')
+let seen = ''
+const xml = '/data/local/tmp/update-ui.xml'
+const text = (e) => e.text || e['content-desc'] || ''
+const isGame = (e) => e.package === trialId
+const isInstaller = (e) => /packageinstaller|permissioncontroller/i.test(e.package)
+async function tree() {
+  await shell('rm', '-f', xml)
+  await shell('uiautomator', 'dump', xml)
+  const data = await shell('cat', xml)
+  const items = [...data.matchAll(/<node\b[^>]*>/g)].map(([tag]) =>
+    Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v])),
+  )
+  seen = [items[0]?.package, ...items.filter((e) => text(e)).map((e) => text(e).slice(0, 40))]
+    .join(' / ')
+    .slice(0, 510)
+  return items
+}
+async function tap(node) {
+  const [a, b, x, y] = node.bounds.match(/\d+/g).map(Number)
+  assert(a < x && b < y)
+  await shell('input', 'tap', String(Math.round((a + x) / 2)), String(Math.round((b + y) / 2)))
+}
+async function find(label, click = false, belongs = isGame) {
+  for (let i = 0; i < 7; i++) {
+    await delay(550)
+    let list
+    try {
+      list = await tree()
+    } catch {
+      continue
+    }
+    const matches = list.filter(
+      (e) =>
+        belongs(e) &&
+        e.enabled !== 'false' &&
+        [e.text, e['content-desc']].some(
+          (s) => s && (label instanceof RegExp ? label.test(s) : s.includes(label)),
+        ),
+    )
+    const item = matches.find((e) => e.clickable === 'true') || matches[0]
+    if (item) {
+      if (click) await tap(item)
+      return item
+    }
+  }
+  throw Error('Missing ' + label + ' • ' + seen)
+}
+async function download(test, label) {
+  mode = test
+  await find(label, true)
+  await find('下载更新', true)
+}
+const packageVersion = async () =>
+  (await shell('dumpsys', 'package', trialId)).match(/versionName=(\S+)/)?.[1]
+const grant = async () => {
+  await find('允许此来源安装', true)
+  await delay(1400)
+  const options = await tree()
+  const toggle = options.find(
+    (e) => e.package === 'com.android.settings' && (e.checkable === 'true' || e.class.endsWith('Switch')),
+  )
+  assert(toggle, 'No installation switch • ' + seen)
+  await shot('permission')
+  if (toggle.checked !== 'true') await tap(toggle)
+  await delay(1000)
+  let current = await tree()
+  if (current.some((e) => e.package === 'com.android.settings')) {
+    const checked = current.find((e) => e.checkable === 'true' || e.class.endsWith('Switch'))
+    notice('Install unknown apps switch after tap • ' + checked?.checked + ' • ' + seen)
+    assert.equal(checked?.checked, 'true')
+    await shell('input', 'keyevent', 'KEYCODE_BACK')
+    await delay(1900)
+    current = await tree()
+  }
+  if (!current.some(isGame)) {
+    await start()
+    await delay(2300)
+    current = await tree()
+  }
+  if (!current.some((e) => isGame(e) && text(e).trim() === '安装更新')) {
+    if (current.some((e) => isGame(e) && text(e).includes('检查更新'))) await find('检查更新', true)
+  }
+  await find(/^安装更新$/)
+}
+try {
+  server.listen(port, '127.0.0.1')
+  await once(server, 'listening')
+  await adb('reverse', 'tcp:' + port, 'tcp:' + port)
+  await shell('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed')
+  await shell('settings', 'put', 'system', 'screen_off_timeout', '1800000')
+  await shell('cmd', 'window', 'user-rotation', 'lock', '0')
+  await shell('wm', 'size', '900x1920')
+  await shell('wm', 'density', '300')
+  await shell('input', 'keyevent', 'KEYCODE_WAKEUP')
+  await shell('wm', 'dismiss-keyguard')
+  writeFileSync(file, initial)
+  assert.match((await adb('install', '--no-streaming', file)).toString(), /Success/)
+  await start()
+  assert.equal(await packageVersion(), previous)
+  await find('列车巡航', true)
+  await find('智能值守已关闭', true)
+  await find('开启值守', true)
+  await find('关闭值守')
+  await shell('am', 'force-stop', trialId)
+  await start()
+  await find('值守中')
+  await find('检查更新', true)
+  await find('已是最新版本')
+  await download('redirect', '重新检查')
+  await find('未能确认正式版本')
+  assert(!journal.some(([m, u]) => m === 'redirect' && u.includes('example.invalid')))
+  await download('cancel', '重试')
+  await find('取消下载', true)
+  await find('下载已取消')
+  await download('digest', '重新检查')
+  await find('已丢弃安装包')
+  await download('signer', '重试')
+  await find('已丢弃安装包')
+  assert.equal(await packageVersion(), previous)
+  await shot('blocked')
+  notice(
+    'PASS blocked third-party redirect, cancelled transfer, rejected wrong digest and correctly hashed APK with wrong signer',
+  )
+  await download('valid', '重试')
+  await find('安装包已校验')
+  await shot('verified')
+  const count = journal.length
+  await shell('am', 'force-stop', trialId)
+  await start()
+  await find('检查更新', true)
+  await find('安装包已校验')
+  assert.equal(journal.length, count)
+  await grant()
+  assert.equal(await packageVersion(), previous)
+  await find(/^安装更新$/, true)
+  const cancel = await find(/^(cancel|取消)$/i, false, isInstaller)
+  await shot('prompt')
+  await tap(cancel)
+  await find(/^安装更新$/)
+  assert.equal(await packageVersion(), previous)
+  notice('PASS offline restore, explicit per-source Android settings, system confirmation and cancellation')
+  await find(/^安装更新$/, true)
+  await find(/^(update|install|更新|安装)$/i, true, isInstaller)
+  for (let n = 0; n < 40 && (await packageVersion()) !== version; n++) await delay(800)
+  assert.equal(await packageVersion(), version)
+  await start()
+  await find('值守中')
+  await shot('retained')
+  notice(
+    'PASS Android system installer upgraded the isolated test app ' +
+      previous +
+      ' to ' +
+      version +
+      ' and preserved watch settings',
+  )
+} catch (error) {
+  await shot('failure').catch(() => {})
+  const context = (await shell('logcat', '-t', '400', '-d', '-v', 'brief'))
+    .split('\n')
+    .filter((l) => /AndroidRuntime|FATAL EXCEPTION|CONSOLE|PackageInstaller.+(Invalid|error|failed)/i.test(l))
+    .slice(-4)
+    .map((l) => l.slice(0, 140))
+  console.error(
+    '::error::' +
+      [String(error), mode, seen, JSON.stringify(journal.slice(-4)), ...context]
+        .join(' • ')
+        .replaceAll('\n', ' ')
+        .slice(0, 2000),
+  )
+  throw error
+} finally {
+  server.close()
+  await adb('reverse', '--remove', 'tcp:' + port).catch(() => {})
+  unlinkSync(file)
+}

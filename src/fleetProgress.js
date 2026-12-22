@@ -36,6 +36,17 @@ export function ceiling(s, type, lv) {
   // band on that item, without bypassing the unlocks on new equipment.
   return ranks[Math.max(rankOf(s), upgradeRank(type, lv))][type]
 }
+// Slot zero is always the locomotive, including legacy imports. A car already
+// above the limit stays in service. Only a new purchase has to clear both gates.
+export function carLimit(s, car) {
+  const engineering = ceiling(s, 'car', car.lv)
+  return car.id === 'engine' ? engineering : Math.min(engineering, s.cars[0].lv)
+}
+export function carGate(s, car, target) {
+  if (target <= carLimit(s, car)) return null
+  if (target > ceiling(s, 'car', car.lv) || target > ceiling(s, 'car', s.cars[0].lv)) return 'engineering'
+  return 'traction'
+}
 export const workshops = [
   { name: '标准', icon: 'gear', desc: '保留标准车体。' },
   { name: '速装', icon: 'power', desc: '本车炮塔装填速度 +25%，单次伤害 −8%。' },

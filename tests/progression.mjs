@@ -21,7 +21,16 @@ import {
   hour,
 } from '../src/fleetState.js'
 import { FleetSlot, validFleet, migrateFleet } from '../src/fleetSave.js'
-import { rankOf, experience, ceiling, ranks, specialize, setWish } from '../src/fleetProgress.js'
+import {
+  rankOf,
+  experience,
+  ceiling,
+  ranks,
+  specialize,
+  setWish,
+  carLimit,
+  carGate,
+} from '../src/fleetProgress.js'
 import { byGrade } from '../src/fleetCast.js'
 import { talentCooldown } from '../src/fleetTalents.js'
 import { storyKit } from '../src/storyTrain.js'
@@ -31,6 +40,93 @@ import { quickFit } from '../src/fleetFormations.js'
 const now = Date.parse('2026-12-22T00:00:00Z')
 const fresh = () => newFleet(now)
 const oldRaw = readFileSync(new URL('./fixtures/rail-fleet-0.6.json', import.meta.url), 'utf8')
+test('traction is shared, not consumed. A blocked single, batch or socket upgrade cannot spend coins', () => {
+  const s = fresh()
+  s.coins = 1e12
+  const [engine, guard, cargo] = s.cars
+  assert(buyCar(s, 'forge'))
+  for (const car of s.cars.slice(1)) {
+    assert.equal(carLimit(s, car), 1)
+    assert.equal(carGate(s, car, 2), 'traction')
+    assert.equal(carGate(s, car, 6), 'engineering')
+    const before = structuredClone(s)
+    for (const n of [1, 2, 4, 10]) assert(!upgrade(s, car.id, n))
+    assert.deepEqual(s, before)
+  }
+  assert(research(s, 'burst'))
+  assert(upgrade(s, 'engine', 2))
+  assert.equal(carGate(s, guard, 3), null)
+  assert.equal(carGate(s, guard, 4), 'traction')
+  assert(!upgrade(s, 'guard', 3))
+  for (const c of s.cars.slice(1)) {
+    const price = carPrice(c, 2),
+      before = s.coins
+    assert(upgrade(s, c.id, 2))
+    assert.equal(s.coins, before - price)
+    assert.equal(c.mounts.length, 2)
+    assert(!upgrade(s, c.id))
+  }
+  assert.equal(engine.lv, 3)
+  assert.equal(cargo.lv, 3)
+  assert(upgrade(s, 'engine', 2))
+  assert.equal(carGate(s, guard, 6), 'engineering')
+  s.wins = 40
+  assert.equal(carGate(s, guard, 6), 'traction')
+  assert(upgrade(s, 'engine'))
+  assert(upgrade(s, 'guard', 3))
+  assert.equal(guard.mounts.length, 3)
+  assert(validFleet(s))
+})
+test('an older car above the engine keeps its guns and level until the locomotive catches up', () => {
+  const s = fresh(),
+    slot = new FleetSlot(null)
+  s.coins = 1000000
+  const [engine, guard] = s.cars
+  // This was a valid 0.7.0 configuration.
+  guard.lv = 7
+  guard.mounts.push(...['burst', 'frost'].map((gun) => ({ gun, op: null, aim: 'close' })))
+  assert(validFleet(s))
+  assert(slot.persist(s))
+  const imported = slot.parse(slot.serialize()).value.run.data
+  const before = structuredClone(imported)
+  assert.equal(carGate(imported, imported.cars[1], 8), 'engineering')
+  assert(!upgrade(imported, 'guard'))
+  assert.deepEqual(imported, before)
+  assert.equal(engine.lv, 1)
+  imported.wins = 40
+  assert.equal(carGate(imported, imported.cars[1], 8), 'traction')
+  assert(upgrade(imported, 'engine', 6))
+  assert(!upgrade(imported, 'guard'))
+  assert(upgrade(imported, 'engine'))
+  assert(upgrade(imported, 'guard'))
+  assert.equal(imported.cars[1].lv, 8)
+  assert.deepEqual(imported.cars[1].mounts, guard.mounts)
+  assert(validFleet(imported))
+})
+test('armour and balanced watch respect traction, one upgrade per win and reserves even offline', () => {
+  for (const priority of ['even', 'guard']) {
+    const s = fresh()
+    Object.assign(s.pilot, { on: true, priority, reserve: 1000 })
+    s.coins = 1119
+    const first = nextPurchase(s)
+    assert.equal(first.car, 'engine')
+    assert.equal(first.price, 120)
+    assert.equal(provision(s), null)
+    assert.equal(s.coins, 1119)
+    s.auto = false
+    let cursor = now
+    for (let i = 0; i < 16; i++) {
+      const before = s.pilot.stats.upgrades
+      catchUp(s, (cursor += 300000))
+      assert(s.cars.every((c) => c.lv <= s.cars[0].lv))
+      assert(s.pilot.stats.upgrades <= before + 1)
+      assert(s.coins >= 1000)
+      assert(validFleet(s))
+    }
+    assert(s.cars[1].lv > 1)
+    if (priority === 'guard') assert.equal(s.cars[2].lv, 1)
+  }
+})
 function pull(s, first, second) {
   const samples = [first, second]
   const [picked] = recruit(s, 1, () => samples.shift())

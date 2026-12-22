@@ -58,6 +58,54 @@
 .fCarInner .fGrow {
   margin-top: 5px;
 }
+.fPowerLine,
+.fPowerQuote > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #a4f0e2;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.fPowerLine {
+  font-size: 0.9em;
+  border-bottom: 1px solid #efcb8133;
+  padding-bottom: 6px;
+}
+.fPowerLine span,
+.fPowerQuote span {
+  margin-left: auto;
+  color: #d7e3ef;
+  text-align: right;
+}
+.fCarInner .fGrow .fTraction {
+  background: #204849;
+  color: #adffea;
+  border: 1px solid #67e2c681;
+  border-radius: 10px;
+  min-height: 42px;
+  font-weight: 720;
+  padding: 5px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fPowerQuote {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  background: linear-gradient(115deg, #113d3e, #193247);
+  border: 1px solid #78e9cc4d;
+  border-radius: 15px;
+}
+.fPowerQuote > div:first-child span {
+  color: var(--gold);
+  font-weight: 750;
+}
+.fPowerQuote > div + div {
+  border-top: 1px solid #a8d1de3d;
+  padding-top: 12px;
+  color: #f0f6ff;
+}
 .fGunNow .fRefit {
   margin-top: 9px;
   width: 100%;

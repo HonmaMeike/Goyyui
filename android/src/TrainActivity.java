@@ -35,10 +35,11 @@ import java.util.concurrent.Executors;
 
 /** An offline, single-origin player. The game has no arbitrary URL or filesystem API. */
 public final class TrainActivity extends Activity {
-    private static final String GAME = "https://appassets.androidplatform.net/game/Rail.html";
+    static final String GAME = "https://appassets.androidplatform.net/game/Rail.html";
     private static final int OPEN = 11, WRITE = 12, LIMIT = 96 * 1024;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private WebView web;
+    private UpdateBridge updates;
     private FrameLayout root;
     private int picking;
     private byte[] pending;
@@ -140,6 +141,10 @@ public final class TrainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 root.removeView(loading);
                 root.removeView(view);
+                if (web == view && updates != null) {
+                    updates.close();
+                    updates = null;
+                }
                 view.destroy();
                 if (web == view) web = null;
                 if (!isFinishing() && !isDestroyed()) {
@@ -154,6 +159,8 @@ public final class TrainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Documents(), "RailDevice");
+        updates = new UpdateBridge(this, web);
+        web.addJavascriptInterface(updates, "RailUpdates");
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         root.addView(loading, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(GAME);
@@ -194,14 +201,17 @@ public final class TrainActivity extends Activity {
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.railResume && window.railResume()", null);
+            if (updates != null) updates.resumed();
         }
     }
 
     @Override protected void onDestroy() {
         io.shutdown();
+        if (updates != null) updates.close();
         if (web != null) {
             root.removeView(web);
             web.removeJavascriptInterface("RailDevice");
+            web.removeJavascriptInterface("RailUpdates");
             web.destroy();
             web = null;
         }

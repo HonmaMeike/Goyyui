@@ -27,7 +27,7 @@ const java = (name) => (env.JAVA_HOME ? resolve(env.JAVA_HOME, 'bin', name) : na
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 const release = process.argv.includes('--release')
 const [major, minor, patch] = version.split('.').map(Number)
-assert(/^\d+\.\d+\.\d+$/.test(version) && minor < 100 && patch < 100)
+assert(/^\d+\.\d+\.\d+$/.test(version) && major < 10000 && minor < 100 && patch < 100)
 const code = major * 10000 + minor * 100 + patch
 const name = `Last-Train-${version}${release ? '' : '-preview'}.apk`
 const app = 'io.github.honmameike.lasttrain' + (release ? '' : '.preview')
@@ -76,6 +76,7 @@ try {
   if (!release)
     manifest = manifest
       .replace('package="io.github.honmameike.lasttrain"', 'package="' + app + '"')
+      .replace('io.github.honmameike.lasttrain.updates', app + '.updates')
       .replace('android:label="末日列车"', 'android:label="末日列车·预览"')
   writeFileSync(file('AndroidManifest.xml'), manifest)
   command(tool('aapt2'), ['compile', '--dir', join(src, 'res'), '-o', 'res.zip'])
@@ -107,6 +108,9 @@ try {
     '-d',
     'bytecode',
     join(src, 'src', 'TrainActivity.java'),
+    join(src, 'src', 'GameRelease.java'),
+    join(src, 'src', 'UpdateBridge.java'),
+    join(src, 'src', 'UpdateProvider.java'),
   ])
   command(java('jar'), ['cf', 'app.jar', '-C', 'bytecode', '.'])
   command(tool('d8'), ['--release', '--min-api', '26', '--lib', androidJar, '--output', 'dex', 'app.jar'])
@@ -146,7 +150,11 @@ try {
   assert(info.includes("launchable-activity: name='io.github.honmameike.lasttrain.TrainActivity'"))
   assert(info.includes("minSdkVersion:'26'") && info.includes("targetSdkVersion:'36'"))
   assert(info.includes("uses-gl-es: '0x30000'"))
-  assert(!/^(?:uses-permission|application-debuggable)/m.test(info))
+  assert(!/^application-debuggable/m.test(info))
+  assert.deepEqual(Array.from(info.matchAll(/^uses-permission: name='([^']+)'/gm), (m) => m[1]).sort(), [
+    'android.permission.INTERNET',
+    'android.permission.REQUEST_INSTALL_PACKAGES',
+  ])
   const html = execFileSync('unzip', ['-p', file(name), 'assets/Rail.html'], { maxBuffer: 96 * 1024 * 1024 })
   assert(html.equals(readFileSync(input)))
   const digest = createHash('sha256')
@@ -155,11 +163,7 @@ try {
   copyFileSync(file(name), target)
   writeFileSync(target + '.sha256', digest + '  ' + basename(target) + '\n')
   console.log(app, version, code, '· signer SHA-256', cert)
-  console.log(
-    target,
-    digest,
-    '· verified signature, alignment, manifest, no permissions, identical offline game',
-  )
+  console.log(target, digest, '· verified signature, alignment, update permissions, identical offline game')
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }

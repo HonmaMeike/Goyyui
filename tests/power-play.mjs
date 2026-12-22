@@ -1,0 +1,214 @@
+// Real inputs in an isolated offline session. The response is the only substituted service.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { play } from './play.mjs'
+import { latestAPI, repo } from '../src/releaseInfo.js'
+
+const { browser, p, dir, errors, touch, state, wait, ui, key, select } = await play()
+const root = 'http://127.0.0.1/?inspect'
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
+const next = version
+  .split('.')
+  .map((v, i) => Number(v) + Number(i === 2))
+  .join('.')
+const cmd = (name, id) => select(`[data-f="${name}"]` + (id === undefined ? '' : `[data-id="${id}"]`))
+const shot = async (label) =>
+  p.screenshot({
+    path: dir + '/power-' + (touch ? 'phone-' : 'pc-') + label + '.jpg',
+    quality: 94,
+    animations: 'disabled',
+  })
+const panel = () => p.locator('#updatesBody')
+const view = p.viewportSize()
+let hits = 0,
+  response = 'invalid'
+function release(v) {
+  const name = `Last-Train-${v}-Play.zip`
+  return {
+    draft: false,
+    prerelease: false,
+    tag_name: 'v' + v,
+    body: '## 版本更新\n- **车头动力** 先升车头，再升车厢。\n- **版本检查** 可在主菜单开启。',
+    assets: [
+      {
+        state: 'uploaded',
+        name,
+        browser_download_url: `https://github.com/${repo}/releases/download/v${v}/${name}`,
+        size: 19000000,
+      },
+    ],
+  }
+}
+await p.route(latestAPI, (route) => {
+  hits++
+  assert.equal(route.request().method(), 'GET')
+  assert.equal(route.request().headers().cookie, undefined)
+  return route.fulfill({
+    status: 200,
+    body: JSON.stringify(response),
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+  })
+})
+async function ready(state) {
+  await p.locator(`.upStatus[data-state="${state}"]`).waitFor({ state: 'visible', timeout: 4500 })
+  assert.match(await panel().innerText(), new RegExp('本机 v' + version))
+}
+async function sizeSweep(root, label) {
+  if (!touch) return
+  for (const [width, height] of [
+    [320, 460],
+    [360, 640],
+    [390, 844],
+    [460, 320],
+    [568, 320],
+    [844, 390],
+    [1024, 600],
+    [1280, 720],
+    [2560, 1080],
+    [1080, 2340],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    const over = await p.evaluate(
+      (sel) =>
+        [...document.querySelectorAll(sel)]
+          .filter((n) => n.getClientRects().length && n.scrollWidth > n.clientWidth + 1)
+          .map((n) => [n.className || n.id, n.scrollWidth, n.clientWidth]),
+      root,
+    )
+    if ([320, 460, 844].includes(width) || over.length) await shot(label + '-' + width)
+    assert.deepEqual(over, [], label + ' ' + width + 'x' + height + ' ' + JSON.stringify(over))
+  }
+  await p.setViewportSize(view)
+}
+
+try {
+  const stamp = Date.parse('2026-12-22T00:00:00Z')
+  await p.clock.setFixedTime(new Date(stamp))
+  await p.goto(root)
+  await shot('home')
+  assert.equal(hits, 0)
+  await ui('updates')
+  await ready('error')
+  assert.equal(hits, 1)
+  response = release(version)
+  await ui('update-check')
+  await ready('current')
+  assert.equal(await panel().locator('[data-ui="update-download"]').count(), 0)
+  await shot('current')
+  await sizeSweep('#sheet,#updatesBody,.upStatus,.upActions,.upNews', 'current')
+  response = release(next)
+  await ui('update-check')
+  await ready('available')
+  assert.equal(
+    await panel()
+      .getByRole('button', { name: /下载离线包/ })
+      .count(),
+    1,
+  )
+  await ui('update-toggle')
+  assert.equal(await panel().getByRole('switch').getAttribute('aria-checked'), 'true')
+  await sizeSweep('#sheet,#updatesBody,.upStatus,.upActions,.upNews', 'available')
+  await shot('available')
+  await key('Escape')
+  assert.equal((await state()).panel, '')
+  assert.equal(await p.locator('.mast.hasUpdate').count(), 1)
+  assert.equal(hits, 3)
+  await p.reload()
+  assert.equal(hits, 3)
+  assert.equal(await p.locator('.mast.hasUpdate').count(), 1)
+  await p.clock.setFixedTime(new Date(stamp + 86400001))
+  await p.reload()
+  await p.waitForTimeout(140)
+  assert.equal(hits, 4)
+  assert.equal((await state()).panel, '')
+  await ui('fleet')
+  await wait('s.fleet&&s.time>.1')
+  await cmd('pause')
+  await cmd('settings')
+  await cmd('updates')
+  await ready('available')
+  await ui('update-toggle')
+  await ui('resume')
+  assert.equal((await state()).dialog, 'settings')
+  await cmd('close')
+  await cmd('tab', 'garage')
+  await cmd('car', 'guard')
+  await shot('guard')
+  await sizeSweep('.fGrow,.fCarBody,.fPowerLine,.fTrainBtns,.fNeeded', 'guard')
+  const before = (await state()).profile
+  assert.equal(await p.locator('[data-f="upgrade"],[data-f="expand"]').count(), 0)
+  await cmd('traction', 2)
+  await wait('s.dialog==="traction"')
+  await cmd('close')
+  assert.deepEqual((await state()).profile.cars, before.cars)
+  assert.equal((await state()).profile.coins, before.coins)
+  await cmd('traction', 3)
+  await wait('s.dialog==="traction"')
+  assert.match(await p.locator('.fPowerQuote').innerText(), /Lv.1 → Lv.3/)
+  await shot('quote')
+  await sizeSweep('.fPowerQuote,.fActions,#fModal', 'quote')
+  await cmd('raiseEngine')
+  const lifted = await state()
+  assert.equal(lifted.car, 'guard')
+  assert.equal(lifted.dialog, '')
+  assert.equal(lifted.profile.coins, before.coins - 274)
+  assert.deepEqual(
+    lifted.profile.cars.map((c) => c.lv),
+    [3, 1, 1],
+  )
+  await shot('raised')
+  await cmd('expand', 2)
+  const s = await state()
+  assert.deepEqual(
+    s.profile.cars.map((c) => c.lv),
+    [3, 3, 1],
+  )
+  assert.equal(s.profile.cars[1].mounts.length, 2)
+  assert.equal(s.profile.coins, before.coins - 274 - 172)
+  assert.equal(await p.locator('[data-f="upgrade"]').count(), 0)
+  await cmd('car', 'cargo')
+  await cmd('upgrade', 1)
+  await cmd('upgrade', 1)
+  await cmd('returnBattle')
+  await cmd('home')
+  await p.reload()
+  await ui('fleet')
+  await wait('s.fleet')
+  assert.deepEqual(
+    (await state()).profile.cars.map((c) => c.lv),
+    [3, 3, 3],
+  )
+  await cmd('pilot')
+  await cmd('pilotTab', 'supply')
+  await cmd('policy', 'priority-3')
+  assert.match(await p.locator('.pBudget').innerText(), /星火机车/)
+  await shot('watch')
+  await cmd('close', undefined)
+  await cmd('story')
+  await wait('s.phase==="stop"')
+  await ui('workshop')
+  await wait('s.tab==="garage"')
+  await cmd('car', 'forge')
+  await cmd('build')
+  await cmd('car', 'guard')
+  await cmd('traction', 4)
+  await wait('s.dialog==="traction"')
+  assert.equal(await p.locator('[data-f="raiseEngine"]').isDisabled(), true)
+  await key('Escape')
+  await cmd('returnBattle')
+  await wait('s.phase==="stop"')
+  assert.deepEqual(errors, [])
+  console.log(
+    'PASS',
+    touch ? 'touch' : 'keyboard and mouse',
+    'version panel, updates without gameplay interruption, traction, coin safety, upgrades, reload, watch and station',
+  )
+} catch (error) {
+  await shot('failure')
+  console.error(errors)
+  throw error
+} finally {
+  await browser.close()
+}

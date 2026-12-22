@@ -20,7 +20,16 @@ import {
 } from '../src/fleetState.js'
 import { carIds, chassis } from '../src/fleetCatalog.js'
 import { quickFit } from '../src/fleetFormations.js'
-import { rankOf, carRank, experience, ranks, specialize, ceiling, setWish } from '../src/fleetProgress.js'
+import {
+  rankOf,
+  carRank,
+  experience,
+  ranks,
+  specialize,
+  ceiling,
+  carLimit,
+  setWish,
+} from '../src/fleetProgress.js'
 import { assist, afterBattle } from '../src/fleetPilot.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { validFleet } from '../src/fleetSave.js'
@@ -47,7 +56,7 @@ function invest(s, rand, allowSimulation) {
   while (true) {
     const choices = []
     for (const c of s.cars) {
-      if (c.lv < ceiling(s, 'car', c.lv))
+      if (c.lv < carLimit(s, c))
         choices.push({ car: c.id, cost: carPrice(c), score: carPrice(c) / (c.id === 'engine' ? 2 : 1) })
       if (c.lv >= 3) specialize(s, 'car', c.id, c.id === 'guard' ? 2 : 1)
     }
@@ -99,6 +108,7 @@ function trial({
       b.tick(1 / 60)
     }
     assert(validFleet(s))
+    assert(s.cars.every((c) => c.lv <= s.cars[0].lv))
     rows.push({
       min,
       won: s.wins,

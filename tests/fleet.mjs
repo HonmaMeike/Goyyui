@@ -180,6 +180,7 @@ test('wall time settles at the previous rate, with remainder, rollback protectio
     v = stats(s).perMin
   accrue(s, now + hour / 2)
   assert.equal(s.bank, v * 30)
+  assert(upgrade(s, 'engine', 2))
   assert(upgrade(s, 'cargo', 2))
   const v2 = stats(s).perMin
   assert(v2 > v)

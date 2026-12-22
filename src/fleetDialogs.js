@@ -29,6 +29,7 @@ import {
   tint,
 } from './fleetCatalog.js'
 import {
+  carPrice,
   labPrice,
   units,
   posts,
@@ -71,6 +72,21 @@ function face(id) {
 const titleRow = (a, b) => `<div class="fHeading fH3"><span>${a}</span><small>${b}</small></div>`
 const actions = (...a) => `<div class="fActions">${a.join('')}</div>`
 const notice = (t) => `<p class="fNote">${t}</p>`
+function traction(s, { car, target }) {
+  const engine = s.cars[0],
+    current = carOf(s, car),
+    cost = carPrice(engine, target - engine.lv),
+    price = carPrice(current, target - current.lv),
+    enough = s.coins >= cost
+  return `<div class="fPowerQuote">
+    <div>${icon('train', 24)}<b>星火机车</b><span>Lv.${engine.lv} → Lv.${target}</span></div>
+    <div>${icon(chassis[car].icon, 24)}<b>${chassis[car].name}</b><span>Lv.${current.lv} · 保持不变</span></div>
+  </div>
+  ${notice(`这次只升级车头，牵引上限将提高到 Lv.${target}。${chassis[car].name} 升至该级还需 ${compact(price)} 铆币。`)}
+  ${titleRow('车头升级费用', currency('coins', cost))}
+  ${notice(enough ? '升级后剩余 ' + compact(s.coins - cost) + ' 铆币' + (s.coins < cost + price ? '，升级车厢还差 ' + compact(cost + price - s.coins) + ' 铆币。' : '。') : '还差 ' + compact(cost - s.coins) + ' 铆币，可领取巡航收益。')}
+  ${actions(action('close', '返回', 'back'), action('raiseEngine', '车头升至 Lv.' + target, 'train', 'fGold', '', !enough))}`
+}
 function engineering(s) {
   const rank = rankOf(s),
     xp = experience(s),
@@ -78,6 +94,7 @@ function engineering(s) {
   return `<div class="fRankInfo"><strong>工程 ${ranks[rank].name} · ${xp} 经验</strong>
   <span>${next ? '距下一阶段还差 ' + (next.xp - xp) : '全部工程阶段已解锁'}</span>
   <div><i style="width:${next ? (100 * xp) / next.xp : 100}%"></i></div></div>
+  ${notice(`车头 Lv.${s.cars[0].lv}。先升星火机车，车厢最高可跟到同级。车头和车厢还受工程阶段限制，炮塔研发独立。`)}
   ${notice('巡航首通 +5，重打获胜 +1，离线值守同样累计。领取主线通关任务 +35，重逢车票和急援任务各 +10。工程经验不会被消耗。')}
   <div class="fRankPath">${ranks
     .map(
@@ -358,7 +375,7 @@ function instructions() {
     [
       'gear',
       '第一次升级',
-      '去车库升到 3 级，选择车体改装并免费补炮。工程 II、III 开放 6 级和 10 级炮位，工程 IV 后可无限升级。每 10 级变换涂装和翼片。',
+      '先将车头升到 3 级，其他车厢才能跟到 3 级。选改装并免费补炮。工程 II、III 开放 6 级和 10 级炮位，工程 IV 后车头可无限升级。',
     ],
     [
       'cannon',
@@ -410,6 +427,7 @@ function settings(s, slot, issue) {
  <div>${action('pilot', '智能值守 · ' + (s.pilot.on ? '已开启' : '已关闭'), 'pilot')}${action('pilot', '作战分析', 'journal', '', code('report'))}</div>
  ${titleRow('驾驶列车', '保留远征进度')}
  <div>${action('story', '主线闯关', 'route')}${action('sprint', '60 秒急援', 'timer')}</div>
+ <div>${action('updates', '检查更新', 'exportFile')}</div>
  </div>${actions(action('home', '返回主菜单', 'home'), action('close', '返回列车', 'play', 'fGold'))}`
 }
 function wallet(s) {
@@ -524,6 +542,8 @@ function board(f, m) {
       return ['同车联动 · ' + chassis[m.car].name, comboCards(s, carOf(s, m.car))]
     case 'engineering':
       return ['工程手册', engineering(s)]
+    case 'traction':
+      return ['提升车头动力', traction(s, m)]
     case 'refit':
       return [m.kindKey === 'car' ? '车体改装' : '炮塔专精', refitPanel(s, { item: m.item, kind: m.kindKey })]
     case 'tactics':

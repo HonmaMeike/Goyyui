@@ -18,7 +18,7 @@ import { Expedition } from './fleetBattle.js'
 import { isBoss } from './fleetRoutes.js'
 import { doctrines, previewPlan, layout } from './fleetFormations.js'
 import { dutyInterval, totals } from './fleetOrders.js'
-import { ceiling } from './fleetProgress.js'
+import { ceiling, carLimit, carGate } from './fleetProgress.js'
 
 function count(o, key, n = 1) {
   o.stats[key] = plus(o.stats[key], n)
@@ -134,10 +134,17 @@ export function nextPurchase(s) {
         .sort(byCost)[0] || null
     )
   }
+  // Armour priority follows its prerequisite, one level per win. Do not
+  // fund unrelated upgrades if the target is blocked by engineering.
+  const guard = s.cars[1]
+  if (pref === 'guard' && carGate(s, guard, guard.lv + 1) === 'traction') {
+    const engine = s.cars[0]
+    return { car: engine.id, lv: engine.lv, price: carPrice(engine), traction: true }
+  }
   const list = s.cars.filter((c) => pref === 'even' || c.id === pref)
   return (
     list
-      .filter((c) => c.lv < ceiling(s, 'car', c.lv))
+      .filter((c) => c.lv < carLimit(s, c))
       .map((c) => ({ car: c.id, lv: c.lv, price: carPrice(c) }))
       .sort((a, b) => a.lv - b.lv || byCost(a, b))[0] || null
   )

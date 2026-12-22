@@ -84,6 +84,7 @@ import {
   designList,
   workshops,
   storyCredit,
+  carGate,
   rankOf,
   ranks,
   experience,
@@ -476,6 +477,10 @@ export class Fleet {
       case 'sound':
         host.sound()
         return this.drawModal(true)
+      case 'updates':
+        this.savePoint()
+        this.close()
+        return host.updates()
       case 'full':
         return host.full()
       case 'close':
@@ -643,11 +648,32 @@ export class Fleet {
         this.world.animateBuild()
         return
       }
+      case 'traction': {
+        const c = carOf(s, this.car)
+        if (!c || (n !== c.lv + 1 && n !== bodyForm(c.lv).next)) return
+        if (carGate(s, c, n) !== 'traction') return this.render(true)
+        return this.open('traction', { car: c.id, target: n })
+      }
+      case 'raiseEngine': {
+        if (m?.kind !== 'traction' || this.car !== m.car) return
+        const c = carOf(s, m.car)
+        if (!c || carGate(s, c, m.target) !== 'traction') return this.close()
+        if (!upgrade(s, 'engine', m.target - s.cars[0].lv)) return this.drawModal(true)
+        this.mutated({
+          action: 'close',
+          message: `车头 Lv.${m.target} · 可继续升级${chassis[c.id].name}`,
+          song: 'level',
+        })
+        this.main.querySelector('[data-f="expand"],[data-f="upgrade"]')?.focus({ preventScroll: true })
+        return
+      }
       case 'expand':
       case 'upgrade': {
         const c = carOf(s, this.car),
           was = bodyForm(c.lv)
         if (f === 'expand' && (was.next - c.lv !== n || was.count >= 4)) return this.render(true)
+        const gate = carGate(s, c, c.lv + n)
+        if (gate) return this.open(gate, { car: c.id, target: c.lv + n })
         if (!upgrade(s, this.car, n)) return this.insufficient(carPrice(c, n))
         this.look = false
         const now = bodyForm(c.lv),
@@ -1130,10 +1156,10 @@ export class Fleet {
     this.savePoint(now)
     this.suspended = true
   }
-  returned() {
+  returned(inUpdates = false) {
     if (!this.suspended) return
     this.suspended = false
-    const live = !this.paused && (!this.modal || this.modal.kind === 'idle')
+    const live = !inUpdates && !this.paused && (!this.modal || this.modal.kind === 'idle')
     const { gap, report } = catchUp(this.s, Date.now(), live)
     if (report) {
       if (report.wins || report.losses) this.battle.start()
@@ -1141,7 +1167,8 @@ export class Fleet {
       this.render(true, !!(report.swaps || report.upgrades))
     } else this.refresh()
     if (gap) this.savePoint()
-    if (report || (gap >= 60000 && !this.modal)) this.open('idle', { report }, this.modal?.kind === 'idle')
+    if (!inUpdates && (report || (gap >= 60000 && !this.modal)))
+      this.open('idle', { report }, this.modal?.kind === 'idle')
   }
   snapshot() {
     const b = this.battle

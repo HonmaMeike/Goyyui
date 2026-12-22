@@ -19,13 +19,14 @@ import { orbitVector } from '../src/trainCamera.js'
 
 test('quick fit only uses known blueprints and a spare operator, with the selected car first', () => {
   const s = newFleet()
-  upgrade(s, 'guard', 2)
-  upgrade(s, 'cargo', 2)
+  assert(upgrade(s, 'engine', 2))
+  assert(upgrade(s, 'guard', 2))
+  assert(upgrade(s, 'cargo', 2))
   aimAt(s, 'guard', 0, 'air')
   const baseline = structuredClone(s)
   const preview = quickFitPlan(s, 'guard')
   assert.deepEqual(s, baseline)
-  assert.equal(preview.guns, 2)
+  assert.equal(preview.guns, 3)
   assert.equal(preview.staff, 1)
   assert.equal(preview.cars[1].mounts[1].op, 3)
   const applied = quickFit(s, 'guard')

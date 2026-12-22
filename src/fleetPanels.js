@@ -40,7 +40,8 @@ import {
   ranks,
   rankOf,
   experience,
-  ceiling,
+  carLimit,
+  carGate,
   carRank,
   upgradeRank,
   packRanks,
@@ -178,7 +179,7 @@ export function currentTip(s, b) {
   if (s.best < 5 && !s.cars.some((c) => c.mounts.filter((a) => a.gun).length > 1))
     return s.cars.some((c) => c.mounts.some((a) => !a.gun))
       ? '车库有空炮位 · 可免费装炮'
-      : '去车库升至 Lv.3，加装第二炮'
+      : '去车库把车头升至 Lv.3，加装第二炮'
   if (b.region !== 'rust' && weatherHigh(b.time)) return regionAt(b.stage).weather + '生效中 · 点地图看对策'
   return s.auto ? '胜利后自动前进' : '留在本关重复作战'
 }
@@ -241,6 +242,21 @@ function comboBadge(car) {
     ${icon(car.lv < 6 ? 'lock' : 'power', 18)}<b>同车联动</b><span>${hint}</span>${icon('arrow', 15)}
   </button>`
 }
+function blockedUpgrade(s, car, target, extra = '') {
+  const gate = carGate(s, car, target)
+  if (!gate) return ''
+  const power = gate === 'traction'
+  const label = power
+    ? `先升车头 Lv.${target}`
+    : `工程 ${ranks[upgradeRank('car', target)].name}${extra ? ' · Lv.' + target : ''}`
+  return action(
+    gate,
+    label + (extra || (power ? '' : ' 继续升级')),
+    power ? 'train' : 'lock',
+    (extra ? 'fOpenRank fGhost' : 'fCap') + (power ? ' fTraction' : ''),
+    power ? code(target) : '',
+  )
+}
 export function garage(s, id, look, undo = false) {
   const rank = rankOf(s),
     xp = experience(s),
@@ -265,9 +281,10 @@ export function garage(s, id, look, undo = false) {
   let body
   if (c) {
     const f = bodyForm(c.lv),
-      cap = ceiling(s, 'car', c.lv),
+      cap = carLimit(s, c),
+      head = s.cars[0].lv,
       refit = s.engineering.refits[id],
-      batch = Math.min(10, cap - c.lv),
+      batch = Math.max(0, Math.min(10, cap - c.lv)),
       workshop = action(
         'refit',
         c.lv < 3 ? 'Lv.3 选改装' : refit ? workshops[refit].name + ' · 改装' : '选择车体改装',
@@ -276,29 +293,24 @@ export function garage(s, id, look, undo = false) {
       ),
       empty = c.mounts.findIndex((o) => !o.gun)
     body = `<div class="fGrow">
+   <div class="fPowerLine">${icon('train', 17)}<b>车头 Lv.${head}</b><span>${c.lv > head ? '保留原等级 · 再升需车头 Lv.' + (c.lv + 1) : id === 'engine' ? '车厢等级上限随车头提高' : '本车可升至 Lv.' + cap}</span></div>
    <div class="fRow"><b>${carBonus(s, c)}</b><small>下级 ${carBonus(s, { ...c, lv: c.lv + 1 })}</small></div>
    <div class="fRow fTrainBtns">
-    ${c.lv === cap ? action('engineering', '工程 ' + ranks[upgradeRank('car', c.lv + 1)].name + ' 继续升级', 'lock', 'fCap') : action('upgrade', '升 1 级 ' + currency('coins', carPrice(c)), '', 'fGold', code(1))}
+    ${blockedUpgrade(s, c, c.lv + 1) || action('upgrade', '升 1 级 ' + currency('coins', carPrice(c)), '', 'fGold', code(1))}
     ${batch >= 2 && (c.lv >= 10 || batch === 10) ? action('upgrade', '升 ' + batch + ' 级 ' + currency('coins', carPrice(c, batch)), '', '', code(batch)) : workshop}
    </div>
    <div class="fRow fNeeded">${
      empty >= 0
        ? `<button data-f="gun" data-id="${empty}" class="fFastFit">${icon('plus', 16)} 手选第 ${empty + 1} 门炮</button>`
        : f.count < 4
-         ? f.next > cap
-           ? action(
-               'engineering',
-               `工程 ${ranks[upgradeRank('car', f.next)].name} · Lv.${f.next} 开 ${f.count + 1} 炮位`,
-               'lock',
-               'fOpenRank fGhost',
-             )
-           : action(
-               'expand',
-               `升至 ${f.next} 级 · 开 ${f.count + 1} 炮位 ${currency('coins', carPrice(c, f.next - c.lv), 16)}`,
-               '',
-               'fExpand',
-               code(f.next - c.lv),
-             )
+         ? blockedUpgrade(s, c, f.next, ` · 开 ${f.count + 1} 炮位`) ||
+           action(
+             'expand',
+             `升至 ${f.next} 级 · 开 ${f.count + 1} 炮位 ${currency('coins', carPrice(c, f.next - c.lv), 16)}`,
+             '',
+             'fExpand',
+             code(f.next - c.lv),
+           )
          : `<span>Lv.${f.next} 切换涂装和翼片</span>`
    }
    <button data-f="look">${look ? '查看当前' : empty >= 0 ? '预览 Lv.' + f.next : '预览形态'} ${icon('switch', 16)}</button></div>
@@ -326,7 +338,7 @@ export function garage(s, id, look, undo = false) {
     <div class="fSpec"><b>随车附赠</b>${labelGun(item.start)}<span>${weapons[item.start].text} 图纸全列通用。</span></div>
     ${rank < carRank(id) ? action('engineering', lockInfo(s, carRank(id)), 'lock', 'fCap') : action('build', '加挂车厢 ' + currency('coins', item.price), 'plus', 'fGold')}
     ${rank < carRank(id) ? `<small>解锁后加挂需 ${currency('coins', item.price)} · 可提前预览</small>` : ''}
-    <small>每款车厢可挂一节，升级不限次数。</small></div>`
+    <small>每款可加挂一节，初始 Lv.1。车厢升级不能超过车头。</small></div>`
   }
   return `<div class="fGarage">
  <div class="fRailTabs">${list}</div>
