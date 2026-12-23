@@ -12,7 +12,9 @@ import { TILE } from './railArt.js'
 import { airborne } from './fleetRoutes.js'
 import { foeKey, makeFoe, animateBoss, weatherFront } from './fleetFoes.js'
 import { corridor, removeScenery, weather } from './railScenery.js'
-import { trainModel, disposeCar } from './fleetModels.js'
+import { disposeCar } from './fleetModels.js'
+import { fleetModel, pointMain, showMain } from './arena/convoy.js'
+import { salvos } from './arena/salvos.js'
 import { compact, tint, weapons, gunStage } from './fleetCatalog.js'
 import { carX, monsters } from './fleetBattle.js'
 
@@ -127,17 +129,7 @@ export class FleetWorld {
   }
   rebuild() {
     this.cars.forEach(disposeCar)
-    this.cars = this.state.cars.map((c, i, all) =>
-      trainModel(
-        this.rail,
-        c,
-        carX(all.length, i),
-        this.state.charm,
-        this.state.engineering.refits[c.id],
-        this.state.lab,
-        this.state.hunt.rigs,
-      ),
-    )
+    this.cars = this.state.cars.map((c, i, all) => fleetModel(this.rail, this.state, c, carX(all.length, i)))
     this.towers = new Map(this.cars.flatMap((c) => Array.from(c.towers)))
     this.needBuild = false
   }
@@ -190,14 +182,21 @@ export class FleetWorld {
     $('#marks').hidden = !arena
     $('#numbers').hidden = !arena && !run
     if (switched) {
+      this.round = null
+      this.effects?.single(null)
       this.view.update(4)
       $('#numbers').replaceChildren()
     }
+    const roomState =
+      this.dorm && room === 1
+        ? { ...this.state, home: { ...this.state.home, room: this.dorm.room } }
+        : this.state
     const cabinKey =
       page === 'cabin'
         ? JSON.stringify([
             room,
             this.state.charm,
+            room === 1 ? roomState.home.room.finish : 0,
             this.state.mail.slice(0, 7),
             room === 0 ? this.state.cars.filter((c) => c.work !== null).length : 0,
           ])
@@ -205,9 +204,9 @@ export class FleetWorld {
     if (this.cabinKey !== cabinKey) {
       this.cabin?.destroy()
       this.cabinKey = cabinKey
-      this.cabin = cabinKey ? new Cabin(this.view, this.state, room, this.still) : null
+      this.cabin = cabinKey ? new Cabin(this.view, roomState, room, this.still) : null
     }
-    this.cabin?.bind(this.state)
+    this.cabin?.bind(roomState, this.dorm)
     if (range) {
       if (!this.range) this.range = new ShootingRange(this.view, this.pad, preview, drawVolley)
       else this.range.change(preview)
@@ -221,15 +220,7 @@ export class FleetWorld {
       const key = JSON.stringify([preview, this.state.charm, refit, trim, this.state.hunt.rigs])
       if (key !== this.previewKey) {
         if (this.model) disposeCar(this.model)
-        this.model = trainModel(
-          this.pad,
-          preview,
-          0,
-          this.state.charm,
-          refit,
-          this.state.lab,
-          this.state.hunt.rigs,
-        )
+        this.model = fleetModel(this.pad, this.state, preview, 0)
         this.previewKey = key
       }
     }
@@ -287,9 +278,9 @@ export class FleetWorld {
     if (this.range) return this.range.aim(r, f)
     if (workshop) {
       const tall = [...this.model.towers.values()].some((t) => t.id === 'arc')
-      const y = (this.model.id === 'engine' ? 2.17 : 1.84) + (tall ? 0.36 : 0)
+      const y = (this.model.id === 'engine' ? 2.6 : 1.84) + (tall ? 0.36 : 0)
       const a = this.angle + (this.still ? 0 : Math.sin(v.clock * 0.47) * 0.083)
-      const span = this.model.id === 'engine' ? 9.5 : 8.7
+      const span = this.model.id === 'engine' ? 10.6 : 8.7
       const d = Math.max(9, f * Math.max(span / r.width, (tall ? 7.46 : 6.43) / r.height))
       v.aim(0, y, 0, d * 0.912 * Math.sin(a), d * 0.41, d * 0.912 * Math.cos(a))
     } else {
@@ -506,7 +497,15 @@ export class FleetWorld {
       this.cars.forEach((c) =>
         v.wave(c.root.position.x, 0.41, 0, pulse ? 0x84f7ff : 0x84ffb3, pulse ? 11 : 3, 0.57),
       )
-      if (pulse) v.kick(0.165)
+      if (pulse) {
+        v.kick(0.165)
+        if (data.target && this.cars[0]?.main) {
+          const { x, y, z } = data.target
+          const k = this.cars[0].main.index
+          this.round = { k, age: 0, target: vec(x, y, z) }
+          this.effects ??= salvos(v)
+        }
+      }
     }
     if (key === 'result') {
       if (!data.win || data.first) audio.fx(data.win ? 'level' : 'lose')
@@ -539,6 +538,26 @@ export class FleetWorld {
       this.camera()
       this.frontier.update()
       this.align(delta)
+      const arm = this.cars[0]?.main
+      if (arm && this.round) {
+        const round = this.round
+        round.age += delta
+        showMain(arm, v.clock, round.age)
+        if (round.age >= 2.853) {
+          this.effects.single(null)
+          this.round = null
+        } else {
+          const tip = pointMain(arm, round.target)
+          const spot = this.cars[0].root.localToWorld(vec(0, 2, 0))
+          this.effects.single(
+            round,
+            tip,
+            spot,
+            round.target,
+            this.cars.slice(1, 4).map((c) => c.root.localToWorld(vec(0, 2, 0))),
+          )
+        }
+      } else if (arm && !this.still) showMain(arm, v.clock, 9)
       this.badgesUI()
       for (const tower of this.towers.values()) {
         const elapsed = v.clock - tower.last
@@ -548,6 +567,7 @@ export class FleetWorld {
     } else {
       this.camera()
       v.update(dt)
+      if (this.model.main && !this.still) showMain(this.model.main, v.clock, 9)
       for (const t of this.model.towers.values()) {
         t.yaw.rotation.y = t.angle * 0.44 + (this.still ? 0 : Math.sin(v.clock * 0.5 + t.angle) * 0.24)
       }

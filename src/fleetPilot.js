@@ -1,3 +1,4 @@
+import { dutyExperience, leadOf, levelOf } from './companions.js'
 import { copyNetwork, currentLeg, cancelItinerary } from './railNetwork.js'
 import { settleLeg } from './roadEvents.js'
 import { rememberAway } from './fleetSupply.js'
@@ -80,6 +81,7 @@ export function rehearsal(s, cars = s.cars) {
     ...tally,
     win: b.result.win,
     seconds: b.result.seconds,
+    hits: b.incoming.hits,
     taken: b.result.taken,
     kills: b.defeated,
     loss: b.result.win ? null : diagnosis(b),
@@ -171,7 +173,7 @@ export function dispatch(s) {
     changed = true
   }
   if (s.trips.length >= o.jobs) return changed
-  const reserved = new Set([...s.guests, ...s.trips.map((t) => t.id)])
+  const reserved = new Set([s.home.lead, ...s.guests, ...s.trips.map((t) => t.id)])
   for (const plan of [s.cars, ...s.plans, s.previous]) {
     if (!plan) continue
     for (const car of plan) {
@@ -246,6 +248,8 @@ export function catchUp(s, now = Date.now(), allow = true) {
   const stamp = () =>
     JSON.stringify([
       s.network.plan ? s.network.legs : null,
+      s.home.crew.map((r) => (r ? levelOf(r) : 1)),
+      leadOf(s),
       s.stage,
       s.cars,
       s.lab,
@@ -271,6 +275,7 @@ export function catchUp(s, now = Date.now(), allow = true) {
     if (f.win) {
       const stage = s.stage
       const reward = clearStage(s)
+      dutyExperience(s, f.seconds)
       if (s.network.plan) {
         const p = s.network.plan
         if (p.pick < 0) p.pick = 0

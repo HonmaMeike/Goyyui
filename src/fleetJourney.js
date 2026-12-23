@@ -14,6 +14,7 @@ import {
   available,
   arrange,
   spendTime,
+  swapActivity,
   rooms,
   company,
   visited,
@@ -125,7 +126,7 @@ export function storyKeys(f, e, code) {
 }
 function enterRoom(f, n) {
   f.room = n
-  f.guest = company(f.s, n)[0]
+  f.guest = available(f.s, f.s.guests[n]) ? f.s.guests[n] : company(f.s, n)[0]
   f.go('cabin')
 }
 export function filterGuests(f) {
@@ -209,6 +210,13 @@ export const journeyCommands = {
   floor: (f, id, e) => {
     const who = f.world.cabin?.pick(e.clientX, e.clientY)
     if (who !== undefined) journeyCommands.visit(f, who)
+  },
+  swapSeat: (f) => {
+    if (!swapActivity(f.s, f.room, f.guest)) return
+    f.render(true)
+    f.savePoint()
+    f.world.cabin?.attend(f.guest)
+    audio.fx('inRange')
   },
   rotateCab: (f, id) => f.world.cabin?.rotate(Number(id)),
   zoomCab: (f) => f.world.cabin?.zoom(),

@@ -1,9 +1,11 @@
 import { activePlacement, hasLedger, adState } from './gameRewards.js'
 import { writable } from './fleetSupply.js'
+import { Arena } from './arena/controller.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
 import { Fleet } from './fleet.js'
 import { railMap } from './fleetNetwork.js'
+import { finishedNotes, finishes } from './dormPlan.js'
 import { stations, visited } from './railNetwork.js'
 import { huntBoard } from './fleetHunt.js'
 import { FleetSlot } from './fleetSave.js'
@@ -31,6 +33,8 @@ import { SaveSlot, downloadSave, browserStorage, MAX_SAVE_SIZE } from './saves.j
 import { completeTeam } from './railRescue.js'
 import { showPortrait } from './railRadio.js'
 import { RushRecords } from './railRush.js'
+import { themeFor } from './soundtrack.js'
+import { musicDesk, playTrack, reflectMusic, wireMixer } from './musicDesk.js'
 import { audio } from './audio.js'
 import { device, chooseFile, saveImage, controlCode } from './device.js'
 import { bootUpdates, updatePanel, updateAction } from './gameUpdates.js'
@@ -39,8 +43,10 @@ const gameId = 'rail',
   homeTitle = document.title
 const rushRecords = new RushRecords(browserStorage())
 const fleetSlot = new FleetSlot()
+let depot
 function showHome() {
-  home(slotData, rushRecords.read(), fleetSlot.value.run?.data)
+  depot?.destroy()
+  depot = home(slotData, rushRecords.read(), fleetSlot, () => launch(gameId, null, false, true))
 }
 const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
 recoverBackup(slotData, fleetSlot)
@@ -97,6 +103,7 @@ function modal(id, tag, title, content, buttons, kind) {
   focus?.focus({ preventScroll: true })
 }
 function close() {
+  if (panel === 'mix') audio.preview = ''
   panel = ''
   panelId = null
   onChoice = undefined
@@ -126,7 +133,10 @@ function resetStage() {
 }
 function menu() {
   const lastId = current?.id,
+    stationDoor = current?.stationDoor,
+    selected = stationDoor === 'garage' && current?.car,
     wasFleet = !!current?.fleet,
+    wasArena = !!current?.arena,
     wasRush = !!current?.rush
   capture()
   resetStage()
@@ -136,7 +146,14 @@ function menu() {
   showHome()
   audio.mode('library')
   document.title = homeTitle
-  if (wasFleet) $('[data-ui="fleet"]')?.focus({ preventScroll: true })
+  if (selected) {
+    const car = depot.s.cars.findIndex((c) => c.id === selected)
+    if (car >= 0) depot.choose(car)
+    depot.act('work')
+    depot.drawer.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true })
+  } else if (stationDoor) $('[data-ui="' + stationDoor + '"]')?.focus({ preventScroll: true })
+  else if (wasArena) $('[data-ui="arena"]')?.focus({ preventScroll: true })
+  else if (wasFleet) $('[data-ui="fleet"]')?.focus({ preventScroll: true })
   else if (wasRush) $('[data-ui="sprint"]')?.focus({ preventScroll: true })
   else if (lastId) $(`[data-ui="start-${lastId}"]`)?.focus({ preventScroll: true })
 }
@@ -233,16 +250,27 @@ function pause() {
 function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation = false) {
   if (waiting || id !== gameId) return
   waiting = true
+  depot?.destroy()
+  depot = null
   resetStage()
   $('#library').hidden = true
-  game.className = fleetMode ? 'fleet fTheme' : rushMode ? id + ' rush' : id
+  game.className = fleetMode === 'arena' ? 'arena' : fleetMode ? 'fleet fTheme' : rushMode ? id + ' rush' : id
   game.hidden = false
   document.title = `${info[id].title} · ${fleetMode ? '列车巡航' : rushMode ? '60 秒急援' : info[id].chapter}`
   audio.mode(id)
   try {
     if (!rushMode && !fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict')
       fleetSlot.load()
-    if (fleetMode) {
+    if (fleetMode === 'arena') {
+      document.title = '末日列车 · 熔炉竞技场'
+      current = new Arena(fleetSlot, {
+        menu,
+        sound: () => ui('sound'),
+        resumeClock: () => {
+          previous = performance.now()
+        },
+      })
+    } else if (fleetMode) {
       current = new Fleet(fleetSlot, {
         menu,
         camera,
@@ -354,7 +382,10 @@ $('#importFile').addEventListener('change', async (e) => {
                 stations[profile.network.at].name +
                 ' ' +
                 visited(profile) +
-                '/8 站',
+                '/8 站 · 珍藏 ' +
+                finishedNotes(profile) +
+                ' 篇 · 宿舍 ' +
+                finishes[profile.home.room.finish][0],
             )
           : '<p class="copy">不改变本机巡航和追猎</p>') +
         `<p class="copy">急援最高分 ${best}，保留较高纪录。确认后将替换备份中包含的进度，无法合并资源。请先备份本机进度。</p>`,
@@ -382,7 +413,21 @@ function ui(action) {
   audio.unlock()
   if (action !== 'sound') audio.fx('tap')
   const [a, id] = action.split('-')
+  if (depot?.leaving && action !== 'st-skip') return
   switch (a) {
+    case 'mix':
+      if (panel || (current?.arena && current.phase === 'run')) return
+      if (current?.fleet && !current.arena && current.modal?.kind === 'settings') current.close()
+      audio.preview = themeFor(current)
+      modal(gameId, 'HonmaMeike Studio', '列车电台', musicDesk(), btn('resume', '完成', 'check'), 'mix')
+      reflectMusic()
+      break
+    case 'track':
+      if (panel === 'mix') {
+        if (!audio.on) ui('sound')
+        playTrack(id)
+      }
+      break
     case 'updates':
       if (!panel && (!current || current.fleet)) {
         const unsaved = [slotData, fleetSlot].some(
@@ -429,12 +474,47 @@ function ui(action) {
       current.open('supply', { spot: 'defeat', retry: station && (() => launch(gameId, station)) })
       break
     }
+    case 'st':
+      if (!panel && depot) depot.act(id)
+      break
+    case 'crew':
+    case 'garage':
+    case 'supply':
+    case 'range':
+    case 'market': {
+      if (!depot || panel) return
+      const car = depot.car
+      launch(gameId, null, false, true)
+      if (!current?.fleet || current.slot.message) return
+      current.stationDoor = a
+      if (a === 'garage') current.car = car.id
+      if (a === 'range') current.rangeGun = car.mounts.find((x) => x.gun)?.gun || 'burst'
+      current.go(a === 'supply' ? 'draw' : a)
+      break
+    }
+    case 'hangar':
+      launch(gameId, null, false, 'arena')
+      if (current?.arena) {
+        if (current.a.pending) current.start()
+        else current.act('hangar')
+      }
+      break
+    case 'homeCar':
+      launch(gameId, null, false, true)
+      if (current?.fleet && !current.slot.message) {
+        current.stationDoor = 'homeCar'
+        current.go('cabin')
+      }
+      break
     case 'network':
       launch(gameId, null, false, true)
       if (current?.fleet && !current.slot.message) {
         if (current.modal?.kind === 'idle') current.close()
         railMap(current)
       }
+      break
+    case 'arena':
+      launch(gameId, null, false, 'arena')
       break
     case 'hunt':
       launch(gameId, null, false, true)
@@ -444,6 +524,7 @@ function ui(action) {
       }
       break
     case 'fleet':
+      if (depot && !panel) return depot.depart()
       launch(gameId, null, false, true)
       break
     case 'sound':
@@ -454,6 +535,7 @@ function ui(action) {
         /* A muted session still works. */
       }
       tools()
+      if (panel === 'mix') reflectMusic()
       break
     case 'full':
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
@@ -470,7 +552,7 @@ function ui(action) {
       pause()
       break
     case 'resume': {
-      const settings = panel === 'updates' && current?.fleet
+      const settings = (panel === 'updates' || panel === 'mix') && current?.fleet && !current.arena
       close()
       if (settings) current.open('settings')
       break
@@ -575,6 +657,12 @@ function ui(action) {
     case 'fresh':
       launch(id)
       break
+    case 'coach':
+      if (panel === 'help' && depot) {
+        close()
+        depot.guide()
+      }
+      break
     case 'help':
       modal(
         id,
@@ -583,7 +671,9 @@ function ui(action) {
         current?.rush ? sprintBrief(rushRecords.read()) : howto(id),
         current
           ? btn('resume', '继续游戏')
-          : btn('start-' + id, startText(slotData)) + btn('resume', homeLabel(), 'back', 'inline'),
+          : btn('coach', '车站实操引导', 'formation') +
+              btn('start-' + id, startText(slotData), 'play', 'secondary') +
+              btn('resume', '返回车站', 'back', 'inline'),
         'help',
       )
       break
@@ -611,7 +701,7 @@ function ui(action) {
 function dismiss() {
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
-  else if (['pause', 'help', 'log', 'sprint', 'updates'].includes(panel)) ui('resume')
+  else if (['pause', 'help', 'log', 'sprint', 'updates', 'mix'].includes(panel)) ui('resume')
   else if (panel === 'error') ui('menu')
 }
 if (device) {
@@ -640,7 +730,9 @@ if (device) {
     else if (panel === 'over' || panel === 'rushOver') menu()
     else if (panel === 'choice') return false
     else if (panel) dismiss()
+    else if (depot) return depot.back()
     else if (camera.free && camera.active) camera.toggle()
+    else if (current?.arena) current.back()
     else if (current?.fleet) {
       if (current.modal) current.back()
       else if (current.page !== 'fight') current.returnToBattle()
@@ -715,7 +807,9 @@ gallery.addEventListener('lostpointercapture', () => {
 function focusNext(e, code) {
   const buttons = [
     ...document.querySelectorAll(
-      panel ? '#sheet button:enabled, #sheet [tabindex="0"]' : '#library button:enabled',
+      panel
+        ? '#sheet button:enabled, #sheet input:enabled, #sheet [tabindex="0"]'
+        : '#library button:enabled',
     ),
   ].filter((button) => button.getClientRects().length)
   const from = buttons.indexOf(document.activeElement)
@@ -739,6 +833,7 @@ window.addEventListener('keydown', (e) => {
   if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
   if (camera.key(e, k)) return
   if (current?.fleet && !panel) return current.keyboard(e, k)
+  if (panel === 'mix' && e.target.matches('input[type="range"]') && k !== 'Escape') return
   if (panel === 'help' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(k)) {
     const list = $('#sheet .tiplist')
     if (list) {
@@ -754,6 +849,18 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (!panel && k === 'Escape' && current?.slotsOpen) return current.action('closePanel', true)
+  if (!panel && depot) {
+    if (k === 'Escape' && depot.back()) return
+    if (depot.leaving) {
+      if (k === 'Space' || k === 'Enter') depot.finish()
+      e.preventDefault()
+      return
+    }
+    if (depot.photo && k !== 'KeyX' && k !== 'KeyZ' && k !== 'Tab' && !k.startsWith('Arrow')) return
+    if (k === 'KeyX' && !depot.sheet) return depot.act('camera')
+    if (k === 'KeyZ') return depot.act('reset')
+    if (k === 'BracketLeft' || k === 'BracketRight') return depot.act(k === 'BracketLeft' ? 'left' : 'right')
+  }
   if (k === 'Escape' || k === 'KeyP') {
     if (!panel && current) ui('pause')
     else dismiss()
@@ -771,10 +878,12 @@ window.addEventListener('keydown', (e) => {
     if (k === 'Digit1') ui('start-' + gameId)
     else if (k === 'Digit2') ui('fleet')
     else if (k === 'Digit3') ui('hunt')
+    else if (k === 'Digit6') ui('arena')
+    else if (k === 'Digit5') ui('homeCar')
     else if (k === 'Digit4' || k === 'KeyN') ui('network')
     else if ((k === 'Enter' || k === 'Space') && !e.target.matches('button')) {
       e.preventDefault()
-      ui('start-' + gameId)
+      if (!depot?.sheet && !depot?.photo) ui('fleet')
     }
     return
   }
@@ -818,6 +927,7 @@ game.addEventListener('pointercancel', lift)
 game.addEventListener('lostpointercapture', lift)
 function resize() {
   camera.release()
+  depot?.resize()
   current?.resize()
   if (panel) current?.draw(0)
 }
@@ -859,9 +969,24 @@ let previous = performance.now()
 function frame(t) {
   const dt = Math.min(0.125, Math.max(0, (t - previous) / 1000))
   previous = t
+  depot?.frame(t, panel || gallery.open || album.open)
   const active = playing()
-  const score = current?.hunt || current?.boss?.kind === 'titan' ? 'titan' : current?.id
-  if (!current?.rewards?.locked) audio.tick(active && current.phase === 'run', score)
+  const score =
+    (current?.arena && current.phase === 'run') || current?.hunt || current?.boss?.kind === 'titan'
+      ? 'titan'
+      : current?.id
+  if (!current?.rewards?.locked) {
+    const arena = current?.arena && current.m
+    const silence = current?.suspended || current?.phase === 'pause' || panel === 'pause'
+    audio.tick(
+      active && current.phase === 'run',
+      score,
+      themeFor(current),
+      !!silence,
+      arena && current.phase === 'run' ? arena.t : null,
+      !!(arena?.forge?.remaining || panel === 'choice'),
+    )
+  }
   if (active && !current.suspended && !(document.hidden && current.fleet)) {
     for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))
     current.draw(dt)
@@ -873,6 +998,8 @@ function frame(t) {
   requestAnimationFrame(frame)
 }
 function boot() {
+  wireMixer($('#sheet'))
+  $('#library').addEventListener('pointerdown', () => audio.unlock())
   try {
     audio.on = browserStorage()?.getItem(storeKey) !== '0'
   } catch {
@@ -885,10 +1012,11 @@ function boot() {
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({
       panel,
+      depot: depot?.snapshot(),
       camera: camera.snapshot(),
       ...current?.snapshot(),
       rushBest: rushRecords.best,
-      graphics: current?.view.info(),
+      graphics: current?.view?.info(),
       saves: {
         [gameId]: {
           label: slotData.value.run?.label,
@@ -897,6 +1025,7 @@ function boot() {
           issue: slotData.message,
         },
       },
+      sound: audio.snapshot(),
       captureFailed,
     })
   }

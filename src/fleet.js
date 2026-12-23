@@ -1,3 +1,7 @@
+import { dormCommand, dormDialog, DecorDrag, showDesign } from './dormEditor.js'
+import { attachJournal, journalCommand, journalKey } from './companionDesk.js'
+import { updateSupport, castFlash } from './supportUI.js'
+import { callSupport } from './crewSupport.js'
 import { lineCommand, railMap } from './fleetNetwork.js'
 import { networkPin } from './networkUI.js'
 import { stations, weatherTypes, clockAt } from './railNetwork.js'
@@ -163,6 +167,7 @@ export class Fleet {
     this.events = new AbortController()
     const listen = (el, ev, cb) => el.addEventListener(ev, cb, { signal: this.events.signal })
     this.orderDrag = new OrderDrag(this)
+    this.decorDrag = new DecorDrag(this)
     listen(this.hud, 'click', (e) => this.click(e))
     listen(this.hud, 'input', (e) => this.input(e))
     listen(this.hud, 'change', (e) => this.change(e))
@@ -178,6 +183,7 @@ export class Fleet {
     listen(this.hud, 'pointerdown', (e) => this.press(e))
     listen(this.hud, 'pointermove', (e) => this.spin(e))
     listen(this.hud, 'pointerup', (e) => {
+      this.decorDrag.end(e)
       this.orderDrag.end(e)
       this.orbit = null
     })
@@ -201,16 +207,18 @@ export class Fleet {
     if (this.hunt) return !!this.modal || !!this.suspended
     return (
       this.page === 'range' ||
+      !!this.stationDoor ||
       this.fromStation ||
       this.stopped ||
       this.battle.waiting ||
       (this.battle.leg && !this.battle.leg.crew && (this.page !== 'fight' || !!this.modal)) ||
-      this.stack.some((m) => m.kind.startsWith('net')) ||
+      this.stack.some((m) => m.kind === 'dmEdit' || m.kind.startsWith('net') || m.kind.startsWith('cm')) ||
       this.stack.some((m) =>
         [
           'settings',
           'pilot',
           'tactics',
+          'route',
           'supply',
           'privacy',
           'notice',
@@ -224,6 +232,7 @@ export class Fleet {
   }
   press(e) {
     this.pressed = e.target.closest('[data-f]')
+    this.decorDrag.start(e)
     this.orderDrag.start(e)
     const orbit = e.target.closest('[data-orbit]')
     if (!orbit || !e.isPrimary) return
@@ -231,11 +240,13 @@ export class Fleet {
     orbit.setPointerCapture(e.pointerId)
   }
   spin(e) {
+    this.decorDrag.move(e)
     this.orderDrag.move(e)
     if (this.orbit?.id !== e.pointerId) return
     this.world.angle = this.orbit.angle + (e.clientX - this.orbit.start) * 0.012
   }
   release() {
+    this.decorDrag?.cancel()
     this.orderDrag?.cancel()
     this.pressed = null
     this.orbit = null
@@ -296,7 +307,15 @@ export class Fleet {
     $('.fShell').dataset.page = page
     const back = $('.fHome')
     const label =
-      page === 'fight' ? '主菜单' : page === 'range' ? '回车库' : this.fromStation ? '回主线' : '回巡航'
+      page === 'fight'
+        ? '主菜单'
+        : page === 'range' && this.stationDoor !== 'range'
+          ? '回车库'
+          : this.stationDoor
+            ? '回车站'
+            : this.fromStation
+              ? '回主线'
+              : '回巡航'
     back.dataset.f = page === 'fight' ? 'home' : 'returnBattle'
     back.setAttribute('aria-label', page === 'fight' ? '返回主菜单' : label)
     setHTML(back, icon(page === 'fight' ? 'home' : 'back', 19) + `<span>${label}</span>`)
@@ -316,7 +335,8 @@ export class Fleet {
       this.renderRoster()
     } else if (page === 'cabin') {
       const crew = company(s, this.room)
-      if (!crew.includes(this.guest)) this.guest = crew[0]
+      if (!crew.includes(this.guest))
+        this.guest = crew.includes(s.guests[this.room]) ? s.guests[this.room] : crew[0]
       el.innerHTML = cabinPage(s, this.room, this.guest)
     } else if (page === 'draw') {
       this.supplyBalance = gearTickets(s)
@@ -363,7 +383,10 @@ export class Fleet {
     this.close()
     this.host.camera.release()
     this.host.camera.free = false
-    if (page === 'fight') this.fromStation = false
+    if (page === 'fight') {
+      this.fromStation = false
+      this.stationDoor = ''
+    }
     const old = this.page
     this.page = page
     this.look = false
@@ -371,7 +394,8 @@ export class Fleet {
   }
   returnToBattle() {
     if (this.hunt) return this.hunt.pause(true)
-    if (this.page === 'range') return this.go('garage')
+    if (this.page === 'range' && this.stationDoor !== 'range') return this.go('garage')
+    if (this.stationDoor) return this.host.menu()
     if (!this.fromStation) return this.go('fight')
     this.close()
     this.savePoint()
@@ -408,13 +432,17 @@ export class Fleet {
     const m = this.modal
     const old = keep ? remember(this.box) : m.at
     this.orderDrag.cancel()
+    this.decorDrag.cancel()
     this.box.dataset.kind = m.kind
-    this.box.innerHTML = content(this, m)
+    this.box.innerHTML = m.kind === 'dmEdit' ? dormDialog(this.s, m.plan) : content(this, m)
     enlarge(this.box, !!m.zoom)
     if (!this.box.open) this.box.showModal()
     else this.box.querySelector('.fDialogTop button')?.focus({ preventScroll: true })
     this.box.scrollTop = 0
     restore(this.box, old)
+    showDesign(this, m.kind === 'dmEdit' ? m.plan : null)
+    attachJournal(this)
+    this.frozenMap = null
     if (m.kind === 'netMap') {
       this.fitPlan()
     }
@@ -423,9 +451,11 @@ export class Fleet {
   }
   close() {
     this.orderDrag.cancel()
+    this.decorDrag.cancel()
     this.stack = []
     if (this.box.open) this.box.close()
     this.box.replaceChildren()
+    showDesign(this, null)
   }
   back() {
     if (this.rewards?.locked) return
@@ -529,6 +559,14 @@ export class Fleet {
     audio.unlock()
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
     if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
+    if (f.startsWith('dm')) return dormCommand(this, f, id)
+    if (f.startsWith('cm')) return journalCommand(this, f, id)
+    if (f === 'callCrew') {
+      if (this.paused || m || this.hunt?.intro) return
+      const battle = this.hunt?.battle || b
+      callSupport(battle)
+      return this.refresh()
+    }
     if (f.startsWith('net')) return lineCommand(this, f, id)
     if (f.startsWith('ht')) return huntCommand(this, button, e)
     if (f.startsWith('deck')) return deckCommand(this, button)
@@ -1046,7 +1084,14 @@ export class Fleet {
       return
     }
     if (this.hunt) return this.hunt.key(e, code)
-    if (storyKeys(this, e, code)) return
+    if (this.modal?.kind === 'dmEdit') {
+      if ((e.ctrlKey || e.metaKey) && code === 'KeyZ') {
+        e.preventDefault()
+        dormCommand(this, e.shiftKey ? 'dmRedo' : 'dmUndo')
+      }
+      return
+    }
+    if (journalKey(this, e, code) || storyKeys(this, e, code)) return
     if (this.modal) {
       if (this.modal.kind === 'person' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
         e.preventDefault()
@@ -1068,6 +1113,11 @@ export class Fleet {
     if (/^Digit[1-6]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
     if (this.page === 'fight') {
       if (code === 'KeyC') return this.toggleDuty()
+      if (code === 'KeyG' && !this.paused) {
+        if (!callSupport(this.battle) && this.s.home.lead !== null && !this.battle.usedSupport)
+          this.toast('支援就绪并有目标时可释放')
+        return this.refresh()
+      }
       const button = {
         KeyP: '[data-f="pause"]',
         KeyQ: '[data-id="pulse"]',
@@ -1084,6 +1134,8 @@ export class Fleet {
   }
   event(key, data) {
     this.world.event(key, data)
+    if (key === 'support' && this.page === 'fight' && !this.modal)
+      castFlash(this.view, data, this.world.still)
     if (key === 'signal') {
       this.release()
       this.host.camera.release()
@@ -1218,6 +1270,7 @@ export class Fleet {
     if (this.page !== 'fight') return
     const leg = b.leg,
       sky = leg && weatherTypes[leg.sky]
+    updateSupport(b, this.paused)
     const network = $('#nwEntry')
     network.dataset.f = b.waiting ? 'netSignal' : 'netMap'
     network.classList.toggle('nwCall', b.waiting)
@@ -1389,10 +1442,13 @@ export class Fleet {
       dialog: this.modal?.kind || '',
       paused: this.paused,
       profile: this.s,
+      locomotive: this.world.cars[0]?.main?.index,
+      firing: this.world.round?.k,
       activity: this.modal?.task,
       selection: this.modal?.stage,
       room: this.room,
       guest: this.guest,
+      residents: this.world.cabin?.people.map((a) => [a.id, a.action]),
       region: b.region,
       weather: b.leg ? weatherAt(b.leg, b.time) !== 'clear' : weatherHigh(b.time),
       leg: b.leg,
@@ -1407,6 +1463,7 @@ export class Fleet {
       hp: b.hp,
       shield: b.shield,
       talent: b.lastTalent,
+      assistCast: b.usedSupport,
       kit: b.kit,
       cool: b.cool,
       focus: b.focus,
@@ -1422,6 +1479,11 @@ export class Fleet {
         mark,
         ...this.world.targetScreen.get(id),
       })),
+      portrait: this.live?.actor && {
+        id: this.live.actor.id,
+        ...this.live.renderer.info.memory,
+        ...this.live.renderer.info.render,
+      },
       resources: { ...this.view.renderer.info.memory },
       storage: this.slot.status,
       warning: this.issue,
@@ -1444,12 +1506,15 @@ export class Fleet {
   resize() {
     this.frozenMap = null
     this.fitPlan()
+    this.live?.resize()
     this.world.resize()
   }
   draw(dt) {
     // The full-screen dispatcher covers a frozen scene. Keep one composite
     // while browsing stops instead of drawing the blurred 3D world every frame.
-    const map = this.modal?.kind?.startsWith('net') && this.page === 'fight' ? this.modal : null
+    const book = this.modal?.kind === 'cmBook'
+    if (book && !this.modal.art) this.live?.draw(dt)
+    const map = book || (this.modal?.kind?.startsWith('net') && this.page === 'fight') ? this.modal : null
     if (map && map === this.frozenMap && dt) return
     this.drawTime += dt
     if (dt && this.view.eco && this.drawTime < 1 / 30 - 0.0005) return
@@ -1469,6 +1534,7 @@ export class Fleet {
     this.events.abort()
     clearTimeout(this.timer)
     this.close()
+    this.live?.destroy()
     this.world.destroy()
   }
 }

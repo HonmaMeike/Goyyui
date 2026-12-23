@@ -9,17 +9,24 @@ export const MAX_SAVE_SIZE = 96 * 1024
 const record = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 const cleanText = (s, max) => typeof s === 'string' && s.length <= max && !/[<>\p{Cc}]/u.test(s)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-function safeTree(value, depth = 0) {
+function safeTree(value, depth = 0, replay) {
   if (depth > 12) return false
   if (value == null || typeof value === 'boolean') return true
   if (typeof value === 'number') return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER
   if (typeof value === 'string') return cleanText(value, 256)
-  if (Array.isArray(value)) return value.length <= 512 && value.every((x) => safeTree(x, depth + 1))
+  // Only the arena's chronological command log can have one row for every
+  // tick of a 60 s match. The fleet validator checks each tick and bit mask.
+  if (Array.isArray(value))
+    return (
+      value.length <= (value === replay ? 1800 : 512) && value.every((x) => safeTree(x, depth + 1, replay))
+    )
   return (
     record(value) &&
     Object.entries(value).every(
       ([k, x]) =>
-        !['__proto__', 'constructor', 'prototype'].includes(k) && cleanText(k, 100) && safeTree(x, depth + 1),
+        !['__proto__', 'constructor', 'prototype'].includes(k) &&
+        cleanText(k, 100) &&
+        safeTree(x, depth + 1, replay),
     )
   )
 }
@@ -48,7 +55,8 @@ export function decodeSave(raw, game, valid) {
   if (typeof raw !== 'string' || raw.length > MAX_SAVE_SIZE) return { problem: 'bad' }
   try {
     const x = JSON.parse(raw)
-    if (!record(x) || !safeTree(x)) return { problem: 'bad' }
+    const replay = game === 'rail.fleet' ? x?.run?.data?.arena?.pending?.inputs : undefined
+    if (!record(x) || !safeTree(x, 0, replay)) return { problem: 'bad' }
     if (x.game !== game) return { problem: 'different' }
     if (x.version > VERSION) return { problem: 'newer' }
     if (

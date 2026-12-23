@@ -169,6 +169,46 @@ const start = async () => {
   // cold software renderer before sending the first touch.
   await delay(waitingForLegacy ? 13500 : 4600)
 }
+// On a freshly booted API 34 Google APIs AVD, Android may restart the
+// Google Play services process that supplies WebView with system fonts.
+// A dependent Activity is killed as well. Observe first-boot stabilization
+// *before* installing anything. Never retry a failed app action.
+async function waitForFontService() {
+  const started = Date.now()
+  let previous = '',
+    quiet = started,
+    changed = false
+  const pids = () =>
+    sh('ps', '-A', '-o', 'PID,NAME')
+      .split('\n')
+      .filter((line) => /\scom\.google\.android\.gms(?:\.persistent)?\s*$/.test(line))
+      .map((line) => line.trim().split(/\s+/)[0])
+      .sort()
+      .join(',')
+  for (;;) {
+    const current = pids()
+    const now = Date.now()
+    if (previous !== current) {
+      if (previous) changed = true
+      quiet = now
+      previous = current
+    }
+    const age = now - started
+    if (age >= 210000 || (age >= (changed ? 115000 : 175000) && now - quiet >= 30000)) {
+      notify(
+        'API 34 first boot observed for ' +
+          Math.round(age / 1000) +
+          ' s before install. Play services changed process: ' +
+          changed +
+          '; stable for ' +
+          Math.round((now - quiet) / 1000) +
+          ' s',
+      )
+      break
+    }
+    await delay(5000)
+  }
+}
 try {
   assert.equal(sh('getprop', 'ro.kernel.qemu'), '1')
   assert.equal(sh('pm', 'list', 'packages', pkg), '', 'Use a fresh emulator with no saved game')
@@ -186,7 +226,7 @@ try {
   sh('wm', 'density', process.env.RAIL_PREVIOUS_APK ? '240' : '300')
   sh('input', 'keyevent', 'KEYCODE_WAKEUP')
   sh('wm', 'dismiss-keyguard')
-  // Let the launcher's first-boot work finish before installing the old APK.
+  // Let the launcher's first-boot work finish before installing either APK.
   await delay(7500)
   // WebView 113 on the Android 14 system image can send UI events for
   // every frame of a live fight. Use the player's normal pause shortcut
@@ -197,6 +237,24 @@ try {
     await delay(1100)
   }
   const previous = process.env.RAIL_PREVIOUS_APK
+  if (process.env.RAIL_OFFLINE_TRIAL === '1') {
+    // Change radios only in the blank disposable CI image checked above.
+    assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+    assert.equal(process.env.GITHUB_ACTIONS, 'true')
+    assert(previous && sdk === '34')
+    sh('cmd', 'connectivity', 'airplane-mode', 'enable')
+    sh('svc', 'wifi', 'disable')
+    sh('svc', 'data', 'disable')
+    await delay(3000)
+    assert.equal(sh('settings', 'get', 'global', 'airplane_mode_on'), '1')
+    assert(
+      !sh('ip', 'route', 'show', 'table', 'all')
+        .split('\n')
+        .some((line) => /^default .* dev (wlan|rmnet)/.test(line)),
+    )
+    notify('API 34 airplane mode, cellular data and Wi-Fi off before installing the previous APK')
+  }
+  if (sdk === '34' && process.env.RUNNER_ENVIRONMENT === 'github-hosted') await waitForFontService()
   if (previous) {
     assert(!preview && /^.*Last-Train-\d+\.\d+\.\d+(-AdTest)?\.apk$/.test(previous))
     assert.match(run('install', '--no-streaming', previous).toString(), /Success/)
@@ -249,6 +307,96 @@ try {
   await find('列车巡航')
   console.log('WebView loaded the offline home screen')
   shot('01-home')
+  if (process.env.RAIL_ARENA_TRIAL) {
+    const press = async (label, opts = {}) => find(label, { tap: true, attempts: 12, ...opts })
+    const side = async (landscape) => {
+      sh('cmd', 'window', 'user-rotation', 'lock', landscape ? '1' : '0')
+      await delay(2600)
+    }
+    const relaunch = async () => {
+      sh('am', 'force-stop', pkg)
+      await start()
+      await find('列车巡航')
+    }
+    if (!previous) {
+      await press('末日列车操作指南')
+      await find('车站实操引导')
+      await find('返回车站')
+      shot('79-guide')
+      await press('返回车站')
+      await find('列车巡航')
+      await press('末日列车操作指南')
+      await press('车站实操引导')
+      await press('编组与升级')
+      await find('机车升级')
+      shot('80-formation')
+      await press('机车升级')
+      await find('Lv.2')
+      await press('车头库')
+      await find('磐石号')
+      shot('81-garage')
+      await press('完成')
+      await press('列车巡航')
+      await find('机车 Lv.2', { cockpit: true, attempts: 14 })
+      shot('82-depart')
+      await press('返回主菜单', { cockpit: true })
+      await find('列车巡航')
+      notify('PASS station workbench, engine upgrade, hangar and departure on Android')
+    }
+    await press('竞技场')
+    await find('并轨排位')
+    shot('83-match')
+    const ring = process.env.RAIL_ARENA_TRIAL === 'boss'
+    if (ring) await press('世界 BOSS')
+    await press(ring ? '挑战巨像' : '匹配 AI')
+    await find(ring ? '驶入环轨' : '开始交锋')
+    shot('84-brief')
+    await press(ring ? '驶入环轨' : '开始交锋')
+    await delay(7100)
+    shot('85-track')
+    sh('input', 'keyevent', 'KEYCODE_BACK')
+    await find('保存离开')
+    await side(true)
+    await find('保存离开')
+    shot('86-paused', true)
+    await press('保存离开')
+    await find('列车巡航')
+    await side(false)
+    await relaunch()
+    await press('竞技场')
+    await press('继续对局')
+    await find('继续战斗')
+    shot('87-resume')
+    notify('PASS rotation, manual suspension, new process and same match on Android')
+    await press('继续战斗')
+    await delay(7000)
+    shot('88-running')
+    sh('input', 'keyevent', 'KEYCODE_HOME')
+    await delay(1550)
+    await start()
+    await find('保存离开')
+    shot('89-return')
+    await press('继续')
+    if (ring) {
+      sh('input', 'keyevent', 'KEYCODE_F')
+      await delay(3500)
+      shot('90-boost')
+    }
+    await find('火力贡献', { attempts: 95 })
+    shot('91-result')
+    await press('去抽取')
+    await find('免费抽取')
+    shot('92-ticket')
+    await press('免费抽取')
+    await find('免费抽取 · 0')
+    shot('93-cab')
+    notify(
+      'PASS Android offline ' +
+        (ring ? 'timed ring challenge' : 'local AI ranked duel') +
+        ', foreground recovery, settlement and single permit',
+    )
+    process.exit(0)
+  }
   // In a moving scene an accessibility dump can wait indefinitely for
   // idle on older WebViews. Check the real map between stretches of play.
   const atStation = async (name, firstWait = 25500) => {
@@ -264,6 +412,162 @@ try {
       await delay(700)
     }
     assert.fail('did not reach ' + name + ' • ' + observed)
+  }
+  if (process.env.RAIL_HOME_TRIAL) {
+    // All actions below go through the public WebView controls. Even after
+    // process death the game must load the same reply, support and furniture.
+    const trial = process.env.RAIL_HOME_TRIAL
+    const exerciseSupport = trial === 'manual' || trial === 'auto'
+    const book = trial === 'journal' || exerciseSupport
+    assert(book || trial === 'dorm')
+    if (exerciseSupport) assert(!previous && !preview)
+    const press = async (label) => find(label, { tap: true })
+    const rotate = async (wide) => {
+      sh('cmd', 'window', 'user-rotation', 'lock', wide ? '1' : '0')
+      await delay(2400)
+    }
+    const reopen = async () => {
+      sh('input', 'keyevent', 'KEYCODE_HOME')
+      await delay(2300)
+      sh('am', 'force-stop', pkg)
+      await start()
+      await press('车厢生活')
+      await find('同乘手记')
+    }
+    await press('车厢生活')
+    await find('同乘手记')
+    shot('50-diner')
+    if (book) {
+      await press('同乘手记')
+      await find('失物箱里的太阳')
+      shot('51-book')
+      await press('向乔禾打招呼')
+      await press('立绘')
+      await find('动态')
+      shot('52-original')
+      await press('动态')
+      await press('免费送出')
+      await find('好感 8')
+      await press('赴约')
+      await find('在车尾挂失物牌')
+      shot('53-choices')
+      await press('让小蜂沿旧路去找')
+      await find('一节电池')
+      await rotate(true)
+      await find('失物箱里的太阳')
+      shot('54-answer', true)
+      await rotate(false)
+      await press('查看支援')
+      await find('萤石小扳手')
+      if (exerciseSupport) {
+        // Start on a fresh install and use the same public journal buttons as
+        // players. A cold launch must remember both the lead and the mode.
+        const manual = trial === 'manual'
+        await press('任命为支援')
+        await find('撤下支援')
+        if (manual) await press('自动释放')
+        await find(manual ? '手动 · G' : '自动释放')
+        shot('70-mode')
+        sh('input', 'keyevent', 'KEYCODE_HOME')
+        await delay(1900)
+        sh('am', 'force-stop', pkg)
+        await start()
+        await press('列车巡航')
+        // UI Automator can outwait a live wave on an emulator. Observe the
+        // clock while paused and advance using the player's actual shortcut.
+        const pause = async () => {
+          sh('input', 'keyevent', 'KEYCODE_P')
+          await find('继续战斗')
+          return find('小蜂，归队！ · ' + (manual ? '手动' : '自动'))
+        }
+        await delay(4800)
+        let button = await pause()
+        shot('71-patrol')
+        for (let i = 0; i < 10; i++) {
+          const label = button.text + ' ' + button['content-desc']
+          if (manual) assert(!label.includes('已援'), 'the game used a manual support automatically')
+          if (label.includes(manual ? '手动 · 支援' : '自动 · 已援')) break
+          const remaining = label.match(/(\d+)s/)
+          await press('继续战斗')
+          await delay(remaining ? 1000 * Number(remaining[1]) + 450 : 1200)
+          button = await pause()
+        }
+        if (manual) {
+          assert.match(button.text + ' ' + button['content-desc'], /手动 · 支援/)
+          shot('72-ready')
+          await press('继续战斗')
+          await delay(370)
+          tap(button)
+          await delay(300)
+          shot('73-call')
+          button = await pause()
+        }
+        assert.match(button.text + ' ' + button['content-desc'], manual ? /手动 · 已援/ : /自动 · 已援/)
+        shot('74-used')
+        notify(
+          'PASS ' +
+            trial +
+            ' support from a fresh gift and story choice through process death to a confirmed cast',
+        )
+        process.exit(0)
+      }
+      await press('卸下')
+      await find('已卸下')
+      await press('任命为支援')
+      await find('撤下支援')
+      shot('55-support')
+      await press('培养')
+      await find('因材施用')
+      shot('56-growth')
+      await reopen()
+      await press('同乘手记')
+      await press('重温')
+      await find('当时的回答')
+      await find('让小蜂沿旧路去找')
+      shot('57-still-chosen')
+      await press('回到手记')
+      sh('input', 'keyevent', 'KEYCODE_3')
+      await find('撤下支援')
+      await find('已卸下')
+      shot('58-still-on-duty')
+      notify('PASS gift, remembered personal choice, gear, support and rotation through process death')
+    } else {
+      await press('去端菜')
+      await find('去吃饭')
+      shot('60-tray')
+      await press('布置宿舍')
+      await find('宿舍布置')
+      await press('松林晨雾')
+      await press('窗台 1 · 空位')
+      await find('窗台 1 · 窗台月季')
+      shot('61-layout')
+      await press('撤销')
+      await find('窗台 1 · 空位')
+      await press('重做')
+      await find('窗台 1 · 窗台月季')
+      await rotate(true)
+      await find('窗台 1 · 窗台月季')
+      await press('显示乘客')
+      await find('隐藏乘客')
+      shot('62-wide', true)
+      await rotate(false)
+      await press('保存')
+      await find('星河卧铺')
+      shot('63-room')
+      await reopen()
+      await find('去吃饭')
+      await press('布置宿舍')
+      await find('窗台 1 · 窗台月季')
+      await find('松林晨雾')
+      shot('64-reloaded')
+      await press('恢复默认')
+      await find('窗台 1 · 空位')
+      await press('取消')
+      await press('布置宿舍')
+      await find('窗台 1 · 窗台月季')
+      notify('PASS change activity, decorate, undo and redo, rotate, save, reopen and discard edits')
+    }
+    process.exit(0)
   }
   if (process.env.RAIL_ENCOUNTER) {
     // All progress here starts with the shipped three-car train. No imported
@@ -437,7 +741,7 @@ try {
     // Let the captain protect the crate. Use the Android controls to fit
     // the earned component and check its hardpoint again after process death.
     assert(!previous)
-    await find('双轨列车战', { tap: true })
+    await find('钢铁追猎', { tap: true })
     await find('夺货', { tap: true })
     await find('开始追猎', { tap: true })
     await find('追猎战报', { attempts: 72 })
@@ -560,7 +864,7 @@ try {
   if (process.env.RAIL_HUNT_TRIAL === '1') {
     // This path runs on the stock signed release with system UI and input.
     // The starter formation wins without clock manipulation or extra items.
-    await find('双轨列车战', { tap: true })
+    await find('钢铁追猎', { tap: true })
     await find('开始追猎')
     await find('夺货', { tap: true })
     shot('12-contract')

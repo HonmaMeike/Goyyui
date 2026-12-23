@@ -1,5 +1,8 @@
 import { play } from './play.mjs'
 import { passengers } from '../src/fleetCast.js'
+import { memories } from '../src/personalLines.js'
+import { gifts } from '../src/companions.js'
+import { styles, moveText } from '../src/crewSupport.js'
 import { artFrame } from '../src/fleetCards.js'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
@@ -67,6 +70,39 @@ try {
   await p.locator('[data-by="line"]').selectOption('极光雪岭')
   assert.equal(await cards.count(), 2)
   await select('[data-f="reset"]')
+  // Match every cell of the two new filters against the original data.
+  // Empty intersections still leave a working reset control.
+  const byGift = p.locator('[data-by=gift]')
+  const byStyle = p.locator('[data-by=style]')
+  for (const [type, [name]] of gifts.entries()) {
+    await byGift.selectOption({ label: name })
+    for (const [kind, [description]] of styles.entries()) {
+      await byStyle.selectOption({ label: description })
+      const found = memories.filter((m) => m.likes === type && m.style === kind).map((m) => m.name)
+      assert.deepEqual(await cards.locator('strong').allTextContents(), found)
+      if (!found.length) assert(await p.locator('.fNothing button').isVisible())
+    }
+  }
+  await select('#select [data-f="reset"]')
+  await byGift.selectOption({ label: '发条小鸟' })
+  await byStyle.selectOption({ label: '蜂群齐射' })
+  await shot('match')
+  for (const term of ['萤石小扳手', '失物箱里的太阳', '小蜂，归队！']) {
+    await p.locator('input').fill(term)
+    assert.equal(await cards.count(), 1)
+    assert.equal(await cards.locator('strong').innerText(), '乔禾')
+  }
+  await select('#pages .fTile')
+  await key('ArrowRight')
+  const spec = await p.locator('.crewEntry').innerText()
+  for (const term of ['萤石小扳手', '失物箱里的太阳', '小蜂，归队！', '发条小鸟', '蜂群齐射', moveText(0)])
+    assert(spec.includes(term), term)
+  for (const term of Object.values(memories[0].text)) assert(!spec.includes(term))
+  await shot('crew')
+  await key('Escape')
+  await select('#select [data-f="reset"]')
+  assert.equal(await cards.count(), 80)
+  console.log('PASS 48 gift and support intersections, journal lookup, no story spoilers')
   await p.setViewportSize({ width: 1060, height: 940 })
   await p.screenshot({ path: dir + '/atlas-all.jpg', fullPage: true, quality: 90, animations: 'disabled' })
   assert.deepEqual(errors, [])

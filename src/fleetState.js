@@ -1,3 +1,5 @@
+import { freshLeague } from './arena/league.js'
+import { homeDefaults, fieldExperience, memberBonus, quickMind } from './companions.js'
 import { networkDefaults, visited, countBits, tracks } from './railNetwork.js'
 import { huntDefaults, beaten, recovered } from './huntData.js'
 import { tuning } from './fleetArsenal.js'
@@ -47,7 +49,9 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 8,
+    format: 10,
+    arena: freshLeague(),
+    home: homeDefaults(),
     network: networkDefaults(now),
     hunt: huntDefaults(),
     freight: freightDefaults(),
@@ -117,7 +121,8 @@ export const specialty = (p, t) =>
 export function efficiency(s, t, id = t.person) {
   if (id === null) return t.slot === -1 ? 100 : 50
   const p = passengers[id]
-  return 100 + personBonus(p, s.copies[id]) + (specialty(p, t) ? affinity : 0)
+  const match = specialty(p, t)
+  return 100 + personBonus(p, s.copies[id]) + (match ? affinity : 0) + memberBonus(s, id, match)
 }
 function place(s, t, id) {
   const c = carOf(s, t.car)
@@ -301,7 +306,9 @@ export function stats(s, disabled = null) {
         ((g.hit * power * carPower(c.lv) * gunPower(stars) * slotPower(level) * efficiency(s, t)) / 100) *
         (rapid ? 0.92 : 1)
       const talents = [c.work, t.person].filter((id) => id !== null && s.mail.includes(id))
-      const delays = Object.fromEntries(talents.map((id) => [id, talentCooldown(s.copies[id])]))
+      const delays = Object.fromEntries(
+        talents.map((id) => [id, talentCooldown(s.copies[id]) - quickMind(s, id)]),
+      )
       const link = t.person === null ? null : linked(c, t.gun)
       return {
         ...t,
@@ -774,5 +781,6 @@ export function endTrip(s, id, recall = false) {
   earn(s, reward)
   const fresh = !s.mail.includes(id)
   if (fresh) s.mail.unshift(id)
+  fieldExperience(s, id, errands[t.route].minutes)
   return { reward, fresh, recalled: false }
 }

@@ -81,8 +81,49 @@ try {
   await p.getByRole('link', { name: '开始游戏' }).click()
   await p.waitForURL(home)
   note('Opened the offline guide and game in ' + engine)
-  const text = async (sel, re) => assert.match(await p.locator(sel).innerText(), re)
+  const text = async (sel, re) => {
+    const loc = p.locator(sel)
+    assert.match(
+      sel.startsWith('[data-ui=') ? await loc.getAttribute('aria-label') : await loc.innerText(),
+      re,
+    )
+  }
   const net = '[data-ui="network"]'
+  await p.waitForFunction(() => document.querySelector('#st-world')?.width > 320)
+  assert(!(await p.locator('.st-still').count()))
+  await screen('station')
+  await ck('.st-controls [data-ui="st-work"]')
+  await ui('st-heads')
+  assert.equal(await p.locator('.st-order button').count(), 8)
+  assert.equal(await p.locator('.st-order button:disabled').count(), 7)
+  await ui('st-close')
+  note('Interactive offline station and eight engines in ' + engine)
+  await ui('homeCar')
+  await game('swapSeat')
+  await game('cmBook', 0)
+  await p.locator('.cmActor.painted canvas').waitFor({ state: 'visible', timeout: 45000 })
+  await game('cmGreet')
+  await game('cmGive')
+  await game('cmRead')
+  await screen('question')
+  await game('cmChoice', 1)
+  await text('.cmScript', /我来画个太阳/)
+  await game('cmTab', 2)
+  await game('cmLead')
+  await text('.cmCombat', /撤下支援/)
+  await screen('ability')
+  await ck('.fDialogTop [data-f="close"]')
+  await game('dmOpen')
+  await game('dmTint', 1)
+  await game('dmTool', 5)
+  await game('dmCell', 4)
+  await game('dmUndo')
+  await game('dmRedo')
+  await screen('layout')
+  await game('dmSave')
+  await p.reload()
+  await text('[data-ui="homeCar"]', /车厢生活/)
+  note('Gift, reply, companion support, seat switch, dorm layout and undo/redo from disk')
   await ui('network')
   await game('netStation', 1)
   await game('netGo')
@@ -112,7 +153,7 @@ try {
   await game('rigPart', 0)
   await screen('part')
   await p.reload()
-  assert.match(await p.locator('[data-ui="hunt"]').innerText(), /1 \/ 6/)
+  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /1 \/ 6/)
   const f = await grab(),
     save = join(d, 'direct-save.json')
   await f.saveAs(save)
@@ -122,13 +163,21 @@ try {
   const before = JSON.parse(await readFile(save, 'utf8')).fleet.run.data
   assert.equal(before.network.saved, 1)
   assert.equal(before.network.at, 1)
-  assert.equal(before.format, 8)
+  assert.equal(before.format, 10)
+  assert.equal(before.home.crew[0].story, 2)
+  assert(before.home.crew[0].worn)
+  assert(before.home.crew[0].xp > 0)
+  assert.equal(before.home.seats[0], 2)
+  assert.equal(before.home.lead, 0)
+  assert(before.home.auto)
+  assert.equal(before.home.room.slots[4], 5)
+  assert.equal(before.home.room.finish, 1)
   assert.equal(before.hunt.records[0].recovered, 1)
   assert.deepEqual(before.hunt.rigs['engine-0'], { route: 2, parts: 1 })
   await p.context().close()
   p = await clean(390, 844)
   await p.goto(home)
-  assert.match(await p.locator('[data-ui="hunt"]').innerText(), /0 \/ 6/)
+  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /0 \/ 6/)
   await ui('log-rail')
   const [picker] = await Promise.all([p.waitForEvent('filechooser'), ui('import-rail')])
   await picker.setFiles(save)
@@ -137,11 +186,50 @@ try {
   await ui('restore-rail')
   await p.locator('.saveStatus.confirmed').waitFor()
   await p.reload()
-  assert.match(await p.locator('[data-ui="hunt"]').innerText(), /1 \/ 6/)
+  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /1 \/ 6/)
   await text(net, /幸存者都市 · 2\/8/)
   const after = JSON.parse(await readFile(await (await grab()).path(), 'utf8')).fleet.run.data
-  for (const k of ['network', 'hunt', 'cars', 'gear', 'copies', 'coins', 'lab', 'engineering'])
+  for (const k of [
+    'network',
+    'hunt',
+    'cars',
+    'gear',
+    'copies',
+    'coins',
+    'lab',
+    'engineering',
+    'home',
+    'arena',
+  ])
     assert.deepEqual(after[k], before[k], k)
+  await p.goto(home)
+  await ui('homeCar')
+  await game('cmBook', 0)
+  await game('cmRead')
+  await text('.cmScript', /校徽/)
+  await text('.cmAnswer', /在车尾挂失物牌/)
+  await screen('reply')
+  await p.goto(home)
+  const arena = (id) => ck('[data-ar="' + id + '"]')
+  await ui('arena')
+  await arena('mode:boss')
+  await arena('start')
+  await arena('engage')
+  await p.waitForFunction(() => parseInt(document.querySelector('#ar-timer')?.textContent) < 58, null, {
+    timeout: 85000,
+  })
+  await screen('ring')
+  await arena('pause')
+  await arena('home')
+  await p.locator('[data-ui="arena"]').waitFor({ state: 'visible' })
+  await p.reload()
+  assert.match(await p.locator('[data-ui="arena"]').innerText(), /续战/)
+  await ui('arena')
+  assert(await p.locator('[data-ar="arrange"]').isDisabled())
+  await arena('start')
+  await text('[data-ar="engage"]', /继续战斗/)
+  await screen('resuming')
+  note('PASS ring play, pause, save and resume after a file reload in ' + engine)
   await p.goto(pathToFileURL(join(dir, '试玩说明.html')).href)
   await p.getByRole('link', { name: '乘务图鉴', exact: true }).click()
   await p.waitForURL('**/Crew-80.html')
@@ -149,10 +237,20 @@ try {
     .getByRole('heading', { name: /乘务图鉴/ })
     .first()
     .waitFor({ state: 'visible', timeout: 30000 })
+  await p.locator('[data-by="gift"]').selectOption({ label: '发条小鸟' })
+  await p.locator('[data-by="style"]').selectOption({ label: '蜂群齐射' })
+  await p.locator('input[type="search"]').fill('萤石小扳手')
+  await p.locator('#pages .fTile').click()
+  await text('dialog .crewEntry', /失物箱里的太阳/)
+  await text('dialog .crewEntry', /小蜂，归队！/)
+  await screen('album')
+  await p.locator('dialog [data-f="close"]').click()
+  await p.locator('#select [data-f="reset"]').click()
+  assert.equal(await p.locator('#pages .fTile').count(), 80)
   assert.deepEqual(remote, [])
   assert.deepEqual(errors, [])
   note(
-    'PASS standalone file:// from guide to auto fight, salvage AP, module, cold reload, JSON across contexts, 80-person album. No HTTP(S) or page errors.',
+    'PASS standalone file:// from guide to dorm, journal, support, auto fight, salvage AP, module, cold reload, JSON across contexts, 80-person album, support and gift filters. No HTTP(S) or page errors.',
   )
 } catch (e) {
   const detail = [e.message.slice(0, 350), ...errors.slice(0, 3)].join(' • ').replaceAll('\n', ' ')

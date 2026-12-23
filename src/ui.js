@@ -84,6 +84,7 @@ export function tools() {
       : '')
   $('.mast .tools').innerHTML =
     `<button class="tool updateEntry" title="检查更新" aria-label="检查更新" data-ui="updates">${icon('exportFile', 19)}<span>更新</span></button>` +
+    ico('mix', 'note', '列车电台与音量') +
     common
   $('#corner').innerHTML = common + ico('pause', 'pause', '暂停游戏')
 }

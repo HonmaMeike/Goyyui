@@ -1,3 +1,5 @@
+import { recordOf, levelOf } from './companions.js'
+import { supportButton } from './supportUI.js'
 import { arrivalRibbon, travelTip } from './networkUI.js'
 import { rigAt, routeNames, partUsed, partLimit } from './fleetArsenal.js'
 import { stock, alloyDiscount } from './fleetSupply.js'
@@ -180,7 +182,7 @@ export function arena(s, showDuty, storyStage) {
   <div class="fBattleBar">
     <div class="fLive fGlass"></div>
     <div class="fSpeedTip"><span id="fClock"></span><small id="fTip"></small></div>
-    <div class="fSkills">${skill('pulse', 'Q', 'pulse', '脉冲')}${skill('repair', 'E', 'shield', '抢修')}</div>
+    <div class="fSkills">${supportButton()}${skill('pulse', 'Q', 'pulse', '主炮')}${skill('repair', 'E', 'shield', '抢修')}</div>
     <button class="fReceive fGlass" data-f="idle">${icon('chest', 26)}<span><small>巡航收益</small><strong id="fBank"></strong></span></button>
   </div>
  </div>`
@@ -189,7 +191,7 @@ export function resultRibbon(b) {
   if (b.result.arrival) return arrivalRibbon(b)
   const { win, first, reward, stage, timeout } = b.result
   return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${first ? 5 : 1}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
- <span>${win ? money(reward) : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '转至第 ' + b.s.stage + ' 关巡航'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
+ <span>${win ? money(reward) + (b.result.duty?.people ? ` · ${b.result.duty.levels.length ? b.result.duty.levels.length + ' 人升级' : '值班经验 +' + b.result.duty.earned}` : '') : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '转至第 ' + b.s.stage + ' 关巡航'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
 }
 export function liveRow(t, ability) {
   if (ability) {
@@ -201,10 +203,10 @@ export function liveRow(t, ability) {
 }
 export function currentTip(s, b) {
   if (b.result) return b.result.win ? '全列整备中' : '提高火力，准备再战'
-  if (b.enemies.some((e) => e.mark)) return '首领蓄力 · 按脉冲打断'
+  if (b.enemies.some((e) => e.mark)) return '首领蓄力 · 按主炮打断'
   if (b.leg) return travelTip(b)
   if (b.focus !== -1) return '集火中 · 伤害 +22%'
-  if (isBoss(b.stage)) return regionAt(b.stage).boss + ' · 脉冲打断'
+  if (isBoss(b.stage)) return regionAt(b.stage).boss + ' · 主炮打断'
   if (!s.best) return '自动开火中 · 点敌人集火'
   if (s.best < 5 && !s.cars.some((c) => c.mounts.filter((a) => a.gun).length > 1))
     return s.cars.some((c) => c.mounts.some((a) => !a.gun))
@@ -529,7 +531,7 @@ export function roster(s, f) {
   <div class="fRosterCount"><span>已招募 <b>${countCrew(s)} / 80</b></span>
    <span>在岗 ${posts(s).filter((t) => t.person !== null).length} / ${posts(s).length}</span>
    <button data-f="mail">${icon('journal', 15)} 来信 ${s.mail.length}</button>
-   <span id="fShowing"></span></div>
+   <button class="cmAll" data-f="cmIndex">${icon('heart', 16)} 手记</button><span id="fShowing"></span></div>
   <div class="fScroll fGrid" id="fCrewGrid"></div></div>`
 }
 export function rosterTiles(s, choices) {
@@ -554,7 +556,9 @@ export function rosterTiles(s, choices) {
             : s.copies[p.id]
               ? '待命'
               : ''
-        const status = (s.mail.includes(p.id) ? '★ ' : '') + badge
+        const status =
+          (s.home.lead === p.id ? '⚡ ' : s.mail.includes(p.id) ? '★ ' : '') +
+          (badge ? 'Lv.' + levelOf(recordOf(s, p.id)) + ' ' + badge : '')
         return tile(p, status, 'person', s.copies[p.id] ? 'fHas' : 'fUnseen')
       })
       .join('') ||

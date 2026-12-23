@@ -1,3 +1,4 @@
+import { autoSupport, rapidRate } from './crewSupport.js'
 import { stats, posts } from './fleetState.js'
 import { fireVolley, lock } from './fleetBattle.js'
 import { landShots } from './ballistics.js'
@@ -24,11 +25,15 @@ export class StoryTrain {
   nextTalent = new Map()
   constructor(game, fleet, draw) {
     this.game = game
+    this.s = fleet
     this.kit = storyKit(fleet)
     this.draw = draw
     this.depart()
   }
   depart() {
+    this.dealt = 0
+    this.usedSupport = null
+    this.hasteUntil = 0
     this.nextCue = 0
     this.inFlight = []
     this.cannons = this.kit.turrets.map((t, i) => ({
@@ -66,6 +71,7 @@ export class StoryTrain {
     return damage - used - shield
   }
   notify(key, data) {
+    if (key === 'support') return this.game.castSupport?.(data)
     if (key === 'volleyHit' && this.time >= (this.nextCue || 0)) {
       const triggered = data.cluster.find((hit) => hit.combo && hit.amount > 0)
       if (triggered) {
@@ -93,7 +99,11 @@ export class StoryTrain {
     e.fraction = (e.fraction || 0) + value
     const damage = Math.floor(e.fraction)
     e.fraction -= damage
-    if (damage) this.game.hit(e, damage, false)
+    if (damage) {
+      const hp = e.hp
+      this.game.hit(e, damage, false)
+      this.dealt += hp - Math.max(0, e.hp)
+    }
     return damage
   }
   tick(dt) {
@@ -118,8 +128,9 @@ export class StoryTrain {
         e.embers = e.embers.filter((b) => b.time > 0)
       }
     }
+    autoSupport(this)
     for (const c of this.cannons) {
-      c.reload = Math.max(-dt, c.reload - dt)
+      c.reload = Math.max(-dt, c.reload - dt * rapidRate(this))
       if (c.reload > 0) continue
       const target = lock(this.enemies, c.t.aim, this.focus, 0.55 - Math.min(0.5, this.kit.values.radar))
       if (!target) continue
@@ -144,6 +155,7 @@ export class StoryTrain {
       armor,
       dps,
       shots: this.shots,
+      ...(this.usedSupport ? { assistCast: this.usedSupport } : {}),
       mounts: turrets.map(({ key, gun, person, aim, link, mod }) => ({ key, gun, person, aim, link, mod })),
     }
   }

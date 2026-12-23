@@ -313,7 +313,9 @@ function profilePanel(s, id) {
   const p = passengers[id],
     t = dutyOf(s, id),
     away = tripOf(s, id)
-  return `${profile(p, s.copies[id], lineCounts(s)[lineIndex(id)], s.mail.includes(id))}
+  const base = memberBonus(s, id, false)
+  return `${s.copies[id] ? homeLine(s, id) : ''}
+  ${profile(p, s.copies[id], lineCounts(s)[lineIndex(id)], s.mail.includes(id), { base, special: memberBonus(s, id, true) - base, quick: quickMind(s, id) })}
  ${t ? `<div class="fAssigned">${icon('check', 16)} ${slotLabel(t)} · 效能 ${efficiency(s, t)}% ${action('rest', '休息', '', 'fSmall')}</div>` : ''}
  ${!s.copies[id] ? notice(`尚未招募 · 已有 ${s.medals} 信章，也可以用信章直接邀请。`) : ''}
  ${s.mail.includes(id) ? `<button class="fReadLink" data-f="letter" ${code(id)}>${icon('journal', 17)} 来信《${letters[id][0]}》</button>` : ''}
@@ -361,10 +363,15 @@ function tasks(s, records) {
    })
    .join('')}</div>`
 }
+import { types, cruiseTips } from './arena/catalog.js'
+import { rankOfHead } from './arena/league.js'
 function report(s, b) {
+  const id = s.arena.owned.head,
+    rank = rankOfHead(s.arena.engines[id])
   let k = b.kit
   return `<div class="fNumbers">${infoRow('列车耐久', compact(k.hp))}${infoRow('预计秒伤', compact(k.dps))}${infoRow('巡航每分', currency('coins', k.perMin))}</div>
- <div class="fNumbers">${infoRow('装填速度', numberLabel(k.haste))}${infoRow('途中修复', k.regen.toFixed(1) + '/秒')}${infoRow('脉冲伤害', compact(k.pulse))}</div>
+ <div class="fNumbers">${infoRow('装填速度', numberLabel(k.haste))}${infoRow('途中修复', k.regen.toFixed(1) + '/秒')}${infoRow('主炮伤害', compact(Math.round(k.pulse * (1 + 0.05 * rank))))}</div>
+ <p class="fNote">${types[id].name} · 进阶 ${rank}　${cruiseTips[id]}。每次进阶提高 5% 巡航主炮伤害。</p>
  ${b.shield ? titleRow('当前护盾', compact(Math.ceil(b.shield))) : ''}
  ${notice('预计秒伤按单体基础伤害计算，未计入天赋、范围伤害、集火和克制效果。')}
  <div class="fList">${k.turrets
@@ -390,7 +397,7 @@ function instructions() {
     [
       'train',
       '列车巡航',
-      '列车自动迎战。点敌人集火，伤害提高 22%。点「战术」查看编组或打开值班牌，点牌子整备车厢。Q 释放脉冲打断首领，E 回复 36% 耐久。可开双倍速或选关重复刷取。',
+      '列车自动迎战。点敌人集火，伤害提高 22%。点「战术」查看编组或打开值班牌，点牌子整备车厢。Q 发射主炮，脉冲可打断首领，E 回复 36% 耐久。可开双倍速或选关重复刷取。',
     ],
     [
       'route',
@@ -485,6 +492,7 @@ function settings(s, slot, issue, view) {
   const warn = issue || slot.message
   return `<div class="fSettings">
  <div>${action('help', '玩法说明', 'help')}${action('sound', audio.on ? '声音开' : '声音关', audio.on ? 'sound' : 'mute')}${document.fullscreenEnabled ? action('full', '全屏切换', 'full') : ''}</div>
+ <div><button class="fBtn" data-ui="mix">${icon('note', 18)} 列车电台与音量</button></div>
  ${pictureSettings(view)}
  ${titleRow('列车巡航 · 本机存档', slot.protected || slot.localOnly || slot.status === 'conflict' ? '仅暂存' : '自动保存')}
  <div class="fNumbers">${infoRow('已通关', s.best)}${infoRow('累计胜场', s.wins)}${infoRow('乘客', countCrew(s) + '/80')}</div>
@@ -612,9 +620,13 @@ function tactics(f) {
    </div>
    ${actions(action('close', '返回巡航', 'back', 'fGold'))}`
 }
+import { finishedNotes, finishes } from './dormPlan.js'
+import { journal, homeLine } from './companionUI.js'
+import { memberBonus, quickMind } from './companions.js'
 import { networkDialog, netTools } from './networkUI.js'
 import { huntDialog } from './huntUI.js'
 function board(f, m) {
+  if (m.kind.startsWith('cm')) return journal(f.s, m)
   if (m.kind.startsWith('net')) return networkDialog(f, m)
   if (m.kind.startsWith('ht')) return huntDialog(f, m)
   const { s, battle: b, host, slot } = f,
@@ -732,11 +744,13 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice(m.sourceFormat === 7 ? '这是 0.8.0 钢铁追猎存档。导入会替换当前巡航，保留车序、炮位、追猎战绩与物资，从中央车站开始探索铁路。请保留旧文件。' : m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
+        `${notice(m.sourceFormat === 8 ? '这是 0.9.0 荒原新生存档。导入会替换当前巡航，铁路路线、车队、物资和追猎战绩都会保留。手记从已有来信与小聚开始，宿舍恢复默认布置。请先备份本机进度。' : m.sourceFormat === 7 ? '这是 0.8.0 钢铁追猎存档。导入会替换当前巡航，保留车序、炮位、追猎战绩与物资，从中央车站开始探索铁路。请保留旧文件。' : m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度、手记、宿舍和自动设置。原主线存档和急援分数保留。')}
    ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}
    ${titleRow('乘客来信', m.data.mail.length + ' 封 · 外勤 ' + m.data.trips.length + ' 人')}
+   ${titleRow('同乘手记', '阅读 ' + m.data.home.crew.filter((r) => r?.story).length + ' 篇 · 珍藏 ' + finishedNotes(m.data) + ' 篇')}
+   ${titleRow('宿舍', finishes[m.data.home.room.finish][0])}
    ${titleRow('车站故事', m.data.endings.filter(Boolean).length + ' 章 · 已存编组 ' + m.data.plans.filter(Boolean).length + ' 队')}
    ${actions(action('back', '取消'), action('accept', '确认导入', 'importFile', 'fGold'))}`,
       ]

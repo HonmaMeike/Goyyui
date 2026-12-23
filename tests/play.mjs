@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 // Exercise the actual offline build with keyboard or concurrent touch inputs.
-export async function play({ actionTimeout = 9000 } = {}) {
+export async function play({ actionTimeout = 16000 } = {}) {
   const root = process.env.RAIL_HTML || fileURLToPath(new URL('../dist/Rail.html', import.meta.url))
   const dir = process.env.PLAY_OUTPUT || 'playtest-output'
   await mkdir(dir, { recursive: true })
@@ -43,7 +43,14 @@ export async function play({ actionTimeout = 9000 } = {}) {
     } else if (touch) await loc.tap({ timeout: actionTimeout })
     else await loc.click({ timeout: actionTimeout })
   }
-  const ui = (id) => select('[data-ui="' + id + '"]')
+  const ui = async (id) => {
+    // A software renderer can still be compiling the first station frame
+    // after the document loads. Keep that cost out of the input timeout.
+    if (['fleet', 'start-rail', 'help-rail', 'log-rail'].includes(id))
+      await wait('!s.depot || s.depot.failed || s.depot.view?.draws > 0', 60000)
+    await select('[data-ui="' + id + '"]')
+    if (id === 'fleet') await wait('!s.depot?.leaving', 30000)
+  }
   const act = (id) => select('[data-act="' + id + '"]')
   const cdp = touch ? await page.context().newCDPSession(page) : null
   let touching = false

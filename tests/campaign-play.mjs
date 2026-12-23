@@ -7,6 +7,9 @@ import { huntTrain } from './hunt-fixture.mjs'
 import { setItinerary } from '../src/railNetwork.js'
 import { travel } from '../src/fleetState.js'
 import { arrive } from './network-fixture.mjs'
+import { assignLead, remember, offerGift, dutyExperience, promoteMember } from '../src/companions.js'
+import { DormPlan } from '../src/dormPlan.js'
+import { arrange, swapActivity } from '../src/fleetActivities.js'
 
 const { browser, p, ui, wait, errors } = await play()
 const root = 'http://127.0.0.1/?inspect'
@@ -17,6 +20,19 @@ assert(travel(crew, 1))
 assert(setItinerary(crew, [0, 1], false, false))
 arrive(crew, 1)
 assert(setItinerary(crew, [1, 0, 3], true, true, true))
+assert(offerGift(crew, 0, 0))
+assert(remember(crew, 0, 1))
+assert(assignLead(crew, 0))
+dutyExperience(crew, 1200)
+assert(promoteMember(crew, 0))
+const room = new DormPlan(crew)
+room.tint(2)
+room.arrange(crew, 13, 3)
+assert(room.commit(crew))
+for (const i of [0, 1, 2]) {
+  assert(arrange(crew, i, i))
+  assert(swapActivity(crew, i, i))
+}
 assert(slot.persist(crew))
 const read = () =>
   p.evaluate(() => [
@@ -56,6 +72,7 @@ try {
   await wait('s.panel==="import"')
   assert.match(await p.locator('#sheet').innerText(), /追猎已击破 6 列敌车/)
   assert.match(await p.locator('#sheet').innerText(), /幸存者都市 2\/8 站/)
+  assert.match(await p.locator('#sheet').innerText(), /宿舍 焦糖日落/)
   await p.locator('#sheet [data-ui="log-rail"]').click()
   assert.deepEqual(await read(), unchanged)
   const corrupt = JSON.parse(content)
@@ -72,14 +89,21 @@ try {
   const [s, f, r] = await read()
   assert.deepEqual(JSON.parse(s).run, JSON.parse(story).run)
   assert.deepEqual(JSON.parse(f).run, slot.value.run)
+  const { home } = JSON.parse(f).run.data
+  assert.deepEqual(home, crew.home)
+  assert.equal(home.lead, 0)
+  assert.equal(home.crew[0].tier, 1)
+  assert.equal(home.crew[0].story, 2)
+  assert.equal(home.room.finish, 2)
+  assert.equal(home.room.slots[13], 3)
   assert.equal(r, '900')
-  // Only mode names fit on the shortest landscape screen. Rotate back to
-  // verify the detailed counters alongside the exact restored data.
+  // Compact station icons keep their full progress in the accessible labels.
+  // Rotate and verify them against the data restored above.
   assert(await p.locator('[data-ui="hunt"]').isVisible())
   assert(await p.locator('[data-ui="network"]').isVisible())
   await p.setViewportSize({ width: 390, height: 844 })
-  assert.match(await p.locator('[data-ui="hunt"]').innerText(), /6 \/ 6/)
-  assert.match(await p.locator('[data-ui="network"]').innerText(), /幸存者都市 · 2\/8/)
+  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /6 \/ 6/)
+  assert.match(await p.locator('[data-ui="network"]').getAttribute('aria-label'), /幸存者都市 · 2\/8/)
   const network = JSON.parse(f).run.data.network
   assert.equal(network.saved, 1)
   assert.deepEqual(network.plan.path, [1, 0, 3])

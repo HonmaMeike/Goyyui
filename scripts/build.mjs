@@ -2,6 +2,7 @@ import { build } from 'esbuild'
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
+import { tracks } from '../src/soundtrack.js'
 import { rosterCsv } from './roster.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -41,9 +42,21 @@ async function bundle(name, entry, page, styles) {
   const html = (await inline(layout))
     .replace('/*CODE*/', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
     .replace('<!--LICENSE-->', () => '<!--\n' + license.join('\n').replaceAll('--', '—') + '\n-->')
+  // Inject large audio resources last so asset inlining does not repeatedly
+  // scan the recordings. Nothing in this data block executes or fetches URLs.
+  const scores = []
+  if (html.includes('<!--SCORES-->')) {
+    for (const [id] of tracks) {
+      const file = await readFile(resolve(root, 'assets', 'rail-music-' + id + '.mp3'))
+      scores.push(
+        `<script type="application/octet-stream" id="music-${id}">${file.toString('base64')}</script>`,
+      )
+    }
+  }
+  const complete = html.replace('<!--SCORES-->', () => scores.join('\n'))
   const output = resolve(root, 'dist/' + name)
-  await writeFile(output, html)
-  console.log(output, (Buffer.byteLength(html) / 1048576).toFixed(2) + ' MiB')
+  await writeFile(output, complete)
+  console.log(output, (Buffer.byteLength(complete) / 1048576).toFixed(2) + ' MiB')
 }
 await mkdir(resolve(root, 'dist'), { recursive: true })
 await bundle('Rail.html', 'main.js', 'page.html', ['game.css', 'home.css', ...levels])

@@ -239,6 +239,60 @@
         }
       }
       /*STYLE*/
+      #select {
+        min-width: 0;
+      }
+      #select .fFilters {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(4, minmax(0, 115px)) auto;
+      }
+      #select .fFilters select {
+        width: 100%;
+        padding-inline: 8px 4px;
+      }
+      .crewEntry {
+        background: linear-gradient(120deg, #1d384b, #222e46);
+        line-height: 1.5;
+      }
+      .fBio .crewEntry b {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-right: 0;
+        color: #ffda91;
+      }
+      .crewEntry b small {
+        color: #d3ddf2;
+        font-size: 0.81em;
+      }
+      .crewEntry span + b {
+        margin-top: 6px;
+        border-top: 1px solid var(--line);
+        padding-top: 6px;
+      }
+      @media (max-width: 990px) {
+        #select .fFilters {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 6px;
+        }
+        #select .fSearch {
+          grid-column: 1 / 4;
+        }
+        #select .fBtn {
+          grid-area: 1 / 4;
+          min-width: 0;
+          padding-inline: 3px;
+        }
+      }
+      @media (max-width: 520px) {
+        #select select {
+          grid-column: span 2;
+        }
+        #select .fBtn svg {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body class="fTheme">
@@ -247,7 +301,7 @@
         <article>
           <i>LAST TRAIN &nbsp; / &nbsp; 末日列车</i>
           <h1><em>80</em>人乘务图鉴</h1>
-          <p>十座车站，八十段旅程。点开卡片，看立绘和专长。</p>
+          <p>按礼物找同伴，按支援选帮手。点开卡片查看立绘与手记。</p>
         </article>
         <div id="lineup"></div>
       </header>

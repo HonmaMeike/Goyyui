@@ -125,7 +125,7 @@ async function find(label, click = false, options = {}) {
       continue
     }
     if (options.cockpit && i && i % 3 === 0) {
-      const again = list.find((e) => matches(e, /^列车巡航/) && e.clickable === 'true')
+      const again = list.find((e) => matches(e, /^(?:出发 · )?列车巡航/) && e.clickable === 'true')
       if (again) await tap(again)
     }
     if (options.scroll && (i === 1 || i === 3))

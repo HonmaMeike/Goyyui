@@ -6,6 +6,20 @@ import { FleetSlot } from '../src/fleetSave.js'
 import { validSave } from '../src/railJourney.js'
 import { RushRecords, rushKey } from '../src/railRush.js'
 import { MAX_BACKUP_SIZE, backupFile, readBackup, restoreBackup, recoverBackup } from '../src/campaign.js'
+import { memories } from '../src/personalLines.js'
+import { DormPlan, finishedNotes } from '../src/dormPlan.js'
+import {
+  bond,
+  offerGift,
+  remember,
+  assignLead,
+  dutyExperience,
+  thresholds,
+  top,
+  promoteMember,
+  wear,
+  levelOf,
+} from '../src/companions.js'
 import { huntTrain } from './hunt-fixture.mjs'
 
 const file = (id) => readFileSync(new URL('./fixtures/rail-' + id + '.json', import.meta.url), 'utf8')
@@ -51,6 +65,58 @@ test('one file takes a 0.2 station, 15-car refit, 6 pursuit records, receipts an
   assert.equal(next.storage.getItem(next.fleet.backup), prev)
 })
 
+test('a complete 80-person roster and full dorm survive repeated complete restores and a damaged final entry', (t) => {
+  const full = open()
+  assert.equal(full.restore(raw), 'ok')
+  const s = structuredClone(full.fleet.value.run.data)
+  assert.equal(s.copies.filter(Boolean).length, 80)
+  for (const [id, m] of memories.entries()) {
+    if (bond(s, id) < 5) assert(offerGift(s, id, m.likes))
+    assert(remember(s, id, id % 2))
+    assert(assignLead(s, id))
+    // Boundary data for serialization. Simulate a full career in one grant.
+    dutyExperience(s, thresholds[top])
+    for (let i = 0; i < 3; i++) assert(promoteMember(s, id))
+    assert(remember(s, id, 2))
+    if (id % 3 === 0) assert(wear(s, id, false))
+    assert.equal(levelOf(s.home.crew[id]), 30)
+  }
+  assert.equal(finishedNotes(s), 80)
+  const plan = new DormPlan(s)
+  assert(plan.tint(3))
+  for (let i = 0; i < 18; i++) {
+    const tool = 1 + ((i + 4) % 12)
+    if (plan.room.slots[i] !== tool) assert(plan.arrange(s, i, tool))
+  }
+  assert(plan.commit(s))
+  assert.equal(new Set(s.home.room.slots).size, 12)
+  assert(s.home.room.slots.every(Boolean))
+  assert(full.fleet.persist(s))
+  const payload = full.export()
+  assert(payload)
+  const used = Buffer.byteLength(payload)
+  t.diagnostic('80 entries with all upgrades, full backup ' + used + ' / ' + MAX_BACKUP_SIZE + ' bytes')
+  assert(used < MAX_BACKUP_SIZE)
+  const target = open()
+  for (let i = 0; i < 3; i++) {
+    assert.equal(target.restore(payload), 'ok')
+    const after = open(target.storage)
+    assert.deepEqual(after.fleet.value.run.data, s)
+    assert.deepEqual(after.story.value.run, source.story.value.run)
+    assert.equal(after.rush.read(), 3402)
+    assert.equal(after.storage.getItem(journal), null)
+  }
+  const damaged = JSON.parse(payload)
+  damaged.fleet.run.data.home.crew.at(-1).story = 5
+  damaged.story = JSON.parse(file('0.2-final'))
+  damaged.best = 7777
+  assert.equal(target.restore(JSON.stringify(damaged)), 'bad')
+  const retained = open(target.storage)
+  assert.deepEqual(retained.fleet.value.run.data, s)
+  assert.deepEqual(retained.story.value.run, source.story.value.run)
+  assert.equal(retained.rush.read(), 3402)
+})
+
 test('in-memory export, partial files and higher scores are preserved without merging items', () => {
   const a = open(null),
     b = open(null)
@@ -70,7 +136,7 @@ test('in-memory export, partial files and higher scores are preserved without me
   assert.equal(a.story.value.wins, 1)
   assert.equal(a.story.value.run, null)
   assert.equal(c.restore(JSON.stringify({ ...parsed, fleet: JSON.parse(prior), story: null })), 'ok')
-  assert.equal(c.fleet.value.run.data.format, 8)
+  assert.equal(c.fleet.value.run.data.format, 10)
   assert.deepEqual(c.fleet.value.run.data.freight, JSON.parse(prior).run.data.freight)
   assert.equal(c.story.value.wins, 1)
 })

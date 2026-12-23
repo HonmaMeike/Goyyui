@@ -1,7 +1,8 @@
+import { homeLine } from './companionUI.js'
 import { icon } from './icons.js'
 import { passengers } from './fleetCast.js'
 import { chassis } from './fleetCatalog.js'
-import { rooms, company, visited, unread } from './fleetActivities.js'
+import { rooms, company, visited, unread, seatActivities, nextSeat } from './fleetActivities.js'
 import { trinkets } from './fleetEpisodes.js'
 import { dutyOf } from './fleetState.js'
 import { portrait } from './fleetCards.js'
@@ -19,6 +20,7 @@ export function guestDetails(s, room, id, original = false) {
       ${action('supply', '补给', 'chest', 'fSmall spCompact', code('cabin'))}
       ${action('inviteGuest', '邀请', 'plus', 'fSmall')}
     </div>
+    <div class="cmAtHome">${homeLine(s, id)}<button data-f="swapSeat" title="换座，不影响列车岗位">${icon('switch', 16)}去${seatActivities[room][nextSeat(s, room, id)]}</button></div>
     <p aria-live="polite">${done && !original ? replies[id][room] : greetings[id]}</p>
     <div class="vGive">
       ${
@@ -47,6 +49,7 @@ export function cabinPage(s, room, id) {
           <button data-f="rotateCab" data-id="-1" aria-label="向左看">${icon('back', 17)}</button>
           <button data-f="zoomCab" aria-label="切换近景">${icon('search', 16)}<span>看近些</span></button>
           <button data-f="rotateCab" data-id="1" aria-label="向右看">${icon('arrow', 17)}</button>
+          <button data-f="dmOpen">${icon('home', 17)}布置宿舍</button>
         </div>
       </div>
       <aside class="vMeetAside fScroll">

@@ -293,7 +293,7 @@ export function beam(mesh, a, b, width) {
 }
 const proj = new T.Vector3()
 let rendererClass
-function softwareRendering() {
+export function softwareRendering() {
   if (rendererClass !== undefined) return rendererClass
   const test = document.createElement('canvas').getContext('webgl2')
   if (!test) throw Error('WebGL2 unavailable')

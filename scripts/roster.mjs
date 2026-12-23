@@ -10,6 +10,9 @@ import {
   personBonus,
   exchangeCost,
 } from '../src/fleetCatalog.js'
+import { memories } from '../src/personalLines.js'
+import { gifts } from '../src/companions.js'
+import { styles, moveText } from '../src/crewSupport.js'
 import { artFrame } from '../src/fleetCards.js'
 
 // A spreadsheet for the designers. Keep full letters as in-game discoveries.
@@ -38,12 +41,19 @@ export function rosterCsv() {
       '立绘图版',
       '行',
       '列',
+      '喜爱礼物',
+      '个人故事',
+      '专属装备',
+      '支援类型',
+      '支援绝招',
+      '支援效果',
     ],
   ]
   for (const p of passengers) {
     const { id, car, gun } = p,
       a = talents[id],
       link = links[lineIndex(id)]
+    const m = memories[id]
     const { sheet, x, y } = artFrame(id)
     rows.push([
       idLabel(id),
@@ -68,6 +78,12 @@ export function rosterCsv() {
       sheet ? 'rail-crew-' + sheet + '.webp' : 'crew.webp',
       y + 1,
       x + 1,
+      gifts[m.likes][0],
+      m.title,
+      m.item,
+      styles[m.style][0],
+      m.call,
+      moveText(id),
     ])
   }
   const escape = (value) => '"' + String(value).replaceAll('"', '""') + '"'

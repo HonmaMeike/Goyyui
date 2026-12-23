@@ -310,7 +310,7 @@ test('separate save keys, conflict recovery, local-only export, damaged data and
   assert.equal(recovered.status, 'recovered')
   assert.deepEqual(recovered.snapshot(), s)
   const future = JSON.parse(other.serialize())
-  future.run.data.format = 9
+  future.run.data.format = 11
   mem.setItem(key, JSON.stringify(future))
   const newOnly = new FleetSlot(mem)
   assert.equal(newOnly.status, 'newer')

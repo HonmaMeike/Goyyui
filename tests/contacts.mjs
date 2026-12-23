@@ -27,7 +27,12 @@ await page.route('**/*', (r) => {
 })
 const view = () => page.evaluate(() => window.inspectGame())
 const key = (k) => page.keyboard.press(k)
-const click = (a) => page.locator('[data-ui="' + a + '"]:visible:not([inert] *)').click({ timeout: 8000 })
+// Starting a legacy run or returning to the depot replaces the WebGL
+// scene. Let Playwright finish the input after shader compilation.
+const click = (a) =>
+  page
+    .locator('[data-ui="' + a + '"]:visible:not([inert] *)')
+    .click({ timeout: ['start-rail', 'menu', 'accept-rail'].includes(a) ? 45000 : 16000 })
 const snap = (name) => page.screenshot({ path: dir + '/contact-' + name + '.jpg', quality: 94 })
 const wait = async (expr) =>
   page.waitForFunction('(()=>{ const s=window.inspectGame(); return ' + expr + '})()', null, {
@@ -36,6 +41,7 @@ const wait = async (expr) =>
 async function load(file) {
   const path = new URL('./fixtures/' + file, import.meta.url)
   const { run } = JSON.parse(await readFile(path, 'utf8'))
+  await wait('s.depot?.failed || s.depot?.view?.draws > 0')
   await click('log-rail')
   const ask = page.waitForEvent('filechooser')
   await click('import-rail')
@@ -134,7 +140,8 @@ try {
   assert.equal(archive.version, 2)
   assert.equal(archive.run.data.version, 3)
   assert.deepEqual(archive.run.data.state.escorts, [])
-  await page.reload()
+  await page.reload({ timeout: 65000 })
+  await wait('s.depot?.failed || s.depot?.view?.draws > 0')
   await click('start-rail')
   await wait('s.phase==="stop"')
   const reloaded = await view()

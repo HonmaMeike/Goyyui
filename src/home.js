@@ -1,9 +1,8 @@
-import { stations, visited } from './railNetwork.js'
 import { $ } from './ui.js'
 import { icon } from './icons.js'
 import { designs } from './mementos.js'
 import { specialists } from './railRescue.js'
-import { portrait } from './fleetCards.js'
+import { Depot } from './station/depot.js'
 
 export const info = {
   rail: {
@@ -15,8 +14,24 @@ export const info = {
     resumeAt: '行驶中退出，续玩会回到本段发车前。',
     tips: [
       [
+        '在中央车站出发',
+        '点「出发」进入自动巡航，打赢后继续前进。拖动车站画面可转动镜头，点车身或左右箭头选车厢。想升级、调换顺序或换车头时，点「编组」。',
+      ],
+      [
+        '第一次挑战竞技场',
+        '并轨排位可借用全部车头和乘客，对手由本机 AI 模拟。点敌车集火。世界 BOSS 比拼 60 秒伤害，红色预警即将合拢时点加速闪避，等核心打开再发射主炮。',
+      ],
+      [
         '同一列车',
         '追猎、巡航和主线共用车厢、炮塔与乘客。车站点「车库」改装，再点「回主线」返回原站。车体损伤和废铁只跟随本次旅程。',
+      ],
+      [
+        '同乘手记',
+        '车站点「车厢」或按 5，选一位乘客打开手记。每人首次赠礼免费，好感到 5 可读故事、获得专属装备。好感到 20 读后续，珍藏故事可解锁宿舍家具。',
+      ],
+      [
+        '养成和支援',
+        '安排乘客值勤、外勤或支援。巡航胜利按出战秒数积累经验，追猎双倍，突破前多余经验会保留。手记里可选一人支援，主线每程、巡航每关和追猎每场各能用一次，点头像或按 G 手动发动。',
       ],
       [
         '第一门副炮',
@@ -24,7 +39,7 @@ export const info = {
       ],
       [
         '荒原铁路',
-        '主菜单点「荒原铁路」或按 4，巡航中按 N。点地图换终点，查看逐站天气、增益和胜算。手动答复电台，或交给列车长。高风险驶向要塞或终焉可触发特别战斗。',
+        '车站点「铁路」或按 4，巡航中按 N。点地图换终点，查看逐站天气、增益和胜算。手动答复电台，或交给列车长。高风险驶向要塞或终焉可触发特别战斗。',
       ],
       [
         '钢铁追猎',
@@ -141,46 +156,8 @@ export function logPage(id, slot, notice = '', hasTrain = false) {
 export function startText(slot) {
   return slot.value.run ? '继续主线' : slot.value.lastWin ? '重走主线' : info[slot.game].opening
 }
-export function home(slot, best = 0, fleet) {
-  const id = slot.game,
-    a = info[id],
-    { run, wins } = slot.value
-  const label = startText(slot)
-  const roster =
-    fleet?.cars.flatMap((c) => [c.work, ...c.mounts.map((t) => t.op)]).filter((id) => id !== null) || []
-  const faces = [...new Set([...roster, 12, 4, 1])].slice(0, 3)
-  const detail = run ? escapeText(run.label) : wins ? '已通关 ' + wins + ' 次' : ''
-  const status = detail
-    ? `<div class="lastPlace">${icon(run ? 'save' : 'award', 16)}<span>${detail}</span></div>`
-    : ''
-  $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
-      <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
-      <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>荒原新生
-          <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
-        </div>
-        <h1>${a.title}</h1>
-        <p class="pitch">穿过风雪与雷暴，让失联的车站重新亮起灯。</p>
-        <div class="nwLaunch">
-        <button class="huntLink nwLink" data-ui="network">${icon('route', 25)}<span><b>荒原铁路</b><small>${fleet?.network ? stations[fleet.network.at].name + ' · ' + visited(fleet) + '/8' : '八站探索 · 自由选路'}</small></span>${icon('arrow', 18)}</button>
-        <button class="huntLink" data-ui="hunt">${icon('shot', 27)}<span><b>钢铁追猎</b><small>双轨列车战 · ${fleet?.hunt?.records.filter((r) => r.level).length || 0} / 6</small></span>${icon('arrow', 21)}</button>
-        </div>
-        <button class="fleetLink" data-ui="fleet">
-        <span class="fleetLineup">${faces.map((id) => portrait(id)).join('')}</span>
-        <span><b>列车巡航</b><small>${fleet ? `机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关 · ${fleet.pilot?.on ? '值守中' : '自动战斗'}` : '挂机 · 改装 · 排班'}</small></span>${icon('arrow', 25)}</button>
-        <div class="calls">
-          <button class="launch" data-ui="start-${id}" aria-label="${label} · ${a.title}">${icon('play', 18)}${label}</button>
-          <div class="sideCalls">
-            <button class="guide" data-ui="help-${id}" aria-label="${a.title}操作指南">${icon('pad', 21)}<span>操作指南</span></button>
-            <button class="guide" data-ui="log-${id}" aria-label="${a.title}存档" title="${a.book}">${icon('journal', 19)}<span>存档</span></button>
-          </div>
-        </div>
-        ${status}
-      </div>
-      <button class="rushLink" data-ui="sprint" aria-label="60 秒急援 · 计时挑战">
-        ${icon('timer', 25)}<span><b>60 秒急援</b><small>${best ? '最高 ' + best + ' 分' : '固定列车'}</small></span>${icon('arrow', 18)}
-      </button>
-    </section>`
+export function home(slot, best, fleetSlot, onStart) {
+  return new Depot(fleetSlot, best, startText(slot), faceLinks(false), onStart)
 }
 
 function faceLinks(caption) {

@@ -165,7 +165,7 @@ function gunTrim(b, l, id, stage) {
   }
 }
 // The pivot yaws around Y. The barrel pitches around Z and slides back under recoil.
-function armament(root, id, x, y, z, scale, op, angle, level, rig) {
+export function armament(root, id, x, y, z, scale, op, angle, level, rig) {
   const color = weapons[id].paint
   const yaw = group(root, x, y, z, scale)
   yaw.rotation.y = angle

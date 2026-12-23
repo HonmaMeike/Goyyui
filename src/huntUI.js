@@ -1,3 +1,4 @@
+import { supportButton, updateSupport } from './supportUI.js'
 import { pictureSettings } from './graphics.js'
 import { rivals, beaten, eligible, tactics, targetTypes, threatLimit, recovered } from './huntData.js'
 import { components } from './fleetArsenal.js'
@@ -183,6 +184,7 @@ function results(f) {
       loot
         ? `<div class="htLoot">
        ${part ? `<h3>${icon(part.icon, 23)} 缴获${part.name} <small>${part.text}</small></h3>` : ''}
+       ${loot.duty?.people ? `<p>${loot.duty.people} 人随车作战 · 每人经验 +${loot.duty.earned}${loot.duty.levels.length ? ' · ' + loot.duty.levels.length + ' 人升级' : ''}</p>` : ''}
        ${loot.first ? '<b>首胜 · 工程经验 +8 装备券 +1</b>' : ''}
        <p>${supplyText(amount)}</p>${loot.first && [1, 3, 6].includes(beaten(f.s)) && f.s.hunt.records[b.index].wins === 1 ? `<p>已击败 ${beaten(f.s)} 种敌车，车库开放新的炮位进化阶段。</p>` : ''}</div>`
         : `<p class="htIntel"><b>${d.counter}</b>${d.intel}</p>`
@@ -260,7 +262,7 @@ export function cockpit(run) {
         ${huntButton('Assist', 'pilot', '自动')}
       </div>
       <div class="htTargetBar"><div class="htTargets">${b.parts.map(quickTarget).join('')}</div>
-        <div class="htSkills">${skill('pulse', 'pulse', '脉冲', 'Q')}${skill('brace', 'shield', '屏障', 'W')}${skill('repair', 'gear', '抢修', 'E')}</div>
+        <div class="htSkills">${supportButton()}${skill('pulse', 'pulse', '脉冲', 'Q')}${skill('brace', 'shield', '屏障', 'W')}${skill('repair', 'gear', '抢修', 'E')}</div>
       </div>
     </div>
     <div class="htIntro" ${run.intro ? '' : 'hidden'}>
@@ -303,6 +305,7 @@ function selected(el, yes) {
   if (el.getAttribute('aria-pressed') !== v) el.setAttribute('aria-pressed', v)
 }
 export function instruments(run) {
+  updateSupport(run.battle, run.intro > 0 || !!run.f.modal)
   const b = run.battle,
     root = run.f.main
   const get = (sel) => root.querySelector(sel)

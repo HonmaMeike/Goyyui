@@ -1,5 +1,5 @@
 import { Batch, group, place, PI } from './scene.js'
-import { trainModel } from './fleetModels.js'
+import { fleetModel } from './arena/convoy.js'
 import { drawVolley } from './fleetWorld.js'
 import { StoryTrain } from './storyTrain.js'
 
@@ -30,18 +30,13 @@ export function mountTrain(game, fleet) {
   const world = { view: game.view, towers: new Map(), lastAudio: -1, still: true }
   game.roofMounts = world.towers
   game.cars = fleet.cars.map((c, i) => {
-    const { root, towers } = trainModel(
-      game.view.scene,
-      c,
-      0,
-      fleet.charm,
-      fleet.engineering.refits[c.id],
-      fleet.lab,
-      fleet.hunt.rigs,
-    )
+    const { root, towers, main } = fleetModel(game.view.scene, fleet, c, 0)
     for (const [key, mount] of towers) world.towers.set(key, mount)
     const car = { body: root, type: i ? c.id : 'loco', t: 0 }
-    if (!i) car.tower = cannon(root, 2.45, 2.39, 0, 0xffc655, 1)
+    if (!i) {
+      car.tower = main.yaw
+      car.main = main
+    }
     return car
   })
   game.support = game.state.cars.slice(2).map((type, i) => attachSupport(game.cars, type, i))

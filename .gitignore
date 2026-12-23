@@ -17,3 +17,4 @@ android/build/
 android/.gradle/
 android/.kotlin/
 android/ads.local.json
+__pycache__/

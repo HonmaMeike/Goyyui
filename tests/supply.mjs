@@ -77,10 +77,10 @@ test('0.7.2 migration preserves every field and rejects incomplete or malformed 
     assert(!validFleet({ ...s, freight: { ...s.freight, ...change } }))
   const slot = new FleetSlot(memory())
   assert(slot.replace(raw))
-  assert.equal(slot.snapshot().format, 8)
+  assert.equal(slot.snapshot().format, 10)
   assert.deepEqual(slot.snapshot().gear, expanded(original).gear)
   const future = JSON.parse(raw)
-  future.run.data.format = 9
+  future.run.data.format = 11
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
 })
 test('free supply has daily and first-boss sources. Garage upgrades still accept coins alone', () => {

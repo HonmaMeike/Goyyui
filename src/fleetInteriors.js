@@ -1,3 +1,5 @@
+import { armament } from './fleetModels.js'
+import { finishes } from './dormPlan.js'
 import { MeshBasicMaterial, PlaneGeometry, Mesh, CanvasTexture, SRGBColorSpace, RepeatWrapping } from 'three'
 import { Batch, group, glow, PI, place, random } from './scene.js'
 import { souvenir } from './fleetCharms.js'
@@ -361,35 +363,36 @@ function bookStack(b, x, y, z, n) {
     b.box(milk, x, y + i * 0.115 + 0.047, z, 0.518, 0.059, 0.373, 0, i * 0.21)
   }
 }
-function bed(parent, b, l, x, s) {
+function bed(b, x, s, palette) {
   const z = -0.27
   b.box(0x6a444a, x, 0.356, z, 2.93, 0.711, 1.567)
   b.box(milk, x, 0.766, z, 2.826, 0.225, 1.459)
-  b.box(0x9d8bd4, x, 0.918, z + 0.049, 2.73, 0.117, 1.427)
+  b.box(palette[2], x, 0.918, z + 0.049, 2.73, 0.117, 1.427)
   for (const end of [-1, 1]) {
     b.box(0x674552, x + end * 1.416, 0.741, z, 0.108, 1.483, 1.636)
     b.cyl(brass, x + end * 1.418, 1.503, z + 0.767, 0.101, 0.101, 0.128, 8)
   }
   b.ball(0xffede5, x + s * 0.84, 1.13, z - 0.156, 0.473, 0.226, 0.534)
-  b.box(0x6662ac, x - s * 0.787, 1.101, z + 0.025, 0.85, 0.254, 1.53)
+  b.box(palette[3], x - s * 0.787, 1.101, z + 0.025, 0.85, 0.254, 1.53)
   for (let j = -1; j < 2; j++)
-    b.box(0xbab5ee, x - s * 0.801 + j * 0.082, 1.239, z + 0.044, 0.04, 0.027, 1.425)
+    b.box(palette[5], x - s * 0.801 + j * 0.082, 1.239, z + 0.044, 0.04, 0.027, 1.425)
   for (const j of [-1, 1]) {
     b.box(wood, x + j * 0.622, 0.414, 0.529, 1.207, 0.333, 0.077)
     b.ball(brass, x + j * 0.622, 0.394, 0.578, 0.068, 0.061, 0.061)
   }
   b.shade(x, z, 2.043, 1.29)
 }
-function berths(parent, b, l) {
-  bed(parent, b, l, -3.252, -1)
-  bed(parent, b, l, 3.252, 1)
-  b.box(0x7763aa, 0, 0.033, 1.27, 8.988, 0.05, 1.31)
-  b.box(0xc39cda, 0, 0.064, 1.27, 8.754, 0.021, 1.143)
-  b.box(0x504780, 0, 0.082, 1.27, 8.625, 0.02, 1.042)
+function berths(parent, b, l, s) {
+  const palette = finishes[s.home.room.finish]
+  bed(b, -3.252, -1, palette)
+  bed(b, 3.252, 1, palette)
+  b.box(palette[6], 0, 0.033, 1.27, 8.988, 0.05, 1.31)
+  b.box(palette[5], 0, 0.064, 1.27, 8.754, 0.021, 1.143)
+  b.box(palette[4], 0, 0.082, 1.27, 8.625, 0.02, 1.042)
   for (let j = -7; j <= 7; j++) {
-    b.box(j % 2 ? 0xc2acdb : 0x9f92c8, j * 0.546, 0.101, 1.277, 0.212, 0.014, 0.212, 0, PI / 4)
+    b.box(j % 2 ? palette[5] : palette[2], j * 0.546, 0.101, 1.277, 0.212, 0.014, 0.212, 0, PI / 4)
   }
-  seat(b, 0, -0.583, 0x586496, 1.764)
+  seat(b, 0, -0.583, palette[3], 1.764)
   for (const s of [-1, 1]) {
     const x = 1.32 * s
     b.box(oak, x, 0.458, -0.726, 0.608, 0.904, 0.793)
@@ -399,22 +402,11 @@ function berths(parent, b, l) {
     b.cyl(brass, x, 1.411, -0.507, 0.31, 0.32, 0.052, 14)
     glow(parent, 0xffbd66, x, 1.5, -0.478, 2, 0.61)
     bookStack(b, x, 0.977, -0.86, 2)
-    box(b, s * 4.596, 0.011, 1.2, 0.829, 0x514561)
-    bookStack(b, s * 4.482, 0.487, 1.211, 3)
-    plant(b, s * 3.985, 1.582, -1.952, 0.754)
-    for (let j = 0; j < 5; j++) {
-      const n = j * 0.16
-      b.box(
-        [0xe9a46e, green, 0x615d97, milk, 0x6cacce][j],
-        s * (2.511 + n),
-        1.812,
-        -1.94,
-        0.137,
-        0.487 - 0.023 * j,
-        0.292,
-      )
-    }
   }
+  // One continuous rail keeps every small object anchored between windows.
+  b.box(oak, 0, 1.606, -1.62, 9.3, 0.108, 0.83)
+  b.box(brass, 0, 1.651, -1.214, 9.3, 0.059, 0.06)
+  b.box(wood, 0, 1.671, -1.612, 9.25, 0.022, 0.795)
   // A pair of tiny night lights, one behind each pillow.
   for (const x of [-4.18, 4.18]) {
     l.rock(0xffe6ba, x, 1.504, -1.541, 0.123, 0.149, 0.124)
@@ -443,8 +435,6 @@ function workshop(parent, b, l) {
       b.box(0x646976, x + s * 0.865, 0.354, 0.572, 0.119, 0.639, 0.488)
       l.box(0x79f5dc, x + s * 0.953, 0.777, 1.205, 0.108, 0.073, 0.021)
     }
-    b.box(0x36435a, x + 0.389, 1.04, 0.55, 0.437, 0.147, 0.311)
-    b.box(0xe79e45, x + 0.39, 1.144, 0.551, 0.224, 0.059, 0.175)
     for (let i = 0; i < 3; i++) b.cyl(0xa2c8ce, x - 0.266 - i * 0.175, 1.014, 0.843, 0.063, 0.071, 0.104, 6)
     b.box(0x9999a8, x - 0.427, 0.987, 0.509, 0.615, 0.042, 0.076, 0, 0.317)
     b.box(red, x - 0.699, 0.99, 0.596, 0.245, 0.066, 0.094, 0, 0.317)
@@ -490,7 +480,11 @@ function workshop(parent, b, l) {
 export function decorate(room, parent, profile) {
   const b = new Batch(),
     l = new Batch(),
-    theme = interiorLights[room]
+    palette = finishes[profile.home.room.finish],
+    theme =
+      room === 1 && profile.home.room.finish
+        ? { ...interiorLights[1], wall: palette[3], shell: palette[4], drape: palette[6], trim: palette[5] }
+        : interiorLights[room]
   const props = shell(room, parent, b, l, theme, profile)
   const places = [diner, berths, workshop][room](parent, b, l, profile)
   parent.add(b.build(), l.build('light'))
@@ -501,5 +495,30 @@ export function decorate(room, parent, profile) {
     c.cyl(dark, 0, 0, 0.05, 0.106, 0.106, 0.162, 12, 0, 0, PI / 2)
     fan.add(c.build())
   }
-  return { ...props, places, fan }
+  const benches = []
+  if (room === 2) {
+    // Use this train's real gun, star appearance and installed components.
+    const mounted = profile.cars
+      .flatMap((c) => c.mounts.map((m, i) => ({ ...m, key: c.id + '-' + i })))
+      .filter((m) => m.gun)
+    for (const [i, x] of [0.282, -2.814].entries()) {
+      const mount = mounted[i]
+      if (mount)
+        benches.push(
+          armament(
+            parent,
+            mount.gun,
+            x,
+            0.969,
+            0.492,
+            0.372,
+            mount.op,
+            -0.41,
+            profile.lab[mount.gun],
+            profile.hunt.rigs[mount.key],
+          ),
+        )
+    }
+  }
+  return { ...props, places, fan, benches }
 }

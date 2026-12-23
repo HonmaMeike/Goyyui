@@ -1,5 +1,9 @@
+import { supportButton, updateSupport, castFlash } from './supportUI.js'
+import { callSupport } from './crewSupport.js'
 import { View, PI, clamp, mix, rand, random, vec, ring, group, T } from './scene.js'
 import { mountTrain, attachSupport } from './storyArt.js'
+import { pointMain } from './arena/convoy.js'
+import { types } from './arena/catalog.js'
 import { cameraTools } from './trainCamera.js'
 import { launch, landShots, supportImpact } from './ballistics.js'
 import { vehicle, bug, loot, depot, TILE } from './railArt.js'
@@ -187,6 +191,7 @@ export class Rail {
         ${makeAction('depart', '↵', 'speed', '发车')}
       </div>
       <div class="railbar" id="fight" hidden>
+        ${kit ? supportButton(true) : ''}
         ${makeAction('turbo', 'W', 'speed', '提速')}
         ${makeAction('shock', 'Q', 'pulse', '震荡波')}
         ${makeAction('arc', 'E', 'power', '电弧炮', '0%')}
@@ -566,6 +571,7 @@ export class Rail {
       stop = this.phase === 'stop'
     const f = this.route ? clamp(this.elapsed / this.route.length, 0, 1) : 0
     text('#scrap', this.rush ? Math.ceil(Math.max(0, storm.length - this.elapsed)) + 's' : s.scrap)
+    if (this.train) updateSupport(this.train, this.phase !== 'run')
     text('#crew', this.rush ? s.escorts.length : s.team)
     text('#hpnum', Math.max(0, s.hp) + ' / ' + s.maxHp)
     meter('#hpbar', s.hp / s.maxHp)
@@ -653,6 +659,9 @@ export class Rail {
       $('[data-act="turbo"]').classList.toggle('active', this.boost > 0)
     }
   }
+  castSupport(data) {
+    castFlash(this.view, data)
+  }
   key(k) {
     if (this.slotsOpen) {
       if (k === 'KeyC' || k === 'KeyM' || k === 'KeyV' || k === 'Enter') this.panel(false)
@@ -676,7 +685,15 @@ export class Rail {
             KeyV: 'radio',
             KeyR: 'beacon',
           }[k]
-        : { KeyQ: 'shock', KeyW: 'turbo', KeyE: 'arc', KeyF: 'cable', Space: 'fire', KeyA: 'auto' }[k]
+        : {
+            KeyG: 'callCrew',
+            KeyQ: 'shock',
+            KeyW: 'turbo',
+            KeyE: 'arc',
+            KeyF: 'cable',
+            Space: 'fire',
+            KeyA: 'auto',
+          }[k]
     if (act) this.action(act, true)
   }
   action(name, on) {
@@ -721,6 +738,10 @@ export class Rail {
         this.auto ? '主炮自动开火 · 点击敌人集火' : '主炮手动 · 点敌人锁定，随车炮塔仍会开火',
         1450,
       )
+    }
+    if (name === 'callCrew' && this.train && this.phase === 'run') {
+      callSupport(this.train)
+      return this.refresh()
     }
     if (name === 'fire') this.manual()
     if ((name === 'shock' || name === 'turbo') && this[name] > 0)
@@ -892,7 +913,12 @@ export class Rail {
       if (!b) return
       car.tower.rotation.y = Math.atan2(a.z - b.z, b.x - a.x)
       car.t = 0.24
-      this.view.ordnance.fire('cannon', a, [b], 0xffef91)
+      this.view.ordnance.fire(
+        'cannon',
+        car.main ? pointMain(car.main, b) : a,
+        [b],
+        car.main ? types[car.main.index].beam : 0xffef91,
+      )
       audio.fx('shot')
     }
   }
@@ -909,8 +935,16 @@ export class Rail {
     const a = car.tower.getWorldPosition(vec()).add(vec(0, 0.66, 0)),
       b = e.kind === 'titan' ? e.model.core.getWorldPosition(vec()) : vec(e.x, e.y, e.z)
     car.tower.rotation.y = Math.atan2(a.z - e.z, e.x - a.x)
-    const color = ice ? 0x7affff : primary ? (forge ? 0xff5525 : 0xffef91) : 0xff902a
-    const from = a.clone().lerp(b, Math.min(0.5, 1.93 / a.distanceTo(b)))
+    const color = ice
+      ? 0x7affff
+      : primary
+        ? forge
+          ? 0xff5525
+          : car.main
+            ? types[car.main.index].beam
+            : 0xffef91
+        : 0xff902a
+    const from = car.main ? pointMain(car.main, b) : a.clone().lerp(b, Math.min(0.5, 1.93 / a.distanceTo(b)))
     const gun = ice ? 'frost' : primary ? 'cannon' : 'burst'
     const core = manual && e.kind === 'titan' && this.onCore()
     launch(this, { gun, manual, core }, [{ e, power: dmg }])

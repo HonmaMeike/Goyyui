@@ -224,6 +224,8 @@ function head(parent, look, skin) {
   const scene = group(parent, 0, 0.974, 0),
     b = new Batch(),
     eye = new Batch(),
+    grin = new Batch(),
+    lips = new Batch(),
     highlight = new Batch()
   const yaw = group(scene, 0, 0.498, 0.017)
   puff(b, skin, 0, -0.013, 0.039, 0.614, 0.546, 0.54)
@@ -242,14 +244,38 @@ function head(parent, look, skin) {
     puff(highlight, 0xffffff, x - 0.031, 0.055, 0.616 + 0.012 * s, 0.042, 0.044, 0.013, 0, a)
     puff(highlight, 0xffffff, x + 0.038, -0.056, 0.608 - 0.011 * s, 0.019, 0.018, 0.01, 0, a)
     b.tube(look.hair, s * 0.14, 0.143, 0.531, s * 0.302, 0.162, 0.477, 0.018, 0.011)
-    b.tube(0x9b4750, 0, -0.215, 0.549, s * 0.063, -0.183, 0.55, 0.013, 0.01)
+    lips.tube(0x9b4750, 0, 0, 0, s * 0.065, 0.034, 0, 0.014, 0.01)
+    // Closed crescent eyes follow the curvature of the cheeks.
+    for (let i = -3; i < 3; i++) {
+      const px = (i) => x + i * 0.04,
+        py = (i) => 0.028 - i * i * 0.007,
+        pz = (i) => 0.59 - px(i) ** 2 * 0.67
+      grin.tube(dark, px(i), py(i), pz(i), px(i + 1), py(i + 1), pz(i + 1), 0.019, 0.02)
+    }
+    for (let i = -1; i <= 1; i++)
+      grin.tube(
+        0xf08489,
+        s * (0.306 + i * 0.04),
+        -0.085,
+        0.53 - i * 0.018,
+        s * (0.285 + i * 0.04),
+        -0.139,
+        0.52 - i * 0.018,
+        0.008,
+      )
   }
-  puff(b, 0xce4b57, 0, -0.221, 0.546, 0.064, 0.043, 0.015)
+  puff(lips, 0x972b4c, 0, -0.01, 0, 0.064, 0.043, 0.017)
+  puff(lips, 0xff8585, 0, -0.021, 0.009, 0.049, 0.025, 0.011)
   details(b, look)
   yaw.add(b.build())
   const eyes = group(yaw, 0, -0.048, 0)
   eyes.add(eye.build(), highlight.build('light'))
-  return { scene, eyes }
+  const joy = group(yaw, 0, -0.048, 0),
+    mouth = group(yaw, 0, -0.215, 0.559)
+  joy.add(grin.build())
+  joy.visible = false
+  mouth.add(lips.build())
+  return { scene, eyes, joy, mouth }
 }
 function arm(parent, look, skin, side, tool) {
   const b = new Batch(),
@@ -295,8 +321,8 @@ export function passengerModel(parent, id, action) {
     body = group(root)
   const b = new Batch(),
     skin = look.flags.includes('deep') ? 0xbc7355 : 0xffdbbd
-  const sit = ['eat', 'read', 'nap'].includes(action)
-  const { scene, eyes } = head(body, look, skin)
+  const sit = ['eat', 'read'].includes(action)
+  const { scene, eyes, joy, mouth } = head(body, look, skin)
   const arms = [],
     legs = []
   const jacket = mix(coat, dark, 0.24)
@@ -335,7 +361,7 @@ export function passengerModel(parent, id, action) {
     legs.push(leg(body, look, s, sit))
   }
   body.add(b.build())
-  const actor = { id, root, body, scene, action, eyes, arms, legs, baseY: 0, turn: 0, hello: 0 }
+  const actor = { id, root, body, scene, action, eyes, joy, mouth, arms, legs, baseY: 0, turn: 0, hello: 0 }
   return actor
 }
 export function animatePerson(a, t, dt, still, azimuth) {
@@ -366,18 +392,43 @@ export function animatePerson(a, t, dt, still, azimuth) {
           ? 0.245
           : 0
   root.position.y = a.baseY + (walking ? 0.046 * Math.abs(step) : 0)
+  if (action === 'nap') {
+    // Recline along the bunk with the head on the outer pillow. When
+    // greeted, sit up to wave before settling back under the lamp.
+    const rest = 1 - hello
+    root.rotation.order = 'XYZ'
+    root.rotation.x = -0.44 * rest
+    root.rotation.z = 1.48 * rest
+    root.position.x = a.home + 0.764 * rest
+    root.position.y += 1.02 * rest
+  }
   body.position.y = breath * 0.017
   body.rotation.y = (a.turn + 0.99 * travel) * (1 - hello)
   scene.rotation.z = (napping ? 0.26 : look * 0.046) + 0.075 * hello
   scene.rotation.y = hello * azimuth + 0.139 * look - 0.39 * travel * (1 - hello)
   scene.rotation.x = -0.24 + breath * 0.026 + pose * (1 - hello)
   eyes.scale.y = napping ? 0.066 : still ? 1 : Math.max(0.05, Math.min(1, Math.abs((beat % 3.59) - 1.9) * 14))
+  const smile = greeting && a.hello > 0.26 && a.hello < 1.38 && a.emotion !== 'surprise'
+  a.joy.visible = smile || napping
+  a.joy.scale.y = napping ? -0.5 : 1
+  eyes.visible = !a.joy.visible
+  const surprise = greeting && a.emotion === 'surprise'
+  if (surprise) eyes.scale.y *= 1 + 0.19 * hello
+  a.mouth.scale.set(
+    surprise ? 0.62 : smile ? 1.26 : 1,
+    napping ? 0.38 : surprise ? 1.62 : smile ? 1.49 : action === 'eat' ? 1 + 0.48 * dip : 1,
+    1,
+  )
+  if (greeting && a.emotion === 'joy') {
+    body.position.y += still ? 0 : 0.092 * hello * Math.abs(Math.sin(a.hello * 7.7))
+    scene.rotation.z -= 0.16 * hello
+  }
   for (let j = 0; j < 2; j++) {
     const s = j === 0 ? -1 : 1,
       arm = arms[j]
     arm.rotation.z = s * 0.07
     arm.rotation.x = -0.19 + 0.078 * breath + step * 0.51 * s
-    if (!['nap', 'eat', 'read'].includes(action)) legs[j].joint.rotation.x = -step * 0.58 * s
+    if (!['eat', 'read'].includes(action)) legs[j].joint.rotation.x = -step * 0.58 * s
     else legs[j].shin.rotation.x = 1.38 + look * 0.217 * s
     if (action === 'eat' && j === 1) {
       arm.rotation.x = -1.35 - dip * 0.88
@@ -397,6 +448,10 @@ export function animatePerson(a, t, dt, still, azimuth) {
     if (action === 'nap') {
       arm.rotation.x = -1.15
       arm.rotation.z = -s * 0.38
+    }
+    if (greeting && j === 1 && a.emotion === 'joy') {
+      arm.rotation.z += hello * (2.03 + (still ? 0 : 0.18 * motion))
+      arm.rotation.x = -0.41
     }
     if (greeting && j === 0) {
       arm.rotation.z -= hello * (2.14 + 0.345 * (still ? 0 : Math.sin(beat * 15)))

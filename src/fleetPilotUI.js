@@ -37,7 +37,7 @@ function selectRow(o, k, title, options, aside = '') {
 
 function tactics(o) {
   return `${light(o, 'team', '自动换队', 'formation', '开战前先试打。当前队打不过，才换能赢的编组。')}
- ${light(o, 'pulse', '震荡脉冲', 'pulse', '清理聚集的敌人，首领蓄力时优先打断。')}
+ ${light(o, 'pulse', '主炮脉冲', 'pulse', '清理聚集的敌人，首领蓄力时优先打断。')}
  ${selectRow(o, 'repair', '紧急抢修', ['关闭', '40%', '60%', '75%'], '耐久降至此值时触发')}
  ${light(o, 'retry', '整备后再战', 'reset', '推进失败后先退回巡航，连胜 3 场再挑战前线。')}
  ${light(o, 'offline', '离线作战', 'moon', '每 5 分钟结算 1 场，单次最多 12 小时。未满 5 分钟的时间可累积。')}

@@ -1,0 +1,1911 @@
+/* Last Home · passenger support in the three combat HUDs */
+#game #hud button.cmAssist {
+  color: var(--beam);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  position: relative;
+  border: 1px solid var(--beam);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #304254, #101d2f);
+  box-shadow:
+    inset 0 1px 2px #c0ebff55,
+    0 4px 8px #030c1d66;
+  padding: 4px 7px;
+  min-height: 58px;
+  min-width: 62px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#game #hud button.cmAssist:enabled {
+  background: linear-gradient(155deg, #453a36, #132537);
+  box-shadow:
+    inset 0 0 12px #fff3,
+    0 0 10px var(--beam);
+}
+#game #hud button.cmAssist:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#game #hud button.cmAssist.used {
+  opacity: 0.72;
+  color: #bfd0de;
+  border-color: #94afc8;
+  filter: saturate(0.6);
+}
+#game .cmAssist strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+#game .cmAssist .fArt {
+  height: 35px;
+  width: 35px;
+  border-radius: 50%;
+  border: 1px solid var(--beam);
+  --crop: 29%;
+}
+#game #hud .cmAssist .fPrint {
+  display: block;
+  height: auto;
+  position: absolute;
+  inset: auto 0 auto;
+  top: var(--crop);
+  width: 100%;
+}
+#game #hud .cmAssist kbd {
+  font-size: 10px;
+  display: block;
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  padding: 3px;
+  line-height: 1;
+  background: #0d1a26;
+  border: 1px solid var(--beam);
+  border-radius: 4px;
+  color: var(--beam);
+}
+#game #hud .htSkills button.cmAssist {
+  min-height: 74px;
+}
+#game #fight .cmAssist {
+  min-width: 80px;
+}
+#game #hud .cmCut {
+  --beam: #ffda8b;
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  left: 0;
+  top: 37%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  isolation: isolate;
+  animation: cm-arrive 1.65s both;
+  min-width: 240px;
+  padding: 0 clamp(28px, 6vw, 90px) 0 max(env(safe-area-inset-left), 16px);
+  text-align: left;
+  color: #fff9e6;
+}
+#game #hud .cmCut * {
+  pointer-events: none;
+}
+.cmCut::before,
+.cmCut::after {
+  content: '';
+  position: absolute;
+  inset: 8% 0;
+  background: linear-gradient(100deg, #071525, #163456f5 77%, #12355700);
+  clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%);
+  z-index: -1;
+  border-block: 2px solid var(--beam);
+}
+.cmCut::after {
+  background: linear-gradient(100deg, transparent 36%, #ffffff66, transparent 64%) 100% 0/250% 100%;
+  z-index: 1;
+  animation: cm-strike 0.62s cubic-bezier(0.12, 0.67, 0.67, 0.97) both;
+}
+@keyframes cm-arrive {
+  0% {
+    transform: translateX(-96%);
+    opacity: 0;
+  }
+  16%,
+  78% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  90% {
+    transform: translateX(4%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-95%);
+    opacity: 0;
+  }
+}
+@keyframes cm-strike {
+  to {
+    background-position: 0 0;
+  }
+}
+.cmCut .fArt {
+  --crop: 26%;
+  width: clamp(72px, 10vw, 128px);
+  aspect-ratio: 1/1.1;
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+  background: var(--beam);
+}
+.cmCut small,
+.cmCut b {
+  display: block;
+  line-height: 1.3;
+  font-weight: 800;
+  text-shadow: 0 2px 3px #000b;
+}
+.cmCut small {
+  color: var(--beam);
+  font-size: clamp(10px, 1vw, 15px);
+  letter-spacing: 0.08em;
+}
+.cmCut b {
+  font-style: italic;
+  font-size: clamp(16px, 2.1vw, 32px);
+  margin-top: 4px;
+}
+#game #hud .cmCut.simple {
+  min-height: 68px;
+  animation: none;
+}
+.cmCut.simple::after {
+  display: none;
+}
+@media (max-width: 1070px) {
+  .fBattleBar:has(.cmAssist:not([hidden])) .fSpeedTip {
+    left: 42%;
+  }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  #game #hud button.cmAssist,
+  #game #hud .htSkills button.cmAssist {
+    padding: 3px 4px;
+    min-width: 44px;
+    min-height: 46px;
+    border-radius: 11px;
+    gap: 3px;
+  }
+  #game #hud .cmAssist .fArt {
+    width: 26px;
+    height: 26px;
+  }
+  #game #hud .cmAssist kbd {
+    display: none;
+  }
+  #game .cmAssist strong {
+    font-size: 11px;
+  }
+  #game #fight .cmAssist {
+    min-width: 54px;
+  }
+}
+@media (max-width: 699px) and (min-height: 521px),
+  (max-width: 699px) and (orientation: portrait),
+  (max-aspect-ratio: 3/4) {
+  #game #hud .fSkills button.cmAssist {
+    width: 48px;
+    min-height: 56px;
+  }
+  #game #hud .htSkills button.cmAssist {
+    flex-direction: row;
+    gap: 5px;
+    flex: 1;
+  }
+  #game.rail #fight:has(.cmAssist:not([hidden])) .action {
+    width: 18vw;
+  }
+  #game.rail #fight .cmAssist {
+    min-width: 0;
+    width: 17vw;
+  }
+  .fBattleBar:has(.cmAssist:not([hidden])) .fSpeedTip {
+    left: 50%;
+  }
+}
+@media (max-width: 680px) {
+  #game.rail #fight:has(.cmAssist:not([hidden])) .action {
+    width: 18vw;
+  }
+}
+@media (min-width: 460px) and (max-width: 515px) and (max-height: 520px) {
+  .htTargetBar:has(.cmAssist:not([hidden])) .htChip {
+    min-width: 36px;
+  }
+  .htTargetBar:has(.cmAssist:not([hidden])) .htTargets {
+    gap: 3px;
+  }
+}
+@media (max-width: 420px) {
+  .fBattleBar:has(.cmAssist:not([hidden])) .fLive .fArt {
+    display: none;
+  }
+  .fBattleBar:has(.cmAssist:not([hidden])) .fLive span {
+    overflow: hidden;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .fBattleBar:has(.cmAssist:not([hidden])) .fLive b,
+  .fBattleBar:has(.cmAssist:not([hidden])) .fLive small {
+    display: block;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .htSkills:has(.cmAssist:not([hidden])) button {
+    gap: 3px;
+    font-size: 12px;
+    padding: 2px;
+  }
+}
+
+#game .cmLine,
+.cmAll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffb5a3;
+}
+#game .cmLine {
+  width: 100%;
+  margin-bottom: 13px;
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: #ffdfae;
+  font-size: 13px;
+  background: linear-gradient(104deg, #723b3e90, #753c6154);
+  border: 1px solid #ffc08660;
+  min-height: 40px;
+}
+.cmLine span {
+  margin-left: auto;
+  font-size: 12px;
+  color: #ffc4b2;
+}
+.cmLine svg:first-child {
+  color: #ff8c9b;
+}
+#game .vChat .cmLine {
+  margin: 8px 0 0;
+  padding: 7px 8px;
+  min-height: 36px;
+}
+@media (max-width: 535px) {
+  .cmAll {
+    gap: 2px;
+  }
+  .fRosterCount #fShowing {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .fRosterCount > span:nth-child(2) {
+    display: none;
+  }
+}
+
+/* The journal is a single, full-height spread. Only the right page scrolls. */
+#fModal[data-kind='cmBook'] {
+  width: 955px;
+  height: 660px;
+  max-height: calc(100% - max(28px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 10px));
+  max-width: calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right) + 10px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #b5905b;
+  background: #102131;
+  box-shadow: 0 25px 82px #010811ab;
+  --blush: #ff98a0;
+  --gold: #ffda90;
+  --dawn: #ffb16b;
+  --stem: #5cddd0;
+  --muted: #a9c1d5;
+}
+#fModal[data-kind='cmBook'][open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#fModal[data-kind='cmBook'] .fDialogTop {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  padding: 7px 14px;
+  min-height: 52px;
+  background: linear-gradient(108deg, #22293b, #162a40 44%, #122437);
+  border-bottom-color: #ffdbaa42;
+  box-shadow: none;
+}
+#fModal[data-kind='cmBook'] .fDialogTop strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  letter-spacing: 0.13em;
+  color: #ffe1a3;
+}
+#fModal[data-kind='cmBook'] .fDialogTop strong::before {
+  content: '✦';
+  font-size: 19px;
+  color: #ffbf78;
+}
+#fModal[data-kind='cmBook'] .fCircle {
+  width: 37px;
+  height: 37px;
+  min-height: 37px;
+  padding: 0;
+  border-radius: 50%;
+}
+.cmSpread {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  background: radial-gradient(ellipse at 60% 0%, #30405188, #12243500 81%), #0f2030;
+}
+.cmPortrait {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #18273e url(asset:aurora.webp) center / 100% 100% no-repeat;
+}
+.cmPortrait:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    #0e121fbc 0%,
+    transparent 20%,
+    transparent 61%,
+    #0d162875 77%,
+    #101722db 100%
+  );
+  border-right: 1px solid #ffd9a45e;
+}
+.cmIdentity,
+.cmStepper,
+.cmFlex,
+.cmSceneEnd,
+.cmRooms,
+.cmChapter,
+.cmChapter > div,
+.cmFlex > b,
+.cmFlex > small,
+.cmGear,
+.cmTreasure,
+.cmIndexHead,
+.cmIndexHead span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmIdentity,
+.cmFlex,
+.cmSceneEnd,
+.cmChapter,
+.cmIndexHead {
+  justify-content: space-between;
+}
+.cmIdentity,
+.cmStepper,
+.cmChat {
+  position: absolute;
+  z-index: 2;
+  left: 5%;
+  right: 5%;
+}
+.cmIdentity {
+  top: 3%;
+  color: white;
+  text-shadow: 0 2px 6px #000b;
+}
+.cmIdentity > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: clamp(22px, 6.6cqw, 29px);
+  font-weight: 900;
+}
+.cmIdentity small {
+  font-size: 13px;
+  color: #ffdf9a;
+  font-weight: 600;
+}
+.cmStepper {
+  bottom: 2.5%;
+  justify-content: center;
+  gap: 9px;
+}
+.cmChat {
+  bottom: calc(2.5% + 50px);
+  padding: 11px 15px;
+  border: 1px solid #ffe4a457;
+  color: #fff4d8;
+  background: linear-gradient(110deg, #121826f2, #171d30e6);
+  border-radius: 16px;
+  font-size: clamp(13px, 4cqw, 16px);
+  line-height: 1.55;
+  box-shadow: 0 4px 14px #0004;
+  pointer-events: none;
+}
+.cmChat:before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 27%;
+  border: 7px solid transparent;
+  transform: rotate(45deg);
+  background: #151b2a;
+}
+#game .cmActor {
+  position: absolute;
+  display: block;
+  inset: 0 0 12%;
+  width: 100%;
+  height: 88%;
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+  cursor: pointer;
+}
+.cmActor .fArt,
+.cmActor canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  --crop: 27%;
+}
+/* Chromium can paint an opaque error tile above the fallback illustration
+   after a WebGL context is lost. Preserve the canvas size for recovery. */
+.cmActor:not(.painted) canvas {
+  visibility: hidden;
+}
+.cmActor.painted .fArt {
+  display: none;
+}
+.cmActor.painted:before {
+  content: '';
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  height: 6%;
+  bottom: 5%;
+  background: radial-gradient(ellipse closest-side, #11132bae, transparent);
+}
+.cmSparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cmSparks i {
+  position: absolute;
+  left: calc(50% + var(--dx));
+  top: 43%;
+  color: #ffca76;
+  font-style: normal;
+  font-size: 25px;
+  text-shadow: 0 0 7px #ffae58;
+  animation: cmSpark 0.86s ease-out var(--dt) both;
+}
+@keyframes cmSpark {
+  0% {
+    transform: translateY(12px) scale(0.3);
+    opacity: 0;
+  }
+  32% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-85px) scale(1.45);
+  }
+}
+.cmRight {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.cmRight:has(.cmScene) {
+  grid-template-rows: minmax(0, 1fr);
+}
+.cmTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px 21px 0;
+  gap: 6px;
+}
+.cmScroll {
+  min-height: 0;
+  scroll-padding-block: 10px;
+}
+.cmSide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 100%;
+  padding: 20px 23px 24px;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.cmSide small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cmSide span {
+  font-size: 14px;
+}
+.cmRight b {
+  font-size: 16px;
+}
+.cmRight small {
+  font-weight: 500;
+}
+.cmPink,
+.cmPink small {
+  color: var(--blush);
+}
+.cmBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 7px 13px;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 700;
+  background: #263e54;
+  border: 1px solid #b3d1f24d;
+  color: #eef8ff;
+  border-radius: 11px;
+  box-shadow: inset 0 1px #fffaef0f;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.cmPortrait .cmBtn {
+  background: #121c2ce6;
+  border-color: #e9d0a470;
+  color: #ffdfa8;
+}
+.cmStepper .cmBtn:not([data-f='cmIndex']) {
+  width: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+.cmIdentity .cmBtn {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 6px 9px;
+}
+.cmBtn.gold {
+  background: linear-gradient(120deg, #ffdf95, #ffb464);
+  color: #4d2a12;
+  border-color: #ffe1a4;
+  box-shadow: 0 3px 0 #92542f;
+}
+.cmBtn.teal {
+  background: #185356;
+  border-color: #7bead0;
+  color: #a6f9e3;
+}
+.cmBtn.wide {
+  width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+}
+#game .cmBtn:disabled {
+  background: #2b3d4c;
+  color: #afbfcb;
+  border-color: #99acc435;
+  opacity: 1;
+  cursor: default;
+  box-shadow: none;
+}
+.cmTabs .cmBtn {
+  font-size: 16px;
+  min-height: 43px;
+  background: #1021319e;
+  color: #a7bfd4;
+  border-color: #62809c44;
+}
+.cmTabs .cmBtn[aria-pressed='true'] {
+  color: #ffe0a6;
+  border-color: #ffca72b0;
+  background: linear-gradient(120deg, #76503b, #513936);
+}
+.cmGauge {
+  height: 7px;
+  border-radius: 9px;
+  background: #030e1f9c;
+  box-shadow: 0 1px #ffffff1a;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.cmGauge i {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #33b6bb, #78efca);
+}
+.cmGauge.pink i {
+  background: linear-gradient(90deg, #ff728b, #ffc38c);
+}
+.cmChapter,
+.cmGear,
+.cmTreasure,
+.cmEarn {
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: #0b182c88;
+  border: 1px solid #83aabe42;
+}
+.cmChapter {
+  background: linear-gradient(105deg, #62403f91, #46314c68);
+  border-color: #e9b08a55;
+  color: #ffdda5;
+}
+.cmChapter > div {
+  gap: 12px;
+}
+.cmChapter b,
+.cmChapter small,
+.cmGear b,
+.cmGear small,
+.cmTreasure b,
+.cmTreasure small {
+  display: block;
+}
+.cmChapter small {
+  color: #e8bcac;
+}
+.cmGifts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.cmLoot {
+  display: block;
+  aspect-ratio: 1/1;
+  flex-shrink: 0;
+  background: #102332 url(asset:keepsakes.webp) 0 0/600% 300% no-repeat;
+  border-radius: 11px;
+}
+.cmGift {
+  position: relative;
+  flex-direction: column;
+  gap: 3px;
+  background: #0e2230;
+  border-color: #8abae535;
+  padding: 6px 1px;
+  min-width: 0;
+}
+.cmGift .cmLoot {
+  width: clamp(45px, 7.8vh, 64px);
+}
+.cmGift span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cmGift[aria-pressed='true'] {
+  border: 1px solid var(--tone);
+  box-shadow: inset 0 0 0 1px var(--tone);
+  color: var(--tone);
+}
+.cmGift b {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  background: #ad3d58;
+  color: #fff2ee;
+  border-radius: 5px;
+  padding: 2px 4px;
+  font-size: 10px;
+}
+.cmRooms {
+  justify-content: space-between;
+  gap: 6px;
+}
+.cmRooms .cmBtn {
+  font-size: 13px;
+  flex: 1;
+  padding: 7px 3px;
+}
+.cmHint {
+  text-align: center;
+}
+.cmEarn,
+.cmMove,
+.cmSkills,
+.cmSceneEnd {
+  display: flex;
+  gap: 6px;
+}
+.cmEarn,
+.cmMove,
+.cmSkills {
+  flex-direction: column;
+}
+.cmEarn b {
+  color: #ffe2af;
+}
+.cmSkills > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #101f3199;
+  border: 1px solid #8a9eb52b;
+}
+.cmSkills span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+.cmSkills b {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cmSkills i,
+.cmSeal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #293c51;
+  font-style: normal;
+  font-size: 16px;
+  color: #b1ccdf;
+}
+.cmSkills .next {
+  background: #43363778;
+  border-color: #ffcb6d66;
+  color: #ffdda5;
+}
+.cmSkills .next i,
+.cmSeal {
+  background: #70463299;
+  color: #ffd98e;
+}
+.cmSkills .done {
+  color: #81ecc6;
+}
+.cmGear {
+  gap: 12px;
+}
+.cmSeal {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border: 1px solid #ffa55c91;
+  border-radius: 13px;
+}
+.cmGear > div:nth-child(2) {
+  flex: 1;
+}
+.cmMove {
+  background: radial-gradient(ellipse at 10% 100%, #39496488, #0d1d23bb);
+  border-radius: 16px;
+  padding: 16px;
+  border: 1px solid #557394;
+}
+.cmMove p,
+.cmMove h3,
+.cmScript p,
+.cmScript h2 {
+  margin: 0;
+}
+.cmMove .cmFlex small:first-child,
+.cmMove h3 {
+  color: var(--tone);
+}
+.cmMove h3 {
+  font-size: 22px;
+}
+.cmScene {
+  background: radial-gradient(ellipse at 100% 0%, #5f333854, transparent 70%);
+}
+.cmScript {
+  margin-block: auto;
+  padding-block: 24px;
+}
+.cmScript h2 {
+  font-size: clamp(24px, 3vw, 33px);
+  color: var(--gold);
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+.cmScript p {
+  margin-block: 18px 4px;
+  line-height: 1.85;
+  font-size: clamp(16px, 1.85vw, 21px);
+  letter-spacing: 0.03em;
+  color: #fff6e3;
+}
+.cmScene .cmAnswer {
+  padding: 14px 16px;
+  gap: 13px;
+  justify-content: flex-start;
+  background: #20384f;
+  border-color: #ffdf9166;
+  font-size: 16px;
+  text-align: left;
+  white-space: normal;
+}
+.cmAnswer svg {
+  margin-left: auto;
+}
+.cmAnswer b {
+  color: #ffcf80;
+}
+.cmTreasure {
+  color: #ffe3a2;
+}
+.cmSceneEnd {
+  margin-top: auto;
+}
+.cmIndexHead {
+  margin: 16px 0;
+  color: #ffcf93;
+  font-size: 14px;
+}
+.cmIndex {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 9px;
+}
+.cmIndex button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: #122637;
+  border: 1px solid #82bee238;
+  border-radius: 12px;
+  padding: 10px;
+  color: #fff;
+}
+.cmIndex button[aria-pressed='true'] {
+  border-color: #ffce85;
+}
+.cmIndex b {
+  display: block;
+  font-size: 16px;
+}
+.cmIndex small {
+  font-size: 12px;
+  color: #ffccc3;
+}
+.cmIndex .fArt {
+  height: 51px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+
+@media (max-width: 835px), (max-height: 620px) {
+  .cmSpread {
+    grid-template-columns: 37% minmax(0, 1fr);
+  }
+  #fModal[data-kind='cmBook'] .fDialogTop {
+    padding: 4px 11px;
+    min-height: 44px;
+  }
+  .cmIdentity > span {
+    font-size: 19px;
+    gap: 4px;
+  }
+  .cmIdentity small {
+    font-size: 11px;
+  }
+  .cmChat {
+    font-size: 12px;
+    padding: 8px 10px;
+    bottom: calc(2% + 45px);
+  }
+  .cmSide {
+    font-size: 14px;
+    gap: 10px;
+    padding: 14px;
+  }
+  .cmTabs {
+    padding: 11px 14px 0;
+  }
+  .cmTabs .cmBtn {
+    font-size: 14px;
+    min-height: 37px;
+  }
+  .cmSide small {
+    font-size: 12px;
+  }
+  .cmSide b {
+    font-size: 14px;
+  }
+  .cmSide .cmBtn {
+    font-size: 13px;
+    min-height: 35px;
+  }
+  .cmSide .wide {
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .cmGift b {
+    font-size: 9px;
+  }
+  .cmSkills > div {
+    gap: 7px;
+  }
+  .cmChapter,
+  .cmGear,
+  .cmMove,
+  .cmEarn {
+    padding: 9px 11px;
+  }
+  .cmScene .cmAnswer {
+    padding: 11px 13px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #fModal[data-kind='cmBook'] {
+    width: 560px;
+    height: 930px;
+    max-width: calc(100vw - 14px);
+    border-radius: 18px;
+  }
+  .cmSpread {
+    grid-template-columns: 100%;
+    grid-template-rows: clamp(170px, 27vh, 310px) minmax(0, 1fr);
+  }
+  .cmPortrait {
+    background-size: cover;
+    background-position: 50% 62%;
+    border-bottom: 1px solid #ffd78c4a;
+  }
+  .cmPortrait:before {
+    background: linear-gradient(90deg, transparent 32%, #10192794 56%, #101c33cc);
+  }
+  #game .cmActor {
+    inset: 0 auto 0 0;
+    width: 48%;
+    height: 100%;
+  }
+  #game .cmActor:not(.painted) {
+    width: 46%;
+  }
+  #game .cmActor .fArt {
+    -webkit-mask-image: linear-gradient(90deg, #000 81%, transparent);
+    mask-image: linear-gradient(90deg, #000 81%, transparent);
+  }
+  .cmIdentity,
+  .cmStepper,
+  .cmChat {
+    left: 47%;
+    right: 3%;
+  }
+  .cmChat {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    font-size: clamp(12px, 3.3vw, 16px);
+    color: #fff7e2;
+    background: none;
+    border: none;
+    padding: 0 2px;
+    text-shadow: 0 1px 5px #071425;
+    line-height: 1.55;
+    box-shadow: none;
+  }
+  .cmChat:before {
+    display: none;
+  }
+  .cmIdentity > span {
+    display: block;
+    line-height: 1.25;
+    font-size: 18px;
+  }
+  .cmIdentity small {
+    display: block;
+    color: #ffdea3;
+    font-size: 11px;
+  }
+  .cmStepper {
+    gap: 5px;
+    bottom: 5%;
+    justify-content: flex-start;
+  }
+  .cmStepper .cmBtn {
+    gap: 4px;
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .cmStepper .cmBtn:not([data-f='cmIndex']) {
+    width: 34px;
+    min-width: 34px;
+  }
+  .cmTabs {
+    padding: 10px 11px 0;
+  }
+  .cmSide {
+    padding: 11px 12px 15px;
+    gap: 11px;
+  }
+  .cmGift .cmLoot {
+    width: clamp(40px, 6.3vh, 70px);
+  }
+  .cmSkills > div {
+    gap: 8px;
+  }
+  .cmRooms .cmBtn {
+    font-size: 12px;
+  }
+  .cmGear {
+    gap: 7px;
+  }
+  .cmScript {
+    padding: 15px 3px;
+  }
+  .cmIndex {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .cmIndex button {
+    padding: 6px 5px;
+    gap: 5px;
+  }
+  .cmIndex .fArt {
+    height: 39px;
+  }
+  .cmIndex b {
+    font-size: 14px;
+  }
+  .cmIndex small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 585px) and (orientation: landscape) {
+  #fModal[data-kind='cmBook'] {
+    max-height: calc(100% - 10px);
+    border-radius: 14px;
+  }
+  #fModal[data-kind='cmBook'] .fDialogTop {
+    min-height: 34px;
+    padding-block: 2px;
+  }
+  #fModal[data-kind='cmBook'] .fCircle {
+    width: 32px;
+    min-height: 32px;
+    height: 32px;
+  }
+  .cmIdentity > span {
+    font-size: 18px;
+  }
+  .cmIdentity small {
+    font-size: 10px;
+  }
+  .cmIdentity .cmBtn {
+    padding: 4px 7px;
+  }
+  .cmTabs {
+    padding: 6px 10px 0;
+  }
+  .cmTabs .cmBtn {
+    padding: 5px;
+  }
+  .cmChat {
+    font-size: 12px;
+    padding: 6px 10px;
+    bottom: calc(2% + 39px);
+    line-height: 1.4;
+  }
+  .cmStepper .cmBtn {
+    min-height: 32px;
+    padding: 5px 9px;
+  }
+  #game .cmActor {
+    height: 77%;
+  }
+  .cmGift {
+    flex-direction: row;
+    gap: 5px;
+    padding: 5px;
+  }
+  .cmSide .cmGift b {
+    font-size: 0;
+    background: none;
+  }
+  .cmSide .cmGift b:after {
+    content: '♥';
+    font-size: 12px;
+    color: #ff93a3;
+  }
+  .cmGift .cmLoot {
+    width: 35px;
+  }
+  .cmGift span {
+    font-size: 11px;
+  }
+  .cmSide {
+    padding: 9px 10px;
+    gap: 9px;
+  }
+  .cmChapter,
+  .cmGear,
+  .cmMove,
+  .cmEarn {
+    padding: 7px 10px;
+  }
+  .cmScript {
+    padding: 6px 2px;
+  }
+  .cmScript p {
+    margin: 8px 0 0;
+    font-size: 15px;
+  }
+  .cmScene .cmAnswer {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 650px) and (orientation: landscape) {
+  .cmGift .cmLoot {
+    width: 28px;
+  }
+  .cmIdentity small,
+  .cmRooms svg {
+    display: none;
+  }
+  .cmIdentity .cmBtn {
+    font-size: 11px;
+  }
+  .cmChat {
+    font-size: 11px;
+  }
+  .cmGift {
+    gap: 2px;
+  }
+  .cmSide {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 369px) {
+  .cmIdentity .cmBtn {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .cmStepper .cmBtn {
+    padding-inline: 8px;
+  }
+  .cmSide .cmRooms svg,
+  .cmIdentity .cmBtn svg {
+    display: none;
+  }
+  .cmSide .cmBtn.wide {
+    font-size: 12px;
+  }
+  .cmSide .cmFlex small,
+  .cmSide small {
+    font-size: 11px;
+  }
+  .cmChat {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmSparks,
+  .cmCut::after {
+    display: none;
+  }
+}
+
+/* Dorm. Keep the 3D coach in the same canvas even while editing. */
+#game .vRoomNav [data-f='dmOpen'] {
+  color: #ffdc94;
+  border-color: #ffc2738c;
+  background: #3c2b2be0;
+  white-space: nowrap;
+}
+@media (max-width: 650px), (max-height: 520px) {
+  .vRoomNav {
+    gap: 5px;
+  }
+  .vRoomNav button {
+    padding-inline: 7px;
+    gap: 4px;
+    min-width: 32px;
+  }
+}
+@media (max-width: 365px), (max-width: 569px) and (max-height: 520px) {
+  .vRoomNav [data-f='dmOpen'] svg {
+    display: none;
+  }
+}
+@media (max-width: 530px) and (max-height: 540px) {
+  .vChat {
+    position: relative;
+  }
+  #game .vChat .cmLine {
+    position: absolute;
+    top: 3px;
+    right: 58px;
+    width: auto;
+    gap: 2px;
+    min-height: 30px;
+    font-size: 0;
+    padding: 4px 9px;
+    margin: 0;
+  }
+  #game .vChat .cmLine b {
+    font-size: 12px;
+  }
+  #game .vChat .cmLine svg,
+  #game .vChat .cmLine span {
+    display: none;
+  }
+  #game .vChat .cmLine:after {
+    display: none;
+  }
+  #game .vHelloTop > div small {
+    max-width: 80px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+#hud.dmEdit > .fShell {
+  visibility: hidden;
+}
+#fModal[data-kind='dmEdit'] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(180deg, #0c10265e, transparent 58%, #070d1d8f);
+  box-shadow: none;
+  color: #e7f3ff;
+  overflow: hidden;
+  animation: none;
+  --tile: clamp(35px, 3.8vw, 56px);
+}
+#fModal[data-kind='dmEdit'][open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#fModal[data-kind='dmEdit']::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.dmTop,
+.dmTop div,
+.dmTop strong,
+.dmLine,
+.dmActions,
+.dmTints,
+#fModal[data-kind='dmEdit'] button,
+.dmTray small {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dmTop {
+  padding: 10px 24px;
+  background: linear-gradient(110deg, #22384f, #0d1b2b);
+  border-bottom: 1px solid #e5bf793a;
+}
+.dmTop strong {
+  margin-right: auto;
+  letter-spacing: 0.08em;
+  font-size: 20px;
+  color: #ffdc94;
+}
+#fModal[data-kind='dmEdit'] button {
+  justify-content: center;
+  min-height: 41px;
+  border-radius: 11px;
+  padding: 8px 14px;
+  font-size: 14px;
+  color: #e3f0fa;
+  background: #23394f;
+  border: 1px solid #7295ad66;
+  white-space: nowrap;
+}
+#fModal[data-kind='dmEdit'] button:disabled {
+  opacity: 0.52;
+}
+#fModal[data-kind='dmEdit'] button[data-f='dmSave'] {
+  background: linear-gradient(120deg, #ffdfa4, #ffb65c);
+  color: #47260e;
+  font-weight: 800;
+  border-color: #ffdf92;
+}
+.dmWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(345px, 32vw, 475px);
+  min-height: 0;
+}
+.dmStudio {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: 12px 22px 18px;
+}
+.dmStage {
+  position: relative;
+  min-height: 0;
+  touch-action: none;
+}
+.dmActions {
+  justify-content: space-between;
+}
+#fModal[data-kind='dmEdit'] .dmActions button {
+  background: #0d192dd1;
+  font-size: 13px;
+  min-height: 36px;
+}
+#fModal[data-kind='dmEdit'] .dmStage button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0;
+  touch-action: none;
+}
+#fModal[data-kind='dmEdit'].carrying .dmStage button {
+  background: #ffd28728;
+  border: 1px dashed #ffe49f;
+}
+#fModal[data-kind='dmEdit'] button.dmHover,
+#fModal[data-kind='dmEdit'] .dmStage button[aria-pressed='true'] {
+  border-color: #ffcf77;
+  background: #ffca665c;
+  box-shadow: 0 0 10px #ffc87e;
+}
+@media (hover: hover) {
+  #fModal[data-kind='dmEdit'] .dmStage button:hover {
+    border-color: #ffdc97;
+    background: #ffbe4a35;
+  }
+}
+.dmBase {
+  padding: 12px 10px;
+  border: 1px solid #d6c3ef3b;
+  background: linear-gradient(142deg, #19293c, #101d30e0);
+  border-radius: 15px;
+  max-width: 860px;
+  width: 100%;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.dmBase strong {
+  font-size: 13px;
+  color: #ffe1a3;
+  font-weight: 500;
+  line-height: 1.55;
+  text-align: center;
+}
+.dmBase > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto repeat(9, minmax(0, var(--tile)));
+  width: 100%;
+  justify-content: center;
+  gap: 5px;
+}
+.dmBase > div > span {
+  font-size: 13px;
+  color: #aec4d9;
+  margin-right: 5px;
+}
+#fModal[data-kind='dmEdit'] .dmBase button {
+  width: 100%;
+  aspect-ratio: 1/1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #aac2d954;
+  background: #0a1a29;
+  color: #7597ac;
+  touch-action: none;
+  overflow: hidden;
+}
+#fModal[data-kind='dmEdit'] .dmBase button[aria-pressed='true'] {
+  border: 2px solid #ffca7b;
+}
+.dmBase .cmLoot {
+  width: 100%;
+  border-radius: 0;
+}
+.dmShop {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  background: radial-gradient(ellipse at 68% 0%, #283e56, transparent 75%), #102030;
+  border-left: 1px solid #9cacdd36;
+  padding: clamp(14px, 1.8vw, 28px);
+}
+.dmShop b {
+  font-size: 17px;
+}
+.dmShop small {
+  font-size: 13px;
+  color: #a9bfd5;
+  line-height: 1.55;
+}
+.dmLine > b {
+  margin-right: auto;
+}
+.dmLine span {
+  font-size: 14px;
+  color: #ffdc9a;
+}
+.dmTints {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+#fModal[data-kind='dmEdit'] .dmTints button {
+  min-width: 0;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 6px;
+  padding: 8px 0;
+}
+.dmTints i {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  width: 85%;
+  border-radius: 7px;
+  color: #162037;
+}
+.dmTray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#fModal[data-kind='dmEdit'] .dmTray button {
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 12px;
+  min-width: 0;
+  min-height: 70px;
+  background: #102332;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 6px 0;
+}
+#fModal[data-kind='dmEdit'] .dmTray button:disabled {
+  opacity: 0.87;
+}
+#fModal[data-kind='dmEdit'] .dmShop button[aria-pressed='true'] {
+  border-color: var(--tone, #ffca77);
+  background: #1e3443;
+  color: var(--tone, #ffdd9d);
+  box-shadow: inset 0 0 0 1px var(--tone, #ffca77);
+}
+.dmTray .cmLoot {
+  width: clamp(45px, 9vh, 76px);
+  max-width: 86%;
+  touch-action: none;
+  cursor: grab;
+}
+.dmTray button:disabled .cmLoot {
+  filter: saturate(0.6) brightness(0.66);
+}
+.dmTray small {
+  position: absolute;
+  inset: 24% 0 auto;
+  justify-content: center;
+  font-size: 11px;
+  gap: 3px;
+  background: #091728da;
+  color: #ffdf9a;
+  font-weight: 700;
+  line-height: 1.8;
+}
+.dmCarry {
+  position: fixed;
+  z-index: 20;
+  transform: translate(-50%, -83%);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px #000b);
+}
+.dmCarry .cmLoot {
+  width: 62px;
+  border: 2px solid #ffd798;
+}
+@media (max-width: 975px), (max-height: 640px) {
+  .dmTop {
+    padding: 7px 12px;
+  }
+  .dmTop strong {
+    font-size: 17px;
+  }
+  #fModal[data-kind='dmEdit'] button {
+    min-height: 34px;
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .dmWorkspace {
+    grid-template-columns: minmax(0, 1fr) 35%;
+  }
+  .dmShop {
+    padding: 12px;
+    gap: 10px;
+  }
+  .dmShop b {
+    font-size: 15px;
+  }
+  .dmShop small {
+    font-size: 12px;
+  }
+  .dmStudio {
+    padding: 8px 10px;
+  }
+  .dmBase {
+    padding: 7px;
+    gap: 4px;
+  }
+  .dmBase > div {
+    gap: 4px;
+  }
+  #fModal[data-kind='dmEdit'] .dmLine button {
+    padding: 5px 7px;
+    gap: 3px;
+  }
+  #fModal[data-kind='dmEdit'] .dmTray button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .dmTray small {
+    font-size: 10px;
+  }
+}
+@media (orientation: portrait), (max-width: 590px) and (min-height: 495px) {
+  #fModal[data-kind='dmEdit'] {
+    --tile: clamp(31px, 8.5vw, 47px);
+  }
+  .dmWorkspace {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1.06fr) minmax(0, 1fr);
+  }
+  .dmShop {
+    padding: 10px 12px;
+    gap: 10px;
+    border: 0;
+    border-top: 1px solid #a9c5e33b;
+  }
+  .dmTints,
+  .dmTray {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #fModal[data-kind='dmEdit'] .dmTints button {
+    padding: 6px 0;
+    gap: 5px;
+    flex-direction: row;
+  }
+  .dmTints i {
+    width: 18px;
+    height: 18px;
+  }
+  .dmTray .cmLoot {
+    width: clamp(39px, 5.4vh, 61px);
+  }
+  .dmStudio {
+    padding: 7px 10px 9px;
+  }
+  .dmTop,
+  .dmTop div,
+  .dmTop strong,
+  .dmActions {
+    gap: 5px;
+  }
+  .dmTop {
+    padding: 7px 10px;
+  }
+  .dmTop strong {
+    font-size: 15px;
+  }
+  .dmTop button span {
+    display: none;
+  }
+  #fModal[data-kind='dmEdit'] .dmTop button {
+    min-height: 37px;
+    min-width: 37px;
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  .dmBase > div {
+    gap: 3px;
+  }
+  .dmBase > div > span {
+    font-size: 12px;
+    margin-right: 1px;
+  }
+  .dmBase strong {
+    font-size: 12px;
+  }
+  .dmBase {
+    gap: 5px;
+  }
+  #fModal[data-kind='dmEdit'] .dmActions button {
+    min-height: 31px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #fModal[data-kind='dmEdit'] {
+    --tile: clamp(23px, 7.7vh, 38px);
+  }
+  .dmWorkspace {
+    grid-template-columns: minmax(0, 1fr) max(215px, 36%);
+  }
+  .dmTop {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+  .dmTop strong {
+    font-size: 15px;
+  }
+  .dmShop {
+    gap: 7px;
+    padding: 8px;
+  }
+  .dmShop b {
+    font-size: 13px;
+  }
+  .dmShop small {
+    font-size: 11px;
+  }
+  .dmLine {
+    gap: 4px;
+  }
+  #fModal[data-kind='dmEdit'] .dmLine button,
+  #fModal[data-kind='dmEdit'] .dmActions button {
+    min-height: 28px;
+    font-size: 11px;
+    gap: 2px;
+    padding: 4px 6px;
+  }
+  .dmTints {
+    gap: 3px;
+  }
+  #fModal[data-kind='dmEdit'] .dmTints button {
+    font-size: 10px;
+    padding: 5px 1px;
+    gap: 3px;
+  }
+  .dmTints i {
+    height: 13px;
+  }
+  .dmTray {
+    gap: 4px;
+  }
+  #fModal[data-kind='dmEdit'] .dmTray button {
+    min-height: 58px;
+    font-size: 11px;
+  }
+  .dmTray .cmLoot {
+    width: 34px;
+  }
+  .dmTray small {
+    font-size: 10px;
+    gap: 0;
+  }
+  .dmTray small svg {
+    display: none;
+  }
+  .dmStudio {
+    padding: 4px 7px;
+    min-width: 0;
+  }
+  .dmBase {
+    padding: 4px 7px;
+  }
+  .dmBase strong,
+  .dmBase > div > span {
+    font-size: 10px;
+  }
+  .dmBase > div {
+    gap: 2px;
+  }
+}
+@media (max-width: 510px) and (max-height: 520px) and (orientation: landscape) {
+  .dmWorkspace {
+    grid-template-columns: minmax(0, 1fr) 175px;
+  }
+  .dmStudio {
+    padding: 4px;
+  }
+  .dmBase {
+    padding: 3px;
+  }
+  .dmBase > div > span {
+    margin-right: 1px;
+  }
+  .dmShop {
+    padding: 6px;
+  }
+  .dmTints,
+  .dmTray {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #fModal[data-kind='dmEdit'] .dmTints button {
+    flex-direction: row;
+  }
+  .dmTints i {
+    width: 13px;
+  }
+  #fModal[data-kind='dmEdit'] .dmLine button {
+    padding: 3px;
+  }
+  #fModal[data-kind='dmEdit'] .dmLine button svg {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .dmTop strong svg,
+  .dmTray small svg {
+    display: none;
+  }
+  .dmTop strong {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .dmTray {
+    gap: 4px;
+  }
+  #fModal[data-kind='dmEdit'] .dmTray button {
+    font-size: 11px;
+  }
+  #fModal[data-kind='dmEdit'] .dmTints button {
+    font-size: 11px;
+    gap: 2px;
+  }
+  .dmTints i {
+    width: 14px;
+  }
+  .dmBase strong,
+  .dmTray small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 540px) and (orientation: portrait) {
+  .dmWorkspace {
+    grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  #fModal[data-kind='dmEdit'] {
+    --tile: 27px;
+  }
+  .dmStudio {
+    padding: 3px 6px;
+  }
+  .dmBase {
+    gap: 3px;
+    padding: 4px;
+  }
+}
+
+.cmAtHome {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 8px;
+}
+#game .cmAtHome .cmLine {
+  flex: 1;
+  margin: 0;
+  font-size: 0;
+  gap: 5px;
+}
+#game .cmAtHome .cmLine b {
+  font-size: 13px;
+}
+#game .cmAtHome .cmLine svg:last-child {
+  display: none;
+}
+.cmAtHome [data-f='swapSeat'] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  background: #203f50;
+  color: #97f2dc;
+  border: 1px solid #86ddc565;
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+@media (max-width: 885px), (max-height: 550px) {
+  #game .cmAtHome .cmLine {
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  #game .cmAtHome .cmLine b {
+    font-size: 12px;
+  }
+  #game .cmAtHome .cmLine svg {
+    width: 15px;
+  }
+  .cmAtHome [data-f='swapSeat'] {
+    padding: 4px 8px;
+    gap: 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  #game .cmAtHome .cmLine svg {
+    display: none;
+  }
+  .cmAtHome [data-f='swapSeat'] {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 530px) and (max-height: 540px) {
+  .cmAtHome {
+    position: absolute;
+    inset: 4px 58px auto auto;
+    gap: 3px;
+    margin: 0;
+  }
+  #game .cmAtHome .cmLine {
+    position: static;
+    font-size: 0;
+    margin: 0;
+    min-height: 30px;
+  }
+  .cmAtHome [data-f='swapSeat'] {
+    padding: 3px 6px;
+  }
+  .cmAtHome [data-f='swapSeat'] svg {
+    display: none;
+  }
+}

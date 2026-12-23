@@ -66,6 +66,7 @@ export function visited(s, room, id) {
 }
 export function arrange(s, room, id) {
   if (!Number.isInteger(room) || !rooms[room] || !available(s, id)) return false
+  if (s.guests[room] !== id) s.home.seats[room] = 0
   s.guests[room] = id
   return true
 }
@@ -84,9 +85,30 @@ export function company(s, room) {
       [4, 1, 2],
     ][room]
   // Dynamically populate the scene even if the invited passenger is out.
-  // The chosen guest returns to the centre on their return from fieldwork.
+  // A passenger coming back from fieldwork returns to their chosen seat.
   const pool = [...new Set([focus, ...favorites, ...s.copies.keys()])].filter((id) => available(s, id))
+  const slot = s.home?.seats[room] || 0
+  if (slot && pool[0] === focus) [pool[slot], pool[0]] = [focus, pool[slot]]
   return pool.slice(0, 3)
+}
+export const seatActivities = [
+  ['吃饭', '吃饭', '端菜'],
+  ['看书', '小睡', '看书'],
+  ['检修', '检修', '散步'],
+]
+export function nextSeat(s, room, id) {
+  const group = company(s, room),
+    actions = seatActivities[room]
+  if (!group.includes(id)) return -1
+  const current = actions[group.indexOf(id)]
+  return actions.findIndex((a) => a !== current)
+}
+export function swapActivity(s, room, id) {
+  if (!Number.isInteger(room) || !rooms[room] || !available(s, id)) return false
+  const dest = nextSeat(s, room, id)
+  if (dest < 0 || !arrange(s, room, id)) return false
+  s.home.seats[room] = dest
+  return true
 }
 
 // Story activities have no timers in storage. Backing out mid-action leaves

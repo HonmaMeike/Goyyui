@@ -1,3 +1,5 @@
+import { castFlash } from './supportUI.js'
+import { callSupport } from './crewSupport.js'
 import { ambushWon } from './roadEvents.js'
 import { Pursuit, recommendedThreat } from './huntBattle.js'
 import { eligible, tactics, threatLimit, targetTypes } from './huntData.js'
@@ -216,6 +218,7 @@ export class HuntRun {
   event(key, data) {
     const { f, battle: b } = this
     f.world.huntEvent(key, data)
+    if (key === 'support') castFlash(f.view, data, f.world.still)
     switch (key) {
       case 'wreck':
         if (data.section === 'cargo') this.tell('货箱损毁 · 本场仍可结算胜利奖励')
@@ -287,6 +290,7 @@ export class HuntRun {
       return this.skip()
     }
     if (this.intro || this.battle.result) return
+    if (code === 'KeyG') callSupport(this.battle)
     if (code === 'KeyA') this.battle.assist = !this.battle.assist
     if (/^Digit[1-9]$/.test(code)) this.target(Number(code.at(-1)))
     const skill = { KeyQ: 'pulse', KeyE: 'repair', KeyW: 'brace' }[code]
@@ -296,6 +300,7 @@ export class HuntRun {
   snapshot() {
     return {
       ...this.battle.snapshot(),
+      assistCast: this.battle.usedSupport,
       camera: this.camera,
       intercept: !!this.intercept,
       intro: this.intro,

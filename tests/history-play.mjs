@@ -24,6 +24,7 @@ function diff(live, old) {
   }
 }
 const history = [
+  ['0.9.0', '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372'],
   ['0.8.0', '2c4571689ce45db07c867b1cf793e69d336ce17041ee8414c3a5e70b272a0761'],
   ['0.6', 'e5baee6cbb69621f24b6022a65f4b30ee505bc181380c59872516779c99d193c'],
   ['0.7.0', 'aa169e9b40840a6c74ef96a4703752cd1730ebf4ab27101f50e1a8eb0f0b49b7'],
@@ -70,11 +71,12 @@ for (const [version, expected] of history) {
     await p.waitForSelector('[data-ui="fleet"]')
     await p.evaluate(() => {
       document.querySelector('[data-ui="fleet"]').click()
+      if (window.inspectGame().depot?.leaving) document.querySelector('[data-ui="st-skip"]').click()
       document.querySelector('[data-f="pause"]').click()
     })
     await wait('s.fleet && s.paused', 25000)
     const live = (await state()).profile
-    assert.equal(live.format, 8)
+    assert.equal(live.format, 10)
     assert(validFleet(live))
     diff(live, old)
     if (!s.gear) assert.deepEqual(live.gear, gearDefaults())
@@ -83,8 +85,9 @@ for (const [version, expected] of history) {
       assert.equal(live.freight.repair, 0)
       assert.equal(live.freight.fuel, 0)
     }
-    assert.equal(live.network.at, 0)
-    assert.equal(live.network.legs, 0)
+    assert.equal(live.network.at, s.network?.at ?? 0)
+    assert.equal(live.network.legs, s.network?.legs ?? 0)
+    assert(live.home.crew.every((r) => r === null))
     if (s.hunt) assert.deepEqual(live.hunt, s.hunt)
     else assert(live.hunt.records.every((r) => !r.level && !r.wins && !r.recovered))
     await cmd('tab', 'garage')

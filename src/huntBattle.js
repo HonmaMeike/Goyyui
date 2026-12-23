@@ -1,3 +1,5 @@
+import { autoSupport, rapidRate } from './crewSupport.js'
+import { dutyExperience } from './companions.js'
 import { stats, earn, plus } from './fleetState.js'
 import { receiveSupplies } from './fleetSupply.js'
 import { carX, fireVolley } from './fleetBattle.js'
@@ -155,7 +157,7 @@ function rewards(b) {
     r.level = level
   }
   if (!b.lost) r.intact = true
-  return { first, cargo, part, amount }
+  return { first, cargo, part, amount, duty: dutyExperience(s, b.time, true) }
 }
 
 export class Pursuit {
@@ -175,6 +177,8 @@ export class Pursuit {
       }
       notify(event, data)
     }
+    this.usedSupport = null
+    this.hasteUntil = 0
     this.assist = assist
     this.limit = this.rating.seconds
     this.time = 0
@@ -345,7 +349,7 @@ export class Pursuit {
     for (const t of this.kit.turrets) {
       const c = this.cannons.get(t.key)
       const car = this.hull.find((v) => v.id === t.car)
-      c.reload -= dt * (car.freeze > 0 ? 0.23 : 1)
+      c.reload -= dt * rapidRate(this) * (car.freeze > 0 ? 0.23 : 1)
       if (c.reload > 0) continue
       const e = this.targetFor(t)
       if (!e) break
@@ -655,6 +659,7 @@ export class Pursuit {
     if (this.enemyHp <= 0) return this.finish(true)
     this.receiveFire(dt)
     if (!this.hull[0].hp) return this.finish(false)
+    autoSupport(this)
     if (this.assist) this.help()
     if (this.enemyHp <= 0) return this.finish(true)
     this.transition()

@@ -6,9 +6,16 @@ import { huntTrain } from './hunt-fixture.mjs'
 import { FleetSlot, validFleet } from '../src/fleetSave.js'
 import { recommendedThreat } from '../src/huntBattle.js'
 import { stats } from '../src/fleetState.js'
+import { assignLead, remember, offerGift } from '../src/companions.js'
 const { browser, p, errors, state, ui, select, dir, wait } = await play()
 const slot = new FleetSlot(null)
 const s = huntTrain(15, 5)
+const withLead = process.argv.includes('--lead')
+if (withLead) {
+  assert(offerGift(s, 0, 2))
+  assert(remember(s, 0, 0))
+  assert(assignLead(s, 0))
+} else assert.equal(s.home.lead, null)
 const level = recommendedThreat(s, 5)
 assert(slot.persist(s))
 const go = (c, i) => select('[data-f="ht' + c + '"]' + (i === undefined ? '' : '[data-id="' + i + '"]'))
@@ -64,9 +71,12 @@ try {
     [390, 844],
   ]) {
     await viewport(w, h)
-    const result = await p.evaluate(() => {
+    const result = await p.evaluate((assigned) => {
       const box = (sel) => document.querySelector(sel).getBoundingClientRect()
       const failures = []
+      const support = document.querySelector('.htSkills [data-f="callCrew"]')
+      if (!support || support.hidden === assigned || !!support.getClientRects().length !== assigned)
+        failures.push(['support visibility', assigned, support?.hidden])
       const speed = document.querySelector('[data-f="htSpeed"] span')
       if (speed.textContent !== '1×' || speed.getBoundingClientRect().width < 10)
         failures.push(['speed', speed.textContent, speed.getBoundingClientRect().width])
@@ -79,13 +89,16 @@ try {
       for (const btn of document.querySelectorAll(
         '.htTop button,.htStatus>button,.htSkills button,.htViews button:not([hidden])',
       )) {
+        // With no lead there must be no hit area. Test the actual hit
+        // target in the same 10 layouts with --lead.
+        if (btn === support && !assigned) continue
         const b = btn.getBoundingClientRect()
         const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
         if (!btn.contains(hit) || b.width < 29 || b.height < 29)
           failures.push([btn.dataset.f || btn.dataset.ui, b.width, b.height, hit?.className])
       }
       return failures
-    })
+    }, withLead)
     assert.deepEqual(result, [], w + 'x' + h)
   }
   await p.evaluate(() => window.railResume())
@@ -107,6 +120,8 @@ try {
   assert(validFleet(final.profile))
   assert.equal(final.hunt.phase, 3)
   assert(final.hunt.result.win)
+  assert.equal(final.hunt.assistCast?.id, withLead ? 0 : undefined)
+  console.log('PASS 10 Ark viewports and victory', withLead ? 'with automatic support' : 'without a lead')
   assert.equal(final.profile.hunt.records[5].wins, 1)
   assert.equal(stats(final.profile).turrets.length, 46)
   await snap('win')

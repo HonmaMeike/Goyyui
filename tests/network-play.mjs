@@ -29,8 +29,12 @@ try {
   else await key('4')
   await modal('netMap')
   const s = await profile()
+  const chartAt = (await state()).time
   await net('Seven')
   await modal('route')
+  assert((await state()).paused)
+  await p.waitForTimeout(900)
+  assert.equal((await state()).time, chartAt)
   await net('Map')
   await modal('netMap')
   await net('Station', 7)

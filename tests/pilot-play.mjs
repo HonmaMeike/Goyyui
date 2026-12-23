@@ -22,7 +22,7 @@ await journey(
     let s = await data()
     for (const k of ['plans', 'visits', 'bookmarks', 'cars', 'mail']) assert.deepEqual(s[k], before[k])
     assert.equal(s.pilot.on, false)
-    assert.equal(s.format, 8)
+    assert.equal(s.format, 10)
 
     await load(newFleet(stamp))
     await open()

@@ -1,3 +1,6 @@
+import { validArena } from './arena/validation.js'
+import { freshLeague } from './arena/league.js'
+import { homeDefaults, validHome } from './companions.js'
 import { networkDefaults, validNetwork, stations } from './railNetwork.js'
 import { huntDefaults } from './huntData.js'
 import { validHunt } from './fleetArsenal.js'
@@ -19,7 +22,9 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v7 = keys.filter((k) => k !== 'network')
+const v9 = keys.filter((k) => k !== 'arena')
+const v8 = v9.filter((k) => k !== 'home')
+const v7 = v8.filter((k) => k !== 'network')
 const v6 = v7.filter((k) => k !== 'hunt')
 const v5 = v6.filter((k) => k !== 'freight')
 const v4 = v5.filter((k) => k !== 'gear')
@@ -105,12 +110,14 @@ export function migrateFleet(s) {
   if (s?.format === 5 && exact(s, v5)) s = { ...s, freight: freightDefaults(), format: 6 }
   if (s?.format === 6 && exact(s, v6)) s = extendCatalog(s, format)
   if (s?.format === 7 && exact(s, v7) && whole(s.lastAt, 1))
-    return { ...s, format: 8, network: networkDefaults(s.lastAt) }
+    s = { ...s, format: 8, network: networkDefaults(s.lastAt) }
+  if (s?.format === 8 && exact(s, v8)) s = { ...s, format: 9, home: homeDefaults() }
+  if (s?.format === 9 && exact(s, v9)) return { ...s, format: 10, arena: freshLeague() }
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 8 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  if (!exact(s, keys) || s.format !== 10 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
     return false
   if (
     ![
@@ -250,6 +257,8 @@ export function validFleet(s) {
     validFreight(s, exact, whole) &&
     (!s.orders || s.engineering.packs[charges.indexOf(s.lastPack)]) &&
     validJourney(s) &&
+    validHome(s, exact, whole) &&
+    validArena(s, exact, whole) &&
     validOrders(s, whole, exact)
   )
 }
@@ -284,13 +293,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 8
+      result.migrated = run.data.format < 10
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 8) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 10) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

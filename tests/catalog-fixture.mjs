@@ -4,9 +4,11 @@ import { newFleet } from '../src/fleetState.js'
 // Preserve every previously recorded key, with only the new unowned types
 // and their empty, level-one hardpoints added.
 export function expanded(old) {
-  const { lab, engineering, gear, hunt } = newFleet(1)
+  const { lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 8
+  next.format = 10
+  next.arena ??= arena
+  next.home ??= home
   next.hunt ??= hunt
   next.network ??= networkDefaults(old.lastAt)
   next.lab = Object.assign(Object.fromEntries(Object.keys(lab).map((id) => [id, 0])), old.lab)

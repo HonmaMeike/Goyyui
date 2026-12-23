@@ -1,4 +1,7 @@
-// Every sound is synthesized locally. The transport is tied to the active scene.
+import { Soundtrack, loadMixer, saveMixer, fxLevel, musicLevel } from './soundtrack.js'
+
+// Effects are synthesized locally. The short oscillator score below doubles
+// as a fallback in file viewers without MP3 decoding.
 const scales = {
   rail: [38, 38, 50, 45, 41, 41, 53, 48, 43, 43, 50, 55, 36, 43, 48, 41],
   titan: [
@@ -7,11 +10,16 @@ const scales = {
   ],
   library: [57, 64, 69, 71, 72, 67, 64, 60, 55, 62, 67, 69, 71, 67, 62, 59],
 }
-let ctx, master, noiseBuffer
+let ctx, master, effects, music, noiseBuffer
+const samples = new WeakMap()
+const voices = new Set()
 export const audio = {
   on: true,
   held: false,
   scene: 'library',
+  mix: loadMixer(),
+  preview: '',
+  mutedWindow: false,
   step: 0,
   next: 0,
   unlock() {
@@ -22,14 +30,68 @@ export const audio = {
       ctx = new AC()
       master = ctx.createGain()
       master.gain.value = 0.48
-      master.connect(ctx.destination)
+      const guard = ctx.createDynamicsCompressor()
+      guard.threshold.value = -3
+      guard.knee.value = 2
+      guard.ratio.value = 16
+      guard.attack.value = 0.002
+      guard.release.value = 0.104
+      master.connect(guard).connect(ctx.destination)
+      effects = ctx.createGain()
+      effects.gain.value = fxLevel(this.mix.effects)
+      effects.connect(master)
+      music = new Soundtrack(ctx, master, this.mix.music)
       noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate)
       const data = noiseBuffer.getChannelData(0)
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   },
+  sample(pcm, rate, level = 1) {
+    if (!this.on || this.held || !ctx || ctx.state !== 'running' || voices.size >= 24) return
+    if (!samples.has(pcm)) {
+      const buffer = ctx.createBuffer(1, pcm.length, rate)
+      buffer.getChannelData(0).set(pcm)
+      samples.set(pcm, buffer)
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = samples.get(pcm)
+    const gain = ctx.createGain()
+    gain.gain.value = level
+    source.connect(gain).connect(effects)
+    source.onended = () => {
+      voices.delete(source)
+      source.disconnect()
+      gain.disconnect()
+    }
+    voices.add(source)
+    source.start()
+  },
+  stopSamples() {
+    for (const source of voices) source.stop()
+    voices.clear()
+  },
+  setLevel(group, level) {
+    if (!Object.hasOwn(this.mix, group) || !Number.isInteger(level) || level < 0 || level > 100) return
+    this.mix[group] = level
+    saveMixer(this.mix)
+    if (!ctx) return
+    const bus = group === 'music' ? music.volume : effects
+    const gain = group === 'music' ? musicLevel(level) : fxLevel(level)
+    bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.025)
+  },
+  snapshot() {
+    return {
+      on: this.on,
+      held: this.held,
+      mix: this.mix,
+      preview: this.preview,
+      active: voices.size,
+      ...music?.snapshot(),
+    }
+  },
   toggle() {
+    if (this.on) this.stopSamples()
     this.on = !this.on
     this.unlock()
     if (master) master.gain.setTargetAtTime(this.on ? 0.48 : 0, ctx.currentTime, 0.03)
@@ -41,8 +103,12 @@ export const audio = {
     this.step = 0
     this.next = 0
   },
-  tick(driving = false, chapter = this.scene) {
-    if (!ctx || !this.on || ctx.state !== 'running') return
+  tick(driving = false, chapter = this.scene, track = 'title', paused = false, at = null, dim = false) {
+    if (!ctx) return
+    const silent =
+      !this.on || this.held || this.mutedWindow || this.mix.music === 0 || (paused && !this.preview)
+    if (music.set(this.preview || track, silent, this.preview ? null : at, !this.preview && dim)) return
+    if (silent || ctx.state !== 'running') return
     const t = ctx.currentTime
     if (chapter !== this.arrangement) {
       this.arrangement = chapter
@@ -93,6 +159,15 @@ export const audio = {
   fx(name) {
     if (!ctx || !this.on) return
     switch (name) {
+      case 'depart':
+        for (const f of [322, 392, 483]) tone(f, f * 0.952, 1.54, 'triangle', 0.164, 0.015, 0.085)
+        noise(1.89, 0.334, 3730, 0.166)
+        for (let j = 0; j < 7; j++) {
+          const at = 0.136 + Math.sqrt(j * 0.44)
+          tone(121, 41, 0.194, 'sine', 0.21, at)
+          noise(0.099, 0.181, 1240, at + 0.1)
+        }
+        break
       case 'lamp0':
       case 'lamp1':
       case 'lamp2': {
@@ -295,6 +370,8 @@ export const audio = {
     } else if (this.resumeAfterAd && this.on && !document.hidden) ctx.resume().catch(() => {})
   },
   blur(flag) {
+    this.mutedWindow = flag
+    if (flag && music) music.set(music.target, true)
     if (ctx) master.gain.setTargetAtTime(flag || this.held || !this.on ? 0 : 0.48, ctx.currentTime, 0.05)
   },
 }
@@ -304,7 +381,7 @@ function env(length, v, delay, attack) {
   g.gain.setValueAtTime(0, t)
   g.gain.linearRampToValueAtTime(v, t + attack)
   g.gain.exponentialRampToValueAtTime(0.0001, t + length)
-  g.connect(master)
+  g.connect(effects)
   return [t, g]
 }
 function tone(f, end, length, type, v, delay = 0, attack = 0.005) {

@@ -1,0 +1,210 @@
+#veil[data-panel='mix'] #sheet {
+  max-width: min(530px, 100%);
+  background: linear-gradient(152deg, #1d3548 0%, #142634 50%, #101a2b);
+  --accent: #ffd390;
+}
+.mixDesk {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  font-size: 14px;
+  margin-top: 14px;
+}
+.mixLevels label,
+.mixList button,
+.mixNow,
+.mixNow button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mixLevels label {
+  font-size: 14px;
+  font-weight: 750;
+  color: #ffdcaa;
+}
+.mixLevels input {
+  width: 90px;
+  flex: 1;
+  margin: 0;
+  accent-color: #ffc677;
+  min-height: 36px;
+  cursor: pointer;
+}
+.mixLevels output {
+  width: 41px;
+  text-align: right;
+  font-size: 13px;
+  color: #fff4e4;
+  font-variant-numeric: tabular-nums;
+}
+.mixList {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 1fr;
+}
+.mixList button,
+.mixNow button {
+  border: 1px solid #d8efff26;
+  border-radius: 9px;
+  min-height: 40px;
+  background: #0a1827b3;
+  color: #ecfbff;
+  padding: 5px 13px;
+  text-align: left;
+}
+.mixList button > svg {
+  color: #96b9d8;
+}
+.mixList button[aria-pressed='true'] {
+  background: linear-gradient(126deg, #855129ab, #b453219c);
+  border-color: #e9a764be;
+}
+.mixList button[aria-pressed='true'] > svg {
+  color: #ffd996;
+}
+.mixList button:hover {
+  border-color: #ffcf9a;
+}
+.mixList small {
+  color: #c9e0f7;
+  margin-left: auto;
+  font-size: 12px;
+}
+.mixList i {
+  position: relative;
+  width: 16px;
+  display: grid;
+  place-items: center;
+}
+.mixList i.mixEqualizer,
+.mixEqualizer:after,
+.mixEqualizer:before {
+  width: 3px;
+  background: #ffdb94;
+  height: 16px;
+  transform-origin: bottom;
+  border-radius: 1px;
+  animation: mix-beat 0.47s alternate infinite ease-in-out;
+}
+.mixEqualizer:after,
+.mixEqualizer:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  animation-delay: -0.31s;
+}
+.mixEqualizer:after {
+  left: 5px;
+  animation-delay: -0.17s;
+}
+@keyframes mix-beat {
+  from {
+    transform: scaleY(0.44);
+  }
+}
+.mixNow {
+  justify-content: space-between;
+}
+.mixNow > span {
+  font-size: 13px;
+  color: #ffc688;
+}
+.mixNow button {
+  padding-inline: 10px;
+  font-size: 13px;
+  gap: 4px;
+  min-height: 36px;
+  flex-shrink: 0;
+}
+@media (max-width: 465px) {
+  .mast .tool.updateEntry {
+    width: 36px;
+    padding: 0;
+  }
+  .mast .updateEntry span {
+    display: none;
+  }
+  .mast .tools {
+    gap: 5px;
+  }
+  .mast .tools .tool {
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (max-width: 390px) {
+  #veil[data-panel='mix'] #sheet {
+    padding: 15px;
+  }
+  .mixList button {
+    padding-inline: 9px;
+  }
+  .mixDesk {
+    font-size: 13px;
+    gap: 9px;
+  }
+  .mixNow > span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 650px) and (orientation: landscape) {
+  #veil[data-panel='mix'] #sheet {
+    max-width: min(745px, 100%);
+    padding: 13px 16px;
+  }
+  #veil[data-panel='mix'] #sheet h2 {
+    font-size: 20px;
+    margin: 2px 0;
+  }
+  #veil[data-panel='mix'] .eyebrow {
+    display: none;
+  }
+  .mixDesk {
+    display: grid;
+    grid-template-columns: minmax(172px, 0.94fr) 1.6fr;
+    gap: 9px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .mixList {
+    grid-column: 2;
+    grid-row: 1/3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .mixList button {
+    padding-inline: 7px;
+    gap: 5px;
+    min-height: 36px;
+    justify-content: space-between;
+  }
+  .mixLevels {
+    align-self: end;
+  }
+  .mixLevels input {
+    min-width: 0;
+  }
+  .mixNow {
+    flex-wrap: wrap;
+  }
+  .mixList small {
+    font-size: 10px;
+  }
+  #veil[data-panel='mix'] .dialogBtns {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 650px) and (max-width: 690px) {
+  .mixList small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mixList .mixEqualizer,
+  .mixEqualizer:before,
+  .mixEqualizer:after {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { play } from './play.mjs'
+
+const { browser, p, state, errors, wait, dir, ui } = await play({ actionTimeout: 20000 })
+const sizes = [
+  // Very narrow foldable cover screens and square split-screen windows.
+  [280, 653],
+  [280, 280],
+  [300, 280],
+  [320, 320],
+  [360, 330],
+  [390, 310],
+  [405, 395],
+  [430, 551],
+  [510, 509],
+  [600, 532],
+  [720, 280],
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [412, 915],
+  [430, 932],
+  [720, 1280],
+  [768, 1024],
+  [1024, 1366],
+  [380, 460],
+  [480, 640],
+  [600, 660],
+  [460, 320],
+  [568, 320],
+  [640, 360],
+  [667, 375],
+  [740, 360],
+  [844, 390],
+  [896, 414],
+  [915, 412],
+  [1024, 590],
+  [720, 600],
+  [900, 609],
+  [1024, 768],
+  [1080, 660],
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+]
+const failures = []
+const url = 'http://127.0.0.1/?inspect'
+async function check(name, profile) {
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height })
+    const issues = await p.evaluate((help) => {
+      const rect = (n) => n.getBoundingClientRect()
+      const visible = (el) => !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'
+      const root = document.querySelector(help ? '#sheet' : '#library')
+      const buttons = [...root.querySelectorAll('button[data-ui]')].filter(visible)
+      const ids = (el) => el?.dataset.ui || el?.className || el?.nodeName
+      const problems = []
+      if (help) {
+        const tips = root.querySelector('.tiplist')
+        if (buttons.length !== 3 || tips.clientHeight < 40) problems.push('incomplete guide')
+        for (const node of [root, tips, ...buttons])
+          if (node.scrollWidth > node.clientWidth + 1) problems.push([ids(node), 'clipped guide'])
+      }
+      for (const [i, el] of buttons.entries()) {
+        const r = rect(el)
+        const strip = el.closest('.st-order')
+        if (strip) {
+          if (el.getAttribute('aria-pressed') === 'false') continue
+          if (el.disabled) continue
+          if (r.x < rect(strip).x - 1 || r.right > rect(strip).right + 1)
+            problems.push([ids(el), 'out of strip'])
+        }
+        if (r.x < -0.9 || r.y < -0.9 || r.right > innerWidth + 0.9 || r.bottom > innerHeight + 0.9)
+          problems.push([ids(el), 'clipped'])
+        const hit = document.elementFromPoint(r.x + r.width * 0.5, r.y + r.height * 0.5)
+        if (!el.contains(hit) && !el.disabled) problems.push([ids(el), 'under', ids(hit)])
+        for (const other of buttons.slice(i + 1)) {
+          if (el.contains(other) || other.contains(el)) continue
+          const q = rect(other)
+          if (
+            Math.min(r.right, q.right) - Math.max(r.x, q.x) > 1 &&
+            Math.min(r.bottom, q.bottom) - Math.max(r.y, q.y) > 1
+          )
+            problems.push([ids(el), 'overlap', ids(other)])
+        }
+      }
+      for (const el of root.querySelectorAll('.st-order~.st-pair,.st-drawer,.st-readout,.st-controls')) {
+        if (visible(el) && el.scrollWidth > el.clientWidth + 1)
+          problems.push([ids(el), 'overflow', el.clientWidth, el.scrollWidth])
+      }
+      return problems
+    }, name === 'help')
+    if (issues.length) {
+      const id = profile + '-' + name + '-' + width + 'x' + height
+      failures.push([id, ...issues])
+      console.log(id, JSON.stringify(issues))
+      if (failures.length <= 9) await p.screenshot({ path: dir + '/st-size-' + id + '.jpg', quality: 87 })
+    }
+  }
+  console.log('checked', profile, name, sizes.length)
+}
+try {
+  // Even a device that denies WebGL must still allow the player to manage
+  // and export a save. The companion play test exercises a real 3D context.
+  await p.addInitScript(() => {
+    const native = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type === 'webgl2' || type === 'webgl') throw new Error('GPU unavailable')
+      return native.call(this, type, ...args)
+    }
+  })
+  await p.goto(url, { timeout: 65000 })
+  for (const profile of ['new', 'veteran']) {
+    if (profile === 'veteran') {
+      const raw = readFileSync(new URL('./fixtures/rail-fleet-0.7.1.json', import.meta.url), 'utf8')
+      await p.evaluate((raw) => localStorage.setItem('goyyui.rail.fleet.progress', raw), raw)
+      await p.reload({ timeout: 65000 })
+    }
+    await wait('s.depot?.failed')
+    assert.equal((await state()).depot.order.length, profile === 'veteran' ? 7 : 3)
+    assert.equal(await p.locator('[data-ui="st-camera"]:visible').count(), 0)
+    await check('home', profile)
+    await ui('help-rail')
+    await wait("s.panel==='help'")
+    await check('help', profile)
+    await ui('resume')
+    await ui('st-work')
+    await check('work', profile)
+    await ui('st-heads')
+    await check('heads', profile)
+    await ui('st-work')
+    await ui('st-choose1')
+    await check('car', profile)
+    await ui('st-close')
+    await ui('log-rail')
+    await wait("s.panel==='log'")
+    if (profile === 'veteran') assert(await p.locator('[data-ui="backup"]').isVisible())
+    await ui('resume')
+  }
+  assert.deepEqual(errors, [])
+  assert.equal(failures.length, 0)
+  console.log('PASS', sizes.length * 10, 'station layouts including a mature fleet without WebGL')
+} finally {
+  await browser.close()
+}

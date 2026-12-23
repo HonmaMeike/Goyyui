@@ -1,37 +1,3 @@
-/* A 1:2 print shows the complete character. Radio traffic uses a square crop. */
-.homeCast {
-  display: flex;
-  align-items: center;
-  gap: 0.24em;
-  margin-left: -0.4em;
-}
-.homeCast button {
-  display: block;
-  width: clamp(38px, 2.5em, 62px);
-  aspect-ratio: 1;
-  overflow: hidden;
-  border: 2px solid #fff3d4db;
-  border-radius: 50%;
-  box-shadow: 0 2px 6px #110c1766;
-}
-@media (hover: hover) {
-  .homeCast button:hover,
-  .homeCast button:focus-visible {
-    transform: translateY(-0.22em);
-    border-color: white;
-  }
-}
-@media (max-width: 355px), (max-height: 420px) {
-  .homeCast button {
-    width: 33px;
-  }
-  .single .genre {
-    gap: 0.77em;
-  }
-  .single .genre i {
-    width: 1.75em;
-  }
-}
 .radioArt {
   display: block;
   width: 100%;

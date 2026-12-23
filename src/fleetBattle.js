@@ -1,4 +1,7 @@
+import { rankOfHead } from './arena/league.js'
+import { autoSupport, rapidRate } from './crewSupport.js'
 import { stats, clearStage, plus, travel } from './fleetState.js'
+import { dutyExperience } from './companions.js'
 import { currentLeg, cancelItinerary } from './railNetwork.js'
 import {
   readSignal,
@@ -195,6 +198,8 @@ export class Expedition {
     this.cool = { pulse: 0, repair: 0 }
     this.cannons = new Map()
     this.nextTalent = new Map()
+    this.usedSupport = null
+    this.hasteUntil = 0
     this.lastTalent = null
     this.shield = 0
     this.kit = null
@@ -307,11 +312,26 @@ export class Expedition {
   }
   use(key) {
     if (this.waiting || !Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
+    let target
     if (key === 'pulse') {
       if (!this.enemies.length) return false
+      const k = this.s.arena.owned.head
+      const rank = rankOfHead(this.s.arena.engines[k])
+      const damage = this.kit.pulse * (1 + 0.05 * rank)
+      target = this.enemies.find((e) => e.id === this.focus) || this.enemies[0]
+      if (k === 0)
+        for (const cannon of this.cannons.values()) cannon.reload = Math.max(0, cannon.reload - 0.3)
+      if (k === 1)
+        this.shield = Math.max(this.shield, Math.min(0.12 * this.kit.hp, this.shield + 0.06 * this.kit.hp))
+      if (k === 6) this.hp = Math.min(this.kit.hp, this.hp + 0.05 * this.kit.hp)
       for (const e of this.enemies) {
         if (e.kind === 'queen' && !e.warden && e.region === 'city') e.exposed = 3
-        this.hurt(e, this.kit.pulse, 'pulse')
+        const boost =
+          k === 5 && e === target ? 0.55 : k === 7 && (e.kind === 'queen' || armored(e)) ? 0.35 : 0
+        this.hurt(e, damage * (1 + boost), 'pulse')
+        if (k === 2) e.exposed = Math.max(e.exposed, 2)
+        if (k === 3) e.slow = Math.max(e.slow, 2.4)
+        if (k === 4 && e.hp > 0) e.embers.push({ time: 2, rate: damage * 0.134 })
         e.z += e.side * 2
         e.wait = Math.max(e.wait, e.kind === 'queen' ? 3 : 1.2)
         e.mark = false
@@ -322,7 +342,7 @@ export class Expedition {
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
       this.cool.repair = weatherAt(this.leg, this.time) === 'mist' ? 12 : 16
     }
-    this.notify(key, {})
+    this.notify(key, target ? { target } : {})
     return true
   }
   move(e, dt) {
@@ -400,6 +420,7 @@ export class Expedition {
     const first = this.stage > this.s.best
     this.advancing = this.s.auto
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
+    const duty = win && !this.preview ? dutyExperience(this.s, Math.round(this.time * 10) / 10) : null
     const arrival = win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins) : null
     if (!win) {
       if (this.leg) cancelItinerary(this.s)
@@ -410,6 +431,7 @@ export class Expedition {
       win,
       first,
       reward,
+      ...(duty ? { duty } : {}),
       ...(arrival ? { arrival } : {}),
       stage: this.stage,
       timeout: this.time >= this.limit && this.hp > 0,
@@ -441,10 +463,11 @@ export class Expedition {
     landShots(this, dt)
     this.hp = Math.min(this.kit.hp, this.hp + (this.kit.regen + (this.leg ? frontierRegen(this) : 0)) * dt)
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
+    autoSupport(this)
     const rate = this.leg ? frontierSpeed(this) : 1
     for (const t of this.kit.turrets) {
       const cannon = this.cannons.get(t.key)
-      cannon.reload = Math.max(-dt, cannon.reload - dt)
+      cannon.reload = Math.max(-dt, cannon.reload - dt * rapidRate(this))
       if (cannon.reload > 0) continue
       // Let newcomers enter the frame before the crew acquires them. A manual
       // focus overrides the delay, even on a very high-level train.

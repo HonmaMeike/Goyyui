@@ -1,3 +1,4 @@
+import { arrangeModels, spot } from './dormModels.js'
 import { Batch, group, clamp, PI } from './scene.js'
 import { passengerModel, animatePerson } from './fleetDolls.js'
 import { decorate, interiorLights } from './fleetInteriors.js'
@@ -21,15 +22,20 @@ export class Cabin {
     this.timer = 0
     this.points = []
     this.people = []
+    this.shadows = group(this.root)
     this.props.places.forEach(([x, y, z], j) => {
       const shade = new Batch()
       shade.shade(x, z, 0.778, 0.403, y + (room === 1 ? 0.482 : room === 0 && j !== 2 ? 0.442 : 0.079), 0.42)
-      this.root.add(shade.build())
+      this.shadows.add(shade.build())
     })
   }
   // An invitation usually changes just one seat. Keep the lamp sprites,
   // scrolling panorama and other passengers' animations and camera in place.
-  bind(s) {
+  bind(s, design) {
+    if (this.room === 1) arrangeModels(this, s.home.room)
+    if (Boolean(this.design) !== Boolean(design)) this.resize()
+    this.design = design
+    this.shadows.visible = !design || design.people
     this.people = company(s, this.room).map((id, j) => {
       const prior = this.people[j]
       if (prior?.id === id) return prior
@@ -46,7 +52,8 @@ export class Cabin {
       return a
     })
     this.points = []
-    this.floor = document.querySelector('.vFloor')
+    for (const a of this.people) a.root.visible = this.shadows.visible
+    this.floor = document.querySelector(design ? '.dmStage' : '.vFloor')
     this.tags = document.querySelector('.vSeatTags')
     this.bounds = null
     this.zoomLabel()
@@ -67,11 +74,16 @@ export class Cabin {
     this.near = !this.near
     this.zoomLabel()
   }
+  attend(id) {
+    const a = this.people.find((p) => p.id === id)
+    if (a) this.focus = a.home
+  }
   greet(id, prize = false) {
     const who = this.people.find((p) => p.id === id)
     if (!who) return
     this.focus = who.home
     who.hello = 1.6
+    who.emotion = prize ? 'joy' : 'wave'
     if (prize && !this.still) {
       const p = who.root.position
       this.view.burst(p.x, p.y + 2.55, p.z, 0xffcf5a, 20, 0.892)
@@ -101,20 +113,20 @@ export class Cabin {
       w = Math.max(60, r.width),
       h = Math.max(60, r.height)
     const f = v.h / (2 * Math.tan(PI / 9)),
-      a = this.yaw
-    const base = Math.max(11.97 / w, 6.84 / h)
-    const zoom = this.near ? Math.max(5.55 / w, 4.23 / h) : base
+      a = this.design ? 0.018 : this.yaw
+    const base = this.design ? Math.max(11.97 / w, 6.53 / h) : Math.max(11.97 / w, 6.84 / h)
+    const zoom = this.near && !this.design ? Math.max(5.55 / w, 4.23 / h) : base
     const dist = Math.max(8, zoom * f)
-    const target = this.near ? this.focus * 0.84 : 0
+    const target = this.near && !this.design ? this.focus * 0.84 : 0
     const smooth = this.still ? 1 : 1 - Math.exp(-dt * 9.12)
     this.x = this.x === undefined ? target : this.x + (target - this.x) * smooth
     this.dist = this.dist === undefined ? dist : this.dist + (dist - this.dist) * smooth
     this.pan = this.pan === undefined ? a : this.pan + (a - this.pan) * smooth
-    const pitch = this.near ? 0.214 : 0.277
+    const pitch = this.design ? 0.41 : this.near ? 0.214 : 0.277
     const len = Math.cos(pitch) * this.dist
     v.aim(
       this.x,
-      this.near ? 1.435 : 1.58,
+      this.design ? 1.68 : this.near ? 1.435 : 1.58,
       0,
       Math.sin(this.pan) * len,
       this.dist * Math.sin(pitch),
@@ -129,6 +141,13 @@ export class Cabin {
     this.aim(dt)
     this.props.map.offset.x = (t * (this.room === 1 ? 0.021 : 0.033)) % 1
     this.props.fan.rotation.z = t * 1.25
+    this.props.benches.forEach((mount, i) => {
+      mount.yaw.rotation.y = -0.35 + 0.37 * Math.sin(t * 1.95 + i * 2.7)
+      mount.pitch.rotation.z = 0.127 + 0.144 * Math.cos(t * 2.23 + i)
+    })
+    if (this.furniture) for (const m of this.furniture) m?.animate?.(t)
+    if (this.design) this.drawPlacement()
+
     if (this.props.charm) this.props.charm.rotation.z = Math.sin(t * 2.39) * 0.072
     this.timer -= dt
     if (!still && this.timer <= 0) {
@@ -149,8 +168,10 @@ export class Cabin {
       animatePerson(a, t, dt, still, this.pan)
       const { x, y, z } = a.root.position,
         tag = this.tags.children[i]
-      const p = v.project(x, y + 1.317, z)
+      const p =
+        a.action === 'nap' && !a.hello ? v.project(a.home - 0.64, 1.77, z) : v.project(x, y + 1.317, z)
       this.points.push({ ...p, id: a.id })
+      if (this.design) return
       // Anchor labels to the seats, never to the moving feet. Keep all three
       // names accessible when zooming far enough to crop the other seats.
       const q = v.project(a.home, 0.3, z + 1.075)
@@ -164,6 +185,18 @@ export class Cabin {
     })
     v.update(dt)
     v.draw(dt)
+  }
+  drawPlacement() {
+    const nodes = this.floor.querySelectorAll('[data-f="dmSpot"]')
+    nodes.forEach((node, i) => {
+      const [x, y, z, scale] = spot(i)
+      const p = this.view.project(x, y + 0.46 * scale, z)
+      const point = this.view.project(x + 0.46, y + 0.46 * scale, z)
+      const d = Math.min(65, Math.max(22, Math.round((point.x - p.x) * 2)))
+      node.style.left = Math.round(p.x - this.bounds.left) + 'px'
+      node.style.top = Math.round(p.y - this.bounds.top) + 'px'
+      node.style.width = node.style.height = d + 'px'
+    })
   }
   destroy() {
     this.root.removeFromParent()
