@@ -24,6 +24,7 @@ function diff(live, old) {
   }
 }
 const history = [
+  ['0.8.0', '2c4571689ce45db07c867b1cf793e69d336ce17041ee8414c3a5e70b272a0761'],
   ['0.6', 'e5baee6cbb69621f24b6022a65f4b30ee505bc181380c59872516779c99d193c'],
   ['0.7.0', 'aa169e9b40840a6c74ef96a4703752cd1730ebf4ab27101f50e1a8eb0f0b49b7'],
   ['0.7.1', '1aaa057fde27933f26846986edf4a13845c3c24297653e16c84bfa17bcb5621e'],
@@ -73,7 +74,7 @@ for (const [version, expected] of history) {
     })
     await wait('s.fleet && s.paused', 25000)
     const live = (await state()).profile
-    assert.equal(live.format, 7)
+    assert.equal(live.format, 8)
     assert(validFleet(live))
     diff(live, old)
     if (!s.gear) assert.deepEqual(live.gear, gearDefaults())
@@ -82,7 +83,10 @@ for (const [version, expected] of history) {
       assert.equal(live.freight.repair, 0)
       assert.equal(live.freight.fuel, 0)
     }
-    assert(live.hunt.records.every((r) => !r.level && !r.wins && !r.recovered))
+    assert.equal(live.network.at, 0)
+    assert.equal(live.network.legs, 0)
+    if (s.hunt) assert.deepEqual(live.hunt, s.hunt)
+    else assert(live.hunt.records.every((r) => !r.level && !r.wins && !r.recovered))
     await cmd('tab', 'garage')
     await cmd('car', 'guard')
     await p.screenshot({ path: dir + '/upgrade-' + version + '-guard.jpg' })

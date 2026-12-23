@@ -347,6 +347,10 @@ function tasks(s, records) {
        branch: 'hangNext',
        full: 'hangNext',
        arsenal: 'hangNext',
+       traverse: 'netMap',
+       siding: 'netMap',
+       letters: 'netMap',
+       eclipse: 'netMap',
        rivals: 'htBoard',
        spoils: 'htBoard',
        ark: 'htBoard',
@@ -608,8 +612,10 @@ function tactics(f) {
    </div>
    ${actions(action('close', '返回巡航', 'back', 'fGold'))}`
 }
+import { networkDialog, netTools } from './networkUI.js'
 import { huntDialog } from './huntUI.js'
 function board(f, m) {
+  if (m.kind.startsWith('net')) return networkDialog(f, m)
   if (m.kind.startsWith('ht')) return huntDialog(f, m)
   const { s, battle: b, host, slot } = f,
     p = passengers[m.id]
@@ -726,7 +732,7 @@ function board(f, m) {
     case 'import':
       return [
         '导入远征存档？',
-        `${notice(m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
+        `${notice(m.sourceFormat === 7 ? '这是 0.8.0 钢铁追猎存档。导入会替换当前巡航，保留车序、炮位、追猎战绩与物资，从中央车站开始探索铁路。请保留旧文件。' : m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前远征进度和自动设置。原主线存档和急援分数保留。')}
    ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}
@@ -740,7 +746,7 @@ function board(f, m) {
 }
 export function content(f, m) {
   const [title, body] = board(f, m)
-  return `<div class="fDialogTop">${f.stack.length > 1 ? shortButton('back', 'back', '返回上页') : ''}<strong id="fTitle">${title}</strong>${shortButton('close', 'close', '关闭')}</div>${body}<div class="fToast" role="status" hidden></div>`
+  return `<div class="fDialogTop">${f.stack.length > 1 ? shortButton('back', 'back', '返回上页') : ''}<strong id="fTitle">${title}</strong>${netTools(m.kind)}${shortButton('close', 'close', '关闭')}</div>${body}<div class="fToast" role="status" hidden></div>`
 }
 function trips(s) {
   return `<div class="fRow"><b>已派出 ${s.trips.length} / 3</b>${action('mail', '来信 ' + s.mail.length + ' / 80', 'journal', 'fSmall')}</div>

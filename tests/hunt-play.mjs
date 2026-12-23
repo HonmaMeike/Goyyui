@@ -58,7 +58,13 @@ try {
   await wait('s.hunt&&s.hunt.time>.12', 30000)
   await ht('Assist')
   await wait('!s.hunt.assist')
+  // Cut the winch before spending real time testing locks and animations.
+  // Otherwise screenshots on slower renderers can outlast the cargo timer.
+  await ht('Target', 1)
+  await wait('s.hunt.focus===1')
+  await wait('s.hunt.parts[0].hp===0', 45000)
   const start = (await state()).hunt
+  assert(start.cargo)
   assert.equal(start.tactic, 1)
   const pos = start.positions.e2
   assert(pos.visible)

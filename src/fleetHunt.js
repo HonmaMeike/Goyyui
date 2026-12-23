@@ -1,3 +1,4 @@
+import { ambushWon } from './roadEvents.js'
 import { Pursuit, recommendedThreat } from './huntBattle.js'
 import { eligible, tactics, threatLimit, targetTypes } from './huntData.js'
 import { contract, instruments, cameras } from './huntUI.js'
@@ -13,10 +14,11 @@ export function huntBoard(f, index, level) {
     .querySelector('[data-f="htSelect"][aria-pressed=true]')
     ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
-function depart(f, index, level) {
+export function depart(f, index, level, intercept = false) {
   if (!eligible(f.s, index, level)) return
   const returning = f.hunt
   f.hunt = new HuntRun(f, index, level)
+  f.hunt.intercept = intercept
   if (returning) f.hunt.pose = returning.pose
   f.close()
   f.host.camera.reset()
@@ -104,6 +106,7 @@ export function huntCommand(f, button, e) {
       return
     }
     case 'htReturn':
+      if (run.intercept) return leaveHunt(f)
       return leaveHunt(f, 'fight', b.index, b.level)
     case 'htRetreat':
       return run.pause(true)
@@ -234,6 +237,7 @@ export class HuntRun {
         this.tell('本场货箱被抢走 · 仓库物资安全')
         break
       case 'finish':
+        if (this.intercept && b.result.win) ambushWon(f.battle)
         this.outro = f.world.still ? 0.08 : 0.98
         f.savePoint()
         audio.fx(b.result.win ? 'ding' : 'slip')
@@ -293,6 +297,7 @@ export class HuntRun {
     return {
       ...this.battle.snapshot(),
       camera: this.camera,
+      intercept: !!this.intercept,
       intro: this.intro,
       speed: this.speed,
       positions: Object.fromEntries([...(this.f.world.chase?.spots || [])].map(([id, e]) => [id, e.point])),

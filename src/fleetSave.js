@@ -1,3 +1,4 @@
+import { networkDefaults, validNetwork, stations } from './railNetwork.js'
 import { huntDefaults } from './huntData.js'
 import { validHunt } from './fleetArsenal.js'
 import { freightDefaults, validFreight } from './fleetSupply.js'
@@ -18,7 +19,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v6 = keys.filter((k) => k !== 'hunt')
+const v7 = keys.filter((k) => k !== 'network')
+const v6 = v7.filter((k) => k !== 'hunt')
 const v5 = v6.filter((k) => k !== 'freight')
 const v4 = v5.filter((k) => k !== 'gear')
 const v3 = v4.filter((k) => k !== 'engineering')
@@ -101,12 +103,14 @@ export function migrateFleet(s) {
     s = { ...s, gear: gearDefaults(), format: 5 }
   }
   if (s?.format === 5 && exact(s, v5)) s = { ...s, freight: freightDefaults(), format: 6 }
-  if (s?.format === 6 && exact(s, v6)) return extendCatalog(s, format)
+  if (s?.format === 6 && exact(s, v6)) s = extendCatalog(s, format)
+  if (s?.format === 7 && exact(s, v7) && whole(s.lastAt, 1))
+    return { ...s, format: 8, network: networkDefaults(s.lastAt) }
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 7 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  if (!exact(s, keys) || s.format !== 8 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
     return false
   if (
     ![
@@ -240,6 +244,7 @@ export function validFleet(s) {
     armed &&
     oldCars.slice(0, 3).every((id) => seen.has(id) && s.lab[chassis[id].start]) &&
     validHunt(s, exact, whole) &&
+    validNetwork(s, exact, whole) &&
     validProgress(s, exact) &&
     validGear(s, exact, whole) &&
     validFreight(s, exact, whole) &&
@@ -252,7 +257,9 @@ export function archive(s) {
   const total = s.copies.filter(Boolean).length
   return {
     label: `星火机车 Lv.${s.cars[0].lv} · 第 ${s.stage} 关`,
-    detail: `${s.cars.length} 节车厢 · ${total} 位乘客`,
+    detail:
+      `${s.cars.length} 节车厢 · ${total} 位乘客` +
+      (s.network?.legs ? ' · ' + stations[s.network.at].name : ''),
     data: s,
   }
 }
@@ -277,13 +284,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 7
+      result.migrated = run.data.format < 8
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 7) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 8) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

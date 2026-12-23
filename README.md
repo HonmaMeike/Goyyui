@@ -1,25 +1,55 @@
-# 末日列车 · 钢铁追猎
+# 末日列车 · 荒原新生
 
-[![末日列车 0.8.0 主菜单。两列装甲列车在落日下驶上高架桥](docs/preview/departure.jpg)](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.8.0)
+[![末日列车 0.9.0 主菜单。星火号穿过开满小花的高架桥，远处是朝阳下的风车](docs/preview/rebirth.jpg)](https://github.com/HonmaMeike/Goyyui/releases/tag/v0.9.0)
 
 <p align="center">
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0.apk">下载 Android 正式版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0-Play.zip">下载离线网页版</a></strong>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0-Preview.mp4">47 秒实机短片（有声）</a><br>
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v0.8.0">0.8.0 更新说明与校验文件</a>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0.apk">下载 Android 正式版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Play.zip">下载离线网页版</a></strong>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Preview.mp4">有声试玩短片</a><br>
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v0.9.0">0.9.0 更新说明</a>　·
   <a href="试玩说明.md">玩法指南</a>　·
-  <a href="docs/STEEL_TESTS.md">实测记录</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0-Test-Screens.zip">下载截图</a>　·
+  <a href="docs/FRONTIER_TESTS.md">实测记录</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Test-Screens.zip">原始截图</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
-**敌车的夺货钩已经伸过来了。先打动力车，还是引爆旁边的弹药车？** 断掉动力能保住货箱，弹药殉爆却可能更快结束战斗。打赢后，把缴获的弹匣装上自己的机炮，去追下一列车。
+雨里，一节失去动力的客车卡在岔道。孩子们轮流举起手电。你可以呼叫接驳车，也可以把他们挂在列尾。**如果你接下救援，还得把追上来的三名敌人甩在站外。**
 
-从三节车厢、六名乘客出发。让列车长接管巡航，用挣来的补给券抽车厢和炮塔，再开着同一列车闯主线、救回失联的队友。支持触屏和键鼠。安卓正式包与网页版均可离线游玩，无需账号，无广告，模拟商城不会扣款。
+《末日列车》是一款可以放置的 3D 列车塔防游戏。从三节车厢、六名乘客出发，招募炮手、改装列车、沿路收集补给。铁路探索、巡航、追猎和主线闯关共用同一列星火号。支持触屏和键鼠。安卓正式包与网页版均可离线玩，无需账号，无广告，模拟商城不会扣款。
 
-> **老玩家请先备份，直接覆盖安装。** 在 0.7.x 主菜单「存档」导出主线，再到「列车巡航 → 设置与存档」导出远征。请勿先卸载。升级到 0.8.0 后，可以用「存档 → 完整备份」把主线、巡航、追猎和急援纪录放进同一份文件。
+> **老玩家请先备份，直接覆盖安装。** 0.8.0 在主菜单点「存档 → 完整备份」。0.7.x 分别从主菜单导出主线，从「列车巡航 → 设置与存档」导出远征。请勿先卸载。升级后原有车厢、乘客、炮塔、进化、战绩和巡航关卡保留，铁路之旅从中央车站开始。
+
+## 第一班车开往哪里
+
+[![游戏实录。选择线路、雨中牵引客车、穿过暴风雪，夜战归零日轮](docs/preview/frontier.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Preview.mp4)
+
+主菜单点 **荒原铁路 → 幸存者都市 → 发车**，保持手动应答。收到「红色信号弹」后点「牵引救援」，留意列尾多出来的一排暖黄车窗。安全到站后，打开「手记」读幸存者的回信。
+
+| 选一条线 | 接听沿途电台 | 带他们进站 |
+| :---: | :---: | :---: |
+| [![安卓铁路行车图](docs/preview/frontier-chart.png)](docs/preview/frontier-chart.png) | [![幸存者的求救信号](docs/preview/frontier-radio.png)](docs/preview/frontier-radio.png) | [![幸存者都市的来信和车站印记](docs/preview/frontier-letter.png)](docs/preview/frontier-letter.png) |
+
+**8 座车站，13 条双向线。** 直接点终点自动寻路，或用「自选经停」逐站连接。先抵达灰线两端的车站，就能开通近路。每一段打当前巡航关卡，可选逐关前进或原地练级。一条线路首次通行送 1 份合金，一座新站送 1 张招募券。
+
+| 想怎么玩 | 发车前的选择 | 沿途会遇到什么 |
+| --- | --- | --- |
+| 轻松开图 | 安全巡航，额外 8% 铆币 | 求援、商人、军火库、地下实验室、塌桥和风暴中继站 |
+| 并轨反击 | 高风险 → 荒原要塞 | 追猎获胜后回到原路段，炮伤提高 25%，到站另得 2 信章 |
+| 挑战隐藏首领 | 高风险 → 终焉之城 | 先拆两只翼卫，解除归零日轮的护盾。第 12 秒雷暴会重新充满脉冲 |
+| 放置收获 | 列车长托管 → 往返运行 | 电台只选免费方案。再开值守和离线战斗，离开后每 5 分钟结算一战，最多 12 小时 |
+
+**新档怎么找到归零日轮？** 我们在 Android 16 上用初始三节车跑通了这条路线。先选火山隧道，把「逐关前进」切成「留在第 1 关」，安全发车，收到电台后选「接通地线」。到站把车头升到 2 级，开启智能值守。再选终焉之城、高风险、手动应答，收到信号后点「迎战日轮」。值守可以代放技能，电台仍由你决定。[看两条高风险线的安卓实测](docs/FRONTIER_TESTS.md#从初始列车挑战高风险线)
+
+高风险线的敌人多 28% 耐久和 20% 攻击，到站额外获得 45% 铆币。可以按预报换装。雨天带电弧或电磁炮穿过积水，沙尘里带雷达或直接点敌人集火，暴风雪中留意炮塔射速。手动来电会暂停，重启也保留选择。[查看八类电台和六种天气的具体效果](试玩说明.md#荒原铁路)
+
+| 风雪中的冰封矿区 | 雷暴下的归零日轮 |
+| :---: | :---: |
+| [![迎着暴风雪前往冰封矿区](docs/preview/frontier-snow.jpg)](docs/preview/frontier-snow.jpg) | [![终焉之城，首领和两只翼卫](docs/preview/frontier-eye.jpg)](docs/preview/frontier-eye.jpg) |
 
 ## 两条铁轨，六列敌车
+
+从「荒原铁路」的伏击切入，或在主菜单直接挑战。下面是 0.8.0「钢铁追猎」的交战实录。
 
 [![双轨交战实录，切换视角瞄准敌方车厢，迎战终焉方舟号](docs/preview/pursuit.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0-Preview.mp4)
 
@@ -73,7 +103,8 @@
 
 | 操作 | 手机 | 键鼠 |
 | --- | --- | --- |
-| 切换玩法 | 主菜单点主线、巡航、追猎 | `1` 主线，`2` 巡航，`3` 追猎 |
+| 切换玩法 | 主菜单点主线、巡航、追猎或铁路 | `1` 主线，`2` 巡航，`3` 追猎，`4` 铁路 |
+| 铁路行程 | 巡航左上点「铁路图」或时钟，等待时点「接听电台」 | `N` 行车图，`F` 接听，`M` 七区选关 |
 | 追猎集火 | 点车身或敌车牌，横滑查看车尾 | `1` 至 `9` 指定前九节，鼠标可点任意一节 |
 | 追猎指挥 | 点技能、托管、暂停看战报 | `Q` 脉冲，`W` 屏障，`E` 抢修，`A` 托管，`P` 暂停 |
 | 四种镜头 | 追猎点右上角镜头名，其他战斗先打开「视角」 | 追猎 `C`，主线行驶和巡航 `H` |
@@ -87,7 +118,7 @@
 | :---: | :---: | :---: |
 | [![初始列车缴获扩容弹匣](docs/preview/phone-loot.png)](docs/preview/phone-loot.png) | [![选择穿甲路线并装入弹匣](docs/preview/phone-fit.png)](docs/preview/phone-fit.png) | [![拾荒货仓移到第二节](docs/preview/phone-cars.png)](docs/preview/phone-cars.png) |
 
-画面录自安装正式 APK 的 Android 15 模拟器。[查看横屏、自动保货与存档实测](docs/STEEL_TESTS.md)
+画面录自安装 0.8.0 正式 APK 的 Android 15 模拟器。[查看横屏、自动保货与存档实测](docs/STEEL_TESTS.md)
 
 </details>
 
@@ -95,10 +126,10 @@
 
 ## 安装和更新
 
-- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/Last-Train-0.8.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。换文件路径前先备份，包内的 `试玩说明.html` 可离线查阅。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v0.8.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v0.8.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
-- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。0.8.0 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
+- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。换文件路径前先备份，包内的 `试玩说明.html` 可离线查阅。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v0.9.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v0.9.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。0.9.0 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 本地开发
 
@@ -109,6 +140,8 @@ npm ci
 npm run build
 npx playwright install chromium
 npm test
+npm run test:weather
+npm run test:network:seed
 ```
 
 [构建与回归测试](接续开发.md) · [玩法与存档指南](试玩说明.md) · [隐私说明](docs/PRIVACY.md) · [Google Play 发布核对单](docs/PLAY-DATA-SAFETY.md)

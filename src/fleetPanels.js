@@ -1,3 +1,4 @@
+import { arrivalRibbon, travelTip } from './networkUI.js'
 import { rigAt, routeNames, partUsed, partLimit } from './fleetArsenal.js'
 import { stock, alloyDiscount } from './fleetSupply.js'
 import { activePlacement } from './gameRewards.js'
@@ -166,11 +167,16 @@ export function arena(s, showDuty, storyStage) {
   </div>
   <div class="fFocus" aria-hidden="true"></div>
   <div class="fSceneInput" data-f="aimEnemy"></div>
-  <button class="fGlass htEntry" data-f="htBoard" aria-label="钢铁追猎">${icon('shot', 19)}追猎</button>
-  ${cameraTools()}
+  <div class="fFieldTools">
+    <div class="fDestinations">
+      <button class="fGlass" data-f="netMap" id="nwEntry" aria-label="荒原铁路"></button>
+      <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
+    </div>
+    <button class="fGlass htEntry" data-f="htBoard" aria-label="钢铁追猎">${icon('shot', 19)}追猎</button>
+    ${cameraTools()}
+  </div>
   ${dutyBoard(s, showDuty)}
   <div id="fResult" hidden></div>
-  <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
   <div class="fBattleBar">
     <div class="fLive fGlass"></div>
     <div class="fSpeedTip"><span id="fClock"></span><small id="fTip"></small></div>
@@ -180,6 +186,7 @@ export function arena(s, showDuty, storyStage) {
  </div>`
 }
 export function resultRibbon(b) {
+  if (b.result.arrival) return arrivalRibbon(b)
   const { win, first, reward, stage, timeout } = b.result
   return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${first ? 5 : 1}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
  <span>${win ? money(reward) : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '转至第 ' + b.s.stage + ' 关巡航'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
@@ -195,6 +202,7 @@ export function liveRow(t, ability) {
 export function currentTip(s, b) {
   if (b.result) return b.result.win ? '全列整备中' : '提高火力，准备再战'
   if (b.enemies.some((e) => e.mark)) return '首领蓄力 · 按脉冲打断'
+  if (b.leg) return travelTip(b)
   if (b.focus !== -1) return '集火中 · 伤害 +22%'
   if (isBoss(b.stage)) return regionAt(b.stage).boss + ' · 脉冲打断'
   if (!s.best) return '自动开火中 · 点敌人集火'

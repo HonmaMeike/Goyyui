@@ -1,3 +1,4 @@
+import { stations, visited } from './railNetwork.js'
 import { $ } from './ui.js'
 import { icon } from './icons.js'
 import { designs } from './mementos.js'
@@ -20,6 +21,10 @@ export const info = {
       [
         '第一门副炮',
         '车库里先把车头升到 3 级，点「免费整备」补齐空位。去「招募」抽车厢与炮塔，用同名卡升星。升级炮位后，换炮也能保留加成。',
+      ],
+      [
+        '荒原铁路',
+        '主菜单点「荒原铁路」或按 4，巡航中按 N。点地图换终点，查看逐站天气、增益和胜算。手动答复电台，或交给列车长。高风险驶向要塞或终焉可触发特别战斗。',
       ],
       [
         '钢铁追猎',
@@ -151,15 +156,18 @@ export function home(slot, best = 0, fleet) {
   $('#covers').innerHTML = `<section class="cover ${id}" data-id="${id}" aria-label="${a.title}">
       <div class="art"></div><div class="motes" aria-hidden="true">${Array.from({ length: 32 }, (_, j) => `<i style="--x:${(j * 97.7) % 100}%;--y:${(j * 24.4) % 100}%;--s:${1.5 + (j % 5)}px;--d:${6 + (j % 9)}s;--w:${-j * 1.4}s"></i>`).join('')}</div>
       <div class="intro">
-        <div class="genre">${icon('train', 23)}<i></i>钢铁追猎
+        <div class="genre">${icon('train', 23)}<i></i>荒原新生
           <div class="homeCast" role="group" aria-label="车队立绘">${faceLinks(false)}</div>
         </div>
         <h1>${a.title}</h1>
-        <p class="pitch">改装你的列车，闯过荒原，追猎六列钢铁巨兽。</p>
+        <p class="pitch">穿过风雪与雷暴，让失联的车站重新亮起灯。</p>
+        <div class="nwLaunch">
+        <button class="huntLink nwLink" data-ui="network">${icon('route', 25)}<span><b>荒原铁路</b><small>${fleet?.network ? stations[fleet.network.at].name + ' · ' + visited(fleet) + '/8' : '八站探索 · 自由选路'}</small></span>${icon('arrow', 18)}</button>
         <button class="huntLink" data-ui="hunt">${icon('shot', 27)}<span><b>钢铁追猎</b><small>双轨列车战 · ${fleet?.hunt?.records.filter((r) => r.level).length || 0} / 6</small></span>${icon('arrow', 21)}</button>
+        </div>
         <button class="fleetLink" data-ui="fleet">
         <span class="fleetLineup">${faces.map((id) => portrait(id)).join('')}</span>
-        <span><b>列车巡航</b><small>${fleet ? `机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关 · ${fleet.pilot?.on ? '值守中' : '自动战斗'}` : '挂机战斗 · 车库改装 · 乘客排班'}</small></span>${icon('arrow', 25)}</button>
+        <span><b>列车巡航</b><small>${fleet ? `机车 Lv.${fleet.cars[0].lv} · 第 ${fleet.stage} 关 · ${fleet.pilot?.on ? '值守中' : '自动战斗'}` : '挂机 · 改装 · 排班'}</small></span>${icon('arrow', 25)}</button>
         <div class="calls">
           <button class="launch" data-ui="start-${id}" aria-label="${label} · ${a.title}">${icon('play', 18)}${label}</button>
           <div class="sideCalls">

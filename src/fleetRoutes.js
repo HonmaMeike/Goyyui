@@ -118,7 +118,7 @@ export const regions = {
 export const regionAt = (n) => regions[zone(n)]
 export const airborne = (e) =>
   ['fly', 'rime', 'swift', 'drone'].includes(e.kind) ||
-  (e.kind === 'queen' && (e.region === 'lake' || e.region === 'wind'))
+  (e.kind === 'queen' && !e.warden && (e.region === 'lake' || e.region === 'wind'))
 export const armored = (e) => ['brute', 'moss', 'drone'].includes(e.kind)
 export const forecast = (n) =>
   isBoss(n) && !['lake', 'wind', 'hive'].includes(zone(n)) ? 2 : regionAt(n).preset
@@ -202,6 +202,7 @@ export function localEnemy(region, kind, row, slot) {
   return kind
 }
 export function barrier(b, e) {
+  if (e.warden) return b.enemies.some((a) => a.wing && a.hp > 0) ? 0.8 : 0
   if (e.kind !== 'queen' || e.exposed > 0) return 0
   if (e.region === 'marsh' && !e.burn && !e.embers.length) return 0.36
   if (e.region === 'hive' && b.enemies.some((a) => a.kind === 'brood' && a.hp > 0)) return 0.55

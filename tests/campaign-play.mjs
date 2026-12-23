@@ -4,12 +4,20 @@ import { readFile } from 'node:fs/promises'
 import { play } from './play.mjs'
 import { FleetSlot } from '../src/fleetSave.js'
 import { huntTrain } from './hunt-fixture.mjs'
+import { setItinerary } from '../src/railNetwork.js'
+import { travel } from '../src/fleetState.js'
+import { arrive } from './network-fixture.mjs'
 
 const { browser, p, ui, wait, errors } = await play()
 const root = 'http://127.0.0.1/?inspect'
 const story = await readFile(new URL('./fixtures/rail-0.2.json', import.meta.url), 'utf8')
 const slot = new FleetSlot(null)
-assert(slot.persist(huntTrain(15, 6)))
+const crew = huntTrain(15, 6)
+assert(travel(crew, 1))
+assert(setItinerary(crew, [0, 1], false, false))
+arrive(crew, 1)
+assert(setItinerary(crew, [1, 0, 3], true, true, true))
+assert(slot.persist(crew))
 const read = () =>
   p.evaluate(() => [
     localStorage['goyyui.rail.progress'],
@@ -47,6 +55,7 @@ try {
   await choose(content)
   await wait('s.panel==="import"')
   assert.match(await p.locator('#sheet').innerText(), /追猎已击破 6 列敌车/)
+  assert.match(await p.locator('#sheet').innerText(), /幸存者都市 2\/8 站/)
   await p.locator('#sheet [data-ui="log-rail"]').click()
   assert.deepEqual(await read(), unchanged)
   const corrupt = JSON.parse(content)
@@ -64,7 +73,17 @@ try {
   assert.deepEqual(JSON.parse(s).run, JSON.parse(story).run)
   assert.deepEqual(JSON.parse(f).run, slot.value.run)
   assert.equal(r, '900')
-  assert.match(await p.locator('.huntLink').innerText(), /6 \/ 6/)
+  // Only mode names fit on the shortest landscape screen. Rotate back to
+  // verify the detailed counters alongside the exact restored data.
+  assert(await p.locator('[data-ui="hunt"]').isVisible())
+  assert(await p.locator('[data-ui="network"]').isVisible())
+  await p.setViewportSize({ width: 390, height: 844 })
+  assert.match(await p.locator('[data-ui="hunt"]').innerText(), /6 \/ 6/)
+  assert.match(await p.locator('[data-ui="network"]').innerText(), /幸存者都市 · 2\/8/)
+  const network = JSON.parse(f).run.data.network
+  assert.equal(network.saved, 1)
+  assert.deepEqual(network.plan.path, [1, 0, 3])
+  assert(network.plan.loop)
   assert.deepEqual(errors, [])
   console.log(
     'PASS offline full archive download, cancel, validation, confirmed restore, reload and higher score',

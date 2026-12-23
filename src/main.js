@@ -3,6 +3,8 @@ import { writable } from './fleetSupply.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
 import { Fleet } from './fleet.js'
+import { railMap } from './fleetNetwork.js'
+import { stations, visited } from './railNetwork.js'
 import { huntBoard } from './fleetHunt.js'
 import { FleetSlot } from './fleetSave.js'
 import { $, tools, choices, notice } from './ui.js'
@@ -346,7 +348,13 @@ $('#importFile').addEventListener('change', async (e) => {
         (profile
           ? savedRun(
               fleet,
-              '巡航 · 追猎已击破 ' + profile.hunt.records.filter((r) => r.level).length + ' 列敌车',
+              '巡航 · 追猎已击破 ' +
+                profile.hunt.records.filter((r) => r.level).length +
+                ' 列敌车 · ' +
+                stations[profile.network.at].name +
+                ' ' +
+                visited(profile) +
+                '/8 站',
             )
           : '<p class="copy">不改变本机巡航和追猎</p>') +
         `<p class="copy">急援最高分 ${best}，保留较高纪录。确认后将替换备份中包含的进度，无法合并资源。请先备份本机进度。</p>`,
@@ -421,6 +429,13 @@ function ui(action) {
       current.open('supply', { spot: 'defeat', retry: station && (() => launch(gameId, station)) })
       break
     }
+    case 'network':
+      launch(gameId, null, false, true)
+      if (current?.fleet && !current.slot.message) {
+        if (current.modal?.kind === 'idle') current.close()
+        railMap(current)
+      }
+      break
     case 'hunt':
       launch(gameId, null, false, true)
       if (current?.fleet && !current.slot.message) {
@@ -756,6 +771,7 @@ window.addEventListener('keydown', (e) => {
     if (k === 'Digit1') ui('start-' + gameId)
     else if (k === 'Digit2') ui('fleet')
     else if (k === 'Digit3') ui('hunt')
+    else if (k === 'Digit4' || k === 'KeyN') ui('network')
     else if ((k === 'Enter' || k === 'Space') && !e.target.matches('button')) {
       e.preventDefault()
       ui('start-' + gameId)

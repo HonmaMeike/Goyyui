@@ -1,5 +1,6 @@
 import { autoStaff, posts, tripOf, carOf, install, efficiency, specialty } from './fleetState.js'
 import { combinations, readyPair } from './fleetCombos.js'
+import { copyNetwork } from './railNetwork.js'
 import { Expedition } from './fleetBattle.js'
 import { chassis, weapons, aims, carIds, gunIds } from './fleetCatalog.js'
 import { passengers } from './fleetCast.js'
@@ -260,8 +261,9 @@ export function applyPlan(s, i, allowAway = false) {
 // Use the actual battle step on a detached profile. No currency, awards,
 // personal cooldowns or enemies cross over into the playable expedition.
 export function trial(s, stage, cars = s.cars) {
-  const spare = { ...s, cars, stage, auto: false }
+  const spare = { ...s, cars, stage, auto: false, network: copyNetwork(s.network) }
   const b = new Expedition(spare)
+  b.preview = true
   for (let i = 0; i < 60 * (b.limit + 1) && !b.result; i++) b.tick(1 / 60)
   return {
     ...b.result,

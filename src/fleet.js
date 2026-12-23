@@ -1,3 +1,7 @@
+import { lineCommand, railMap } from './fleetNetwork.js'
+import { networkPin } from './networkUI.js'
+import { stations, weatherTypes, clockAt } from './railNetwork.js'
+import { weatherAt, signalTitle } from './roadEvents.js'
 import { changeDetail } from './graphics.js'
 import { huntCommand, leaveHunt } from './fleetHunt.js'
 import { cockpit, instruments } from './huntUI.js'
@@ -199,6 +203,9 @@ export class Fleet {
       this.page === 'range' ||
       this.fromStation ||
       this.stopped ||
+      this.battle.waiting ||
+      (this.battle.leg && !this.battle.leg.crew && (this.page !== 'fight' || !!this.modal)) ||
+      this.stack.some((m) => m.kind.startsWith('net')) ||
       this.stack.some((m) =>
         [
           'settings',
@@ -408,6 +415,9 @@ export class Fleet {
     else this.box.querySelector('.fDialogTop button')?.focus({ preventScroll: true })
     this.box.scrollTop = 0
     restore(this.box, old)
+    if (m.kind === 'netMap') {
+      this.fitPlan()
+    }
     if (m.kind === 'idle') this.idleUI()
     if (m.kind === 'trips') this.tripUI()
   }
@@ -519,6 +529,7 @@ export class Fleet {
     audio.unlock()
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
     if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
+    if (f.startsWith('net')) return lineCommand(this, f, id)
     if (f.startsWith('ht')) return huntCommand(this, button, e)
     if (f.startsWith('deck')) return deckCommand(this, button)
     if (f.startsWith('rig')) return rigCommand(this, button)
@@ -647,6 +658,7 @@ export class Fleet {
         return this.toast('已导入远征存档')
       }
       case 'routes':
+        if (id === undefined && s.network.plan) return railMap(this)
         return this.open('route', { stage: b.stage })
       case 'fitNext':
         this.car =
@@ -658,6 +670,7 @@ export class Fleet {
       case 'pioneer':
       case 'travel': {
         const push = f === 'pioneer'
+        if (s.network.plan) return this.open('netCancel', { stage: push ? s.best + 1 : n, advance: push })
         if (b.jump(push ? s.best + 1 : n, push)) {
           this.stopped = false
           this.close()
@@ -692,6 +705,7 @@ export class Fleet {
         this.refresh()
         return this.toast(s.auto ? '胜利后自动挑战新关卡' : '留在本关巡航')
       case 'pause':
+        if (b.waiting) return this.open('netSignal')
         this.stopped = !this.stopped
         return this.refresh()
       case 'aimEnemy':
@@ -1045,6 +1059,8 @@ export class Fleet {
       return
     }
     if (e.repeat) return
+    if (code === 'KeyN') return railMap(this)
+    if (this.battle.waiting && code === 'KeyF') return this.open('netSignal')
     if (code === 'Escape') {
       if (this.page !== 'fight') return this.returnToBattle()
       return this.open('settings')
@@ -1068,6 +1084,21 @@ export class Fleet {
   }
   event(key, data) {
     this.world.event(key, data)
+    if (key === 'signal') {
+      this.release()
+      this.host.camera.release()
+      this.savePoint()
+      audio.fx('inRange')
+      this.open('netSignal')
+      this.poll = 0
+    }
+    if (key === 'responded') {
+      this.savePoint()
+      this.poll = 0
+      if (data.crew && this.page === 'fight' && !this.modal) this.toast('电台托管 · ' + signalTitle(data))
+    }
+    if (key === 'charged' && this.page === 'fight' && !this.modal) this.toast('雷暴蓄能 · 脉冲已就绪')
+    if (key === 'eclipse' && this.page === 'fight' && !this.modal) this.toast('日轮过载 · 重击加速')
     if (key === 'result') {
       accrue(this.s, Date.now(), this.battle.kit.perMin)
       const purchase = afterBattle(this.battle, !this.modal && this.page === 'fight')
@@ -1185,18 +1216,35 @@ export class Fleet {
       }
     }
     if (this.page !== 'fight') return
-    const weather = regionAt(b.stage),
+    const leg = b.leg,
+      sky = leg && weatherTypes[leg.sky]
+    const network = $('#nwEntry')
+    network.dataset.f = b.waiting ? 'netSignal' : 'netMap'
+    network.classList.toggle('nwCall', b.waiting)
+    network.classList.toggle('nwOn', !!leg)
+    setAttr(network, 'aria-label', b.waiting ? '接听沿途电台' : '荒原铁路 · N')
+    setHTML(network, networkPin(b))
+    const weather = leg ? { weather: sky[0], icon: sky[2] } : regionAt(b.stage),
       pin = $('#vWeatherPin')
     setHTML(
       $('#fWeather'),
-      icon(weather.icon, 17) + '<span>' + (b.region === 'rust' ? '地图' : weather.weather) + '</span>',
+      icon(weather.icon, 17) +
+        '<span>' +
+        (!leg && b.region === 'rust' ? '地图' : weather.weather) +
+        '</span>',
     )
     setField(pin, 'title', '打开巡航地图 · ' + weather.weather)
-    pin.classList.toggle('active', b.region !== 'rust' && weatherHigh(b.time))
+    pin.classList.toggle(
+      'active',
+      leg ? weatherAt(leg, b.time) !== 'clear' : b.region !== 'rust' && weatherHigh(b.time),
+    )
     text('#fLv', '机车 Lv.' + s.cars[0].lv)
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
     text('#fCount', b.defeated + '/' + b.wave.length)
-    text('#fLocation', `巡航 ${b.stage} · ${stageName(b.stage)}`)
+    text(
+      '#fLocation',
+      leg ? `${b.stage} · ${stations[leg.to].name}` : `巡航 ${b.stage} · ${stageName(b.stage)}`,
+    )
     $('.fArea').classList.toggle('fBoss', isBoss(b.stage))
     $('.fHealth').classList.toggle('fLow', b.hp / b.kit.hp < 0.35)
     meter('#fHPbar', b.hp / b.kit.hp)
@@ -1204,13 +1252,15 @@ export class Fleet {
     meter('#fProgress', b.defeated / b.wave.length)
     text(
       '#fClock',
-      this.stopped
-        ? '战斗已暂停'
-        : b.result
-          ? b.result.win
-            ? '胜利'
-            : '整备中'
-          : '剩余 ' + Math.ceil(b.limit - b.time) + ' 秒',
+      b.waiting
+        ? '等待应答'
+        : this.stopped
+          ? '战斗已暂停'
+          : b.result
+            ? b.result.win
+              ? '胜利'
+              : '整备中'
+            : '剩余 ' + Math.ceil(b.limit - b.time) + ' 秒',
     )
     text('#fTip', currentTip(s, b))
     text('#fBank', activeHint(s))
@@ -1224,10 +1274,11 @@ export class Fleet {
     setHTML(pause, icon(this.stopped ? 'play' : 'pause', 18))
     setAttr(pause, 'aria-label', this.stopped ? '继续战斗' : '暂停战斗')
     const result = $('#fResult')
+    result.classList.toggle('nwArrival', !!b.result?.arrival)
     setField(result, 'hidden', !b.result)
     if (b.result) setHTML(result, resultRibbon(b))
     const next = $('#fChallenge')
-    setField(next, 'hidden', s.auto || !!b.result)
+    setField(next, 'hidden', !!leg || s.auto || !!b.result)
     if (!next.hidden) text('#fChallenge', '挑战第 ' + (s.best + 1) + ' 关 ›')
     for (const el of this.main.querySelectorAll('.fSkill')) {
       const skill = el.dataset.id,
@@ -1235,7 +1286,11 @@ export class Fleet {
       setField(
         el,
         'disabled',
-        this.stopped || t > 0 || !!b.result || (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length),
+        this.stopped ||
+          b.waiting ||
+          t > 0 ||
+          !!b.result ||
+          (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length),
       )
       el.querySelector('i').style.transform = 'scaleY(' + t / (skill === 'repair' ? 16 : b.kit.pulseCd) + ')'
       const remain = t > 0 ? Math.ceil(t) + 's' : ''
@@ -1275,6 +1330,7 @@ export class Fleet {
         }
         if (this.s.pilot.on) assist(b)
         b.tick(dt)
+        if (b.waiting) break
       }
     }
     this.poll -= dt
@@ -1338,7 +1394,12 @@ export class Fleet {
       room: this.room,
       guest: this.guest,
       region: b.region,
-      weather: weatherHigh(b.time),
+      weather: b.leg ? weatherAt(b.leg, b.time) !== 'clear' : weatherHigh(b.time),
+      leg: b.leg,
+      waiting: b.waiting,
+      answered: b.answered,
+      hour: clockAt(b.departWins, b.time),
+      sky: weatherAt(b.leg, b.time),
       car: this.car,
       preview: this.look ? bodyForm(carOf(this.s, this.car)?.lv || 1).next : null,
       stage: b.stage,
@@ -1350,7 +1411,12 @@ export class Fleet {
       cool: b.cool,
       focus: b.focus,
       result: b.result,
-      targets: b.enemies.map(({ id, kind, mark }) => ({
+      targets: b.enemies.map(({ id, kind, mark, warden, wing, phase, hp, max }) => ({
+        warden,
+        wing,
+        phase,
+        hp,
+        max,
         id,
         kind,
         mark,
@@ -1363,12 +1429,31 @@ export class Fleet {
       soundHeld: audio.held,
     }
   }
+  fitPlan() {
+    if (this.modal?.kind !== 'netMap') return
+    const panel = this.box.querySelector('.nwDetails')
+    const footer = this.box.querySelector('.nwSetup')
+    if (footer) footer.hidden = panel.scrollHeight <= panel.clientHeight + 3
+    // Each segment is positioned relative to the scrolling row itself.
+    const stop = panel.querySelector('.nwSegments [aria-pressed=true]')
+    if (stop) {
+      const row = stop.parentElement
+      row.scrollLeft = stop.offsetLeft + (stop.offsetWidth - row.clientWidth) / 2
+    }
+  }
   resize() {
+    this.frozenMap = null
+    this.fitPlan()
     this.world.resize()
   }
   draw(dt) {
+    // The full-screen dispatcher covers a frozen scene. Keep one composite
+    // while browsing stops instead of drawing the blurred 3D world every frame.
+    const map = this.modal?.kind?.startsWith('net') && this.page === 'fight' ? this.modal : null
+    if (map && map === this.frozenMap && dt) return
     this.drawTime += dt
     if (dt && this.view.eco && this.drawTime < 1 / 30 - 0.0005) return
+    this.frozenMap = map
     this.world.draw(this.drawTime, this.paused, this.modal ? 0 : this.slowMo ? 0.4 : 1)
     if (this.world.range) {
       const { shots, hits, damage } = this.world.range

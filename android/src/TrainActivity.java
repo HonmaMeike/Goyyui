@@ -100,7 +100,7 @@ public final class TrainActivity extends Activity {
         loading.setTextColor(Color.rgb(255, 213, 149));
         loading.setTextSize(18);
         loading.setLineSpacing(0, 1.5f);
-        loading.setText("末日列车  ·  钢铁追猎\n正在装载车厢…");
+        loading.setText("末日列车  ·  荒原新生\n正在装载车厢…");
         WebSettings settings = web.getSettings();
         // Only the signed, packaged Three.js game runs in this WebView.
         // All other documents and subframes are blocked below.

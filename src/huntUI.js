@@ -187,7 +187,7 @@ function results(f) {
        <p>${supplyText(amount)}</p>${loot.first && [1, 3, 6].includes(beaten(f.s)) && f.s.hunt.records[b.index].wins === 1 ? `<p>已击败 ${beaten(f.s)} 种敌车，车库开放新的炮位进化阶段。</p>` : ''}</div>`
         : `<p class="htIntel"><b>${d.counter}</b>${d.intel}</p>`
     }
-    <div class="htPlayRow">${action('htReturn', '委托', 'route')}${action('htGarage', r.win ? '进化改装' : '车库整备', 'gear')}${action(next ? 'htNext' : 'htRetry', next ? '下一列' : r.win ? '再战' : '免费重试', 'play', 'fGold')}</div>
+    ${f.hunt.intercept ? `<p class="htIntel">${r.win ? '敌车已撤离 · 本段炮伤 +25%，到站另获 2 信章' : '已脱离交火，继续原定行程。可从追猎委托免费再战。'}</p><div class="htPlayRow">${action('htReturn', '返回原线路', 'train', 'fGold')}</div>` : `<div class="htPlayRow">${action('htReturn', '委托', 'route')}${action('htGarage', r.win ? '进化改装' : '车库整备', 'gear')}${action(next ? 'htNext' : 'htRetry', next ? '下一列' : r.win ? '再战' : '免费重试', 'play', 'fGold')}</div>`}
     ${dutyBoard(b)}
     <details><summary>查看炮击贡献</summary>${scoreboard(f)}</details>
   </section>`
@@ -205,7 +205,7 @@ export function huntDialog(f, m) {
     case 'htRetreat':
       return [
         '结束本次追猎？',
-        `<p class="fNote">本次未完成的委托不发奖励。已有物资、车厢、炮塔和乘客全部保留。退出后回到追猎委托。</p><div class="htPlayRow">${action('close', '继续战斗', 'play', 'fGold')}${action('htReturn', '确认撤退', 'back')}</div>`,
+        `<p class="fNote">本次未完成的委托不发奖励。已有物资、车厢、炮塔和乘客全部保留。退出后回到${f.hunt.intercept ? '原线路' : '追猎委托'}。</p><div class="htPlayRow">${action('close', '继续战斗', 'play', 'fGold')}${action('htReturn', '确认撤退', 'back')}</div>`,
       ]
   }
 }

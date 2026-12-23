@@ -62,7 +62,9 @@ report_emulator_failure() {
 renderer=(-gpu swiftshader -memory 3072 -cores 2 -feature -Vulkan)
 if [[ "$backend" = mesa ]]; then
   renderer=(-gpu host -memory 4096 -cores 3)
-  if [[ "$api" = 36 ]]; then renderer+=(-feature -Vulkan); fi
+  # llvmpipe provides desktop GL. The emulator can still advertise a
+  # Vulkan device after failing to create its host instance on API 34.
+  if [[ "$api" = 34 || "$api" = 36 ]]; then renderer+=(-feature -Vulkan); fi
 fi
 echo "::notice::Emulator renderer ${renderer[*]}"
 emulator -avd RailSmoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim \

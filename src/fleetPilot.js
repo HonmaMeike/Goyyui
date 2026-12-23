@@ -1,3 +1,5 @@
+import { copyNetwork, currentLeg, cancelItinerary } from './railNetwork.js'
+import { settleLeg } from './roadEvents.js'
 import { rememberAway } from './fleetSupply.js'
 import {
   accrue,
@@ -30,7 +32,7 @@ function count(o, key, n = 1) {
 // A repair never spends more than the normal cooldown. Hold the pulse until a
 // boss telegraphs a strike, or a pack is in reach on a regular stage.
 export function assist(b, orders = b.s.pilot, counters = orders.stats) {
-  if (!orders.on || b.result || b.hp <= 0) return
+  if (!orders.on || b.result || b.waiting || b.hp <= 0) return
   if (orders.repair && b.hp * 100 <= orders.repair * b.kit.hp && b.use('repair'))
     counters.repairs = plus(counters.repairs, 1)
   if (!orders.pulse || b.cool.pulse > 0 || !b.enemies.length) return
@@ -67,7 +69,8 @@ function diagnosis(b) {
 }
 export function rehearsal(s, cars = s.cars) {
   // Only counters and currencies on this disposable profile may be changed.
-  const b = new Expedition({ ...s, cars, auto: false })
+  const b = new Expedition({ ...s, cars, auto: false, network: copyNetwork(s.network) })
+  b.preview = true
   const tally = { repairs: 0, pulses: 0 }
   for (let frame = 0; !b.result && frame < 60 * (b.limit + 1); frame++) {
     assist(b, s.pilot, tally)
@@ -231,7 +234,7 @@ export function settleAbsence(s, now = Date.now(), allow = true) {
 export function catchUp(s, now = Date.now(), allow = true) {
   const gap = Math.max(0, now - s.lastAt)
   const o = s.pilot
-  if (!gap || !allow || !o.on || !o.offline) {
+  if (!gap || !allow || !o.on || !o.offline || (s.network.plan && !s.network.plan.crew)) {
     accrue(s, now)
     return { gap, report: null }
   }
@@ -241,7 +244,15 @@ export function catchUp(s, now = Date.now(), allow = true) {
   const until = s.lastAt + Math.min(gap, capacity)
   let cache
   const stamp = () =>
-    JSON.stringify([s.stage, s.cars, s.lab, s.gear.levels, s.mail.length, s.trips.map((t) => t.id)])
+    JSON.stringify([
+      s.network.plan ? s.network.legs : null,
+      s.stage,
+      s.cars,
+      s.lab,
+      s.gear.levels,
+      s.mail.length,
+      s.trips.map((t) => t.id),
+    ])
   while (s.lastAt + dutyInterval - o.carry <= until) {
     accrue(s, s.lastAt + dutyInterval - o.carry)
     o.carry = 0
@@ -257,8 +268,16 @@ export function catchUp(s, now = Date.now(), allow = true) {
     s.kills = plus(s.kills, f.kills)
     count(o, 'pulses', f.pulses)
     count(o, 'repairs', f.repairs)
-    if (f.win) clearStage(s)
-    else {
+    if (f.win) {
+      const stage = s.stage
+      const reward = clearStage(s)
+      if (s.network.plan) {
+        const p = s.network.plan
+        if (p.pick < 0) p.pick = 0
+        settleLeg(s, currentLeg(s), stage, reward.coins)
+      }
+    } else {
+      cancelItinerary(s)
       s.stage = Math.max(1, s.stage - 1)
       s.auto = false
     }

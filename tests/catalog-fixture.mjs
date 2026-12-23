@@ -1,3 +1,4 @@
+import { networkDefaults } from '../src/railNetwork.js'
 import { newFleet } from '../src/fleetState.js'
 
 // Preserve every previously recorded key, with only the new unowned types
@@ -5,8 +6,9 @@ import { newFleet } from '../src/fleetState.js'
 export function expanded(old) {
   const { lab, engineering, gear, hunt } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 7
-  next.hunt = hunt
+  next.format = 8
+  next.hunt ??= hunt
+  next.network ??= networkDefaults(old.lastAt)
   next.lab = Object.assign(Object.fromEntries(Object.keys(lab).map((id) => [id, 0])), old.lab)
   if (old.engineering) {
     for (const k of ['mods', 'refits']) next.engineering[k] = { ...engineering[k], ...old.engineering[k] }

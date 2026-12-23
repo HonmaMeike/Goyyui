@@ -151,7 +151,7 @@ export function pilotPanel(s, m) {
  <div class="pTabs" role="group" aria-label="值守面板">${tabs.map(([id, text, sym]) => `<button data-f="pilotTab" ${code(id)} aria-pressed="${m.tab === id}">${icon(sym, 18)}${text}</button>`).join('')}</div>
  ${m.tab === 'report' ? report(o, s.freight) : `<p class="pHint">${o.on ? pilotSummary(o) : '以下设置会保留，开启值守后生效。'}</p>` + (m.tab === 'supply' ? supply(s) : tactics(o))}
  <p class="pFoot">${m.tab === 'report' ? '演练不消耗资源，按不使用主动技能的结果比较。' : '设置自动保存。换队、升级和派遣仅在战场无弹窗或离线作战时执行。'}</p>
- <div class="pLinks">${action('close', '完成', 'check', 'fGold')}</div></div>`
+ <div class="pLinks">${action(m.dispatcher ? 'back' : 'close', m.dispatcher ? '返回铁路图' : '完成', 'check', 'fGold')}</div></div>`
 }
 
 function save(f) {
@@ -164,7 +164,11 @@ function save(f) {
   f.drawModal(true)
 }
 export const pilotCommands = {
-  pilot: (f, key) => f.open('pilot', { tab: tabs.some(([t]) => t === key) ? key : 'tactics' }),
+  pilot: (f, key) =>
+    f.open('pilot', {
+      dispatcher: f.modal?.kind === 'netMap',
+      tab: tabs.some(([t]) => t === key) ? key : 'tactics',
+    }),
   pilotTab: (f, id) => {
     if (f.modal?.kind !== 'pilot' || !tabs.some(([t]) => t === id)) return
     f.modal.tab = id

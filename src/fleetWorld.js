@@ -1,3 +1,6 @@
+import { spinSun } from './sunEngine.js'
+import { WayStation } from './wayStation.js'
+import { FrontierScene } from './frontierScene.js'
 import { HuntScene } from './huntScene.js'
 import { Cabin } from './fleetCabin.js'
 import { ShootingRange } from './fleetRange.js'
@@ -11,7 +14,7 @@ import { foeKey, makeFoe, animateBoss, weatherFront } from './fleetFoes.js'
 import { corridor, removeScenery, weather } from './railScenery.js'
 import { trainModel, disposeCar } from './fleetModels.js'
 import { compact, tint, weapons, gunStage } from './fleetCatalog.js'
-import { carX, monsters, zone } from './fleetBattle.js'
+import { carX, monsters } from './fleetBattle.js'
 
 function turntable(parent) {
   const root = group(parent),
@@ -106,6 +109,8 @@ export class FleetWorld {
     this.battle = battle
     this.state = battle.s
     this.rail = group(this.view.scene)
+    this.frontier = new FrontierScene(this)
+    this.station = new WayStation(this.rail)
     this.pad = turntable(this.view.scene)
     this.pad.visible = false
     this.cars = []
@@ -141,7 +146,7 @@ export class FleetWorld {
       ? 'room' + this.cabin.room
       : this.page === 'garage' || this.page === 'range'
         ? 'garage'
-        : zone(this.battle.stage)
+        : this.battle.region
     if (this.lighting === key) return
     this.lighting = key
     const v = this.view,
@@ -290,17 +295,34 @@ export class FleetWorld {
     } else {
       const narrow = r.width < r.height * 1.08
       this.narrow = narrow
-      const a = narrow ? 1.14 : 0.347,
-        pitch = narrow ? 0.75 : 0.61
-      const side = narrow ? Math.max(16.6, 10 + n * 1.72) : Math.max(25, 7 + n * 5.31)
-      const depth = narrow ? Math.max(19, 5 + n * 4.42) : Math.max(13.45, 8.85 + n * 1.2)
-      const dist = Math.max(18, (side * f) / r.width, (depth * f) / (r.height * (narrow ? 1 : 1.24)))
+      // Leave space above the wing guards for the interrupt cue. Ease out
+      // when the eye falls. A free camera always keeps the player's pose.
+      const b = this.battle
+      const boss = b.leg?.event === 7 && b.leg.pick === 1
+      const engaged = boss && b.enemies.some((e) => e.warden || e.wing)
+      if (!boss || engaged) this.sunDown = null
+      else this.sunDown ??= b.time
+      const ease = (t) => t * t * (3 - 2 * t)
+      const scene =
+        !boss || this.orbit.free || this.orbit.lens
+          ? 0
+          : (this.still ? 1 : ease(clamp((b.time - 5.2) * 1.8, 0, 1))) *
+            (this.sunDown === null ? 1 : 1 - ease(clamp((b.time - this.sunDown) * 0.9, 0, 1)))
+      const a = narrow ? 1.14 - 0.22 * scene : 0.347 - 0.19 * scene,
+        pitch = narrow ? 0.75 - 0.13 * scene : 0.61 - 0.15 * scene
+      const extra = this.station.coupled || 0
+      const length = n + extra
+      const side = narrow ? Math.max(16.6, 10 + length * 1.72) : Math.max(25, 7 + length * 5.31)
+      const depth = narrow ? Math.max(19, 5 + length * 4.42) : Math.max(13.45, 8.85 + length * 1.2)
+      const dist =
+        Math.max(18, (side * f) / r.width, (depth * f) / (r.height * (narrow ? 1 : 1.24))) *
+        (1 + scene * (narrow ? 0.18 : 0.12))
       this.orbit.aim(
         v,
         n,
-        0.6,
-        1.04,
-        -0.35,
+        0.6 - extra * 2.26,
+        1.04 + scene * 1.04,
+        -0.35 - scene * 2.35,
         Math.sin(a) * Math.cos(pitch) * dist,
         Math.sin(pitch) * dist,
         Math.cos(a) * Math.cos(pitch) * dist,
@@ -361,13 +383,16 @@ export class FleetWorld {
       el.classList.toggle('charged', e.mark)
       el.classList.toggle('cold', e.slow > 0)
       el.classList.toggle('hot', e.burn > 0 || e.embers.length > 0)
-      const text = boss
-        ? animateBoss(b, e, m, this.still)
-        : b.focus === e.id
-          ? '集火 +22%'
-          : e.exposed > 0
-            ? '破绽 +18%'
-            : ''
+      const text =
+        e.warden || e.wing
+          ? spinSun(b, e, m, this.still)
+          : boss
+            ? animateBoss(b, e, m, this.still)
+            : b.focus === e.id
+              ? '集火 +22%'
+              : e.exposed > 0
+                ? '破绽 +18%'
+                : ''
       if (el.lastChild.textContent !== text) el.lastChild.textContent = text
     }
     if (this.still || !dt) return
@@ -445,9 +470,18 @@ export class FleetWorld {
         data.kind === 'queen' ? 42 : 10,
         1.13,
       )
+    if (key === 'eclipse') {
+      v.wave(data.x, data.y, data.z, 0xff5535, 6, 0.79)
+      v.burst(data.x, data.y, data.z, 0xff6a30, 24)
+      audio.fx('storm')
+    }
     if (key === 'impact') {
       const e = data.e,
         special = e.kind === 'queen'
+      if (e.warden) {
+        v.streak(vec(e.x, e.y, e.z), vec(e.goal, 1.4, 0), 0xff7834, 0.6, 0.35)
+        v.wave(e.goal, 0.54, 0, 0xff8134, 7, 0.55, 0.17)
+      }
       v.kick(special ? 0.27 : 0.066)
       v.streak(vec(e.x, e.y, e.z), vec(e.goal, 1.4, 0), monsters[e.kind].color || 0xff3d4d, 0.13)
       v.burst(e.goal, 2, 0.61, 0xff8c4a, 10)
@@ -493,16 +527,17 @@ export class FleetWorld {
       this.theme()
       const delta = paused ? 0 : dt * this.state.speed
       this.velocity = this.still ? 3.5 : 10
-      this.scroll += delta * this.velocity
+      this.scroll += this.station.approach(this.battle, delta, this.velocity, this.still)
       const len = TILE * this.tiles.length
       this.tiles.forEach((tile, i) => {
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
       })
       if (delta && !this.still) {
-        weather(this, delta)
-        weatherFront(this, delta)
+        if (!this.battle.leg || this.biome === 'wind') weather(this, delta)
+        if (!this.battle.leg) weatherFront(this, delta)
       }
       this.camera()
+      this.frontier.update()
       this.align(delta)
       this.badgesUI()
       for (const tower of this.towers.values()) {
@@ -522,6 +557,7 @@ export class FleetWorld {
   destroy() {
     this.chase?.destroy()
     this.cabin?.destroy()
+    this.station.dispose()
     this.view.destroy()
   }
 }

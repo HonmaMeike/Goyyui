@@ -48,15 +48,30 @@ await journey(async ({ p, cmd, key, touch, start, load, backup, stamp, data, mod
           await cmd('retryTask')
         }
         if (branch || touch) await cmd('retryTask', 'easy')
-        const input = () => (touch ? cmd('taskTap', 0) : key('f'))
-        await input()
+        if (touch) await cmd('taskTap', 0)
+        else await key('f')
         for (let i = 0; i < 5; i++) {
-          await wait(
-            's.activity?.fail||s.activity?.won||(!s.activity.cool&&s.activity.pos>=s.activity.left&&s.activity.pos<=s.activity.left+s.activity.width*.63)',
+          // A locator tap rechecks geometry for multiple frames. Take the
+          // position from the same frame as the cue on slow renderers.
+          const aim = await p.waitForFunction(
+            () => {
+              const t = window.inspectGame().activity
+              if (t.won || t.fail) return 'done'
+              const fraction = (t.pos - t.left) / t.width
+              if (t.cool || fraction < 0.18 || fraction > 0.65) return false
+              const button = document.querySelector('[data-f=taskTap][data-id="0"]')
+              const r = button.getBoundingClientRect()
+              const x = r.x + r.width / 2,
+                y = r.y + r.height / 2
+              return button.contains(document.elementFromPoint(x, y)) && { x, y }
+            },
+            null,
+            { timeout: 20000 },
           )
-          const { activity: t } = await state()
-          if (t.won || t.fail) break
-          await input()
+          const point = await aim.jsonValue()
+          if (point === 'done') break
+          if (touch) await p.touchscreen.tap(point.x, point.y)
+          else await key('f')
         }
       }
       assert((await state()).activity.won, 'unsolved ' + ep.title)

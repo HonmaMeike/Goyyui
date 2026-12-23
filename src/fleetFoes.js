@@ -1,4 +1,5 @@
 import { Batch, group, place, PI, vec, rand } from './scene.js'
+import { machineSun } from './sunEngine.js'
 import { bug } from './railArt.js'
 import { hazards, regions, weatherHigh, barrier } from './fleetRoutes.js'
 
@@ -176,8 +177,10 @@ function halo(root, color, r, y) {
   }
   return place(root, b.build('light'))
 }
-export const foeKey = (e) => (e.kind === 'queen' ? 'queen-' + e.region : e.kind)
+export const foeKey = (e) =>
+  e.warden ? 'sun' : e.wing ? 'wing' : e.kind === 'queen' ? 'queen-' + e.region : e.kind
 export function makeFoe(parent, e) {
+  if (e.warden || e.wing) return machineSun(parent, !!e.wing)
   const boss = e.kind === 'queen',
     kind = boss ? regions[e.region].enemy : e.kind
   let model

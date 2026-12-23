@@ -1,0 +1,1430 @@
+/* Dawn station. The two special dispatches flank one another, keeping
+   the existing campaign, garage and recovery controls in their usual row. */
+#library.single .rail .art:after {
+  background:
+    linear-gradient(90deg, #061522c4, #05172761 36%, transparent 61%),
+    linear-gradient(0deg, #020c1f87, transparent 30%);
+}
+#library .nwLaunch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#library .nwLaunch .huntLink {
+  min-width: 0;
+  gap: 10px;
+  padding: 10px clamp(12px, 1vw, 20px);
+}
+#library .nwLaunch span {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  white-space: nowrap;
+  line-height: 1.28;
+}
+#library .nwLink {
+  color: #e0fff3;
+  background: linear-gradient(116deg, #116261, #186565 43%, #123b4a);
+  border-color: #b1f5ccab;
+  box-shadow:
+    0 3px 0 #0b3439,
+    0 8px 18px #01132144;
+}
+#library .nwLink small {
+  color: #b4f4de;
+}
+#library .nwLink > svg:first-child {
+  color: #a7f2ce;
+}
+@media (max-width: 720px), (max-height: 550px) {
+  #library .nwLaunch {
+    gap: 7px;
+  }
+  #library .nwLaunch .huntLink {
+    gap: 6px;
+    padding: 7px 10px;
+  }
+  #library .nwLaunch .huntLink > svg:last-child {
+    width: 14px;
+  }
+  #library .nwLaunch .huntLink > svg:first-child {
+    width: 21px;
+  }
+  .nwLaunch .huntLink small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 390px), (max-height: 375px) {
+  #library .nwLaunch .huntLink > svg:last-child {
+    display: none;
+  }
+  #library .nwLaunch .huntLink {
+    padding: 5px 8px;
+  }
+}
+@media (max-height: 395px) {
+  #library .nwLaunch .huntLink small {
+    display: none;
+  }
+  #library .nwLaunch .huntLink {
+    min-height: 37px;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  #library.single .rail .art:after {
+    background: linear-gradient(0deg, #031223e6 0%, #05152a91 41%, transparent 77%);
+  }
+  #library.single .cover.rail .art {
+    background-position: 78% 45%;
+  }
+}
+#game.fleet #nwEntry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 45px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: 1px solid #85ebd5a3;
+  color: #b8ffe5;
+  background: linear-gradient(120deg, #14504df2, #10283aee);
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+}
+#game.fleet #nwEntry.nwCall {
+  border-color: #ffdb91;
+  color: #30200e;
+  background: #ffcd76;
+}
+.nwAmount {
+  display: inline-block;
+  margin-right: 0.6em;
+  white-space: nowrap;
+}
+.nwAmount:last-child {
+  margin-right: 0;
+}
+#game.fleet #fResult.nwArrival {
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  text-align: left;
+  top: auto;
+  bottom: calc(78px + var(--gap));
+  max-width: min(94%, 795px);
+  column-gap: 22px;
+  padding: 11px 14px 11px 20px;
+  background: linear-gradient(108deg, #162e3af5, #122333ed);
+  border-color: #ffd28bba;
+}
+#fResult.nwArrival ~ .fBattleBar .fSpeedTip {
+  visibility: hidden;
+}
+#fResult.nwArrival button {
+  grid-area: 1 / 2 / span 2;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 43px;
+  padding: 5px 13px;
+  border-radius: 8px;
+  pointer-events: auto;
+  background: #15514c;
+  border: 1px solid #76e3ba75;
+  color: #caffdf;
+  font-size: 13px;
+}
+#fResult.nwArrival > span {
+  display: block;
+  margin-top: 2px;
+  text-wrap: balance;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 650px) {
+  #game.fleet #fResult.nwArrival {
+    column-gap: 9px;
+    bottom: calc(66px + var(--gap));
+    padding: 9px 10px;
+  }
+  #fResult.nwArrival > strong {
+    font-size: 14px;
+  }
+  #fResult.nwArrival > span {
+    font-size: 12px;
+  }
+  #fResult.nwArrival button {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  #fResult.nwArrival button svg {
+    display: none;
+  }
+  #game.fleet #nwEntry {
+    flex-direction: column;
+    gap: 1px;
+    min-width: 46px;
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 1.18;
+  }
+  #game.fleet #nwEntry.nwOn:not(.nwCall) {
+    flex-direction: row;
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  #game.fleet #fChallenge {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 369px) {
+  #game.fleet.freeCamera #nwEntry.nwOn:not(.nwCall) {
+    padding-inline: 5px;
+  }
+  #game.fleet.freeCamera #nwEntry.nwOn:not(.nwCall) svg {
+    display: none;
+  }
+}
+@media (max-height: 465px) {
+  #game.fleet #fResult.nwArrival {
+    bottom: 56px;
+    padding: 5px 10px;
+    border-radius: 11px;
+  }
+  #fResult.nwArrival button {
+    min-height: 35px;
+  }
+}
+/* A dispatcher's chart with a separate scroll area and a fixed departure key. */
+#fModal:is([data-kind='netMap'], [data-kind='netSignal']) {
+  padding: 0;
+  max-height: calc(100% - 18px);
+  max-width: calc(100% - 18px);
+  background: #102438;
+  border-color: #aecfb755;
+}
+#fModal[data-kind='netMap'] {
+  width: min(1180px, 96vw);
+  overflow: hidden;
+}
+#fModal:is([data-kind='netMap'], [data-kind='netSignal']) .fDialogTop {
+  margin: 0;
+  top: 0;
+  padding: 8px clamp(13px, 1.55vw, 24px);
+  gap: 10px;
+  background: linear-gradient(100deg, #1d394a, #112b38 80%);
+  min-height: var(--nwTop);
+  border-bottom-color: #bceac531;
+  box-shadow: none;
+}
+#fModal[data-kind^='net'] {
+  --nwTop: 59px;
+  --leaf: #9ceac4;
+  --dim: #b3c9d4;
+  --brass: #ffe09f;
+  --nwLine: #9ec4d42f;
+  --edge: clamp(12px, 1.5vw, 24px);
+}
+#fModal[data-kind='netMap'] .fDialogTop {
+  height: var(--nwTop);
+}
+#fModal[data-kind^='net'] button {
+  touch-action: manipulation;
+}
+#fModal[data-kind^='net'] :is(button:focus-visible, summary:focus-visible) {
+  outline: 2px solid #fff2ca;
+  outline-offset: -3px;
+}
+#fModal .nwBtn,
+.nwHelp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 720;
+  letter-spacing: 0.015em;
+  border: 1px solid #aecdcf4d;
+  color: #f1fff7;
+  background: #243f4e;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+#fModal .nwBtn.plain {
+  background: none;
+  color: var(--leaf);
+  border: 0;
+  padding: 5px;
+}
+#fModal .nwBtn.on {
+  color: var(--leaf);
+  background: #125453;
+}
+#fModal .nwBtn.primary {
+  color: #30210c;
+  background: linear-gradient(#ffe5a7, #ffbf66);
+  border: 1px solid #ffe6a1;
+  box-shadow:
+    inset 0 -3px 0 #e59949,
+    0 4px 14px #120e0c30;
+  font-size: 16px;
+  min-height: 48px;
+  gap: 11px;
+}
+#fModal .nwBtn:disabled {
+  opacity: 0.52;
+}
+#fModal .nwBtn.nwTool {
+  font-size: 13px;
+  color: #d4fcf0;
+  background: #254552;
+  min-height: 38px;
+}
+.nwHelp {
+  min-width: 39px;
+  padding: 4px;
+}
+.nwBoard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 420px);
+  height: min(607px, calc(100vh - var(--nwTop) - 36px));
+  width: 100%;
+  isolation: isolate;
+}
+.nwAtlas {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse at 50% 50%, #1b463f90, transparent 75%),
+    repeating-linear-gradient(45deg, #a4d5bb03 0 2px, transparent 2px 6px), #0a1a22;
+  overflow: hidden;
+}
+.nwPaper {
+  position: relative;
+  width: min(100%, calc((100vh - var(--nwTop) - 36px) * 1.25));
+  aspect-ratio: 5/4;
+  background: url(asset:frontier-map.webp) center center/100% 100% no-repeat;
+  isolation: isolate;
+  overflow: hidden;
+}
+.nwPaper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #0114204f, transparent 20%, transparent 76%, #0926314a);
+  box-shadow: inset 0 0 46px #0012208c;
+}
+.nwPaper.dusk::before {
+  background: linear-gradient(#10284978, #09224747);
+}
+.nwPaper > svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+.nwEdge,
+.nwGap {
+  stroke: #f3e8c5;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nwGap {
+  stroke-dasharray: 1.25 1.45;
+  stroke-width: 0.4;
+  stroke: #e2fbfc86;
+}
+.nwEdge path:first-child {
+  stroke: #111e21cc;
+}
+.nwEdge path:nth-child(2) {
+  stroke-width: 0.86;
+  stroke: #ecd3aaab;
+}
+.nwEdge path:nth-child(3) {
+  stroke-width: 0.51;
+  stroke: #524846;
+  stroke-dasharray: 0.23 0.91;
+}
+.nwEdge.built path:nth-child(2) {
+  stroke: #7df3c4;
+}
+.nwEdge.lit path:first-child {
+  stroke: #4c280cd9;
+  stroke-width: 2;
+}
+.nwEdge.lit path:nth-child(2) {
+  stroke-width: 1.24;
+  stroke: #ffb13c;
+}
+.nwEdge.lit path:nth-child(3) {
+  stroke: #985a16;
+}
+.nwEdge.lit .nwSweep {
+  stroke: #ffffce;
+  stroke-width: 0.67;
+  stroke-dasharray: 2.1 3.6;
+  animation: nwGlide 1s linear infinite;
+}
+.nwEdge.lit .nwReverse {
+  animation-direction: reverse;
+}
+@keyframes nwGlide {
+  to {
+    stroke-dashoffset: -5.7;
+  }
+}
+.nwPin {
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  transform: translate(-50%, -38%);
+  gap: 2px;
+  color: #fdf7da;
+  background: transparent;
+  min-width: 68px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  filter: drop-shadow(0 3px 4px #0416217a);
+}
+.nwPin i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 2.1vw, 32px);
+  aspect-ratio: 1;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+  background: #0f2530;
+  box-shadow:
+    0 0 0 3px #0f172194,
+    0 0 0 6px #0001;
+}
+.nwPin b {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #0c2029ef;
+  color: #fff9e6;
+  font-size: clamp(12px, 1.1vw, 16px);
+  letter-spacing: 0.045em;
+  font-weight: 730;
+  line-height: 1.5;
+  padding: 2px 8px;
+  border: 1px solid #ede1ca6e;
+  border-radius: 6px;
+}
+.nwPin.known b svg {
+  color: #87ffca;
+}
+.nwPin.here i,
+.nwPin.here b {
+  background: #154f47;
+  color: #d8fff1;
+  border-color: #94ffe1;
+}
+.nwPin.here i {
+  color: #0a453a;
+  background: #b3ffdb;
+  box-shadow:
+    0 0 0 4px #18342db2,
+    0 0 0 8px #63ffc555;
+}
+.nwPin.lit i {
+  font-weight: 900;
+  color: #4a290e;
+  background: #ffce70;
+  border-color: #ffefb5;
+}
+.nwPin.lit b {
+  border-color: #ffcc6d;
+  color: #ffe1a0;
+}
+.nwPin.end b,
+.nwPin:hover b {
+  background: #ffcf77;
+  color: #2a231b;
+  border-color: #fff1b7;
+}
+.nwPin.end b svg {
+  color: #643a0e;
+}
+.nwPin.focus i:before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 100%;
+  border: 2px solid #ffdc80;
+  animation: nwPing 2.2s ease-out infinite;
+}
+@keyframes nwPing {
+  0% {
+    transform: scale(0.81);
+    opacity: 0.2;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+.nwLegend,
+.nwCount,
+.nwTime,
+.nwLines {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #091e27d9;
+  border: 1px solid #b5fff938;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #f8f6df;
+  pointer-events: none;
+  line-height: 1.4;
+  font-weight: 680;
+}
+.nwTime {
+  left: 12px;
+  top: 12px;
+  color: #ffe3a1;
+}
+.nwCount {
+  right: 12px;
+  top: 12px;
+}
+.nwLines {
+  right: 12px;
+  bottom: 12px;
+}
+.nwLegend {
+  left: 12px;
+  bottom: 12px;
+  color: #caffee;
+}
+.nwPlan {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: linear-gradient(155deg, #1c3744, #102233 83%);
+  box-shadow: -1px 0 0 var(--nwLine);
+}
+.nwPlan .nwDetails {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--edge) var(--edge) 7px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.7vh, 16px);
+}
+.nwDetails > * {
+  flex-shrink: 0;
+}
+.nwNames,
+.nwNames h2,
+.nwForecast > div,
+.nwForecast b,
+.nwForecast span,
+.nwForecast .nwBoon,
+.nwItinerary,
+.nwSegments,
+.nwSegments button,
+.nwChecks,
+.nwChecks button,
+.nwStatus,
+.nwChoice button,
+.nwMetrics,
+.nwRecord,
+.nwSignalInfo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nwNames,
+.nwForecast > div,
+.nwItinerary,
+.nwChecks,
+.nwMetrics {
+  justify-content: space-between;
+}
+.nwNames h2 {
+  color: #fff5da;
+  letter-spacing: 0.03em;
+  font-size: clamp(17px, 1.6vw, 23px);
+  line-height: 1.25;
+  margin: 0;
+}
+.nwNames h2 svg {
+  color: #9baeb8;
+}
+.nwNames > span,
+.nwStatus {
+  color: var(--leaf);
+  font-size: 13px;
+}
+.nwSegments {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x pinch-zoom;
+  min-width: 0;
+  gap: 4px;
+  scrollbar-width: thin;
+  padding-bottom: 1px;
+}
+.nwSegments > * {
+  flex-shrink: 0;
+}
+.nwSegments > svg {
+  color: #93b5bc;
+}
+.nwSegments button {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 13px;
+  border-radius: 9px;
+  color: var(--dim);
+  background: #112635;
+  border: 1px solid var(--nwLine);
+}
+.nwSegments button[aria-pressed='true'] {
+  color: var(--brass);
+  background: #403831;
+  border-color: #e8b254a6;
+}
+.nwForecast {
+  border-top: 1px solid var(--nwLine);
+  border-bottom: 1px solid var(--nwLine);
+  padding: 13px 0;
+  display: grid;
+  gap: 7px;
+}
+.nwForecast b {
+  color: var(--ink);
+  font-size: 15px;
+}
+.nwForecast span,
+.nwForecast p,
+.nwHint,
+.nwRules p,
+.nwChecks {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 0;
+  line-height: 1.52;
+}
+.nwForecast .nwBoon {
+  color: var(--leaf);
+}
+.nwRisk {
+  margin-top: 3px;
+}
+.nwRisk b {
+  font-size: 13px;
+  color: var(--leaf);
+}
+.nwRisk b.warn {
+  color: #ffa18f;
+}
+.nwRules {
+  display: grid;
+  gap: 9px;
+}
+.nwChoice,
+.nwChecks {
+  border-radius: 11px;
+  background: #0a1d2b;
+  padding: 3px;
+  gap: 4px;
+}
+.nwChoice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.nwChoice button,
+.nwChecks button {
+  min-height: 38px;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 670;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+  background: transparent;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+}
+.nwChoice button[aria-pressed='true'],
+.nwChecks button[aria-pressed='true'] {
+  background: #195250;
+  color: #c7ffe6;
+  border-color: #6bf2ca62;
+}
+.nwChoice [data-f='netRisk'][data-id='1'][aria-pressed='true'] {
+  background: #713c36;
+  color: #ffe3bd;
+  border-color: #ffaf7c80;
+}
+.nwChecks {
+  padding: 0;
+  background: none;
+}
+.nwChecks button {
+  font-size: 13px;
+  padding: 4px 8px;
+  border-color: #8ec1d93d;
+  background: #233949;
+}
+.nwFooter {
+  display: flex;
+  gap: 10px;
+  background: #112536;
+  border-top: 1px solid #bdf6f51f;
+  box-shadow: 0 -4px 12px #0c212622;
+  padding: 13px var(--edge);
+}
+.nwFooter button {
+  flex: 1;
+}
+#fModal[data-kind='netCancel'] .nwFooter {
+  background: none;
+  padding: 10px 0 0;
+  border: none;
+}
+.nwHint {
+  padding: 0 0 4px;
+}
+@media (hover: hover) {
+  .nwBtn:not(:disabled):hover,
+  .nwSegments button:hover,
+  .nwChoice button:hover,
+  .nwChecks button:hover,
+  .nwOptions button:not(:disabled):hover,
+  .nwJournal nav button:not(:disabled):hover {
+    filter: brightness(1.15);
+    border-color: #baf3df91;
+  }
+}
+@media (max-width: 870px), (max-height: 650px) {
+  #fModal[data-kind^='net'] {
+    --nwTop: 50px;
+    --edge: 13px;
+  }
+  #fModal[data-kind='netMap'] .fDialogTop {
+    padding: 5px 11px;
+    gap: 6px;
+  }
+  .nwBoard {
+    grid-template-columns: minmax(0, 1fr) min(46%, 330px);
+    height: calc(100vh - var(--nwTop) - 24px);
+    max-height: 558px;
+  }
+  .nwPaper {
+    width: min(100%, calc((100vh - var(--nwTop) - 24px) * 1.25));
+  }
+  .nwPlan .nwDetails {
+    padding-top: 8px;
+    gap: 7px;
+  }
+  .nwForecast {
+    gap: 4px;
+    padding: 8px 0;
+  }
+  .nwRisk {
+    margin: 0;
+  }
+  .nwRules {
+    gap: 5px;
+  }
+  .nwFooter {
+    padding: 8px var(--edge);
+  }
+  .nwNames h2 {
+    font-size: 17px;
+  }
+  .nwLegend,
+  .nwCount,
+  .nwTime,
+  .nwLines {
+    font-size: 11px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .nwTime,
+  .nwCount {
+    top: 7px;
+  }
+  .nwLegend,
+  .nwLines {
+    bottom: 7px;
+  }
+  .nwCount,
+  .nwLines {
+    right: 7px;
+  }
+  .nwTime,
+  .nwLegend {
+    left: 7px;
+  }
+  .nwPin {
+    gap: 0;
+    min-height: 43px;
+    min-width: 59px;
+  }
+  .nwPin i {
+    width: 22px;
+    font-size: 13px;
+  }
+  .nwPin i svg {
+    width: 14px;
+  }
+  .nwPin b {
+    font-size: 12px;
+    padding: 1px 6px;
+  }
+}
+@media (max-width: 699px) and (min-height: 475px), (max-aspect-ratio: 9/10) {
+  #fModal[data-kind='netMap'] {
+    width: min(96vw, 624px);
+    max-width: calc(100% - 10px);
+  }
+  .nwBoard {
+    height: calc(100vh - var(--nwTop) - 24px);
+    max-height: 1000px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .nwPaper {
+    width: min(100%, calc((100vh - var(--nwTop) - 255px) * 1.25));
+  }
+  .nwNames h2 {
+    font-size: 18px;
+  }
+  .nwPlan .nwDetails {
+    gap: 5px;
+  }
+  .nwForecast {
+    gap: 3px;
+    padding: 7px 0;
+  }
+  .nwRules {
+    gap: 6px;
+  }
+  .nwFooter {
+    padding: 7px var(--edge) 9px;
+  }
+}
+
+/* Radio panels use the same illustrations as the collected expedition log. */
+#fModal[data-kind='netSignal'] {
+  width: min(94vw, 560px);
+}
+.nwRadio {
+  display: grid;
+  grid-template-columns: 100%;
+  background: linear-gradient(150deg, #1d3748, #102233);
+}
+.nwScene,
+.nwPainting {
+  position: relative;
+  overflow: hidden;
+}
+.nwScene {
+  height: min(29vh, 276px);
+}
+.nwPainting {
+  position: absolute;
+  inset: 0;
+}
+.nwPainting:before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 103%;
+  aspect-ratio: 561/350;
+  transform: translate(-50%, -50%);
+  background: url(asset:frontier-events.webp) var(--cropX) var(--cropY) / 200% 400% no-repeat;
+}
+.nwPainting:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #07141fee 1%, #05162683 22%, transparent 58%);
+}
+.nwScene > div:last-child {
+  position: absolute;
+  left: var(--edge);
+  bottom: 14px;
+  text-shadow: 0 2px 6px #041427;
+}
+.nwScene span,
+.nwGuide h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brass);
+  font-size: 14px;
+}
+.nwScene h2 {
+  color: #fff7e2;
+  font-size: clamp(23px, 2.4vw, 36px);
+  margin: 7px 0 0;
+  letter-spacing: 0.08em;
+  line-height: 1.16;
+}
+.nwScript {
+  padding: var(--edge);
+}
+.nwScript > p,
+.nwGuide p,
+.nwLetter p {
+  line-height: 1.75;
+  color: #eef8fc;
+  letter-spacing: 0.034em;
+  font-size: 15px;
+  margin: 12px 0 18px;
+}
+.nwSignalInfo {
+  color: var(--leaf);
+  font-size: 14px;
+  font-weight: 650;
+}
+.nwSignalInfo span {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 500;
+}
+.nwOptions {
+  display: grid;
+  gap: 9px;
+}
+.nwOptions button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #ffd39170;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #534035, #392e30);
+  padding: 13px 15px;
+  min-height: 60px;
+  color: var(--brass);
+  text-align: left;
+}
+.nwOptions button:first-child {
+  background: linear-gradient(100deg, #184843, #163337);
+  border-color: #7beab789;
+  color: var(--leaf);
+}
+.nwOptions button span {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+}
+.nwOptions button small {
+  color: #fff9eb;
+  line-height: 1.52;
+  font-size: 14px;
+}
+.nwOptions button:disabled {
+  opacity: 0.55;
+}
+.nwJournal nav,
+.nwStamps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.nwJournal nav button {
+  border: 1px solid #b1dbf345;
+  border-radius: 10px;
+  background: #102234;
+  color: #dcebf7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  min-height: 45px;
+  padding: 4px;
+}
+.nwJournal nav button[aria-pressed='true'] {
+  color: var(--brass);
+  background: #453934;
+  border-color: var(--brass);
+}
+.nwJournal nav button:disabled {
+  opacity: 0.42;
+}
+.nwIcon {
+  color: var(--stamp);
+  display: grid;
+  place-items: center;
+}
+.nwLetter {
+  margin: 16px 0;
+  background: linear-gradient(120deg, #fff1ce, #ffe4ba);
+  color: #623c24;
+  border-radius: 12px;
+  padding: 18px 22px;
+  box-shadow: inset 0 2px 0 #fff;
+}
+.nwLetter small {
+  color: #774622;
+  font-weight: 750;
+  display: block;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #683d1f58;
+}
+.nwLetter p {
+  color: #372921;
+  margin-bottom: 0;
+}
+.nwMetrics {
+  gap: 4px;
+  text-align: center;
+}
+.nwMetrics span {
+  flex: 1;
+  color: var(--dim);
+  font-size: 13px;
+}
+.nwMetrics b {
+  display: block;
+  color: #ffdea4;
+  font-size: 18px;
+  margin-top: 3px;
+}
+.nwJournal h3 {
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  margin: 20px 0 10px;
+}
+.nwJournal h3 small {
+  color: var(--dim);
+  font-size: 13px;
+}
+.nwStamps {
+  margin-bottom: 13px;
+}
+.nwStamps > div {
+  position: relative;
+  aspect-ratio: 1.66;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.nwStamps b {
+  color: #fff0d6;
+  position: relative;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  padding: 3px 0;
+  text-shadow: 0 2px 3px #001c;
+}
+.nwStamps .unseen .nwPainting {
+  opacity: 0.36;
+  filter: grayscale(1);
+}
+.nwStamps .unseen b {
+  color: #b6c8d8;
+}
+.nwRecord {
+  border-top: 1px solid #afdbf22e;
+  gap: 12px;
+  padding: 11px 0;
+}
+.nwRecord b {
+  font-size: 14px;
+  font-weight: 670;
+  color: #fff4db;
+}
+.nwRecord p,
+.nwRecord small {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.nwRecord small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--leaf);
+}
+.nwGuide h3 {
+  margin: 20px 0 7px;
+  font-size: 16px;
+}
+.nwGuide p {
+  margin: 0;
+  color: #d8eaff;
+}
+.nwGuide > .nwBtn,
+.nwJournal > .nwBtn {
+  width: 100%;
+  margin-top: 17px;
+}
+@media (min-aspect-ratio: 13/10) and (max-height: 590px) {
+  #fModal[data-kind='netSignal'] {
+    width: min(96vw, 880px);
+  }
+  .nwRadio {
+    grid-template-columns: 38% minmax(0, 1fr);
+  }
+  .nwScene {
+    height: 100%;
+    min-height: 210px;
+  }
+  .nwScene .nwPainting:before {
+    height: max(103%, max(27vw, 210px));
+    width: auto;
+    min-width: 103%;
+  }
+  .nwScript {
+    padding: 11px 13px;
+  }
+  .nwScript > p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 7px 0 10px;
+  }
+  .nwOptions {
+    gap: 6px;
+  }
+  .nwOptions button {
+    padding: 6px 10px;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .nwOptions button span {
+    font-size: 14px;
+  }
+  .nwOptions button small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 610px) {
+  #fModal[data-kind^='net'] {
+    --nwTop: 48px;
+    --edge: 11px;
+  }
+  #fModal:is([data-kind='netMap'], [data-kind='netSignal']) .fDialogTop {
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  #fModal[data-kind='netMap'] #fTitle {
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  #fModal .nwBtn.nwTool,
+  #fModal .nwHelp {
+    font-size: 12px;
+    padding: 3px 7px;
+    min-height: 36px;
+    border-radius: 9px;
+    min-width: 32px;
+  }
+  .nwBtn.nwTool svg {
+    width: 15px;
+  }
+  .nwTime,
+  .nwCount,
+  .nwLegend,
+  .nwLines {
+    font-size: 10px;
+    padding-block: 2px;
+  }
+  .nwNames > .nwBtn {
+    font-size: 12px;
+    min-height: 35px;
+    padding: 4px 9px;
+  }
+  .nwNames h2 {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .nwChoice button,
+  .nwChecks button {
+    font-size: 13px;
+    padding: 3px 6px;
+  }
+  .nwRisk b,
+  .nwForecast span,
+  .nwForecast p,
+  .nwRules p,
+  .nwHint {
+    font-size: 12px;
+  }
+  .nwPin b {
+    font-size: 11px;
+    padding: 1px 5px;
+  }
+  .nwScene {
+    height: min(49vw, 28vh);
+  }
+  .nwScript > p {
+    font-size: 14px;
+    margin: 10px 0 13px;
+  }
+  .nwOptions button {
+    gap: 8px;
+    padding: 9px;
+    min-height: 54px;
+  }
+  .nwOptions button span {
+    font-size: 14px;
+  }
+  .nwOptions button small,
+  .nwJournal nav button {
+    font-size: 13px;
+  }
+  .nwStamps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nwJournal nav button {
+    gap: 4px;
+    padding: 2px;
+  }
+  .nwJournal nav svg {
+    width: 16px;
+  }
+  .nwJournal nav {
+    gap: 5px;
+  }
+  .nwRecord {
+    gap: 6px;
+  }
+  .nwMetrics span {
+    font-size: 11px;
+  }
+  .nwMetrics b {
+    font-size: 15px;
+  }
+  .nwLetter {
+    padding: 12px 15px;
+  }
+}
+@media (max-width: 379px) {
+  #fModal .nwBtn.nwTool svg {
+    display: none;
+  }
+  #fModal .nwBtn.nwTool {
+    padding-inline: 6px;
+  }
+  #fModal[data-kind='netMap'] #fTitle {
+    font-size: 14px;
+  }
+  .nwScene > div:last-child {
+    bottom: 9px;
+  }
+  .nwScript > p {
+    line-height: 1.6;
+  }
+}
+@media (max-width: 650px) and (max-height: 474px) {
+  #fModal[data-kind='netMap'] {
+    width: 98vw;
+    overflow: auto;
+  }
+  .nwBoard {
+    min-width: 0;
+    height: calc(100vh - var(--nwTop) - 24px);
+    grid-template-columns: minmax(0, 1fr) min(48%, 280px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .nwPaper {
+    width: min(100%, calc((100vh - var(--nwTop) - 24px) * 1.25));
+  }
+  .nwPin b {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+  .nwPin {
+    min-width: 48px;
+  }
+  .nwPin i {
+    width: 19px;
+    font-size: 10px;
+  }
+  .nwTime,
+  .nwCount,
+  .nwLegend,
+  .nwLines {
+    font-size: 10px;
+    padding: 2px 4px;
+    gap: 1px;
+  }
+  .nwLegend {
+    display: none;
+  }
+  .nwNames h2 {
+    font-size: 14px;
+  }
+  .nwNames > .nwBtn,
+  .nwChoice button {
+    font-size: 12px;
+  }
+  .nwNames button svg,
+  .nwChoice button svg {
+    display: none;
+  }
+  .nwPlan .nwDetails {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .nwForecast b {
+    font-size: 13px;
+  }
+  .nwForecast p,
+  .nwForecast span,
+  .nwForecast .nwRisk b,
+  .nwChecks button {
+    font-size: 11px;
+  }
+  .nwFooter {
+    gap: 6px;
+    padding: 6px;
+  }
+  #fModal .nwFooter .nwBtn {
+    font-size: 13px;
+    padding: 3px 6px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 540px) and (max-height: 474px) {
+  .nwBoard {
+    display: block;
+    height: auto;
+    max-height: none;
+  }
+  .nwPlan {
+    display: block;
+  }
+  .nwPlan .nwDetails {
+    overflow: visible;
+  }
+  .nwPaper {
+    width: min(100%, 360px);
+  }
+  .nwFooter {
+    position: sticky;
+    bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nwEdge .nwSweep,
+  .nwPin.focus i:before {
+    animation: none !important;
+  }
+}
+.nwDuty {
+  color: #a7fce3;
+  background: none;
+  font-size: inherit;
+  text-decoration: underline;
+  padding: 4px 6px;
+}
+#fModal .nwSetup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid #7ddac571;
+  background: #103e45;
+  color: #c5f8e6;
+  font-size: 13px;
+  border-radius: 10px;
+  padding: 4px 11px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#fModal .nwSetup[hidden] {
+  display: none;
+}
+@container (max-width: 385px) {
+  #fModal .nwSetup {
+    gap: 4px;
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  #fModal .nwSetup + .nwBtn.primary {
+    font-size: 14px;
+    padding: 6px 9px;
+    gap: 7px;
+  }
+}
+@container (max-width: 349px) {
+  .nwFooter {
+    gap: 7px;
+    padding-inline: 8px;
+  }
+  #fModal .nwSetup + .nwBtn.primary svg:last-child,
+  #fModal .nwFooter .nwBtn:first-child:not(.primary) svg {
+    display: none;
+  }
+  #fModal .nwFooter .nwBtn {
+    padding-inline: 7px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@container (max-width: 289px) {
+  #fModal .nwSetup {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10px;
+    min-height: 40px;
+    padding: 1px 5px;
+  }
+  #fModal .nwSetup + .nwBtn.primary {
+    font-size: 13px;
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  #fModal .nwSetup + .nwBtn.primary svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 369px) {
+  .nwLegend span {
+    display: none;
+  }
+}

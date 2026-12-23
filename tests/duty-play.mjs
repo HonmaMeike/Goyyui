@@ -12,6 +12,35 @@ await journey(async ({ p, cmd, load, state, shot, wait, select, data, key, touch
   await shot('duty-start')
   const line = p.locator('.fDutyList')
   const page = (i) => cmd('dutyPage', i)
+  // Momentum and scroll snapping can outlast the nominal animation time on
+  // a software renderer. Wait for forward motion, a stable position, and
+  // the actual end-stop state before considering another touch.
+  const scrolled = (from) =>
+    line.evaluate(
+      (row, from) =>
+        new Promise((resolve, reject) => {
+          const timeout = setTimeout(
+            () => reject(new Error('Duty strip failed to settle after ' + from)),
+            20000,
+          )
+          let last = from,
+            still = 0
+          function measure() {
+            const x = row.scrollLeft
+            const end = x >= row.scrollWidth - row.clientWidth - 1
+            still = x === last ? still + 1 : 0
+            if (x > from && still >= 3 && row.nextElementSibling.disabled === end) {
+              clearTimeout(timeout)
+              resolve()
+              return
+            }
+            last = x
+            requestAnimationFrame(measure)
+          }
+          requestAnimationFrame(measure)
+        }),
+      from,
+    )
   const bounds = async () => {
     await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
     const issues = await p.evaluate(() => {
@@ -66,11 +95,13 @@ await journey(async ({ p, cmd, load, state, shot, wait, select, data, key, touch
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await wait('document.querySelector(".fDutyList").scrollLeft>30')
+    await scrolled(0)
   }
   const next = p.locator('[data-f=dutyPage][data-id="1"]')
   for (let i = 0; i < 14 && (await next.isEnabled()); i++) {
+    const from = await line.evaluate((row) => row.scrollLeft)
     await page(1)
-    await p.waitForTimeout(500)
+    await scrolled(from)
   }
   await wait('document.querySelector(\'[data-f=dutyPage][data-id="1"]\').disabled')
   await bounds()

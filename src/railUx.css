@@ -549,21 +549,35 @@
   }
 }
 
-/* Keep the frontier prompt and camera relative to the unobscured field. */
-#game.fleet #fChallenge,
-.fArena .cameraTools {
-  position: relative;
-  inset: auto;
+/* The camera toolbar grows when the player opens a lens or turns the
+   camera. Let the buttons share the same row, leaving gaps aimable. */
+.fFieldTools {
+  display: flex;
+  gap: clamp(5px, 1vw, 14px);
+  align-items: flex-start;
   align-self: start;
   grid-area: 2/1;
   z-index: 2;
   margin-top: 7px;
+  pointer-events: none;
+}
+.fFieldTools button {
+  pointer-events: auto;
+}
+.fDestinations {
+  display: flex;
+  gap: inherit;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 #game.fleet #fChallenge {
-  justify-self: start;
+  position: static;
 }
-.fArena .cameraTools {
-  justify-self: end;
+.fFieldTools > .cameraTools,
+.fFieldTools > .htEntry {
+  flex: none;
 }
 .cameraTools {
   display: flex;

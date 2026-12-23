@@ -76,7 +76,7 @@ async function check(page) {
         if (n.scrollWidth > n.clientWidth + 1) issues.push([name(n), 'width', n.clientWidth, n.scrollWidth])
       }
       const hot = match(
-        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button,.vWayTools button,.vCabTop button,.vRoomNav button,.vSeatTags button,.fRangeGo,.fOrbit button,.fRange button,.cameraTools button',
+        '#library button[data-ui],.fTop button,.fNav button,.fToggles button,.fBattleTop>button,.fBattleBar button,#fChallenge,#nwEntry,.htEntry,.fDialogTop button,.fHeading button,.fFilters input,.fFilters select,.fRosterCount button,.vWayTools button,.vCabTop button,.vRoomNav button,.vSeatTags button,.fRangeGo,.fOrbit button,.fRange button,.cameraTools button',
       )
       for (const n of hot) {
         const r = bounds(n)

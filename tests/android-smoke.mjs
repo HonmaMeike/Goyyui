@@ -44,6 +44,7 @@ function tap(el) {
 }
 async function find(label, options = {}) {
   let confirmed = false
+  let launcherPosition = ''
   for (let i = 0; i < (options.attempts || 8); i++) {
     await delay(800)
     try {
@@ -124,6 +125,13 @@ async function find(label, options = {}) {
       if (el) {
         if (options.launcher) {
           assert.equal(el.text || el['content-desc'], '末日列车')
+          // During a cold launch, the app drawer inserts a suggestions row.
+          // Wait for the real icon bounds to settle before tapping.
+          if (el.bounds !== launcherPosition) {
+            launcherPosition = el.bounds
+            continue
+          }
+          notify('Stable app drawer icon at ' + launcherPosition)
           shot('00-launcher')
         }
         if (options.file) console.log('Selecting ' + el['resource-id'] + ' ' + el.bounds + ' in ' + observed)
@@ -197,6 +205,7 @@ try {
     await start()
     await find('列车巡航', { tap: true })
     await delay(3000)
+    await pauseForTree()
     await find('智能值守已关闭', { tap: true, cockpit: true })
     await find('开启值守', { tap: true })
     await find('关闭值守', { legacyToggle: true })
@@ -240,6 +249,190 @@ try {
   await find('列车巡航')
   console.log('WebView loaded the offline home screen')
   shot('01-home')
+  // In a moving scene an accessibility dump can wait indefinitely for
+  // idle on older WebViews. Check the real map between stretches of play.
+  const atStation = async (name, firstWait = 25500) => {
+    for (let i = 0; i < 10; i++) {
+      await delay(i ? 12000 : firstWait)
+      sh('input', 'keyevent', 'KEYCODE_N')
+      await find('手记', { attempts: 6 })
+      if (observed.includes('自选经停') || observed.includes(name + '，当前车站')) {
+        await find(name + '，当前车站')
+        return
+      }
+      sh('input', 'keyevent', 'KEYCODE_BACK')
+      await delay(700)
+    }
+    assert.fail('did not reach ' + name + ' • ' + observed)
+  }
+  if (process.env.RAIL_ENCOUNTER) {
+    // All progress here starts with the shipped three-car train. No imported
+    // save, clock manipulation or direct access to private WebView storage.
+    assert(!previous && !preview && ['eclipse', 'intercept'].includes(process.env.RAIL_ENCOUNTER))
+    const sun = process.env.RAIL_ENCOUNTER === 'eclipse'
+    const city = sun ? '终焉之城' : '荒原要塞'
+    const press = async (key) => {
+      sh('input', 'keyevent', 'KEYCODE_' + key)
+      await delay(1100)
+    }
+    const chooseStation = async (label, short) => {
+      // Only tap after the modal has opened and the full map is visible.
+      await find('自选经停')
+      const pin = await find(label)
+      notify('Choosing ' + label + ' at ' + pin.bounds)
+      tap(pin)
+      await delay(1150)
+      shot(label === city ? '44-pin' : '40-pin')
+      await find('1 · ' + short)
+    }
+    await find('荒原铁路', { tap: true })
+    await chooseStation('火山隧道', '隧道')
+    await find('在预报和行车设置间切换', { tap: true })
+    await find('逐关前进', { tap: true })
+    await find('留在第 1 关')
+    shot('40-volcano')
+    await find('发车 · 1 站', { tap: true })
+    await find('接通地线', { attempts: 32 })
+    shot('41-relay')
+    await find('接通地线', { tap: true })
+    await atStation('火山隧道')
+    shot('42-junction')
+    notify('PASS reached the volcano on the first wave after the storm relay')
+    await press('BACK')
+    await press('2')
+    await delay(900)
+    shot('43-garage')
+    await find('升 1 级', { tap: true })
+    await find('车头 Lv.2')
+    shot('43-engine')
+    await press('1')
+    await press('A')
+    await find('开启值守', { tap: true })
+    await find('关闭值守')
+    await press('BACK')
+    await press('N')
+    await chooseStation(city, sun ? '终焉' : '要塞')
+    await find('高风险', { tap: true })
+    await find('敌人耐久 +28%')
+    shot('44-approach')
+    await find('发车 · 1 站', { tap: true })
+    const accept = sun ? '迎战日轮' : '并轨反击'
+    await find(accept, { attempts: 32 })
+    shot('45-offer')
+    await find(accept, { tap: true })
+    await delay(sun ? 2700 : 9000)
+    shot('46-encounter')
+    await delay(sun ? 5500 : 12000)
+    shot('47-defense')
+    if (!sun) {
+      await find('追猎战报', { attempts: 72 })
+      await find('追猎成功')
+      await find('本段炮伤 +25%')
+      shot('48-pursuit')
+      await find('返回原线路', { tap: true })
+      await delay(2200)
+      shot('49-resumed')
+    }
+    await atStation(city, sun ? 20000 : 25500)
+    shot('50-destination')
+    await find('手记', { tap: true })
+    await find('站台来信 · ' + city)
+    shot('51-letter')
+    sh('input', 'swipe', '335', '1110', '335', '395', '450')
+    await find(sun ? '击落日轮 1' : '反击成功 1')
+    shot('52-award')
+    notify(
+      'PASS starter train, level 2 engine, captain and first ' +
+        process.env.RAIL_ENCOUNTER +
+        ' logged at ' +
+        city,
+    )
+    process.exit(0)
+  }
+  if (process.env.RAIL_NETWORK_TRIAL === '1') {
+    // Use real accessibility nodes and the release clock throughout. Starting
+    // a journey, force-stopping mid-call, then finishing the same section
+    // covers both the new save fields and the older cruise on the device.
+    assert(!preview)
+    const restart = async () => {
+      sh('input', 'keyevent', 'KEYCODE_HOME')
+      await delay(1550)
+      sh('am', 'force-stop', pkg)
+      await start()
+    }
+    await find('荒原铁路', { tap: true })
+    await find('自选经停')
+    shot('30-chart')
+    await find('幸存者都市')
+    await find('发车 · 1 站')
+    sh('cmd', 'window', 'user-rotation', 'lock', '1')
+    await delay(1950)
+    await find('手记')
+    shot('31-chart', true)
+    sh('cmd', 'window', 'user-rotation', 'lock', '0')
+    await delay(1950)
+    await find('发车 · 1 站', { tap: true })
+    await find('牵引救援', { attempts: 32 })
+    await find('战斗暂停')
+    shot('32-radio')
+    await restart()
+    await find('列车巡航', { tap: true })
+    await find('牵引救援', { attempts: 32, cockpit: true })
+    shot('33-recovered')
+    notify('PASS map rotation and unanswered survivor signal after process death')
+    await find('牵引救援', { tap: true })
+    await delay(8700)
+    shot('34-escort')
+    await atStation('幸存者都市')
+    await find('手记', { tap: true })
+    await find('站台来信 · 幸存者都市')
+    shot('35-letter')
+    sh('input', 'swipe', '335', '1110', '335', '395', '450')
+    await find('牵引救援 1')
+    shot('36-log')
+    await restart()
+    if (previous) await find('值守中')
+    await find('幸存者都市')
+    shot('37-home')
+    notify('PASS station letter, one rescued coach and persistent city after restart')
+    await find('列车巡航', { tap: true })
+    await delay(4100)
+    sh('input', 'keyevent', 'KEYCODE_P')
+    await find('继续战斗', { cockpit: true })
+    shot('38-paused')
+    const keys = process.env.RAIL_NETWORK_KEYS === '1'
+    if (keys) sh('input', 'keyevent', 'KEYCODE_H')
+    else await find('自由视角', { tap: true })
+    await delay(1350)
+    shot(keys ? '38-head' : '38-free')
+    // In a paused fight WebView 124 can keep the old accessibility tree
+    // even after the buttons have visibly moved. Check the same camera
+    // in both orientations, including a real input in landscape.
+    sh('cmd', 'window', 'user-rotation', 'lock', '1')
+    await delay(2100)
+    shot('38-wide', true)
+    await find('视角回正')
+    if (keys) sh('input', 'keyevent', 'KEYCODE_X')
+    else await find('切换镜头，当前侧追', { tap: true })
+    await delay(1250)
+    shot('38-wide-head', true)
+    sh('cmd', 'window', 'user-rotation', 'lock', '0')
+    await delay(2100)
+    shot('38-orbit')
+    await find('切换镜头，当前车头')
+    await find('视角回正', { tap: true })
+    await delay(1200)
+    shot('38-centered')
+    await find('自由视角', { tap: true })
+    await delay(1400)
+    shot('38-tools')
+    notify('PASS ' + (keys ? 'H and X' : 'touch') + ' switch camera across rotation and recenter by touch')
+    await find('钢铁追猎', { tap: true })
+    await find('开始追猎')
+    shot('39-hunt')
+    notify('PASS open pursuit by touch with free camera, lens switch and recenter all visible')
+    process.exit(0)
+  }
   if (process.env.RAIL_WORKSHOP_TRIAL === '1') {
     // Let the captain protect the crate. Use the Android controls to fit
     // the earned component and check its hardpoint again after process death.
@@ -549,10 +742,57 @@ try {
         notify('Main thread • ' + frames.slice(0, 16).join(' ').slice(0, 1320))
       }
     }
-    const errors = sh('logcat', '-t', '400', '-d', '-v', 'brief')
+    // Keep only system reason codes and graphics failures from this empty
+    // test emulator. Filter out network details and UI Automator launches.
+    try {
+      const reasons = sh('dumpsys', 'activity', 'exit-info', pkg)
+        .split('\n')
+        .filter((line) => /reason=\d+/.test(line))
+        .slice(0, 4)
+        .map(
+          (line) =>
+            line.match(
+              /reason=\d+\s*(?:\([^)]+\))?(?:\s+subreason=\d+\s*(?:\([^)]+\))?)?(?:\s+status=\d+)?/,
+            )?.[0],
+        )
+        .filter(Boolean)
+      if (reasons.length) notify('Process exit reasons • ' + reasons.join(' / '))
+      const lifecycle = sh(
+        'logcat',
+        '-b',
+        'events',
+        '-d',
+        '-v',
+        'brief',
+        'am_kill:I',
+        'am_proc_died:I',
+        'am_crash:I',
+        'am_anr:I',
+        '*:S',
+      )
+        .split('\n')
+        .filter(
+          (line) =>
+            (line.includes(pkg) || line.includes('com.google.android.webview')) &&
+            !/https?:|Authorization|Bearer |token=|password/i.test(line),
+        )
+        .slice(-8)
+        .map((line) => line.slice(0, 155))
+      if (lifecycle.length) notify('Android process events • ' + lifecycle.join(' / '))
+      const provider = sh('dumpsys', 'webviewupdate')
+        .split('\n')
+        .find((line) => line.includes('Current WebView package'))
+      if (provider) notify('WebView after failure • ' + provider.trim().slice(0, 150))
+    } catch {
+      /* Older Android images may lack exit-info. */
+    }
+    const errors = sh('logcat', '-t', '3200', '-d', '-v', 'brief')
       .split('\n')
-      .filter((s) =>
-        /chromium|WebViewFactory|FATAL EXCEPTION|AndroidRuntime|Renderer process|CONSOLE/.test(s),
+      .filter(
+        (s) =>
+          /chromium|WebViewFactory|FATAL EXCEPTION|E\/AndroidRuntime|Renderer process|CONSOLE|Fatal signal|ANR in io.github.honmameike|Killing .*lasttrain|lowmemorykiller|has died: .*lasttrain/.test(
+            s,
+          ) && !/https?:|Authorization|Bearer |token=|password|InitDefaultPublicLibraries/i.test(s),
       )
       .map((s) => s.slice(0, 170))
       .slice(-10)

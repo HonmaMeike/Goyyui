@@ -1,3 +1,4 @@
+import { networkDefaults, visited, countBits, tracks } from './railNetwork.js'
 import { huntDefaults, beaten, recovered } from './huntData.js'
 import { tuning } from './fleetArsenal.js'
 import { freightDefaults, receiveSupplies, stock, alloyDiscount } from './fleetSupply.js'
@@ -46,7 +47,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 7,
+    format: 8,
+    network: networkDefaults(now),
     hunt: huntDefaults(),
     freight: freightDefaults(),
     gear: gearDefaults(),
@@ -630,6 +632,38 @@ export const goals = [
     target: 6,
     reward: { stars: 400, tickets: 4 },
     metric: (s) => s.hunt.records.filter((r) => r.intact).length,
+  },
+  {
+    id: 'traverse',
+    name: '八站重逢',
+    desc: '沿荒原铁路抵达全部车站',
+    target: 8,
+    reward: { tickets: 3, medals: 8 },
+    metric: visited,
+  },
+  {
+    id: 'siding',
+    name: '重绘时刻表',
+    desc: '走过全部主线与联络线',
+    target: tracks.length,
+    reward: { stars: 200, coins: 900 },
+    metric: (s) => countBits(s.network.lines),
+  },
+  {
+    id: 'letters',
+    name: '八段电波',
+    desc: '带着不同类别的沿途事件记录到站',
+    target: 8,
+    reward: { stars: 120, tickets: 2 },
+    metric: (s) => countBits(s.network.signals),
+  },
+  {
+    id: 'eclipse',
+    name: '日落之前',
+    desc: '击破隐藏首领归零日轮并到站',
+    target: 1,
+    reward: { tickets: 2, medals: 5 },
+    metric: (s) => s.network.guards,
   },
   {
     id: 'arsenal',

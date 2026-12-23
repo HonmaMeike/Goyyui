@@ -1,4 +1,15 @@
 import { stats, clearStage, plus, travel } from './fleetState.js'
+import { currentLeg, cancelItinerary } from './railNetwork.js'
+import {
+  readSignal,
+  respond,
+  weatherAt,
+  frontierPower,
+  frontierSpeed,
+  frontierDamage,
+  frontierRegen,
+  settleLeg,
+} from './roadEvents.js'
 import { activate } from './fleetTalents.js'
 import { launch, landShots, isHeavy, armorFactor } from './ballistics.js'
 import {
@@ -27,9 +38,8 @@ export function difficulty(n) {
   return 1 + 0.195 * d + 0.016 * d * d
 }
 // Waves are reproducible after a reload and identical in tests and 3D combat.
-export function wave(n) {
+export function wave(n, region = zone(n)) {
   const table = [],
-    region = zone(n),
     boss = isBoss(n)
   for (let row = 0; row < 5; row++) {
     const air = region === 'lake' || region === 'wind'
@@ -167,10 +177,15 @@ export class Expedition {
   }
   start() {
     this.stage = this.s.stage
-    this.region = zone(this.stage)
+    this.leg = currentLeg(this.s)
+    this.departWins = this.s.wins
+    this.region = this.leg?.region || zone(this.stage)
+    this.answered = false
+    this.waiting = false
+    this.charged = false
     this.dealt = this.taken = 0
     this.incoming = { air: 0, heavy: 0, boss: 0, hits: 0 }
-    this.wave = wave(this.stage)
+    this.wave = wave(this.stage, this.region)
     this.time = 0
     this.cursor = 0
     this.defeated = 0
@@ -184,6 +199,7 @@ export class Expedition {
     this.shield = 0
     this.kit = null
     this.refit()
+    if (this.leg?.to === 0) this.shield = this.kit.hp * 0.12
     this.breakTime = 0
     this.result = null
     this.lastShot = null
@@ -207,29 +223,32 @@ export class Expedition {
     }
   }
   jump(n, auto) {
-    if (!travel(this.s, n, auto)) return false
+    if (this.s.network.plan || !travel(this.s, n, auto)) return false
     this.start()
     return true
   }
   advanceWave() {
     while (this.cursor < this.wave.length && this.time >= this.wave[this.cursor].at) {
       const lane = this.cursor++,
-        { kind, side } = this.wave[lane],
+        { kind, side, wing, warden } = this.wave[lane],
         m = monsters[kind],
         anvil = kind === 'queen'
-      const hp = Math.round(m.life * difficulty(this.stage))
+      const hp = Math.round(
+        (warden ? 790 : wing ? 78 : m.life) * difficulty(this.stage) * (this.leg?.risk ? 1.28 : 1),
+      )
       const pos = (this.stage + lane * 5 + Math.floor(lane / 4)) % this.s.cars.length
-      const goal = anvil ? 0 : carX(this.s.cars.length, pos) + Math.sin(lane * 13.7) * 1.6
+      const goal = wing ? wing * 4 : anvil ? 0 : carX(this.s.cars.length, pos) + Math.sin(lane * 13.7) * 1.6
       this.enemies.push({
         id: ++this.index,
         kind,
         side,
         region: this.region,
+        ...(warden ? { warden: true, phase: 1 } : wing ? { wing } : {}),
         rage: 0,
-        x: goal * 0.7 + Math.cos(lane * 3.47) * 2.72,
+        x: warden ? 0 : wing ? goal * 1.35 : goal * 0.7 + Math.cos(lane * 3.47) * 2.72,
         goal,
         z: side * ((side > 0 ? 6.35 : 7.25) + (lane % 4) * 0.65),
-        y: airborne({ kind, region: this.region }) ? 3 : anvil ? 1.66 : 0.73 * m.size,
+        y: warden ? 2.45 : airborne({ kind, region: this.region }) ? 3 : anvil ? 1.66 : 0.73 * m.size,
         hp,
         max: hp,
         age: 0,
@@ -245,7 +264,7 @@ export class Expedition {
     }
   }
   target(id) {
-    if (this.result) return false
+    if (this.result || this.waiting) return false
     this.focus = this.focus === id || !this.enemies.some((e) => e.id === id) ? -1 : id
     return this.focus === id
   }
@@ -253,10 +272,10 @@ export class Expedition {
     if (e.hp <= 0) return 0
     const k = this.kit
     value *= 1 + k.values.biolab
-    value *= weatherPower(this.region, kind, this.time)
+    value *= this.leg ? frontierPower(this, e, kind, armored(e)) : weatherPower(this.region, kind, this.time)
     if (e.kind === 'queen') {
       value *= k.elite
-      if (!(e.region === 'marsh' && kind === 'rail')) value *= 1 - barrier(this, e)
+      if (e.warden || !(e.region === 'marsh' && kind === 'rail')) value *= 1 - barrier(this, e)
     }
     if (armored(e)) value *= k.heavy * (['rail', 'gauss', 'plasma'].includes(kind) ? 1 : 0.81)
     if (airborne(e)) value *= k.air
@@ -266,6 +285,12 @@ export class Expedition {
     this.dealt += Math.min(e.hp, value)
     e.hp -= value
     e.flash = 0.095
+    if (e.warden && e.phase === 1 && e.hp > 0 && e.hp <= e.max * 0.5) {
+      e.phase = 2
+      e.rage = 1
+      e.wait = Math.min(e.wait, 2)
+      this.notify('eclipse', e)
+    }
     if (e.hp <= 0) {
       this.defeated++
       this.s.kills = plus(this.s.kills, 1)
@@ -277,22 +302,25 @@ export class Expedition {
   fire(t, target, c) {
     return fireVolley(this, t, target, c)
   }
+  choose(id) {
+    return respond(this, id)
+  }
   use(key) {
-    if (!Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
+    if (this.waiting || !Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
     if (key === 'pulse') {
       if (!this.enemies.length) return false
       for (const e of this.enemies) {
-        if (e.kind === 'queen' && e.region === 'city') e.exposed = 3
+        if (e.kind === 'queen' && !e.warden && e.region === 'city') e.exposed = 3
         this.hurt(e, this.kit.pulse, 'pulse')
         e.z += e.side * 2
         e.wait = Math.max(e.wait, e.kind === 'queen' ? 3 : 1.2)
         e.mark = false
       }
-      this.cool.pulse = this.kit.pulseCd
+      this.cool.pulse = this.kit.pulseCd * (this.leg?.to === 3 ? 0.8 : 1)
     } else {
       if (this.hp >= this.kit.hp) return false
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
-      this.cool.repair = 16
+      this.cool.repair = weatherAt(this.leg, this.time) === 'mist' ? 12 : 16
     }
     this.notify(key, {})
     return true
@@ -318,7 +346,8 @@ export class Expedition {
       if (e.hp <= 0) return
     }
     const air = airborne(e),
-      high = weatherHigh(this.time)
+      high = !this.leg && weatherHigh(this.time),
+      sky = weatherAt(this.leg, this.time)
     if (air) e.y = 2.85 + 0.24 * Math.sin(e.age * 5)
     if (kind === 'moss' && high && !e.burn && !e.embers.length)
       e.hp = Math.min(e.max, e.hp + e.max * 0.04 * dt)
@@ -326,16 +355,27 @@ export class Expedition {
     const step = e.slow ? (kind === 'queen' ? 0.78 : 0.52) : 1
     const range = Math.abs(e.z)
     if (range > m.reach) {
-      const gust = air && this.region === 'lake' && high ? 1.35 : 1
+      const gust = sky === 'snow' ? 0.75 : air && this.region === 'lake' && high ? 1.35 : 1
       e.z = e.side * Math.max(m.reach, range - m.speed * dt * step * 0.73 * gust)
     } else {
-      e.wait -= dt * (e.slow ? 0.8 : 1) * (air && this.region === 'wind' && high ? 1.5 : 1)
+      e.wait -=
+        dt * (e.slow ? 0.8 : 1) * (sky === 'mist' ? 0.82 : air && this.region === 'wind' && high ? 1.5 : 1)
       e.mark = kind === 'queen' && e.wait < 1.6
       if (e.wait <= 0) {
-        e.wait += kind === 'queen' && e.region === 'wind' ? 3 : m.attack
+        e.wait += e.warden
+          ? e.phase === 2
+            ? 3
+            : 4.7
+          : kind === 'queen' && e.region === 'wind'
+            ? 3
+            : m.attack
         e.mark = false
-        const raw = m.damage * Math.sqrt(difficulty(this.stage)) * (1 + e.rage * 0.3)
-        if (kind === 'queen') {
+        const raw =
+          m.damage *
+          Math.sqrt(difficulty(this.stage)) *
+          (1 + e.rage * 0.3) *
+          (this.leg ? frontierDamage(this) : 1)
+        if (kind === 'queen' && !e.warden) {
           if (e.region === 'forge') e.rage = Math.min(3, e.rage + 1)
           if (e.region === 'lake') for (const t of this.kit.turrets) this.cannons.get(t.key).reload += 0.6
         }
@@ -356,10 +396,13 @@ export class Expedition {
     }
   }
   finish(win) {
+    if (this.result || this.waiting) return
     const first = this.stage > this.s.best
     this.advancing = this.s.auto
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
+    const arrival = win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins) : null
     if (!win) {
+      if (this.leg) cancelItinerary(this.s)
       this.s.auto = false
       this.s.stage = Math.max(1, this.stage - 1)
     }
@@ -367,13 +410,14 @@ export class Expedition {
       win,
       first,
       reward,
+      ...(arrival ? { arrival } : {}),
       stage: this.stage,
       timeout: this.time >= this.limit && this.hp > 0,
       dealt: Math.round(this.dealt),
       taken: Math.round(this.taken),
       seconds: Math.round(this.time * 10) / 10,
     }
-    this.breakTime = win ? 2.3 : 4.6
+    this.breakTime = arrival?.terminus ? 4.8 : arrival ? 3.5 : win ? 2.3 : 4.6
     this.notify('result', this.result)
   }
   tick(dt) {
@@ -382,11 +426,22 @@ export class Expedition {
       if (this.breakTime <= 0) this.start()
       return
     }
+    if (this.waiting) return
     this.time += dt
+    if (this.leg) {
+      readSignal(this)
+      if (this.waiting) return
+      if (!this.charged && this.leg.sky === 'storm' && this.time >= 12) {
+        this.charged = true
+        this.cool.pulse = 0
+        this.notify('charged', this.leg)
+      }
+    }
     this.advanceWave()
     landShots(this, dt)
-    this.hp = Math.min(this.kit.hp, this.hp + this.kit.regen * dt)
+    this.hp = Math.min(this.kit.hp, this.hp + (this.kit.regen + (this.leg ? frontierRegen(this) : 0)) * dt)
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
+    const rate = this.leg ? frontierSpeed(this) : 1
     for (const t of this.kit.turrets) {
       const cannon = this.cannons.get(t.key)
       cannon.reload = Math.max(-dt, cannon.reload - dt)
@@ -395,7 +450,7 @@ export class Expedition {
       // focus overrides the delay, even on a very high-level train.
       const target = lock(this.enemies, t.aim, this.focus, 0.55 - Math.min(0.5, this.kit.values.radar))
       if (!target) continue
-      cannon.reload += t.cd * this.fire(t, target, cannon)
+      cannon.reload += (t.cd * this.fire(t, target, cannon)) / rate
     }
     for (const e of this.enemies) if (e.hp > 0 && this.hp > 0) this.move(e, dt)
     this.enemies = this.enemies.filter((e) => e.hp > 0)

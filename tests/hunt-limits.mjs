@@ -1,6 +1,7 @@
 // An isolated stress test of every threat, record, reward and socket.
 // The test has extra construction funds. It is not a progression forecast.
 import assert from 'node:assert/strict'
+import { checkFullDuty } from './network-capacity.mjs'
 import { huntTrain } from './hunt-fixture.mjs'
 import { advanceCar, buildStars } from './gear-fixture.mjs'
 import { stats, install, upgradeSlot, upgrade, autoStaff } from '../src/fleetState.js'
@@ -102,3 +103,4 @@ for (const p of components.keys()) {
 }
 for (const c of s.cars) for (const j of c.mounts.keys()) assert.equal(rigAt(s, c.id, j).parts, 15)
 console.log('PASS', wins(), 'wins,', recovered(s), 'cargo, 240 installed components,', roundTrip(), 'bytes')
+checkFullDuty(s)

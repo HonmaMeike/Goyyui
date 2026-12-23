@@ -70,7 +70,7 @@ test('in-memory export, partial files and higher scores are preserved without me
   assert.equal(a.story.value.wins, 1)
   assert.equal(a.story.value.run, null)
   assert.equal(c.restore(JSON.stringify({ ...parsed, fleet: JSON.parse(prior), story: null })), 'ok')
-  assert.equal(c.fleet.value.run.data.format, 7)
+  assert.equal(c.fleet.value.run.data.format, 8)
   assert.deepEqual(c.fleet.value.run.data.freight, JSON.parse(prior).run.data.freight)
   assert.equal(c.story.value.wins, 1)
 })
