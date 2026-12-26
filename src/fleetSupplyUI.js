@@ -1,7 +1,7 @@
 import { icon } from './icons.js'
 import { portrait } from './fleetCards.js'
 import { action, code } from './fleetPanels.js'
-import { adState, hasRewards } from './gameRewards.js'
+import { adState, hasRewards, placementState } from './gameRewards.js'
 import {
   supplyNames,
   supplyKeys,
@@ -123,7 +123,7 @@ function noticeSheet() {
   <p>反馈与联系 · github.com/HonmaMeike/Goyyui/issues<br>请勿在公开反馈中提交个人信息或存档。</p>${buttons(close())}</article>`
 }
 function adPanel(f, m) {
-  const ad = adState()
+  const ad = placementState(adState(), m.spot)
   if (!hasRewards && !ad.book?.pending) return ''
   if (m.received && ad.state !== 'storage')
     return `<section class="spAd spReceived"><b>补给已入仓</b>${boxList(m.received)}<p>已存入本机进度，不会重复发放。</p></section>`
@@ -157,7 +157,7 @@ function adPanel(f, m) {
       : ad.allowed && ad.state === 'ready'
         ? nativeButton('watch', actionText, 'play', 'fMint')
         : ad.allowed && !['loading', 'initializing'].includes(ad.state)
-          ? nativeButton('prepare', '重新准备视频', 'reset')
+          ? nativeButton('prepare', ad.state === 'idle' ? '准备视频' : '重新准备视频', 'reset')
           : ''
   return `<section class="spAd">
   <div class="spLine"><b>${labels[m.spot]} · ${testLabel(ad)}</b><small>今日可领 ${limit.remaining || 0} 次</small></div>

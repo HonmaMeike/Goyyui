@@ -3,14 +3,19 @@
 import assert from 'node:assert/strict'
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const [serial, file] = process.argv.slice(2)
-const id = 'io.github.honmameike.lasttrain'
-const previous = '0.7.2'
+const base = 'io.github.honmameike.lasttrain'
+let id = base
+const previous = process.env.RAIL_PREVIOUS || '0.7.2'
+assert(['0.7.2', '1.0.1'].includes(previous))
 const scenario = process.env.RAIL_AD_CASE
+const isolated = scenario === 'parallel'
+if (isolated || scenario === 'stable') assert.equal(previous, '1.0.1')
 const extra = Object.freeze({
   cabin: '车内福利',
   workshop: '工坊急件',
@@ -18,7 +23,7 @@ const extra = Object.freeze({
   defeat: '战后补给',
 })
 assert(
-  ['early', 'reward', 'recover', 'load', 'fresh', 'restore', 'turn', ...Object.keys(extra)].includes(
+  ['early', 'reward', 'recover', 'load', 'fresh', 'restore', 'turn', 'parallel', 'stable', ...Object.keys(extra)].includes(
     scenario,
   ),
 )
@@ -40,7 +45,7 @@ const start = async (reopen = false) => {
     '-f',
     reopen ? '0x34000000' : '0x10200000',
     '-n',
-    id + '/' + id + '.TrainActivity',
+    id + '/' + base + '.TrainActivity',
   )
   await delay(reopen ? 1500 : 4600)
 }
@@ -111,6 +116,18 @@ async function find(label, click = false, options = {}) {
     const items = list.filter((e) => matches(e, label) && (!click || e.enabled === 'true'))
     const item = items.find((e) => e.clickable === 'true') || items[0]
     if (item) {
+      // WebView can expose a garage control whose center is behind the
+      // fixed tabs. Scroll the actual panel and read its new bounds first.
+      if (click && options.garage) {
+        const nav = list.find((e) => matches(e, /^乘务$/))
+        const [, top, , bottom] = item.bounds.match(/\d+/g).map(Number)
+        const edge = nav ? Number(nav.bounds.match(/\d+/g)[1]) - 72 : 1710
+        if (top + bottom >= 2 * edge || top === bottom) {
+          assert(!(await sdkVisible()))
+          await shell('input', 'swipe', '460', '1430', '460', '960', '420')
+          continue
+        }
+      }
       // This helper never operates on the SDK's full screen creative.
       if (click) {
         assert(!(await sdkVisible()), 'Refuse an input over an ad')
@@ -128,8 +145,10 @@ async function find(label, click = false, options = {}) {
       const again = list.find((e) => matches(e, /^(?:出发 · )?列车巡航/) && e.clickable === 'true')
       if (again) await tap(again)
     }
-    if (options.scroll && (i === 1 || i === 3))
+    if (options.scroll && (i === 1 || i === 3)) {
+      assert(!(await sdkVisible()))
       await shell('input', 'swipe', '460', '1420', '460', '615', '460')
+    }
     if (
       options.video &&
       list.some((e) =>
@@ -175,6 +194,19 @@ function receiptCounter() {
     },
   }
 }
+// A long test can cross local midnight. Read the emulator's date without
+// changing it. A new day resets availability, never inventory or receipts.
+let freeDay, requestDay
+async function localDay() {
+  const day = await shell('date', '+%Y%m%d')
+  assert.match(day, /^\d{8}$/)
+  return day
+}
+async function checkDaily(day, claimed, reset) {
+  const current = await localDay()
+  assert(day && current >= day)
+  await find(current === day ? claimed : reset)
+}
 let receipts
 async function restoreBeforeAd(pass) {
   await key('BACK')
@@ -188,15 +220,15 @@ async function restoreBeforeAd(pass) {
   await find('确认导入', true)
   await find('设置与存档', true, { cockpit: true })
   await find('物资仓', true, { scroll: true })
-  await find('今日次数已用完')
-  await find('今天已领取')
+  await checkDaily(requestDay, '今日次数已用完', '今日可领 1 次')
+  await checkDaily(freeDay, '今天已领取', '免费领取')
   await find('1,900 铆币')
   receipts.check()
   await shot(pass === 1 ? '11-denied' : '13-denied')
   note(
     'PASS pre-video save import ' +
       pass +
-      ' restored the chosen balance and retained native cap, no repeated reward',
+      ' restored the chosen balance and respected the device date and cap, no repeated reward',
   )
 }
 // Some versions of the demo UMP WebView expose labels but not the
@@ -342,7 +374,8 @@ async function extraPlacement(test) {
       await find(/^车库$/, true)
       await find('试射场')
       await shot('02-garage')
-      await find('配置 1 号炮塔', true, { scroll: true })
+      await find('配置 1 号炮塔', true, { scroll: true, garage: true })
+      await shot('02-hardpoint')
       await find('工坊补给', true, { scroll: true })
     }
   }
@@ -402,10 +435,24 @@ async function extraPlacement(test) {
 assert.equal(process.env.GITHUB_ACTIONS, 'true')
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
 assert.equal(serial, 'emulator-5554')
-assert.match(file, /Last-Train-\d+\.\d+\.\d+-AdTest\.apk$/)
+assert.match(file, /Last-Train-\d+\.\d+\.\d+-AdTest(?:-preview)?\.apk$/)
+assert.equal(file.endsWith('-preview.apk'), isolated)
 const testId = 'ca-app-pub-3940256099942544/5224354917'
 const dex = (await run('unzip', ['-p', file, 'classes*.dex'])).toString('latin1')
 assert.deepEqual([...new Set(dex.match(/ca-app-pub-\d+\/\d+/g))], [testId])
+const manifest = await run('unzip', ['-p', file, 'AndroidManifest.xml'])
+const sampleApp = 'ca-app-pub-3940256099942544~3347511713'
+assert(manifest.includes(sampleApp) || manifest.includes(Buffer.from(sampleApp, 'utf16le')))
+if (basename(file) === 'Last-Train-0.7.3-AdTest.apk') {
+  // The archived APK predates the placement map. Accept only that exact
+  // signed artifact, and still require the sample app and unit checks above.
+  const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
+  assert.equal(sha, '3541e750671598879ca67c6b7c784a688bd1ae02079ddfd6e76858cffed2f40b')
+} else {
+  for (const key of ['daily', ...Object.keys(extra)]) {
+    assert(dex.includes(`"${key}":"${testId}"`), 'Every placement must route to the official sample unit')
+  }
+}
 assert.equal(await shell('getprop', 'ro.kernel.qemu'), '1')
 assert.equal(await shell('pm', 'list', 'packages', id), '')
 try {
@@ -449,18 +496,30 @@ try {
     await find('开启值守', true)
     await find('关闭值守')
     await shell('am', 'force-stop', id)
-    assert.match((await adb('install', '-r', '--no-streaming', file)).toString(), /Success/)
-    await start()
-    await find('值守中')
-    await shot('01-upgraded')
-    note('PASS official update over ' + previous + ' retained watch setting, app ' + (await packageVersion()))
+    if (isolated) {
+      assert.match((await adb('install', '--no-streaming', file)).toString(), /Success/)
+      id = base + '.preview'
+      const installed = (await shell('pm', 'list', 'packages', base)).split('\n')
+      assert.deepEqual(installed.sort(), ['package:' + base, 'package:' + id])
+      await start()
+      await find('列车巡航')
+      assert((await resumed()).includes(id + '/'))
+      await shot('01-isolated')
+    } else {
+      assert.match((await adb('install', '-r', '--no-streaming', file)).toString(), /Success/)
+      await start()
+      await find('值守中')
+      await shot('01-upgraded')
+      note('PASS official update over ' + previous + ' retained watch setting, app ' + (await packageVersion()))
+    }
   }
   await enter()
   await find('广告已关闭')
   await shot('02-box')
   assert(!(await trace()).some((line) => /loading|initializing|UMP/.test(line)))
+  freeDay = await localDay()
   await find('免费领取', true)
-  await find('今天已领取')
+  await checkDaily(freeDay, '今天已领取', '免费领取')
   if (scenario === 'restore') {
     receipts = receiptCounter()
     await backupBeforeAd()
@@ -520,7 +579,7 @@ try {
     await find('网络暂不可用')
     await shot('04-offline')
     await key('BACK')
-    await find('今天已领取')
+    await checkDaily(freeDay, '今天已领取', '免费领取')
     await rotate(1)
     await find('沿线补给站')
     await shot('05-rotation')
@@ -574,12 +633,26 @@ try {
     await find('观看测试广告', false, { tries: 25, video: true })
     note('PASS connection lost after load, show refused, no charge, manual retry succeeded')
   }
+  requestDay = await localDay()
   await find('观看测试广告', true)
   await waitSDK()
   await delay(scenario === 'early' ? 350 : 1800)
   assert(await shot('07-ad'))
   note('PASS real Google AdActivity foreground with official test rewarded unit')
-  if (scenario === 'turn') {
+  if (isolated) {
+    await playToReceipt()
+    await find('2,080 铆币')
+    await shell('am', 'force-stop', id)
+    id = base
+    await start()
+    await find('值守中')
+    await enter()
+    await find('免费领取')
+    await find('1,650 铆币')
+    assert(!(await tree()).some((e) => matches(e, /观看测试广告|测试广告|广告与隐私/)))
+    await shot('10-stable-intact')
+    note('PASS preview earned once, official app kept its settings, balance and unclaimed free pack')
+  } else if (scenario === 'turn') {
     await rotate(1)
     assert(await sdkVisible())
     assert(await shot('07-turn'))
@@ -596,7 +669,7 @@ try {
     await shell('am', 'force-stop', id)
     await start()
     await enter()
-    await find('今日次数已用完')
+    await checkDaily(requestDay, '今日次数已用完', '今日可领 1 次')
     await find('1,900 铆币')
     await restoreBeforeAd(2)
   } else if (scenario === 'early') {
@@ -614,7 +687,7 @@ try {
       'PASS early Android return, zero receipts and no loss of free supplies • ' +
         (await trace()).slice(-6).join(' → '),
     )
-  } else if (scenario === 'recover') {
+  } else if (scenario === 'recover' || scenario === 'stable') {
     // End the process after the actual callback, while the SDK still owns
     // the foreground and before the WebView can acknowledge the receipt.
     for (let i = 0; i < 140; i++) {
@@ -627,11 +700,29 @@ try {
     assert(await sdkVisible())
     await shot('08-interrupt')
     await shell('am', 'force-stop', id)
+    if (scenario === 'stable') {
+      // Reinstall the same-version, SDK-free original before the WebView can
+      // confirm the actual earned ticket. This must not discard or double it.
+      const original = join(process.env.RUNNER_TEMP, 'old-signed.apk')
+      assert.match((await adb('install', '-r', '--no-streaming', original)).toString(), /Success/)
+      for (let pass = 1; pass <= 2; pass++) {
+        await start()
+        await find('值守中')
+        await enter()
+        await find('2,080 铆币')
+        await checkDaily(freeDay, '今天已领取', '免费领取')
+        assert(!(await tree()).some((e) => matches(e, /观看测试广告|测试广告|广告与隐私/)))
+        await shot(pass === 1 ? '09-no-sdk' : '10-recheck')
+        await shell('am', 'force-stop', id)
+      }
+      note('PASS SDK-free original delivered the outstanding reward only once across two cold starts')
+      process.exit(0)
+    }
     await start()
     assert((await trace()).includes('pending restored'))
     await find('值守中')
     await enter()
-    await find('今日次数已用完')
+    await checkDaily(requestDay, '今日次数已用完', '今日可领 1 次')
     await find('2,080 铆币')
     await shot('09-restored')
     const log = await trace()
@@ -641,7 +732,7 @@ try {
     await shell('am', 'force-stop', id)
     await start()
     await enter()
-    await find('今日次数已用完')
+    await checkDaily(requestDay, '今日次数已用完', '今日可领 1 次')
     await find('2,080 铆币')
     await shot('10-recheck')
     assert.equal((await trace()).filter((e) => e === 'pending restored').length, 1)
@@ -675,8 +766,8 @@ try {
     await start()
     await find('值守中')
     await enter()
-    await find('今日次数已用完')
-    await find('今天已领取')
+    await checkDaily(requestDay, '今日次数已用完', '今日可领 1 次')
+    await checkDaily(freeDay, '今天已领取', '免费领取')
     await find('2,080 铆币')
     await shot('12-restarted')
     note('PASS earned daily cap persisted across complete process restart • ' + seen)

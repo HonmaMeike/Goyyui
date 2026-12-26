@@ -225,6 +225,8 @@ npm run test:weather
 npm run test:network:seed
 ```
 
+[1.0.1 AdTest 预发布](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.0.1-adtest.1)提供与正式版并存的独立测试包。五处视频补给均需玩家主动选择，Google 测试广告不产生收入。正式版和离线网页保持无广告。开发者可用 `npm run apk:ads` 构建，详见[接入说明](docs/ADS.md)和[测试记录](docs/AD_TESTS.md)。
+
 [构建与回归测试](接续开发.md) · [玩法与存档指南](试玩说明.md) · [隐私说明](docs/PRIVACY.md) · [Google Play 发布核对单](docs/PLAY-DATA-SAFETY.md)
 
 ## HonmaMeike Studio

@@ -134,16 +134,21 @@ final class RewardBook {
         return policy.getJSONObject("placements").getJSONObject(key);
     }
     boolean enabled() { return policy.optBoolean("enabled") && policy.optInt("dailyLimit") > 0; }
+    boolean enabled(String spot) throws JSONException {
+        if (!enabled()) return false;
+        for (String name : SPOTS) if (name.equals(spot)) {
+            JSONObject item = rule(spot);
+            return item.getBoolean("enabled") && item.getInt("dailyLimit") > 0;
+        }
+        return false;
+    }
     boolean pending() { return book.has("pending"); }
     JSONObject snapshot() throws JSONException { return new JSONObject(book.toString()); }
     private boolean eligible(String key, long stamp, int day, long now) throws JSONException {
         if (!enabled() || pending() || active != null || day < book.getInt("day") ||
                 now < book.getLong("last") || now <= 0) return false;
-        boolean known = false;
-        for (String spot : SPOTS) if (spot.equals(key)) known = true;
-        if (!known) return false;
+        if (!enabled(key)) return false;
         JSONObject rules = rule(key);
-        if (!rules.getBoolean("enabled")) return false;
         boolean today = day == book.getInt("day");
         int count = today ? book.getJSONObject("counts").optInt(key) : 0;
         int total = today ? book.getInt("total") : 0;

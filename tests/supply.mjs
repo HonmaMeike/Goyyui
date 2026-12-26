@@ -27,7 +27,7 @@ import {
   alloyDiscount,
   writable,
 } from '../src/fleetSupply.js'
-import { skipAdTime, resumePendingClock } from '../src/gameRewards.js'
+import { skipAdTime, resumePendingClock, placementState } from '../src/gameRewards.js'
 import { FleetSlot, migrateFleet, validFleet } from '../src/fleetSave.js'
 import { rehearsal, settleAbsence } from '../src/fleetPilot.js'
 import { trial } from '../src/fleetFormations.js'
@@ -265,4 +265,31 @@ test('conflicts, future saves, a full disk or a malformed receipt never acknowle
     assert.equal(db.getItem(slot.key), saved)
     if (scenario === 'newer') assert(!writable(slot))
   }
+})
+
+test('only a configured placement with a matching prepared unit may offer viewing', () => {
+  const ad = {
+    state: 'ready',
+    allowed: true,
+    placements: ['daily', 'workshop', 'cabin'],
+    readyFor: ['daily', 'cabin'],
+    outcome: 'skipped',
+    outcomeSpot: 'daily',
+  }
+  assert.equal(placementState(ad, 'daily').state, 'ready')
+  assert.equal(placementState(ad, 'cabin').state, 'ready')
+  assert.equal(placementState(ad, 'workshop').state, 'idle')
+  assert.equal(placementState(ad, 'workshop').outcome, '')
+  assert.equal(placementState(ad, 'daily').outcome, 'skipped')
+  for (const spot of ['defeat', 'offline', 'unknown', '__proto__']) {
+    assert.equal(placementState(ad, spot).state, 'disabled')
+    assert.equal(placementState(ad, spot).allowed, false)
+  }
+  for (const readyFor of [null, undefined, [], 'daily', {}]) {
+    assert.equal(placementState({ ...ad, readyFor }, 'daily').state, 'idle')
+  }
+  assert.equal(placementState({ ...ad, placements: 'cabin' }, 'cabin').state, 'disabled')
+  assert.equal(placementState({ ...ad, state: 'empty' }, 'daily').state, 'empty')
+  // Version 1 before per-placement routing used one shared unit.
+  assert.equal(placementState({ state: 'ready', allowed: true }, 'daily').state, 'ready')
 })

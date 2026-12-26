@@ -17,16 +17,28 @@ export function adState() {
   }
   return { state: 'disabled', allowed: false }
 }
-export function activePlacement(spot) {
-  const rule = policy.placements[spot]
-  return (
-    hasRewards &&
-    policy.enabled &&
-    policy.dailyLimit > 0 &&
-    rule?.enabled &&
-    rule.dailyLimit > 0 &&
-    adState().state !== 'disabled'
+// A legacy port advertised one shared video. New ports list placement
+// names only. Never infer readiness for a different unit from global state.
+export function placementState(ad, spot) {
+  if (
+    !policy.enabled ||
+    policy.dailyLimit < 1 ||
+    !Object.hasOwn(policy.placements, spot) ||
+    !policy.placements[spot].enabled ||
+    policy.placements[spot].dailyLimit < 1 ||
+    (ad.placements !== undefined && !(Array.isArray(ad.placements) && ad.placements.includes(spot)))
   )
+    return { ...ad, state: 'disabled', allowed: false }
+  const routed = ad.placements !== undefined || ad.readyFor !== undefined
+  const ready = !routed || (Array.isArray(ad.readyFor) && ad.readyFor.includes(spot))
+  return {
+    ...ad,
+    state: ad.state === 'ready' && !ready ? 'idle' : ad.state,
+    outcome: ad.outcomeSpot && ad.outcomeSpot !== spot ? '' : ad.outcome,
+  }
+}
+export function activePlacement(spot) {
+  return hasRewards && placementState(adState(), spot).state !== 'disabled'
 }
 let serial = 0
 
@@ -84,14 +96,25 @@ export class RewardSession {
       return
     const state = adState()
     const command = { seq: ++serial, kind }
-    if (kind === 'watch') {
-      if (m.kind !== 'supply' || !activePlacement(m.spot) || !state.allowed || state.state !== 'ready') return
+    if (kind === 'watch' || kind === 'prepare') {
+      if (m.kind !== 'supply') return
+      const ad = placementState(state, m.spot)
+      if (!ad.allowed || ad.state === 'disabled' || ad.hold) return
       const offer = offerFor(f.s, m.spot)
-      if (!offer || quota(offer, state.book).reason) return f.drawModal(true)
-      Object.assign(command, { spot: offer.spot, basis: offer.basis, stamp: offer.stamp })
-    } else if (kind === 'prepare') {
-      if (!state.allowed || ['ready', 'loading', 'initializing'].includes(state.state)) return
-    } else if (m.kind !== 'privacy' || !['authorize', 'revoke', 'privacy'].includes(kind)) return
+      if (!offer || quota(offer, ad.book).reason) return f.drawModal(true)
+      command.spot = offer.spot
+      if (kind === 'watch') {
+        if (ad.state !== 'ready') return f.drawModal(true)
+        Object.assign(command, { basis: offer.basis, stamp: offer.stamp })
+      } else if (['ready', 'loading', 'initializing'].includes(ad.state)) return
+    } else {
+      if (m.kind !== 'privacy' || !['authorize', 'revoke', 'privacy'].includes(kind)) return
+      const parent = f.stack.at(-2)
+      if (kind === 'authorize' && parent?.kind === 'supply') {
+        if (placementState(state, parent.spot).state === 'disabled') return
+        command.spot = parent.spot
+      }
+    }
     f.savePoint()
     if (kind === 'watch' && !writable(f.slot)) return f.toast('请先恢复本机存档，免费功能照常使用')
     this.locked = true

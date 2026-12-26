@@ -85,12 +85,7 @@ final class PrivacyGate {
         }
     }
 
-    interface Prompt {
-        boolean current();
-        void showing();
-        void complete(String result);
-    }
-    private void decided(Prompt prompt) {
+    private void decided(RewardedProvider.Consent prompt) {
         if (!prompt.current()) return;
         optedIn = true;
         if (!allowed()) optedIn = false;
@@ -98,7 +93,7 @@ final class PrivacyGate {
     }
     // A user returning on a fresh process can inspect or withdraw regional
     // preferences without opting in to advertising, even momentarily.
-    private void optionsOnly(Activity activity, Prompt prompt, boolean retry) {
+    private void optionsOnly(Activity activity, RewardedProvider.Consent prompt, boolean retry) {
         if (!options()) {
             prompt.complete("noOptions");
             return;
@@ -128,7 +123,7 @@ final class PrivacyGate {
         });
     }
     // A delayed network response cannot present a form over a new game or background.
-    void request(Activity activity, Prompt prompt, boolean privacyOptions) {
+    void request(Activity activity, RewardedProvider.Consent prompt, boolean privacyOptions) {
         revoke();
         if (privacyOptions && options()) {
             optionsOnly(activity, prompt, true);

@@ -1,3 +1,4 @@
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
 plugins {
@@ -10,28 +11,54 @@ def mode = providers.gradleProperty('adMode').getOrElse('off')
 def official = providers.gradleProperty('official').getOrElse('false') == 'true'
 if (!(mode in ['off', 'test', 'reviewed'])) throw new GradleException('Unknown ad mode')
 def active = mode != 'off'
+// A missing fallback leaves unlisted placements closed. The same ad unit
+// can be shared across several placements. Its value never enters Rail.html.
+def spots = ['offline', 'daily', 'workshop', 'defeat', 'cabin']
+def policy = new JsonSlurper().parse(file('../src/rewardPolicy.json'))
+if (policy.placements.keySet() != spots.toSet())
+    throw new GradleException('Reward policy and native placement allowlist differ')
 def appId = 'ca-app-pub-3940256099942544~3347511713'
-def rewardId = 'ca-app-pub-3940256099942544/5224354917'
-
-// No real IDs or account credentials in source or in an ordinary test build.
-// Requesting a commercial build without an approved configuration fails closed.
+def rewardUnits = [:]
+def config = [rewardedId: 'ca-app-pub-3940256099942544/5224354917']
 if (mode == 'reviewed') {
     def path = System.getenv('RAIL_ADMOB_CONFIG')
     if (!official || !path || !new File(path).isAbsolute() ||
             new File(path).canonicalFile.toPath().startsWith(rootDir.parentFile.canonicalFile.toPath())) {
         throw new GradleException('An external reviewed configuration is required')
     }
-    def config = new JsonSlurper().parse(new File(path))
-    if (!['enabled', 'accountApproved', 'appApproved', 'consentReviewed', 'ageReviewed',
-            'policiesReviewed', 'dataSafetyReviewed'].every { config[it] == true } ||
-            !(config.appId ==~ /ca-app-pub-\d{16}~\d{10}/) ||
-            !(config.rewardedId ==~ /ca-app-pub-\d{16}\/\d{10}/) ||
-            config.appId.take(27) != config.rewardedId.take(27) ||
+    try {
+        config = new JsonSlurper().parse(new File(path))
+    } catch (Exception invalid) {
+        throw new GradleException('Could not read the external ad configuration')
+    }
+    def flags = ['enabled', 'accountApproved', 'appApproved', 'consentReviewed', 'ageReviewed',
+                 'policiesReviewed', 'dataSafetyReviewed']
+    def fields = flags + ['appId', 'rewardedId', 'rewardedIds']
+    if (!(config instanceof Map) || !fields.containsAll(config.keySet()) ||
+            !flags.every { config[it] == true } ||
+            !(config.appId instanceof String) || !(config.appId ==~ /ca-app-pub-\d{16}~\d{10}/) ||
             config.appId.take(27) == appId.take(27)) {
-        throw new GradleException('Ad serving disabled: missing review or invalid ID pair')
+        throw new GradleException('Ad serving disabled: missing review or invalid application')
     }
     appId = config.appId
-    rewardId = config.rewardedId
+}
+// Exercise the same routing path in sample and reviewed builds.
+if (active) {
+    def overrides = config.getOrDefault('rewardedIds', [:])
+    def fallback = config.getOrDefault('rewardedId', '')
+    def validUnit = { value ->
+        value instanceof String && (value ==~ /ca-app-pub-\d{16}\/\d{10}/) &&
+                value.take(27) == appId.take(27)
+    }
+    if (!(overrides instanceof Map) || !spots.containsAll(overrides.keySet()) ||
+            (fallback != '' && !validUnit(fallback)) || !overrides.values().every(validUnit)) {
+        throw new GradleException('Ad serving disabled: invalid placement or publisher')
+    }
+    spots.each { spot ->
+        def key = overrides.getOrDefault(spot, fallback)
+        if (key) rewardUnits[spot] = key
+    }
+    if (!rewardUnits) throw new GradleException('Ad serving disabled: no rewarded placements')
 }
 
 def bundled = layout.buildDirectory.dir('railAssets')
@@ -60,7 +87,7 @@ android {
         targetSdk 36
         if (active) {
             manifestPlaceholders = [adMobApplicationId: appId]
-            buildConfigField 'String', 'REWARDED_ID', '"' + rewardId + '"'
+            buildConfigField 'String', 'REWARDED_UNITS', JsonOutput.toJson(JsonOutput.toJson(rewardUnits))
             buildConfigField 'boolean', 'TEST_ADS', String.valueOf(mode == 'test')
         }
     }

@@ -221,8 +221,37 @@ try {
     assert.equal(dex.includes('Lcom/google/android/' + type + ';'), mode !== 'off')
   }
   const adIds = new Set(dex.toString('latin1').match(/ca-app-pub-\d+\/\d+/g) || [])
-  assert.equal(adIds.size, mode === 'off' ? 0 : 1)
-  assert.equal(adIds.has('ca-app-pub-3940256099942544/5224354917'), testing)
+  const testUnit = 'ca-app-pub-3940256099942544/5224354917'
+  const expectedUnits = new Map()
+  if (mode !== 'off') {
+    let config = { rewardedId: testUnit }
+    if (reviewed) {
+      try {
+        config = JSON.parse(readFileSync(env.RAIL_ADMOB_CONFIG, 'utf8'))
+      } catch {
+        throw new Error('Cannot verify external ad configuration')
+      }
+    }
+    if (reviewed) assert(xml.includes(config.appId), 'Unexpected AdMob application')
+    // Gradle serializes the native allowlist in canonical order even when
+    // designers have rearranged the keys of the reward policy.
+    const spots = ['offline', 'daily', 'workshop', 'defeat', 'cabin']
+    assert.deepEqual(new Set(Object.keys(JSON.parse(policy).placements)), new Set(spots))
+    for (const spot of spots) {
+      const unit = config.rewardedIds?.[spot] ?? config.rewardedId
+      if (unit) expectedUnits.set(spot, unit)
+    }
+    assert(expectedUnits.size > 0)
+    const units = [...expectedUnits].map(([key, value]) => '"' + key + '":"' + value + '"')
+    assert(dex.includes('{' + units.join(',') + '}'), 'Wrong placement to unit mapping')
+  }
+  const uniqueUnits = new Set(expectedUnits.values())
+  assert.equal(adIds.size, uniqueUnits.size)
+  for (const id of uniqueUnits) assert(adIds.has(id), 'Missing rewarded unit')
+  assert.equal(adIds.has(testUnit), testing)
+  for (const type of ['RewardedAds', 'RewardedProvider', 'AdMobProvider', 'AdRevenue']) {
+    assert.equal(dex.includes('Lio/github/honmameike/lasttrain/' + type + ';'), mode !== 'off')
+  }
   const html = execFileSync('unzip', ['-p', file(name), 'assets/Rail.html'], { maxBuffer: 96 * 1024 * 1024 })
   assert(html.equals(readFileSync(input)))
   assert(!html.includes('ca-app-pub-') && !html.includes('com.google.android.gms.ads'))

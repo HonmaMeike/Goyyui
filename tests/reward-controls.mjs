@@ -24,9 +24,13 @@ try {
   await p.addInitScript(() => {
     window.RailDevice = {}
     window.privacyChecks = []
+    window.preparationChecks = []
+    const placements = ['daily', 'offline', 'workshop', 'cabin', 'defeat']
     const info = {
       v: 1,
       test: true,
+      placements,
+      readyFor: [],
       state: 'off',
       reply: 0,
       allowed: false,
@@ -34,6 +38,10 @@ try {
     }
     // Exercise only unavailable UI states. This endpoint cannot create a
     // playable ad, trigger a display or generate a successful transaction.
+    window.limitPlacements = (spots) => {
+      info.placements = spots || placements
+      window.railRewardChanged()
+    }
     window.setFailureLabel = (state) => {
       if (!['off', 'empty', 'timeout', 'error', 'denied'].includes(state)) throw Error('Not a failure')
       Object.assign(info, { state, allowed: !['off', 'denied'].includes(state) })
@@ -46,8 +54,14 @@ try {
       },
       perform() {
         const input = window.railRewardIntent()
-        if (!input || input.kind !== 'authorize' || window.railRewardIntent())
-          throw Error('Unexpected privacy action')
+        if (!input || window.railRewardIntent()) throw Error('Missing or reusable action')
+        if (input.kind === 'prepare') {
+          window.preparationChecks.push(input)
+          Object.assign(info, { reply: input.seq, state: 'empty', hold: false })
+          queueMicrotask(() => window.railRewardChanged())
+          return
+        }
+        if (input.kind !== 'authorize') throw Error('Unexpected privacy action')
         window.privacyChecks.push(input)
         if (window.dropRequest) return
         Object.assign(info, { reply: input.seq, state: 'privacy', hold: true })
@@ -85,6 +99,21 @@ try {
     assert.deepEqual((await state()).profile, unchanged)
     assert.equal(await count(), 0)
   }
+  // A real gesture passes only a placement name and a one-shot action.
+  await p.evaluate(() => window.setFailureLabel('empty'))
+  await p.evaluate(() => window.limitPlacements(['cabin']))
+  assert.equal(await modal.locator('[data-f=adAction]').count(), 0)
+  assert(await modal.locator('[data-f=morning]').isEnabled())
+  await p.evaluate(() => window.limitPlacements())
+  await modal.locator('[data-id=prepare]').evaluate((b) => b.click())
+  assert.equal(await p.evaluate(() => window.preparationChecks.length), 0)
+  await cmd('adAction', 'prepare')
+  await wait('!s.adHold && !s.soundHeld')
+  const attempts = await p.evaluate(() => window.preparationChecks)
+  assert.equal(attempts.length, 1)
+  assert.deepEqual(attempts[0], { seq: attempts[0].seq, kind: 'prepare', spot: 'daily' })
+  assert.deepEqual((await state()).profile, unchanged)
+  await p.evaluate(() => window.setFailureLabel('off'))
   await cmd('privacy')
   await modal.locator('[data-id=authorize]').evaluate((b) => b.click())
   assert.equal(await count(), 0, 'ignore scripted taps')
@@ -92,6 +121,9 @@ try {
   await wait('s.adHold && s.soundHeld')
   const before = await state()
   assert.equal(await count(), 1)
+  const auth = await p.evaluate(() => window.privacyChecks[0])
+  assert.deepEqual(auth, { seq: auth.seq, kind: 'authorize', spot: 'daily' })
+  assert(auth.seq > attempts[0].seq)
   await key('Escape')
   await key('Enter')
   assert.equal(await back(), true)

@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "accountApproved": false,
+  "appApproved": false,
+  "consentReviewed": false,
+  "ageReviewed": false,
+  "policiesReviewed": false,
+  "dataSafetyReviewed": false,
+  "appId": "",
+  "rewardedId": "",
+  "rewardedIds": {}
+}
