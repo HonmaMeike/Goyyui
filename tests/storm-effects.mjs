@@ -8,6 +8,20 @@ import { strikeCount, strikeInterval, giants, awakenings } from '../src/cataclys
 import { bossArt } from '../src/cataclysm/strikes.js'
 import { frameSight, sightWindow } from '../src/cataclysm/framing.js'
 import { celestial } from '../src/cataclysm/fireworks.js'
+import { targetPercent } from '../src/cataclysm/hud.js'
+
+test('rematch hull and core show 80%, with zero and full reserved for real endpoints', () => {
+  // Include nearby maxima with every possible rounding remainder, plus a deep rematch.
+  for (const max of [2951, 2952, 2953, 2954, 2955, 603443]) {
+    const read = (hp) => targetPercent({ hp, max })
+    assert.equal(read(Math.round(max * 0.8)), 80)
+    assert.equal(read(max), 100)
+    assert.equal(read(max - 0.1), 99)
+    assert.equal(read(0.1), 1)
+    assert.equal(read(0), 0)
+    assert.equal(read(-1), 0)
+  }
+})
 
 const from = new T.Vector3(-1.7, 4.8, -7.44)
 const to = new T.Vector3(1.29, 1.91, 0)

@@ -84,6 +84,13 @@ export function updateDrive(root, b, paused) {
   updatePower(root, k, d.charge, canFire, !!d.cast)
   showCast(root, k, d.cast, b.s.cars[0].work ?? b.s.home.lead ?? 0, b.s.tempest.fx.cinema && !b.result)
 }
+// A returning giant has round(max * 0.8) hull. Rounding up a second
+// time would display 81%. Reserve 0 and 100 for the true endpoints.
+export function targetPercent({ hp, max }) {
+  if (hp <= 0) return 0
+  if (hp >= max) return 100
+  return Math.max(1, Math.min(99, Math.round((hp * 100) / max)))
+}
 function targets(root, b, g) {
   const strip = root.querySelector('.ct-aim')
   if (!strip) return
@@ -136,7 +143,7 @@ function targets(root, b, g) {
                     ? '决战'
                     : '拆一处迫退'
   put(strip.querySelector('.ct-hitpoint span'), status)
-  put(strip.querySelector('.ct-hitpoint em'), Math.ceil((e.hp * 100) / e.max) + '%')
+  put(strip.querySelector('.ct-hitpoint em'), targetPercent(e) + '%')
   fill(strip.querySelector('.ct-hitpoint i'), e.hp, e.max)
   for (const node of strip.querySelectorAll('button')) {
     const i = Number(node.dataset.id)
@@ -151,10 +158,7 @@ function targets(root, b, g) {
     const hint = (i === 2 ? '集中打击本体' : def.effect[i]) + ' · ' + (7 + i)
     if (node.title !== hint) node.title = hint
     put(node.querySelector('span'), name)
-    put(
-      node.querySelector('b'),
-      gone ? '已毁' : (active ? '◎ ' : '') + Math.ceil((part.hp * 100) / part.max) + '%',
-    )
+    put(node.querySelector('b'), gone ? '已毁' : (active ? '◎ ' : '') + targetPercent(part) + '%')
     fill(node.querySelector('i'), part.hp, part.max)
   }
 }
