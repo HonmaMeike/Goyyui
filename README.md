@@ -28,7 +28,7 @@
 
 ## 先把主炮升起来
 
-**[看竖屏操作实录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-First-Ride.mp4)**　·　[八门专属主炮连续试射](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Main-Guns.mp4)　·　[五段乘客支援与主炮连携](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Crew-Fire.mp4)
+**[切换八款车头，试算火力和升级预算](https://honmameike.github.io/trials/firepower/)**　·　[看竖屏操作实录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-First-Ride.mp4)　·　[八门专属主炮连续试射](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Main-Guns.mp4)　·　[五段乘客支援与主炮连携](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Crew-Fire.mp4)
 
 | 车站点编组 | 一键升级，预留 25% | 驶出站棚 |
 | :---: | :---: | :---: |
