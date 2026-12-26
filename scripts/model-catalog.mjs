@@ -1,6 +1,7 @@
 // Render a printable field guide from the same catalogue and Three.js rigs
 // as the station. These files live outside the APK and offline HTML.
 import { chromium } from 'playwright'
+import { tactics, caption, sheetStyle } from './field-tactics.mjs'
 import { build } from 'esbuild'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -15,10 +16,11 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const { version } = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'))
 const output = resolve(root, 'dist')
 const sheets = [
+  ...tactics,
   {
     id: 'heads',
-    title: '车头与专属主炮',
-    sub: '车头决定主炮。试听时先选车头，再点「试射主炮」。',
+    title: '车头、主炮与觉醒',
+    sub: '作战充满后按 S 觉醒。主炮有独立冷却，可以留到巨兽蓄力时按 Q 截击。',
     tag: 'LOCOMOTIVES',
     cols: 2,
     cards: heads.map((h, i) => [{ key: 'head-' + i }, h.name, types[i].name, types[i].label]),
@@ -81,27 +83,35 @@ const sheets = [
   },
 ]
 const padded = (i) => String(i).padStart(2, '0')
-const total = sheets.reduce((n, s) => n + s.cards.length, 0)
+const total = sheets.flatMap((s) => s.cards).reduce((n, [m]) => n + (m.pair?.length || 1), 0)
+for (const s of tactics) {
+  for (const [item] of s.cards) {
+    if (item.photo) {
+      const src = await readFile(resolve(root, 'assets', item.photo + '.webp'))
+      item.image = 'data:image/webp;base64,' + src.toString('base64')
+    }
+  }
+}
 const sheetHTML = (s, i) => `
 <article class="${s.id}" style="--cols:${s.cols};--rows:${Math.ceil(s.cards.length / s.cols)}">
   <header>
-    <div class="cap"><b>末日列车</b><span>钢轨回响　/　装备图鉴</span><em>${s.tag}　 ―　${padded(s.cards.length)}</em></div>
+    <div class="cap"><b>末日列车</b><span>机械天灾　/　战术与装备</span><em>${s.tag}　 ―　${padded(s.cards.length)}</em></div>
     <h1>${s.title}</h1><p>${s.sub}</p>
     <div class="count">${padded(i + 1)}<small> / ${padded(sheets.length)}</small></div>
   </header>
   <main>
     ${s.cards
       .map(
-        ([, name, note, label], j) => `
-      <section>
+        ([item, name, note, label], j) => `
+      <section${item.color ? ' style="--light:' + item.color + '"' : ''}>
         <div class="key"><small>${padded(j + 1)}</small><span>${label}</span></div>
         <figure></figure>
-        <div class="caption"><h2>${name}</h2><p>${note}</p></div>
+        <div class="caption"${item.pair ? ' data-pair="' + label + '"' : ''}>${caption(s, j, name, note)}</div>
       </section>`,
       )
       .join('')}
   </main>
-  <footer><b>HonmaMeike Studio</b><span>在车站点「编组 → 检阅」，可旋转模型和试听音效</span><strong>V ${version}</strong></footer>
+  <footer><b>HonmaMeike Studio</b><span>${s.tip || '在车站点「编组 → 检阅」，可旋转模型和试听音效'}</span><strong>V ${version}</strong></footer>
 </article>`
 const style = `
   @page { size:900px 1200px; margin:0 }
@@ -121,7 +131,7 @@ const style = `
   .cap em { margin-left:auto;font:700 12px monospace;letter-spacing:2px;color:var(--key) }
   h1 { margin:13px 0 5px;font-size:37px;letter-spacing:3px;line-height:1.28 }
   header p { font-size:15px;color:#cbdbef }
-  .count { position:absolute;right:0;bottom:0;font:700 58px/1 monospace;color:var(--key) }
+  .count { position:absolute;right:0;bottom:6px;font:700 58px/1 monospace;color:var(--key) }
   .count small { font-size:18px;color:#92aac4 }
   main { display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:11px }
   section { border:1px solid #405570;border-radius:9px;overflow:hidden;background:linear-gradient(176deg,#1f344d,#14243b);
@@ -172,7 +182,7 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   await p.setContent(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-    <title>末日列车 · 钢轨回响 · 装备图鉴</title><style>${style}</style>
+    <title>末日列车 · 机械天灾 · 战术与装备</title><style>${style}${sheetStyle}</style>
     ${archive}${sheets.map(sheetHTML).join('')}</html>`)
   await p.evaluate(() => {
     window.printCatalogue = true
@@ -182,27 +192,30 @@ try {
     await p.evaluate(async (s) => {
       const holders = document.querySelectorAll('.' + s.id + ' figure')
       for (const [i, [item]] of s.cards.entries()) {
-        const img = new Image()
         const slot = holders[i]
-        img.alt = s.cards[i][1]
-        img.src = window.stockPhoto(
-          item,
-          Math.ceil(slot.clientWidth * 1.45),
-          Math.ceil(slot.clientHeight * 1.45),
-        )
-        await img.decode()
-        slot.appendChild(img)
+        const figures = item.pair ? item.pair.map((id) => ({ key: 'car-' + id })) : [item]
+        for (const model of figures) {
+          const img = new Image()
+          img.alt = s.cards[i][1]
+          img.src =
+            item.image ||
+            window.stockPhoto(
+              model,
+              Math.ceil(slot.clientWidth * (item.pair ? 0.66 : 1.45)),
+              Math.ceil(slot.clientHeight * 1.45),
+            )
+          await img.decode()
+          slot.appendChild(img)
+        }
       }
       await document.fonts.ready
     }, s)
-    await p
-      .locator('.' + s.id)
-      .screenshot({
-        path: resolve(output, 'catalog', 'forge-' + s.id + '.jpg'),
-        type: 'jpeg',
-        quality: 92,
-        timeout: 90000,
-      })
+    await p.locator('.' + s.id).screenshot({
+      path: resolve(output, 'catalog', 'forge-' + s.id + '.jpg'),
+      type: 'jpeg',
+      quality: 92,
+      timeout: 90000,
+    })
     console.log(s.id, s.cards.length)
   }
   assert.deepEqual(errors, [])
@@ -210,6 +223,29 @@ try {
     () => [...document.querySelectorAll('img')].filter((i) => i.naturalWidth > 100 && i.height > 65).length,
   )
   assert.equal(ok, total)
+  const clipped = await p.evaluate(() =>
+    [...document.querySelectorAll('section, .caption, article, footer, header')]
+      .filter((el) => el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)
+      .map((el) => [
+        el.tagName,
+        el.textContent.trim().slice(0, 52),
+        el.scrollHeight - el.clientHeight,
+        el.scrollWidth - el.clientWidth,
+      ]),
+  )
+  assert.deepEqual(clipped, [])
+  const overlaps = await p.evaluate(() =>
+    [...document.querySelectorAll('header')]
+      .filter((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el.querySelector('p'))
+        return (
+          range.getBoundingClientRect().right + 8 > el.querySelector('.count').getBoundingClientRect().left
+        )
+      })
+      .map((el) => el.querySelector('h1').textContent),
+  )
+  assert.deepEqual(overlaps, [])
   await p.pdf({
     path: resolve(output, 'Last-Train-' + version + '-Field-Guide.pdf'),
     preferCSSPageSize: true,
