@@ -114,6 +114,15 @@ async function find(label, options = {}) {
         if (dismiss) tap(dismiss)
         continue
       }
+      // Confirm state and action on a single accessibility snapshot. Between
+      // dumps a leg can finish and the same word can refer to the next route.
+      if (
+        options.together &&
+        !options.together.every((text) =>
+          controls.some((e) => [e.text, e['content-desc']].some((s) => s?.includes(text))),
+        )
+      )
+        continue
       const choices = controls.filter((e) =>
         [e.text, e['content-desc']].some((s) => s?.toLowerCase().includes(label.toLowerCase())),
       )
@@ -359,7 +368,7 @@ try {
     shot('91-fire')
     if (tempest) {
       await press('群星贯穿')
-      await delay(640)
+      await delay(1190)
       shot('106-awaken')
     }
     await press('下一款')
@@ -479,21 +488,42 @@ try {
       await find('暂停战斗', { attempts: 32 })
       await find('支撑腿', { attempts: 88 })
       shot('110-bridge')
-      await find('核心', { attempts: 138 })
+      // Start looking at the fifth departure. A powered-up train can
+      // finish the rematch in the time it takes to dump a live WebView
+      // and send the next key event. Stop moving while reading each tree.
+      await find('第5程', { together: ['暂停战斗'], attempts: 128 })
+      const pauseKey = () => sh('input', 'keyevent', 'KEYCODE_P')
+      pauseKey()
+      const inherited = ['右肩炮', '已毁', '支撑腿', '核心', '第5程']
+      for (let step = 0; step < 24; step++) {
+        await find('继续战斗', { together: ['第5程'], attempts: 6, initialDelay: 320 })
+        if (inherited.every((word) => observed.includes(word))) break
+        assert(!observed.includes('巨兽已击破'), 'Missed fifth-leg target strip ' + observed)
+        pauseKey()
+        await delay(1150)
+        pauseKey()
+      }
+      // Require all five markers in one paused accessibility snapshot.
+      await find('继续战斗', { together: inherited, attempts: 3 })
       shot('111-rematch')
-      // The arrival banner lasts less than a UI Automator poll on slow
-      // software renderers. Park on the final leg and inspect the actual
-      // unlock and equipped item, both before and after a process restart.
-      await press('到站停车')
+      notify('PASS rematch on leg 5 with shoulder cannon destroyed, support legs and core on screen')
+      // On a narrow display the giant uses the quick controls. Set
+      // the stop order from Tactics without leaving this encounter.
+      await press('战术、编组与值班')
+      await find('到站停车', { tap: true, together: ['战术指挥'] })
+      await find('取消停车', { together: ['本程结束后回站'] })
+      shot('111-park')
+      sh('input', 'keyevent', 'KEYCODE_BACK')
+      await press('继续战斗')
+      notify('PASS stop order during rematch without advancing the fight')
       await find('出发 · ', { attempts: 70 })
       await press('机械天灾')
       await find('天穹龙皇')
       await find('追踪这只巨兽')
-      shot('112-first-drop')
+      shot('112-next-giant')
       await press('传奇')
-      await find('永动弹链')
-      await find('使用中')
-      await find('卸下组件')
+      await find('永动弹链', { together: ['使用中', '卸下组件'] })
+      shot('112-first-drop')
       sh('am', 'force-stop', pkg)
       await start()
       await press('机械天灾')
