@@ -255,7 +255,8 @@ export class Depot {
     this.notify('当前设备未能开启 3D 预览，仍可管理列车和备份。')
   }
   frame(t, hidden) {
-    if (hidden || document.hidden || t < this.due || this.failed) return
+    // Keep the station still while the open drawer is running the battles.
+    if (hidden || document.hidden || t < this.due || this.failed || this.trial?.busy) return
     this.initialize()
     const world = this.world
     if (!world) return
@@ -300,7 +301,10 @@ export class Depot {
       this.s = this.slot.snapshot()
       msg = '无法保存这次操作，保留上次进度。'
     }
-    if (rebuild) this.rebuild()
+    if (rebuild) {
+      this.trial = null
+      this.rebuild()
+    }
     this.refresh()
     this.notify(this.slot.message || msg)
   }

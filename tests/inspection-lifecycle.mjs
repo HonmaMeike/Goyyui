@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { play } from './play.mjs'
 
 const { p, state, browser, select, ui, wait, errors } = await play({ actionTimeout: 60000 })
-const count = process.argv.includes('--soak') ? 20 : 3
+const categories = 5
+const count = process.argv.includes('--soak') ? 4 * categories : categories
 const model = () => wait('s.inspection?.detail && s.inspection.draws > 1', 60000)
 const progress = () =>
   p.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.endsWith('.progress'))))
@@ -18,8 +19,17 @@ try {
   for (let i = 0; i < count; i++) {
     await ui('showroom')
     await model()
-    await pick('tab' + (i % 4))
+    const giant = i % categories === 4
+    const restore = i === 0 || i === 4
+    await pick('tab' + (i % categories))
     await model()
+    if (giant) {
+      await pick('cuewarning0')
+      await wait(
+        's.inspection?.key==="giant-strider" && s.inspection.shot==="warning0" && !s.inspection.waiting',
+        30000,
+      )
+    }
     const handle = await p.locator('.in-display canvas').evaluateHandle((canvas) => {
       const gl = canvas.getContext('webgl2')
       const ext = gl.getExtension('WEBGL_lose_context')
@@ -31,7 +41,7 @@ try {
       }
       return stats
     })
-    if (i === 0) {
+    if (restore) {
       await handle.evaluate(
         ({ canvas, ext }) =>
           new Promise((resolve) => {
@@ -49,8 +59,15 @@ try {
             ext.loseContext()
           }),
       )
+      const frames = (await state()).inspection.draws
       await pick('next')
       await model()
+      await wait('s.inspection.draws>' + frames + ' && s.inspection.triangles>1000', 30000)
+      if (giant) {
+        assert.equal((await state()).inspection.key, 'giant-drake')
+        await pick('cuewarning1')
+        await wait('s.sound.effects.recent.includes("siege11")', 30000)
+      }
       assert.equal(await handle.evaluate(({ gl }) => gl.isContextLost()), false)
     }
     // Close before the sound or gesture necessarily finishes.
@@ -65,7 +82,7 @@ try {
       canvas.isConnected,
     ])
     await handle.dispose()
-    assert.equal(calls, i === 0 ? 2 : 1, 'release the display exactly once')
+    assert.equal(calls, restore ? 2 : 1, 'release the display exactly once')
     assert(lost && !attached)
     assert.equal(await p.locator('.in-display').count(), 0)
     assert.equal((await state()).sound.effects.loops, 0)
@@ -89,6 +106,12 @@ try {
   await pick('pick13')
   await pick('cueshot')
   await wait('s.sound.effects.recent.includes("gun-saw")', 30000)
+  await pick('tab4')
+  await pick('pick5')
+  assert.equal(await p.locator('.in-fallback .ct-arbiter').count(), 1)
+  await pick('cuewarning2')
+  await wait('s.sound.effects.recent.includes("siege52")', 30000)
+  assert.equal((await state()).inspection.key, 'giant-arbiter')
   await ui('unview')
   await ui('showroom')
   await model()
@@ -117,7 +140,11 @@ try {
   // Three logs a single error when the test explicitly denies it a context.
   assert.equal(errors.length, 1, JSON.stringify(errors))
   assert.match(errors[0], /WebGLRenderer:.*Error creating WebGL context\./)
-  console.log('PASS', count, 'open/close cycles, GL restore, fallback audio, live station, unchanged save')
+  console.log(
+    'PASS',
+    count,
+    'open/close cycles, GL restore with engine and giant, fallback gun and siege audio, live station, unchanged save',
+  )
 } finally {
   await browser.close()
 }

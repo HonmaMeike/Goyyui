@@ -75,15 +75,6 @@ export function equipRelic(s, i) {
   t.socket = i
   return true
 }
-export function suggestedRelic(s) {
-  const t = s.tempest
-  if (t.lock) return t.socket
-  // Stalled crews need a last stand. Boss marks take precedence over rate
-  // of fire when pursuing a giant, including when the pilot is on duty.
-  const pick = [s.pilot.loss ? 2 : -1, ...(t.quarry >= 0 ? [5, 1, 4, 2] : [3, 0, 1]), 0, 1, 2, 3, 4, 5]
-  return pick.find((i) => ownsRelic(t, i)) ?? -1
-}
-
 // A network seed makes the award independent of frame rate, preview count,
 // reloads or offline catch-up. First clear and every third attempt without
 // a drop are guaranteed. Duplicates become regular workshop materials.

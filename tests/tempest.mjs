@@ -1,3 +1,5 @@
+import { watchTrain } from './relic-fixture.mjs'
+import { compareRelics, trialModes } from '../src/cataclysm/trial.js'
 import { partCost } from '../src/fleetGear.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -19,13 +21,7 @@ import {
 import { rehearsal, catchUp, provision } from '../src/fleetPilot.js'
 import { archiveFleet } from './journey-fixture.mjs'
 import { huntTrain } from './hunt-fixture.mjs'
-import {
-  selectGiant,
-  stormDefaults,
-  settleStorm,
-  equipRelic,
-  suggestedRelic,
-} from '../src/cataclysm/records.js'
+import { selectGiant, stormDefaults, settleStorm, equipRelic } from '../src/cataclysm/records.js'
 import { giants, awakenings, relics, artifact } from '../src/cataclysm/catalog.js'
 import { sidestep, aimAt, warning, perfectWindow, siegeInfo, hitGiant } from '../src/cataclysm/siege.js'
 import {
@@ -269,7 +265,8 @@ test('third dry salvage guaranteed, prioritizes unowned artifacts, lock survives
   assert(equipRelic(s, 5))
   s.tempest.lock = true
   assert(!equipRelic(s, -1))
-  assert.equal(suggestedRelic(s), 5)
+  assert.equal(s.tempest.socket, 5)
+  assert.equal(compareRelics(s, 'normal').next().value, null)
   restored(s)
 })
 
@@ -620,4 +617,89 @@ test('the deep-layer forecast matches the next live strike and skips a gun lost 
       }
     }
   }
+})
+
+function trialReport(s, mode) {
+  const snapshot = structuredClone(s)
+  const progress = []
+  const trials = compareRelics(s, mode)
+  let step = trials.next()
+  while (!step.done) {
+    if (step.value) progress.push(step.value)
+    step = trials.next()
+  }
+  assert.deepEqual(s, snapshot)
+  if (step.value) {
+    const total = step.value.rows.length
+    assert.deepEqual(
+      progress,
+      step.value.rows.map((_, i) => ({ done: i + 1, total })),
+    )
+  } else assert.deepEqual(progress, [])
+  return step.value
+}
+
+test('component trials use this train and route, not the last loss, without committing a result', () => {
+  const s = watchTrain()
+  assert.equal(s.tempest.quarry, 2)
+  assert.deepEqual(trialModes(s), ['normal', 'beacon', 'abyss'])
+  const normal = trialReport(s, 'normal')
+  assert.equal(normal.current, 0)
+  assert.equal(normal.best, 4)
+  const deep = trialReport(s, 'abyss')
+  assert.equal(deep.best, 3)
+  assert(trialReport(s, 'beacon'))
+  const withoutHistory = structuredClone(s)
+  withoutHistory.pilot.loss = null
+  assert.deepEqual(trialReport(withoutHistory, 'normal'), normal)
+  s.line.beacon = true
+  assert.deepEqual(trialModes(s), ['beacon'])
+  assert.equal(trialReport(s, 'normal'), null)
+  assert.equal(trialReport(s, 'abyss'), null)
+  assert(trialReport(s, 'beacon'))
+  s.line.beacon = false
+  assert(selectGiant(s, -1))
+  assert.deepEqual(trialModes(s), ['normal', 'beacon'])
+  assert.equal(trialReport(s, 'abyss'), null)
+  restored(s)
+})
+
+test('an unviable rematch gives no recommendation and leaves the player free to choose', () => {
+  const s = watchTrain(124)
+  const r = trialReport(s, 'abyss')
+  assert.equal(r.best, null)
+  assert(r.rows.every((row) => !row.win && row.remaining === 0))
+  assert(equipRelic(s, 5))
+  restored(s)
+})
+
+test('trials respect a lock and missing components, include an empty baseline and cancel mid-run', () => {
+  const s = fresh()
+  assert.equal(trialReport(s, 'normal'), null)
+  s.tempest.artifacts = 9
+  assert.deepEqual(trialModes(s), ['normal'])
+  assert.equal(trialReport(s, 'abyss'), null)
+  assert.equal(trialReport(s, 'beacon'), null)
+  const old = structuredClone(s)
+  const work = compareRelics(s, 'normal')
+  assert.equal(work.next().done, false)
+  work.return()
+  assert.deepEqual(s, old)
+  const report = trialReport(s, 'normal')
+  assert.deepEqual(
+    report.rows.map((r) => r.index),
+    [-1, 0, 3],
+  )
+  assert(equipRelic(s, 3))
+  const repeat = trialReport(s, 'normal')
+  assert.deepEqual(repeat.rows, report.rows.slice(1))
+  s.tempest.lock = true
+  assert.equal(trialReport(s, 'normal'), null)
+  s.tempest.lock = false
+  const other = structuredClone(s)
+  other.line.duel = { state: 'active' }
+  assert.deepEqual(trialModes(other), [])
+  other.line.duel.state = 'trail'
+  assert.equal(trialReport(other, 'normal'), null)
+  restored(s)
 })

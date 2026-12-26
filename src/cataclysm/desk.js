@@ -10,9 +10,10 @@ import { stats } from '../fleetState.js'
 import { supplyText } from '../fleetSupply.js'
 import { applyLinks, linkPlan, applyPlan, previewPlan } from '../fleetFormations.js'
 import { activeLinks, routes } from './links.js'
-import { canHunt, selectGiant, ownsRelic, equipRelic, suggestedRelic } from './records.js'
+import { canHunt, selectGiant } from './records.js'
+import { vault, vaultAction } from './vault.js'
 import { readyCount, collectReady } from './duty.js'
-import { aimStyles, giants, legTitles, relics, surprise, tone, awakenings, castStyles } from './catalog.js'
+import { aimStyles, giants, legTitles, surprise, tone, awakenings, castStyles } from './catalog.js'
 
 const figure = (i) => `<i class="ct-beast ct-${giants[i].id}" aria-hidden="true"></i>`
 const cmd = (key, label, glyph, style = '', disabled = false, extra = '') =>
@@ -149,30 +150,11 @@ function engineer(d) {
     </div>`
 }
 
-const relicIcon = (i) => `<i class="ct-gem gem${i}" aria-hidden="true"></i>`
-function vault(d) {
-  const s = d.s,
-    t = s.tempest,
-    k = d.relic,
-    q = t.socket
-  const locked = t.lock,
-    owned = ownsRelic(t, k)
-  const pick = suggestedRelic(s)
-  const label = q < 0 ? '未装备' : relics[q][0]
-  return `<div class="ct-vault">
-    <div class="ct-casket">${q < 0 ? icon('hex', 38) : relicIcon(q)}
-    <span><small>巡航与追猎 · 单槽</small><b>${label}</b></span>${cmd('protect', locked ? '已锁定' : '锁定', 'lock', '', q < 0, 'aria-pressed="' + locked + '"')}</div>
-    <div class="ct-collection">${relics.map(([name], i) => `<button data-ui="st-item${i}" class="${ownsRelic(t, i) ? '' : 'absent'}" aria-pressed="${i === k}">${relicIcon(i)}<b>${name}</b><small>${i === q ? '使用中' : ownsRelic(t, i) ? '已获得' : '尚未获得'}</small></button>`).join('')}</div>
-    <div class="ct-title"><b>${relics[k][0]}</b><small>${owned ? '已获得' : '首选追踪 · ' + giants[k].name}</small></div>
-    <p class="ct-perk">${relics[k][1]}</p>
-    <p class="ct-helper">首次决战胜利必得。之后每次有 35% 机会，连续两次未掉落则下次必得。优先补齐收藏，集齐后的重复件转化为 8 份强化合金。</p>
-    <div class="ct-actions">${cmd('smart', '推荐装备', 'gear', '', locked || pick < 0 || pick === q)}${cmd('equip', locked ? '请先解锁' : q === k ? '卸下组件' : owned ? '装上组件' : '尚未获得', 'hex', 'ct-gold', locked || !owned)}</div>
-  </div>`
-}
 export function desk(d) {
   const page = d.sheet
+  if (page !== 'vault') d.trial = null
   if (!navs.some((v) => v[0] === page)) return ''
-  return `<nav class="ct-nav" aria-label="机械天灾">${navs.map(([id, label, shape]) => cmd(id, label, shape, '', false, 'aria-pressed="' + (id === page) + '"')).join('')}${cmd('close', '关闭', 'close', 'ct-exit')}</nav><div class="ct-body">${page === 'storm' ? quarry(d) : page === 'links' ? engineer(d) : vault(d)}</div>`
+  return `<nav class="ct-nav" aria-label="机械天灾">${navs.map(([id, label, shape]) => cmd(id, label, shape, '', false, 'aria-pressed="' + (id === page) + '"')).join('')}${cmd('close', '关闭', 'close', 'ct-exit')}</nav><div class="ct-body">${page === 'storm' ? quarry(d) : page === 'links' ? engineer(d) : vault(d, cmd)}</div>`
 }
 export function crewAwakening(s) {
   const k = s.arena.owned.head
@@ -187,6 +169,7 @@ export function atDesk(d, id) {
   if (page) {
     if (d.settleForEdit()) return true
     d.style ??= 0
+    d.trial = null
     d.relic = t.socket < 0 ? 0 : t.socket
     d.beast =
       t.quarry >= 0
@@ -219,11 +202,11 @@ export function atDesk(d, id) {
     return true
   }
   if (!navs.some((v) => v[0] === d.sheet)) return false
+  if (d.sheet === 'vault' && vaultAction(d, id)) return true
   const pick = Number(id.at(-1))
   if (/^step[0-4]$/.test(id)) d.checkpoint = pick
   else if (/^giant[0-5]$/.test(id)) d.beast = pick
   else if (/^style[0-3]$/.test(id)) d.style = pick
-  else if (/^item[0-5]$/.test(id)) d.relic = pick
   else if (/^aim[01]$/.test(id)) {
     t.target = pick
     d.persist(aimStyles[pick])
@@ -246,18 +229,6 @@ export function atDesk(d, id) {
     d.confirm = null
     audio.fx('lock')
     d.persist(next < 0 ? '恢复普通巡航' : '已锁定' + giants[next].name + ' · 点「出发」追踪')
-    return true
-  } else if (id === 'protect' && t.socket >= 0) {
-    t.lock = !t.lock
-    d.persist(t.lock ? '传奇组件已锁定' : '已解锁')
-    return true
-  } else if (id === 'equip' || id === 'smart') {
-    if (d.settleForEdit()) return true
-    const i = id === 'smart' ? suggestedRelic(s) : t.socket === d.relic ? -1 : d.relic
-    if (!equipRelic(s, i)) return true
-    if (i >= 0) d.relic = i
-    audio.fx('fit')
-    d.persist(i < 0 ? '已卸下组件' : '已装上 · ' + relics[i][0])
     return true
   } else if (id === 'apply' || id === 'undo') {
     if ((s.arena.pending && s.arena.pending.mode !== 'fair') || d.settleForEdit()) return true

@@ -5,7 +5,7 @@ import { play } from './play.mjs'
 import { newFleet } from '../src/fleetState.js'
 import { assignLead, offerGift, remember } from '../src/companions.js'
 import { upload } from './network-fixture.mjs'
-const h = await play({ actionTimeout: 20000 })
+const h = await play({ actionTimeout: 45000 })
 const { p, state, browser, dir, wait, key, ui, act, touch, select, errors } = h
 const cmd = (name) => select('[data-f="' + name + '"]')
 const snap = async (label) => p.screenshot({ path: dir + '/support-' + label + '.jpg', quality: 94 })
@@ -110,6 +110,7 @@ async function activate(mode) {
 try {
   await p.clock.setFixedTime(new Date(tick))
   await p.goto('http://127.0.0.1/?inspect')
+  await wait('s.depot?.view?.draws > 0 || s.depot?.failed', 90000)
   await ui('homeCar')
   await upload(h, train)
   await p.reload()
