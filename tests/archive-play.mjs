@@ -93,6 +93,44 @@ try {
   assert.equal(await playLink.getAttribute('href'), 'Rail.html')
   await p.setViewportSize({ width: 320, height: 568 })
   assert.equal(await p.locator('header').evaluate((el) => el.scrollWidth <= innerWidth), true)
+  // Stay on the local file. The manual must survive arbitrary search text,
+  // identify a table row and take us directly to the illustrated target.
+  await p.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.equal(await p.locator('.index a[href^="Giants.html#"]').count(), 6)
+  assert.equal(await p.locator('.first a').count(), 3)
+  const lookup = p.getByRole('searchbox', { name: '搜索手册' })
+  await lookup.fill('双重封锁 50%')
+  assert.equal(await p.locator('#results a').first().getAttribute('href'), '#深渊复战与战利品')
+  await lookup.press('Enter')
+  await p.waitForFunction(() => document.querySelector(':target')?.id === '深渊复战与战利品')
+  await p.locator('header a[href="#top"]').click()
+  await lookup.fill('<img src="broken">')
+  assert.equal(await p.locator('#results *').count(), 0)
+  assert.match(await p.locator('#lookup [role="status"]').textContent(), /没找到/)
+  await lookup.fill('巨兽 试拆')
+  assert((await p.locator('#results a').count()) > 0)
+  await p.locator('#lookup button').click()
+  assert.equal(await lookup.inputValue(), '')
+  await p.locator('details summary').first().click()
+  assert((await p.locator('.contents a').count()) > 35)
+  assert(
+    await p.evaluate(() =>
+      [...document.querySelectorAll('.contents a')].every((el) =>
+        document.getElementById(el.getAttribute('href').slice(1)),
+      ),
+    ),
+  )
+  await p.locator('details summary').first().click()
+  await screen('manual')
+  await p.locator('.index a[href="Giants.html#maw"]').click()
+  await p.waitForURL('**/Giants.html#maw')
+  await p.waitForSelector('#targets button[aria-pressed=true]')
+  assert.equal(await p.locator('#name').textContent(), '深渊吞轨者')
+  await p.goto(manual)
+  note(
+    'PASS manual search, offline navigation, six illustrated giant links and the Maw deep link in ' + engine,
+  )
   await p.locator('header a[href="Giants.html"]').click()
   await p.waitForURL('**/Giants.html')
   await p.waitForSelector('#targets button[aria-pressed=true]')
