@@ -61,12 +61,20 @@ async function rotate(width, height) {
   await page.setViewportSize({ width, height })
   await page.waitForTimeout(360)
 }
+async function enterOldLine(label) {
+  await ui('log-rail')
+  await wait('s.panel==="log"')
+  const open = page.locator('#sheet [data-ui="start-rail"]')
+  await open.scrollIntoViewIfNeeded()
+  assert.equal(await open.textContent(), label)
+  await ui('start-rail')
+}
 try {
   await page.goto('http://127.0.0.1/?inspect')
   await shot('phone')
   await ui('help-rail')
   await ui('resume')
-  await ui('start-rail')
+  await enterOldLine('旧线回忆')
   await wait('s.id==="rail"')
   await shot('phone-rail')
   for (let i = 0; i < 3; i++) await tap('[data-act^="loot"]')
@@ -106,7 +114,7 @@ try {
   await ui('menu')
   await rotate(320, 568)
   await shot('small-phone')
-  await ui('start-rail')
+  await enterOldLine('继续旧线')
   await wait('s.id==="rail"&&s.loot===0&&s.jobs[0]===2')
   await ui('pause')
   await ui('confirm')
