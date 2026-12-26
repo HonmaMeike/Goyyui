@@ -6,7 +6,7 @@ import { play } from './play.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { gearDefaults, gearTickets } from '../src/fleetGear.js'
-import { beginLine } from '../src/line.js'
+import { beginLine, lineDefaults } from '../src/line.js'
 import { migrateFleet, validFleet } from '../src/fleetSave.js'
 const root = 'http://127.0.0.1/?inspect'
 function contains(live, old, k = '') {
@@ -25,8 +25,9 @@ function diff(live, old) {
   }
 }
 const history = [
-  ['1.2.0', 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827'],
-  ['1.1.0', 'cc5c2c3e8373844b4352f8157374a697e1fe9c3f99e8654e228a613bb677abcd'],
+  ['1.2.0', 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827', 11],
+  ['1.1.0', 'cc5c2c3e8373844b4352f8157374a697e1fe9c3f99e8654e228a613bb677abcd', 10],
+  ['1.0.1', 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477', 10],
   ['0.9.0', '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372'],
   ['0.8.0', '2c4571689ce45db07c867b1cf793e69d336ce17041ee8414c3a5e70b272a0761'],
   ['0.6', 'e5baee6cbb69621f24b6022a65f4b30ee505bc181380c59872516779c99d193c'],
@@ -35,7 +36,7 @@ const history = [
   ['0.7.2', '4503705607508c07ad0e52e6f2f7231d2b2920694cf10c41f50b52b79055b3a0'],
   ['0.7.3', '3e65023ec958da862317c81099d8446f7acab124a6a4989d3d5553012f27f318'],
 ]
-for (const [version, expected] of history) {
+for (const [version, expected, format] of history) {
   const tag = version === '0.6' ? 'v0.6.0' : version === '0.7.3' ? 'v0.7.3-adtest.1' : 'v' + version
   const previous = execFileSync('git', ['show', 'refs/tags/' + tag + ':dist/Rail.html'], {
     maxBuffer: 48 * 1024 * 1024,
@@ -67,8 +68,25 @@ for (const [version, expected] of history) {
     })
     await wait('!s.dialog && s.paused', 25000)
     const old = (await state()).profile
-    assert.equal(old.format, version === '1.2.0' ? 11 : version === '1.1.0' ? 10 : s.format)
-    diff(old, s)
+    assert.equal(old.format, format ?? s.format)
+    // 1.2 opens its unified journey on import, before we ever load the
+    // new game. The 0.9 fixture is at station 1 with no route selected.
+    // Check that exact first dispatch, without ignoring any network data.
+    const imported = structuredClone(s)
+    if (version === '1.2.0') {
+      assert.equal(imported.network.plan, null)
+      assert.equal(imported.network.at, 1)
+      imported.line = { ...lineDefaults(imported.network.legs), active: true }
+      imported.network.plan = {
+        path: [1, 0],
+        index: 1,
+        risk: false,
+        crew: true,
+        loop: false,
+        pick: -2,
+      }
+    }
+    diff(old, imported)
     await cmd('home')
     await p.unroute(root, before)
     // Same offline origin, newer HTML, same browser profile. No storage writes in the test.

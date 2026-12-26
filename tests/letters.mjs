@@ -1,5 +1,6 @@
 import { play } from './play.mjs'
 import assert from 'node:assert/strict'
+import { portrait } from '../src/fleetCards.js'
 import { letters } from '../src/fleetLetters.js'
 import { dutyOf } from '../src/fleetState.js'
 const { browser, p, dir, errors, ui, state, wait, select } = await play()
@@ -76,8 +77,27 @@ try {
   await click('travel', 1)
   await click('netStop')
   await wait('s.talent?.id===12')
-  await p.locator('.fLive .fSpark').waitFor({ state: 'visible', timeout: 3300 })
+  // The compact bar keeps the active portrait and moves the text to
+  // the report. Check the actual visible talent in both layouts.
+  await p.waitForFunction(
+    (markup) => {
+      const face = document.querySelector('.fLive .fArt')
+      const template = document.createElement('template')
+      template.innerHTML = markup
+      return (
+        face?.offsetWidth > 0 &&
+        face.isEqualNode(template.content.firstElementChild) &&
+        face.nextElementSibling?.textContent.includes('雾中鸣钟')
+      )
+    },
+    portrait(12),
+    { timeout: 3300 },
+  )
   await shot('talent')
+  await p.setViewportSize({ width: 1080, height: 660 })
+  await p.locator('.fLive .fSpark').waitFor({ state: 'visible', timeout: 3300 })
+  await shot('talent-wide')
+  await p.setViewportSize({ width: 390, height: 844 })
   await click('tactics')
   await click('report')
   assert((await p.locator('#fModal[open]').textContent()).includes('雾中鸣钟'))

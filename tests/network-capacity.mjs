@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { hour, posts, stats, travel } from '../src/fleetState.js'
 import { FleetSlot, validFleet } from '../src/fleetSave.js'
 import { newOrders } from '../src/fleetOrders.js'
+import { afterAction } from '../src/cataclysm/records.js'
 import { catchUp } from '../src/fleetPilot.js'
 import { journalSize, setItinerary } from '../src/railNetwork.js'
 
@@ -20,9 +21,13 @@ export function checkFullDuty(profile) {
   function drive(times, interval, expected) {
     const slot = new FleetSlot(null)
     let s = structuredClone(train)
+    const totals = afterAction()
     for (let i = 0; i < times; i++) {
       const now = s.lastAt + interval
+      const beforeKills = s.kills
       const { report } = catchUp(s, now)
+      assert.equal(s.tempest.report.kills, s.kills - beforeKills)
+      for (const key of Object.keys(totals)) totals[key] += s.tempest.report[key]
       assert.equal(report.wins, expected)
       assert.equal(report.losses, 0)
       assert.equal(report.spent, 0)
@@ -38,6 +43,9 @@ export function checkFullDuty(profile) {
     }
     // The away panel describes only the most recent absence. Everything else,
     // including the residual timer and route direction, must agree exactly.
+    // The six combat counters also cover only the latest absence.
+    // Compare their full-period totals across all three restore schedules.
+    s.tempest.report = totals
     s.pilot.away = null
     return s
   }
