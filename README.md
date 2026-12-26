@@ -1,72 +1,89 @@
-# 末日列车 · 钢轨回响
+# 末日列车 · 无尽铁道
 
-<a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Preview.mp4">
+<a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Preview.mp4">
   <picture>
-    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/preview/forge-live.webp">
-    <img alt="中央车站的星火号。点开有声实录，看主炮试射、并轨交火和环轨追击" width="100%" src="docs/preview/forge-station.jpg">
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/preview/endless-live.webp">
+    <img alt="从车站驶入荒原。点开实录，听汽笛、看并轨交火和环轨挑战" width="100%" src="docs/preview/endless-station.jpg">
   </picture>
 </a>
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0.apk">下载 Android 正式版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Play.zip">下载离线网页版</a></strong>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Preview.mp4">有声实录</a><br>
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.1.0">1.1.0 更新说明</a>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0.apk">下载 Android 正式版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Play.zip">下载离线网页版</a></strong>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Preview.mp4">有声实录</a><br>
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.2.0">1.2.0 更新说明</a>　·
   <a href="试玩说明.md">玩法指南</a>　·
   <a href="docs/CREW.md">乘客手册</a>　·
-  <a href="docs/FOUNDRY.md">制作与实测</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Test-Screens.zip">游戏截图</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Android-15.zip">安卓实测截图</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="docs/ENDLESS.md">新版本实测</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Test-Screens.zip">离线实测图册</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Android-15.zip">安卓实测截图</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
-《末日列车》是一款可以放置的 3D 列车塔防游戏。从三节车厢、六名乘客出发，招募炮手，改装列车，带着同一支车队探索铁路、巡航、追猎和闯关。支持触屏和键鼠。正式版无需账号，可离线玩，无广告，模拟商城不会扣款。
+《末日列车》是一款可放置的 3D 列车塔防游戏。开局只有三节车、六名乘客。路边亮起一枚信号弹，邻线传来敌车的汽笛，下一站是冰湖还是熔炉，由你决定。
 
-## 先听一声汽笛
+**第一次玩，点车站底部的「出发」就行。** 炮手会自动迎敌。沿途接人、选路、追猎，打完继续开。想换装备，打开车库就会暂停。想停车，点「到站停」，下一站就能回到站台。
 
-[打开 3D 新旧对照](https://honmameike.github.io/trials/compare/)，拖动模型让两版在同一角度转动。选「依次试听」，可以听到同一门主炮从蓄力到命中的变化。对照页独立加载，不读写游戏进度。
+## 先把主炮升起来
+
+**[看竖屏操作实录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-First-Ride.mp4)**　·　[八门专属主炮连续试射](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Main-Guns.mp4)　·　[五段乘客支援与主炮连携](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Crew-Fire.mp4)
+
+| 车站点编组 | 一键升级，预留 25% | 驶出站棚 |
+| :---: | :---: | :---: |
+| ![星火号停靠中央车站](docs/preview/endless-yard.jpg) | ![核对主炮伤害、预计秒伤和铆币余额](docs/preview/endless-order.jpg) | ![编组驶向荒原铁路](docs/preview/endless-depart.jpg) |
+
+点 **编组 → 一键升级**，在「本次预留」选 25%。初始 1,650 铆币能把车头升到 Lv.4，三个已有炮位各升到 Lv.3，剩下 526 铆币。升级前可以核对每一笔花费，关闭预览不扣款。
+
+- **整列一起升**　优先补车头动力，均衡提升已装炮位，用同名卡升星，再用余款突破乘客，先考虑在岗的人。
+- **只升选中的装备**　车库能单独升本节车厢、本车炮位、某一炮位或某型炮塔。装备补给里能批量升星，乘务和手记里能批量突破。新开的空炮位由你配装。
+- **保留选择权**　不会动用星晶、合金、抽卡券或礼物，也不会自动换掉乘客、武器和进化路线。
+
+八款车头各有一门专属主炮。沿途、追猎和环轨的主炮基础伤害提高 **50%**，两种 AI 排位双方提高 **25%**。看到铁脊巨兽开始蓄力，按 `Q` 或空格打断它。若朝歌在支援位，按 `G` 再接一轮落雷。
+
+[![丹凤朝阳在敌车上方展开双翼，掩护霜狼号集火弹药车](docs/preview/endless-phoenix.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Crew-Fire.mp4)
+
+[下载离线图册](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Test-Screens.zip)，解压后打开 `index.html`。从第一笔升级、满编长清单到八款车头试射，按目录翻看。可直接打开编号文件夹里的原图。
+
+## 一趟五程，不用换车
+
+| 路上发生的事 | 你可以怎么做 |
+| --- | --- |
+| 第一程，乔禾发来求救 | 准星进入绿区时点「接应」，或让列车长接手 |
+| 第二程，程野等在岔路 | 冰湖加快装填，熔炉提高炮塔伤害 |
+| 第三程，敌车从侧面追上 | 从容避让，或迎击、拆掉动力车，打完驶回原路 |
+| 第四程，收到白榆的信号 | 选高架缩短主炮冷却，或走沼泽减少受伤 |
+| 第五程，铁脊巨兽挡路 | 看准蓄力开炮。开局点亮信标，挑战更耐打的首领，多拿 50% 战斗铆币 |
+
+每五次到站结算一张纪念车票。错过的人下一轮还会遇见。临时并轨前先想好什么时候开炮和叫支援，交战前后的耐久、冷却和这趟的支援次数都接着算。
+
+## 用同一列车挑战 60 秒
+
+| 世界 BOSS · 高架环轨 | 竞技场 · AI 对决 |
+| :---: | :---: |
+| [![熔炉巨像在环轨中央蓄力](docs/preview/endless-boss.jpg)](docs/preview/endless-boss.jpg) | [![巅峰争霸，七节编组对阵 AI 车队](docs/preview/endless-peak.jpg)](docs/preview/endless-peak.jpg) |
+
+**环轨世界 BOSS**　熔炉巨像耐久无限。等预警出现「现在加速」再冲刺，闪过攻击后瞄准炉心。车头等级越高，巨像的攻击越强，奖励也越高。每天按最高收益补差。[固定场景模拟](docs/ENDLESS.md)中，初始星火号全程自动打出 8,766 伤害，手动躲过八次攻击后打出 11,130，按上面的方法升级再闪避，达到 15,771。
+
+**竞技场**　并轨排位统一等级、总耐久和炮塔基础火力，巅峰争霸计入个人养成。两种模式都带上你实际编排的车厢、武器和乘客。点敌方车厢集火，先拆武装车再打车头。对手由本机生成，战绩存在本地。前两次完成任意挑战各得一次车头图纸抽取机会。
+
+> **升级请先备份，再覆盖安装。** 1.1.0 的进度可以直接沿用。安卓在车站点「存档 → 完整备份」，再点右上角「更新」或安装新版 APK，请勿先卸载。离线网页版解压到新目录后打开 `Rail.html`，换目录或设备时可导入备份。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
+
+<details>
+<summary>检阅 59 款模型，试听 87 个音效和 7 首配乐</summary>
 
 在车站点 **编组 → 检阅**，拖动星火号看侧面的连杆，点「行车」和「制动」听轮轨声，再试射贯星电磁炮。换上雷霆号，听听线圈蓄力和闪电落下的区别。还没抽到的装备也能检阅，试射不消耗资源。
 
-[![雷霆号在检阅台试射雷狱线圈炮](docs/preview/forge-inspection.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Engine-Room.mp3)
+[打开 3D 新旧对照](https://honmameike.github.io/trials/compare/)，拖动模型让两版在同一角度转动。选「依次试听」，可以听到同一门主炮从蓄力到命中的变化。对照页独立加载，不读写游戏进度。
+
+制作资料和新旧对照保留在 1.1.0「钢轨回响」。
 
 **[45 秒音效试听](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Engine-Room.mp3)**　·　[四页图鉴 PDF](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Field-Guide.pdf)　·　[8 种车头](docs/preview/forge-heads.jpg)　·　[主炮开火瞬间](docs/FOUNDRY.md#八款车头与专属主炮)　·　[18 种车厢](docs/preview/forge-cars.jpg)　·　[16 款炮塔](docs/preview/forge-guns.jpg)　·　[17 个敌方单位](docs/preview/forge-foes.jpg)　·　[Blender 工程、GLB 与无损音效](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Workshop.zip)
 
-本次还重制了 17 个敌方单位。近看有装甲铆钉、轮组、雷达和炮管后坐，远景会切换到轻量模型。87 条立体声音效随游戏提供，音量在「列车电台」里单独调整。制作资料包只供查看和编辑素材，游玩无需下载。
-
-> **升级请先备份，再覆盖安装。** 1.0.1 的进度可以直接沿用。安卓在车站点「存档 → 完整备份」，再点右上角「更新」或安装新版 APK，请勿先卸载。离线网页版解压到新目录后打开 `Rail.html`，换目录或设备时可导入备份。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
-
-## 先开出第一班车
-
-[看 24 秒竖屏操作演示](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-First-Ride.mp4)　·　[按步骤试一次](试玩说明.md#在车站整备)　·　[看八款车头和专属主炮](docs/FOUNDRY.md#八款车头与专属主炮)
-
-在车站点 **编组 → 机车升级 → 完成 → 出发**。列车驶出站棚，炮手自动迎敌。点车身或左右箭头选车厢。想换个顺序，拖动车厢图，或用前移、后移按钮。编组很长时，按住车厢图拖到左右边缘就能继续移动。选中车头，打开「车头库」就能换车头和专属主炮。
-
-| 站台整备 | 编组与升级 | 驶出站棚 |
-| :---: | :---: | :---: |
-| ![竖屏车站和功能入口](docs/preview/forge-yard.jpg) | ![在站台直接管理列车](docs/preview/forge-work.jpg) | ![列车加速驶向荒原](docs/preview/forge-depart.jpg) |
-
-## 竞技场的两条铁轨
-
-**并轨排位**里可以免费试用 8 种车头、16 种炮塔和 80 位车长。对面是本机生成的 AI 车队，段位和战绩只存本机。拖动卡片重排车厢，试试把霜冻和磁轨放在相邻位置。敌方每节完好的战斗车会替车头减伤 35%，先拆掉两门副炮，再集火车头。
-
-[![两列装甲列车互射。点敌车集火或让车长接管](docs/preview/forge-duel.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Preview.mp4)
-
-**巅峰争霸**和**世界 BOSS**带上自己的车头、乘客和武器。排位 28 天一季，巅峰每周结算。前两场正常完赛各给一次免费图纸抽取，之后每周还能拿 3 次。重复图纸自动进阶。竞技编组里每个车头有一门专属主炮，两节战斗车按定位装炮，一节辅助车只负责支援。
-
-## 60 秒环轨挑战
-
-熔炉巨像的耐久无限，攻击随车头等级增强。等预警进入「现在加速」区间再冲刺。闪过追踪弹雨、重锤震荡或熔炉射线后，抓住炉心暴露的 2.69 秒窗口，命中伤害提高到 **1.85 倍**。击坏车头会损失 3 秒火力，修好后继续挑战。
-
-[![世界 BOSS 熔炉巨像，从高架环轨看向炉心](docs/preview/forge-titan.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Preview.mp4)
-
-伤害越高、车头等级越高，铆币奖励越多。每日首次完赛领取当次奖励，之后超越当天已领额度才补发差额。中途可以保存离开，回站点 **续战**。
-
-**第一场怎么打？** 保持自动开火，倒计时剩约 0.8 秒时点加速。用 1 级星火号做[对照模拟](docs/ARENA_TESTS.md#加速能多打多少伤害)，躲开全部八次攻击后，总伤害从 6,846 提高到 8,535。
-
 点车站右上角的音符打开**列车电台**，可试听《末班车的灯》《荒原回声》《并轨追逐》《熔炉之心》等 7 首原创配乐，分别调整音乐和音效音量。所有曲目随游戏离线提供。也可以单独下载 [1.0.1 原声包和播放列表](https://github.com/HonmaMeike/Goyyui/releases/download/v1.0.1/Last-Train-1.0.1-Soundtrack.zip)。
+
+</details>
 
 ## 先去餐车吃点热的
 
@@ -90,8 +107,8 @@
 
 | 想试试 | 从这里开始 |
 | --- | --- |
-| 叫小蜂来帮忙 | 读过第一段后，选「支援 → 任命为支援」。主线每程、巡航每关和追猎每场各能用一次。默认自动，也可以手动点头像或按 **G**。 |
-| 培养常用乘客 | 安排岗位、支援或外勤。巡航获胜积累经验，追猎双倍。乘客 30 级，5、15、25 级手动突破。值守照样攒经验，突破用的铆币由你决定何时花。 |
+| 叫小蜂来帮忙 | 读过第一段后，选「支援 → 任命为支援」。沿途每程可以用一次，中途并轨共享这次机会。默认自动，也可以手动点头像或按 **G**。 |
+| 培养常用乘客 | 安排岗位、支援或外勤。获胜积累经验，最高 30 级。5、15、25 级可手动突破，也能在乘务或手记里一键突破。 |
 | 逛一逛车里 | 点人看近景、换座。去餐车吃饭和端菜，到工坊检修炮塔或散步，回卧铺看书、小睡。点手记里的 3D 小人打招呼，也能切回原画。 |
 | 布置一间宿舍 | 点「布置宿舍」，拖动家具到窗台和地毯，或点下方格子。四种配色、十八个位置，八件家具随手用。珍藏 1、2、4、6 篇故事，再摆上鱼缸、猫窝、星轨仪和蛋糕。 |
 
@@ -99,11 +116,11 @@
 | :---: | :---: |
 | [![宿舍布置界面，支持拖放和撤销](docs/preview/home-decor.jpg)](docs/preview/home-decor.jpg) | [![小乘客在星河卧铺睡着了](docs/preview/home-night.jpg)](docs/preview/home-night.jpg) |
 
-[查看 1.1.0 试玩步骤和突破表](试玩说明.md#车厢生活) · [1.0.1 车厢生活与竞技场测试记录](docs/ARENA_TESTS.md)
+[查看 1.2.0 试玩步骤和突破表](试玩说明.md#车厢生活) · [1.0.1 车厢生活与竞技场测试记录](docs/ARENA_TESTS.md)
 
-## 第一班车开往哪里
+## 也可以自己选目的地
 
-这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在 1.1.0 里可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
+这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在 1.2.0 里可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
 
 [![游戏实录。选择线路、雨中牵引客车、穿过暴风雪，夜战归零日轮](docs/preview/frontier.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Preview.mp4)
 
@@ -132,11 +149,11 @@
 
 ## 两条铁轨，六列敌车
 
-从「荒原铁路」的伏击切入，或在车站直接挑战。下图是新模型在追猎战中的表现。下方另附 [0.8.0「钢铁追猎」的历史记录](docs/preview/pursuit.webp)。
+除了旅程中遇到的并轨拦截，还能从铁路图选一份追猎委托。[回看 0.8.0「钢铁追猎」实录](docs/preview/pursuit.webp)。
 
-[![星火号从侧后方追上荒原掠夺号，瞄准敌方车厢](docs/preview/forge-pursuit.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Preview.mp4)
+[![两列车追逐，炮塔开火后主炮命中敌方车厢](docs/preview/endless-pursuit.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Preview.mp4)
 
-车站点 **追猎 → 荒原掠夺号 → 夺货 → 开始追猎**。点车身或下方红色车厢牌集火，再点一次交回列车长。击毁敌方所有战斗车厢、保住自己的车头就能获胜。首战可用初始列车直接挑战。
+车站点 **铁路 → 追踪敌车 → 荒原掠夺号 → 夺货 → 开始追猎**。点车身或下方红色车厢牌集火，再点一次交回列车长。击毁敌方所有战斗车厢、保住自己的车头就能获胜。首战可用初始列车直接挑战。
 
 | 目标 | 编组 | 第一次遇到它时 |
 | --- | :---: | --- |
@@ -155,7 +172,9 @@
 | :---: | :---: |
 | [![车头视角下与荒原掠夺号并行](docs/preview/forge-driver.jpg)](docs/preview/forge-driver.jpg) | [![高架夜战，15 节满编列车迎战 12 节终焉方舟号](docs/preview/forge-ark.jpg)](docs/preview/forge-ark.jpg) |
 
-**打不过方舟时，试试换顺序。** 我们用同一份七节车旧档打威胁 9。选「压制」交给列车长时，车头在 36.6 秒失去动力。手动点掉两节护盾车，再打指挥车和轨道炮，31.5 秒就赢了，全列没有一节失能。[查看这组战术对照](docs/STEEL_TESTS.md#战术对照)
+**打算连战六列敌车，可以先试「压制」。** 我们用同一支七节车队在 16 组不同的战斗计时条件下连续追猎，优先拆指挥车和维修车，每次都带回六个货箱，全程没有车厢失能。[查看三种战术对照](docs/ENDLESS.md#连打六列敌车用哪种战术)。
+
+**打不过方舟时，试试换顺序。** 在 1.1.0 中，我们用同一份七节车旧档打威胁 9。选「压制」交给列车长时，车头在 36.6 秒失去动力。手动点掉两节护盾车，再打指挥车和轨道炮，31.5 秒就赢了，全列没有一节失能。[查看这组战术对照](docs/STEEL_TESTS.md#战术对照)
 
 ## 让两门相同的炮打出不同效果
 
@@ -180,23 +199,24 @@
 
 - **出发前**　打开追猎委托的「配装建议」，按对手挑选已经拥有的武器和乘客。也可以点车库的「免费整备」补齐空岗和空炮位。
 - **离开时**　巡航有 7 个地区，每圈 35 关。值守可以按优先级升级车头和炮位，保留指定比例的铆币。离线作战每 5 分钟结算 1 场，最多 12 小时。值守不会自动抽卡。
-- **回来后**　点「主线」带上自己的车队。收齐补给，瞄准巨兽的弱点，抛缆接回乔禾、程野和白榆。只有一分钟也能开固定列车挑战「60 秒急援」。
+- **回来后**　点「出发」继续下一程。想重温原来的五程护送和 60 秒急援，可以打开「存档」里的旧线入口。
 
 ## 操作速查
 
 | 操作 | 手机 | 键鼠 |
 | --- | --- | --- |
-| 切换玩法 | 车站点主线、出发、追猎、铁路、车厢或竞技场 | `1` 主线，`2` 巡航，`3` 追猎，`4` 铁路，`5` 车厢生活，`6` 竞技场 |
+| 选择玩法 | 车站点出发、世界 BOSS、竞技场，或从铁路选择委托 | `1` / `2` 出发，`3` 世界 BOSS，`4` / `N` 铁路，`5` 车厢，`6` 竞技场 |
 | 车站整备 | 拖场景旋转，捏合缩放，点车厢、编组或出发 | 拖动、滚轮、`[` `]` 换车、`X` 观景、`Z` 回正 |
-| 竞技场 | 点敌车集火，切手动后点主炮，环轨点加速 | `1` 至 `4` 选敌，`A` 自动，空格开火，`F` 加速，`H` 切镜头 |
+| 沿途开火 | 点敌人集火，点主炮、抢修、接应或自动 | `Q` / 空格主炮，`E` 抢修，`F` 接应，`A` 自动技能，`I` 值守，`P` 暂停 |
+| 竞技场 | 点敌车集火，环轨预警时点加速 | `1` 至 `9` 选敌，`A` 自动，`Q` / 空格主炮，`F` 加速，`H` 切镜头 |
 | 同乘手记 | 点人打招呼、翻页换人，点页签选陪伴、培养或支援 | 左右键换人，`1` 至 `3` 选页签，对话中 `1` 或 `2` 选回答 |
 | 支援绝招 | 点战场上的支援头像 | `G` 发动 |
 | 铁路行程 | 巡航左上点「铁路图」或时钟，等待时点「接听电台」 | `N` 行车图，`F` 接听，`M` 七区选关 |
 | 追猎集火 | 点车身或敌车牌，横滑查看车尾 | `1` 至 `9` 指定前九节，鼠标可点任意一节 |
-| 追猎指挥 | 点技能、托管、暂停看战报 | `Q` 脉冲，`W` 屏障，`E` 抢修，`A` 托管，`P` 暂停 |
-| 四种镜头 | 追猎点右上角镜头名，其他战斗先打开「视角」 | 追猎 `C`，主线行驶和巡航 `H` |
+| 追猎指挥 | 点技能、托管、暂停看战报 | `Q` / 空格主炮，`W` 屏障，`E` 抢修，`A` 托管，`P` 暂停 |
+| 四种镜头 | 追猎点右上角镜头名，其他战斗先打开「视角」 | 追猎 `C`，旧线行驶和巡航 `H` |
 | 自由视角 | 双指拖动和捏合，或开「视角」后单指拖动 | 右键拖动、滚轮缩放，`X` 切换，`Z` 回正 |
-| 主线救援 | 长按直瞄，绿区抛缆 | `A` 自动开火，`Q` 震荡，`W` 提速，`E` 电弧炮，`F` 抛缆 |
+| 旧线救援 | 长按直瞄，绿区抛缆 | `A` 自动开火，`Q` 震荡，`W` 提速，`E` 电弧炮，`F` 抛缆 |
 
 <details>
 <summary>查看安卓竖屏实测 · 从缴获货箱到改装车队</summary>
@@ -213,10 +233,10 @@
 
 ## 安装和更新
 
-- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。换文件路径前先备份，包内的 `试玩说明.html` 可离线查阅。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.1.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.1.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
-- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.1.0 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
+- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.2.0/Last-Train-1.2.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。换文件路径前先备份，包内的 `试玩说明.html` 可离线查阅。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.2.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.2.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.2.0 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 本地开发
 
@@ -227,6 +247,10 @@ npm ci
 npm run build
 npx playwright install chromium
 npm test
+npm run test:upgrade:matrix
+npm run balance:convoy
+npm run balance:contracts
+npm run test:history  # 需要完整的历史版本标签
 npm run test:home:support
 npm run test:home:portraits
 npm run test:home:sizes
