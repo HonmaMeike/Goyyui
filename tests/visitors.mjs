@@ -41,9 +41,22 @@ await journey(async ({ cmd, p, stamp, data, load, shot, state, wait }) => {
   assert(after.resources.geometries <= baseline.resources.geometries + 3)
   assert(after.resources.textures <= baseline.resources.textures + 1)
   await cmd('pause')
+  await wait('!s.paused && s.time>0')
   await cmd('tab', 'cabin')
-  await wait('s.profile.best>35', 105000)
-  assert.equal((await state()).tab, 'cabin')
+  // The continuous journey freezes while the player visits the cabin.
+  // Rendering guests must not burn a signal timer or advance a battle.
+  const held = await state()
+  assert.equal(held.tab, 'cabin')
+  assert(held.paused && held.ride)
+  const next = await rendered()
+  assert.equal(next.time, held.time)
+  assert.equal(next.hp, held.hp)
+  assert.deepEqual(next.ride, held.ride)
+  assert.equal(next.profile.best, 35)
+  await cmd('tab', 'fight')
+  await wait('!s.paused && s.time>' + held.time)
+  await wait('s.profile.best>35', 150000)
+  assert.equal((await state()).tab, 'fight')
   console.log(
     '80 models, geometry count before / peak / after',
     baseline.resources.geometries,
