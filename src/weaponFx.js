@@ -98,7 +98,7 @@ export class WeaponFx {
     this.shots.length = 0
     for (const m of this.batches) m.count = 0
   }
-  fire(gun, start, enemies, paint, mod = 0, bonus = 0, route = 0, tier = 0) {
+  fire(gun, start, enemies, paint, mod = 0, bonus = 0, route = 0, tier = 0, mouths) {
     const duration = flight[gun],
       hue = paint ?? weapons[gun].paint
     const extra =
@@ -122,6 +122,7 @@ export class WeaponFx {
       tier,
       hue,
       a: start.clone(),
+      mouths,
       b: targets[0].to,
       targets,
       age: 0,
@@ -327,7 +328,7 @@ export class WeaponFx {
       const to = s.targets[i % s.targets.length].to
       basis(s.a, to)
       const bend = (i - (n - 1) / 2) * (drone ? 1.6 : 1.04)
-      const path = { a: s.a, b: to },
+      const path = { a: s.mouths?.length ? s.mouths[i % s.mouths.length] : s.a, b: to },
         h = (drone ? 2.54 : 3.88) + (i % 2) * 0.86
       if (t < 1) {
         const u = sat((t - 0.054 * i) / (1 - 0.054 * i))
@@ -629,7 +630,7 @@ export class WeaponFx {
       const to = (s.targets[j] || s.targets[0]).to
       basis(s.a, to)
       if (t < 1) {
-        const path = { a: s.a, b: to },
+        const path = { a: s.mouths?.[j] || s.a, b: to },
           bend = j === 2 ? 0 : j ? 0.89 : -0.89
         arcPoint(tip, path, t, 0.69, bend)
         arcPoint(tail, path, Math.max(0, t - 0.218), 0.69, bend)

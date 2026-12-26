@@ -12,7 +12,7 @@ import { heads, types } from './catalog.js'
 export function fleetModel(parent, s, c, x) {
   const refit = s.engineering.refits[c.id],
     rigs = s.hunt.rigs
-  if (c.id !== 'engine') return trainModel(parent, c, x, s.charm, refit, s.lab, rigs)
+  if (c.id !== 'engine') return trainModel(parent, c, x, refit, s.lab, rigs)
   const k = s.arena.owned.head
   const rank = rankOfHead(s.arena.engines[k])
   const root = group(parent, x, 0, 0),
@@ -29,11 +29,11 @@ export function fleetModel(parent, s, c, x) {
     const key = 'engine-' + i
     const side = i % 2 ? 1 : -1,
       px = i < 2 ? -1.8 : 0.34,
-      z = side * 1.725,
+      z = side * 1.962,
       y = 1.851
-    plates.box(0x1d3147, px, y - 0.126, side * 1.51, 1.36, 0.222, 1.437)
-    plates.box(0x516a87, px, y - 0.324, side * 1.36, 0.742, 0.27, 1.076)
-    lights.box(color, px, y - 0.114, side * 2.236, 1.07, 0.062, 0.053)
+    plates.box(0x1d3147, px, y - 0.126, side * 1.694, 1.36, 0.222, 1.544)
+    plates.box(0x516a87, px, y - 0.324, side * 1.58, 0.742, 0.27, 1.13)
+    lights.box(color, px, y - 0.114, side * 2.472, 1.07, 0.062, 0.053)
     plates.cyl(0x192c43, px, y, z, 0.446, 0.45, 0.121, 12)
     if (gun)
       towers.set(key, armament(root, gun, px, y, z, 0.566, op, -side * 0.83, s.lab[gun] || 1, rigs[key]))

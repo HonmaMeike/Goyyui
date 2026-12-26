@@ -3,6 +3,7 @@ import { fleetModel } from '../arena/convoy.js'
 import { disposeCar } from '../fleetModels.js'
 import { passengerModel, animatePerson } from '../fleetDolls.js'
 import { flexMain } from '../arena/models.js'
+import { updateStock, releaseStock } from '../foundry.js'
 import { deviceDetail } from '../graphics.js'
 
 // The platform, skyline and rolling track live in the station's WebGL
@@ -95,7 +96,15 @@ export function createDepot(el, film, s, focus = 0) {
   let cannon
   const trackX = (i) => (i ? -5.1 - 4.56 * (i - 1) : 0)
   const modelKey = (fleet, c) =>
-    JSON.stringify([c.lv, c.mounts, c.id === 'engine' ? fleet.arena.owned.head : null])
+    JSON.stringify([
+      c.lv,
+      c.mounts,
+      fleet.engineering.refits[c.id],
+      c.id === 'engine'
+        ? [fleet.arena.owned.head, fleet.arena.engines[fleet.arena.owned.head], fleet.charm]
+        : null,
+      c.mounts.map(({ gun }, i) => [fleet.lab[gun], fleet.hunt.rigs[c.id + '-' + i]]),
+    ])
   function addCar(fleet, c, i) {
     const x = trackX(i)
     const model = fleetModel(train, fleet, c, x)
@@ -1040,7 +1049,7 @@ export function createDepot(el, film, s, focus = 0) {
   function destroy() {
     const textures = new Set()
     scene.traverse((o) => {
-      o.geometry?.dispose()
+      if (!o.geometry?.userData.rollingStock) o.geometry?.dispose()
       if (!o.material) return
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (m.map?.isCanvasTexture) textures.add(m.map)
@@ -1048,6 +1057,7 @@ export function createDepot(el, film, s, focus = 0) {
       }
     })
     for (const t of textures) t.dispose()
+    releaseStock(scene)
     sun.shadow.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
@@ -1099,6 +1109,7 @@ export function createDepot(el, film, s, focus = 0) {
     draw(dt) {
       step(dt)
       cameraPose()
+      updateStock(scene, camera, H, soft ? 0 : clock, runDist, detail)
       renderer.render(scene, camera)
     },
   }

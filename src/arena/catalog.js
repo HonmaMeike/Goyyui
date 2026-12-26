@@ -139,7 +139,7 @@ export const heads = [
     name: '星火号',
     tag: '均衡',
     pair: '铁壁战车',
-    color: 0x287cbe,
+    color: 0xd34226,
     trim: 0x51efff,
     initial: 0,
     desc: '主炮命中后，普通炮塔加速装填，适合混合编组。',

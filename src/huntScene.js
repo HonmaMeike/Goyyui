@@ -306,7 +306,7 @@ export class HuntScene {
         v.kick(0.16)
         if (this.clock - (this.lastCrash || -2) > 0.28) {
           this.lastCrash = this.clock
-          audio.fx('rocket')
+          audio.fx('destroy', { pan: -0.216 })
         }
         v.number(
           x,
@@ -325,6 +325,11 @@ export class HuntScene {
         m.since = this.clock
       }
       const a = m.weapon?.muzzle.getWorldPosition(vec()) || point(from, 1.19)
+      if (key !== 'beam')
+        audio.fx(key === 'shell' ? 'gun-gauss' : key === 'cold' ? 'gun-frost' : 'repair', {
+          pan: -0.36,
+          level: 0.73,
+        })
       if (key === 'shell') v.ordnance.fire('cannon', a, [to], red)
       else if (key === 'cold') v.ordnance.fire('frost', a, [to])
       else if (key === 'heal') v.streak(a, point(to), green, 0.11, 0.48)
@@ -341,20 +346,21 @@ export class HuntScene {
       audio.fx('absorb')
     } else if (key === 'brace') {
       v.wave(0, 0.64, 0, green, 8, 0.55)
-      audio.fx('absorb')
+      audio.fx('guard')
     } else if (key === 'impact') {
       const p = data.car
       v.burst(p.x, p.y, p.z, 0xff8351, 9, 0.88)
       if (data.damage > 0.5) v.number(p.x, 2.18, 0, '−' + compact(Math.round(data.damage)), '#ff8367')
       v.kick(0.065)
+      audio.fx('hurt', { pan: 0.24, gap: 0.29 })
     } else if (key === 'mend') {
       v.wave(data.x, 1.22, 0, green, 3.1)
       v.number(data.x, 2.83, 0, '抢修', '#86ffda', true)
-      audio.fx('load')
+      audio.fx('repair')
     } else if (key === 'phase') {
       v.wave(0, 2, -8.6, 0xff5285, 22, 0.95)
       v.kick(0.17)
-      audio.fx('gun-void')
+      audio.fx('warning2')
     } else if (key === 'breach' || key === 'interrupt') {
       v.burst(data.x, data.y, data.z, 0xacceff, 18)
       v.number(data.x, 3.95, data.z, key === 'breach' ? '击穿' : '打断', '#90ffef', true)
@@ -378,7 +384,7 @@ export class HuntScene {
       m.charge.visible = !!p.mark
       if (p.mark)
         m.charge.scale.setScalar(3.2 + Math.cos(this.clock * 7) * 0.7 + Math.max(0, 4 - p.wait) * 0.42)
-      if (m.weapon) m.weapon.yaw.position.z = -0.42 * Math.max(0, 1 - (this.clock - m.since) / 0.25)
+      if (m.weapon) m.weapon.slide.position.x = -0.42 * Math.max(0, 1 - (this.clock - m.since) / 0.25)
       this.damage(p, m, emit)
     }
     this.barrier.visible = b.barrier > 0
@@ -421,6 +427,7 @@ export class HuntScene {
         q.m.rotation.y += delta * 7
         if (q.life <= 0 || q.m.position.y < 0) q.m.visible = false
       }
+    v.odometer = this.clock * (this.track.index === 0 ? 21 : 17) * (this.still ? 0.27 : 1)
     v.update(delta, 0)
     this.aim()
     this.project()

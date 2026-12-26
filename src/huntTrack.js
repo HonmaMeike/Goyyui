@@ -224,12 +224,13 @@ export function atmosphere(view, index, dt) {
     )
   }
 }
-// Shared geometry is disposed once. The meshes use the global train material.
+// Terrain uses the global train material. Enemy paint belongs to each hull.
 export function releaseTrack(root) {
   const used = new Set()
   root.traverse((m) => {
+    if (m.stockRig) m.stockRig.mat.dispose()
     if (m.isSprite) m.material.dispose()
-    else if (m.geometry && !used.has(m.geometry)) {
+    else if (m.geometry && !m.geometry.userData.rollingStock && !used.has(m.geometry)) {
       used.add(m.geometry)
       m.geometry.dispose()
     }

@@ -58,6 +58,7 @@ export class ArenaStage {
       deck[0].convoy.position.set(0, 0.192, 0)
       deck[1].convoy.position.set(soft ? 0 : Math.sin(t * 0.541) * 0.845, 0.192, seaZ)
     }
+    this.view.odometer = ring ? m.forge.travel * radius * (soft ? 0.311 : 1) : t * (soft ? 4.7 : 16.9)
     for (const train of deck) train.align()
     for (const u of m.sides) {
       deck[u.slot].face(

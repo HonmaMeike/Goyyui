@@ -1,7 +1,9 @@
 import { Soundtrack, loadMixer, saveMixer, fxLevel, musicLevel } from './soundtrack.js'
 
-// Effects are synthesized locally. The short oscillator score below doubles
-// as a fallback in file viewers without MP3 decoding.
+import { createMaster, EffectDeck } from './effectDeck.js'
+
+// The previous oscillator score and procedural effects remain a fallback
+// for file viewers without MP3 decoding.
 const scales = {
   rail: [38, 38, 50, 45, 41, 41, 53, 48, 43, 43, 50, 55, 36, 43, 48, 41],
   titan: [
@@ -10,7 +12,7 @@ const scales = {
   ],
   library: [57, 64, 69, 71, 72, 67, 64, 60, 55, 62, 67, 69, 71, 67, 62, 59],
 }
-let ctx, master, effects, music, noiseBuffer
+let ctx, master, effects, music, noiseBuffer, deck
 const samples = new WeakMap()
 const voices = new Set()
 export const audio = {
@@ -28,18 +30,11 @@ export const audio = {
       const AC = window.AudioContext || window.webkitAudioContext
       if (!AC) return
       ctx = new AC()
-      master = ctx.createGain()
-      master.gain.value = 0.48
-      const guard = ctx.createDynamicsCompressor()
-      guard.threshold.value = -3
-      guard.knee.value = 2
-      guard.ratio.value = 16
-      guard.attack.value = 0.002
-      guard.release.value = 0.104
-      master.connect(guard).connect(ctx.destination)
+      master = createMaster(ctx)
       effects = ctx.createGain()
       effects.gain.value = fxLevel(this.mix.effects)
       effects.connect(master)
+      deck = new EffectDeck(ctx, effects)
       music = new Soundtrack(ctx, master, this.mix.music)
       noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate)
       const data = noiseBuffer.getChannelData(0)
@@ -48,7 +43,7 @@ export const audio = {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   },
   sample(pcm, rate, level = 1) {
-    if (!this.on || this.held || !ctx || ctx.state !== 'running' || voices.size >= 24) return
+    if (!this.audible() || ctx.state !== 'running' || voices.size >= 24) return
     if (!samples.has(pcm)) {
       const buffer = ctx.createBuffer(1, pcm.length, rate)
       buffer.getChannelData(0).set(pcm)
@@ -68,11 +63,13 @@ export const audio = {
     source.start()
   },
   stopSamples() {
+    deck?.stop()
     for (const source of voices) source.stop()
     voices.clear()
   },
   setLevel(group, level) {
     if (!Object.hasOwn(this.mix, group) || !Number.isInteger(level) || level < 0 || level > 100) return
+    if (group === 'effects' && !level) this.stopSamples()
     this.mix[group] = level
     saveMixer(this.mix)
     if (!ctx) return
@@ -86,7 +83,8 @@ export const audio = {
       held: this.held,
       mix: this.mix,
       preview: this.preview,
-      active: voices.size,
+      active: voices.size + (deck?.voices.size || 0),
+      effects: deck?.snapshot(),
       ...music?.snapshot(),
     }
   },
@@ -98,6 +96,7 @@ export const audio = {
     if (this.on) this.fx('ding')
   },
   mode(name) {
+    if (this.scene !== name && this.scene !== 'library') this.stopSamples()
     this.scene = name
     this.arrangement = name
     this.step = 0
@@ -156,8 +155,35 @@ export const audio = {
       }
     }
   },
-  fx(name) {
-    if (!ctx || !this.on) return
+  audible() {
+    return !!ctx && this.on && !this.held && !this.mutedWindow && this.mix.effects > 0
+  },
+  prepare(keys) {
+    return this.audible() ? deck.prepare(keys) : Promise.resolve([])
+  },
+  motion(speed) {
+    deck?.drive(this.audible() && !this.preview ? speed : 0)
+  },
+  fx(name, options = {}) {
+    if (!this.audible()) return
+    const fallback =
+      options.fallback ||
+      (() => {
+        if (this.audible()) this.basic(name)
+      })
+    if (!deck.play(name, { ...options, fallback })) fallback()
+  },
+  cannon(phase, k, options = {}) {
+    const key = phase === 'impact' ? (k ? 'strike' + k : 'impact') : phase + k
+    this.fx(key, {
+      ...options,
+      fallback:
+        options.fallback ||
+        (() => this.basic(phase === 'wind' ? 'load' : phase === 'launch' ? 'shot' : 'boom')),
+    })
+  },
+  basic(name) {
+    if (!this.audible()) return
     switch (name) {
       case 'depart':
         for (const f of [322, 392, 483]) tone(f, f * 0.952, 1.54, 'triangle', 0.164, 0.015, 0.085)
@@ -371,6 +397,7 @@ export const audio = {
   },
   blur(flag) {
     this.mutedWindow = flag
+    if (flag) this.stopSamples()
     if (flag && music) music.set(music.target, true)
     if (ctx) master.gain.setTargetAtTime(flag || this.held || !this.on ? 0 : 0.48, ctx.currentTime, 0.05)
   },

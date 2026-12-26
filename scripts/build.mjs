@@ -2,12 +2,19 @@ import { build } from 'esbuild'
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
+import effects from '../assets/effects/cues.json' with { type: 'json' }
+import { gunzipSync } from 'node:zlib'
+import { heads, combat, support } from '../src/arena/catalog.js'
+import { gunIds, carIds } from '../src/fleetCatalog.js'
+import { rivals, targetTypes } from '../src/huntData.js'
 import { tracks } from '../src/soundtrack.js'
 import { rosterCsv } from './roster.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const read = (path) => readFile(resolve(root, path), 'utf8')
-const license = await Promise.all(['node_modules/three/LICENSE', 'assets/noto-license.txt'].map(read))
+const license = await Promise.all(
+  ['node_modules/three/LICENSE', 'assets/noto-license.txt', 'assets/fflate-license.txt'].map(read),
+)
 const files = await readdir(resolve(root, 'src'))
 const levels = files.filter((name) => name.startsWith('rail') && name.endsWith('.css')).sort()
 const encoded = new Map()
@@ -26,6 +33,28 @@ async function inline(html) {
   if (html.includes('asset:')) throw new Error('An inline asset is missing.')
   return html
 }
+async function rollingStock() {
+  const parts = {
+    head: heads.map((_, i) => i),
+    car: new Set([...carIds.filter((id) => id !== 'engine'), ...[...combat, ...support].map((x) => x.id)]),
+    gun: gunIds,
+    enemy: [...rivals.map((r) => r.id), ...Object.keys(targetTypes).filter((t) => t !== 'drive')],
+  }
+  const archive = {}
+  for (const [kind, items] of Object.entries(parts)) {
+    for (const item of items) {
+      for (const detail of ['far', 'near']) {
+        const key = [kind, item].join('-') + '.' + detail
+        const block = await readFile(resolve(root, 'assets/foundry', key + '.gz'))
+        const data = gunzipSync(block)
+        const header = JSON.parse(data.toString('utf8', 4, 4 + data.readUInt32LE(0)))
+        if (header.v !== 1 || !header.nodes.length) throw Error('Invalid model ' + key)
+        archive[key] = block.toString('base64')
+      }
+    }
+  }
+  return '<script id="foundry" type="application/octet-stream">' + JSON.stringify(archive) + '</script>'
+}
 async function bundle(name, entry, page, styles) {
   const js = await build({
     entryPoints: [resolve(root, 'src/' + entry)],
@@ -41,11 +70,28 @@ async function bundle(name, entry, page, styles) {
   const layout = (await read('src/' + page)).replace('/*STYLE*/', () => css)
   const html = (await inline(layout))
     .replace('/*CODE*/', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
-    .replace('<!--LICENSE-->', () => '<!--\n' + license.join('\n').replaceAll('--', '—') + '\n-->')
+    .replace(
+      '<!--LICENSE-->',
+      () =>
+        '<!--\n' +
+        (entry === 'main.js' ? license : license.slice(0, 2)).join('\n').replaceAll('--', '—') +
+        '\n-->',
+    )
   // Inject large audio resources last so asset inlining does not repeatedly
   // scan the recordings. Nothing in this data block executes or fetches URLs.
   const scores = []
   if (html.includes('<!--SCORES-->')) {
+    scores.push(await rollingStock())
+    for (const bank of new Set(Object.values(effects.timings).map(([name]) => name))) {
+      const bytes = await readFile(resolve(root, 'assets/effects', bank + '.mp3'))
+      scores.push(
+        '<script id="fx-' +
+          bank +
+          '" type="application/octet-stream">' +
+          bytes.toString('base64') +
+          '</script>',
+      )
+    }
     for (const [id] of tracks) {
       const file = await readFile(resolve(root, 'assets', 'rail-music-' + id + '.mp3'))
       scores.push(

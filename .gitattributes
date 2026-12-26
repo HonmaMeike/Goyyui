@@ -9,6 +9,8 @@ tests/** text eol=lf
 assets/*.txt text eol=lf
 assets/*.woff binary
 assets/*.webp binary
+assets/foundry/*.gz binary
+assets/effects/*.mp3 binary
 docs/preview/** binary
 dist/*.html text eol=lf -diff linguist-generated=true
 dist/*.csv text eol=lf linguist-generated=true

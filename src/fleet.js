@@ -159,6 +159,7 @@ export class Fleet {
     const { gap, report } = settleAbsence(this.s)
     this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
     this.world = new FleetWorld(this.battle, host.camera)
+    if (!this.fromStation) audio.prepare(['gun-burst', 'wind' + this.s.arena.owned.head, 'hurt'])
     this.view = this.world.view
     this.hud = $('#hud')
     this.hud.innerHTML = shell()
@@ -768,7 +769,7 @@ export class Fleet {
         if (!change) return this.drawModal(true)
         this.fitChange = change
         this.look = false
-        this.mutated({ action: 'close', message: combinations[n].name + ' · 联动已启用', song: 'load' })
+        this.mutated({ action: 'close', message: combinations[n].name + ' · 联动已启用', song: 'fit' })
         this.world.animateBuild()
         return
       }
@@ -781,7 +782,7 @@ export class Fleet {
             message: `已切换 · ${title}`,
             model: m.kindKey === 'car',
             action: 'back',
-            song: 'load',
+            song: 'fit',
           })
           this.world.animateBuild()
         }
@@ -819,7 +820,7 @@ export class Fleet {
         return this.mutated({
           message: `${chassis[car].name} · ${n + 1} 号炮位 Lv.${lv + levels}`,
           model: false,
-          song: 'level',
+          song: 'reforge',
         })
       }
       case 'traction': {
@@ -844,7 +845,7 @@ export class Fleet {
         this.mutated({
           action: 'back',
           message: `车头 Lv.${m.target} · ${slot ? '可继续升级炮位' : chassis[c.id].name + ' 可继续升星'}`,
-          song: 'level',
+          song: 'reforge',
         })
         if (!this.modal)
           this.main
@@ -874,7 +875,7 @@ export class Fleet {
             : was.name !== now.name
               ? '新形态 · ' + now.name
               : chassis[this.car].name + ' Lv.' + c.lv,
-          song: 'level',
+          song: 'reforge',
         })
         this.world.animateBuild()
         return
@@ -887,7 +888,7 @@ export class Fleet {
         if (!carOf(s, car)?.mounts[n]) return
         return this.open('gun', { index: n, car })
       case 'removeGun':
-        if (install(s, m.car, m.index, null)) this.mutated({ message: '已卸下炮塔' })
+        if (install(s, m.car, m.index, null)) this.mutated({ message: '已卸下炮塔', song: 'scrap' })
         return
       case 'install': {
         if (m?.kind !== 'gun' || !install(s, m.car, m.index, id)) return
@@ -896,7 +897,7 @@ export class Fleet {
         this.mutated({
           action: 'close',
           message: weapons[id].name + ' 已安装' + (free ? ' · 可分配炮手' : ''),
-          song: 'load',
+          song: 'fit',
         })
         if (this.page === 'garage' && m.car === this.car) {
           const row = this.main.querySelector(`.fMount [data-f="pick"][data-id="${m.index}"]`)
@@ -928,7 +929,7 @@ export class Fleet {
         if (!change) return this.toast('已整备完毕')
         this.fitChange = change
         this.look = false
-        this.mutated({ message: `已装 ${change.guns} 门炮 · ${change.staff} 人上岗 · 免费`, song: 'load' })
+        this.mutated({ message: `已装 ${change.guns} 门炮 · ${change.staff} 人上岗 · 免费`, song: 'fit' })
         if (change.guns) this.world.animateBuild()
         return
       }
@@ -1039,7 +1040,7 @@ export class Fleet {
         }
         this.mutated({
           model: false,
-          song: n === 10 ? 'signal' : drawn.some((r) => passengers[r.id].grade === 'SSR') ? 'rare' : 'arrive',
+          song: n === 10 ? 'draw' : drawn.some((r) => passengers[r.id].grade === 'SSR') ? 'rare' : 'arrive',
         })
         this.open('results', { drawn, seen: new Set(n === 1 ? [0] : []) })
         return

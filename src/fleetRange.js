@@ -83,7 +83,6 @@ export class ShootingRange {
     this.focus = this.target.id
     this.inFlight = []
     this.time = this.hits = this.shots = this.damage = 0
-    this.lastAudio = -1
     this.wait = 0.11
     for (const e of this.enemies) Object.assign(e, { flash: 0, burn: 0, flame: 0, slow: 0, incoming: 0 })
   }

@@ -1,12 +1,12 @@
 import { supportButton, updateSupport, castFlash } from './supportUI.js'
 import { callSupport } from './crewSupport.js'
 import { View, PI, clamp, mix, rand, random, vec, ring, group, T } from './scene.js'
-import { mountTrain, attachSupport } from './storyArt.js'
+import { mountTrain, attachSupport, pointSupport, rescueCar } from './storyArt.js'
 import { pointMain } from './arena/convoy.js'
 import { types } from './arena/catalog.js'
 import { cameraTools } from './trainCamera.js'
 import { launch, landShots, supportImpact } from './ballistics.js'
-import { vehicle, bug, loot, depot, TILE } from './railArt.js'
+import { bug, loot, depot, TILE } from './railArt.js'
 import {
   $,
   text,
@@ -96,7 +96,7 @@ export class Rail {
         : initial(Math.floor(rand(1, 900000))))
     this.station = depot(this.view.scene)
     if (this.rush) {
-      this.cars = s.cars.map((type) => vehicle(this.view.scene, type))
+      this.cars = s.cars.map((type) => rescueCar(this.view.scene, type))
       this.support = this.cars.slice(2)
     } else {
       this.train = mountTrain(this, fleet)
@@ -908,19 +908,16 @@ export class Rail {
     const target = this.locked || (!this.aiming && this.target(car))
     if (target) this.fire(car, target, true)
     else if (this.aiming && this.cursor) {
-      const a = car.tower.getWorldPosition(vec()).add(vec(0, 0.66, 0))
       const b = this.view.ground(this.cursor.x, this.cursor.y, 0.24)
       if (!b) return
-      car.tower.rotation.y = Math.atan2(a.z - b.z, b.x - a.x)
       car.t = 0.24
-      this.view.ordnance.fire(
-        'cannon',
-        car.main ? pointMain(car.main, b) : a,
-        [b],
-        car.main ? types[car.main.index].beam : 0xffef91,
-      )
-      audio.fx('shot')
+      this.view.ordnance.fire('cannon', pointMain(car.main, b), [b], types[car.main.index].beam)
+      this.soundMain(car)
     }
+  }
+  soundMain(car) {
+    car.lastShot = this.view.clock
+    audio.cannon('launch', car.main.index, { level: 0.641, gap: 0.222 })
   }
   fire(car, e, primary = false) {
     const s = this.state,
@@ -932,27 +929,20 @@ export class Rail {
     const brittle = !ice && e.slow > 0 && s.perks.includes('cryo')
     const dmg = Math.ceil(base * (s.perks.includes('split') ? 1.25 : 1) * (brittle ? 1.6 : 1))
     car.t = (primary ? 0.24 : ice ? 0.99 : 0.68) / this.rpm
-    const a = car.tower.getWorldPosition(vec()).add(vec(0, 0.66, 0)),
-      b = e.kind === 'titan' ? e.model.core.getWorldPosition(vec()) : vec(e.x, e.y, e.z)
-    car.tower.rotation.y = Math.atan2(a.z - e.z, e.x - a.x)
-    const color = ice
-      ? 0x7affff
-      : primary
-        ? forge
-          ? 0xff5525
-          : car.main
-            ? types[car.main.index].beam
-            : 0xffef91
-        : 0xff902a
-    const from = car.main ? pointMain(car.main, b) : a.clone().lerp(b, Math.min(0.5, 1.93 / a.distanceTo(b)))
+    const b = e.kind === 'titan' ? e.model.core.getWorldPosition(vec()) : vec(e.x, e.y, e.z)
+    const color = ice ? 0x7affff : primary ? (forge ? 0xff5525 : types[car.main.index].beam) : 0xff902a
+    const from = primary ? pointMain(car.main, b) : pointSupport(car.mount, b, v.clock)
     const gun = ice ? 'frost' : primary ? 'cannon' : 'burst'
     const core = manual && e.kind === 'titan' && this.onCore()
     launch(this, { gun, manual, core }, [{ e, power: dmg }])
     v.ordnance.fire(gun, from, [e.kind === 'titan' ? b : e], color)
     if (primary) {
-      audio.fx('shot')
+      this.soundMain(car)
       v.kick(0.038)
       this.shots++
+    } else {
+      const pan = clamp(from.clone().project(v.camera).x * 0.57, -0.67, 0.67)
+      audio.fx('gun-' + gun, { pan, level: 0.78 })
     }
   }
   hit(e, damage, special) {
@@ -1219,11 +1209,18 @@ export class Rail {
       notice('母巢孵化 · 震荡波可清理幼虫', 1300)
     }
     landShots(this, dt, supportImpact)
-    this.cars[0].t = Math.max(0, this.cars[0].t - dt)
+    const head = this.cars[0]
+    head.t = Math.max(0, head.t - dt)
+    if (head.main) {
+      const decay = Math.max(0, 1 - (this.view.clock - (head.lastShot ?? -1)) / 0.179)
+      head.main.slide.position.x = -0.217 * decay
+      head.main.rig.pressure = decay * 0.73
+    }
     if (this.host.keys.has('Space') || this.auto || this.aiming || this.locked) this.manual()
     this.train?.tick(dt)
     for (const car of this.support) {
       car.t = Math.max(0, car.t - dt)
+      car.mount.kick.position.x = -0.232 * Math.max(0, 1 - (this.view.clock - car.mount.last) / 0.178)
       const e = this.target(car)
       if (e && car.t <= 0) this.fire(car, e)
     }
@@ -1273,6 +1270,7 @@ export class Rail {
   }
   arrive() {
     this.phase = 'arrival'
+    audio.fx('brake')
     this.victory = 0
     this.cancelBarrage()
     this.convoy.reset()
@@ -1637,6 +1635,7 @@ export class Rail {
       cross.style.top = c.y + 'px'
     }
     this.convoy.draw()
+    v.odometer = this.scroll
     v.draw(dt)
   }
   resize() {

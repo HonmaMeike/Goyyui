@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { updateStock, releaseStock } from './foundry.js'
 import { deviceDetail } from './graphics.js'
 import { WeaponFx } from './weaponFx.js'
 import { $, floatText, setField } from './ui.js'
@@ -532,6 +533,7 @@ export class View {
       }
     }
     if (this.software) fastLights(this)
+    updateStock(this.scene, this.camera, this.h, this.clock, this.odometer, this.detail, this.powerSave)
     this.renderer.render(this.scene, this.camera)
   }
   info() {
@@ -549,10 +551,11 @@ export class View {
   destroy() {
     this.ordnance.destroy()
     this.scene.traverse((m) => {
-      m.geometry?.dispose()
+      if (!m.geometry?.userData.rollingStock) m.geometry?.dispose()
       if (m.isInstancedMesh) m.dispose()
       if (m.material && !Object.values(mats).includes(m.material)) m.material.dispose()
     })
+    releaseStock(this.scene)
     this.key.shadow.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()

@@ -1,12 +1,11 @@
 // Temporary scenery never enters the player's formation or the save file.
 import { Batch, T, group, place, glow, clamp } from './scene.js'
-import { chassis } from './railArt.js'
+import { fitStock, detachStock } from './foundry.js'
 import { stations, signalTime } from './railNetwork.js'
 
 const iron = 0x263645,
   wood = 0x94523a,
   rim = 0xffce73,
-  sea = 0x197e7b,
   cream = 0xeed3a0
 const sides = [-1, 1]
 
@@ -14,36 +13,12 @@ function rescue(parent) {
   const root = group(parent),
     b = new Batch(),
     lit = new Batch()
-  chassis(b, 3.98)
-  b.box(sea, 0, 1.66, 0, 3.93, 1.48, 2.1)
-  b.box(cream, 0, 1.87, 0, 3.96, 0.98, 2.13)
-  b.box(iron, 0, 2.43, 0, 4.14, 0.18, 2.36)
-  b.box(0x76888c, 0, 2.55, 0, 4.03, 0.15, 1.99)
-  b.box(0x40525e, 0, 2.65, 0, 3.56, 0.096, 1.53)
-  for (const z of sides) {
-    b.box(wood, 0, 1.15, z * 1.082, 4, 0.09, 0.08)
-    for (const i of [-2, -1, 1, 2]) {
-      const x = i * 0.76
-      b.box(iron, x, 1.91, z * 1.071, 0.68, 0.72, 0.084)
-      lit.box(i % 2 ? 0xffc762 : 0xffe6a3, x, 1.91, z * 1.11, 0.554, 0.605, 0.046)
-      b.box(iron, x, 2.01, z * 1.15, 0.59, 0.071, 0.044)
-      // Backlit passengers in the windows.
-      b.ball(0x5c3c36, x + 0.066, 1.824, z * 1.15, 0.108, 0.13, 0.06)
-      b.box(0x53332f, x + 0.046, 1.657, z * 1.15, 0.246, 0.096, 0.033)
-    }
-    b.box(0x483d38, 0, 1.68, z * 1.073, 0.744, 1.246, 0.092)
-    b.box(sea, 0, 1.7, z * 1.124, 0.633, 1.17, 0.064)
-    b.box(0xf19d54, -0.22, 1.54, z * 1.184, 0.079, 0.12, 0.07)
-    b.box(cream, 0, 1.905, z * 1.165, 0.46, 0.467, 0.02)
-    b.box(0xb32c1c, 0, 1.905, z * 1.195, 0.35, 0.1, 0.041)
-    b.box(0xb32c1c, 0, 1.905, z * 1.195, 0.1, 0.35, 0.043)
-    b.cyl(iron, z * 1.23, 2.767, 0, 0.238, 0.238, 0.19, 8)
-    lit.cyl(0xff6d3f, z * 1.23, 2.932, 0, 0.139, 0.16, 0.19, 8)
-    glow(root, 0xff7840, z * 1.23, 2.942, 0, 1.6, 0.68)
-    b.box(iron, z * 1.98, 1.74, 0, 0.137, 1.2, 0.95)
-    lit.box(0xffd490, z * 2.081, 1.88, 0, 0.07, 0.53, 0.74)
-    lit.box(0xff352c, -2.015, 1.344, z * 0.815, 0.08, 0.19, 0.19)
-    for (let i = 0; i < 4; i++) b.box(iron, -0.3 + i * 0.2, 2.722, z * 0.51, 0.094, 0.084, 0.321)
+  fitStock(root, 'car-medic', 4.28)
+  // Distinguish the temporary rescue train with twin end lamps.
+  for (const side of sides) {
+    b.cyl(iron, -2.17, 1.54, side * 0.81, 0.167, 0.174, 0.17, 10, Math.PI / 2)
+    lit.cyl(0xff4128, -2.266, 1.54, side * 0.81, 0.115, 0.123, 0.06, 10, Math.PI / 2)
+    glow(root, 0xff352a, -2.33, 1.54, side * 0.81, 1.13, 0.71)
   }
   root.add(b.build(), lit.build('light'))
   return root
@@ -166,5 +141,6 @@ export class WayStation {
   }
   dispose() {
     this.stop?.board.dispose()
+    if (this.coach) detachStock(this.coach)
   }
 }

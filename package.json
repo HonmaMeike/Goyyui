@@ -7,11 +7,11 @@
     "pack:web": "npm run build && node scripts/pack-web.mjs",
     "apk": "npm run build && node scripts/android.mjs",
     "apk:release": "npm run build && node scripts/android.mjs --release",
-    "test": "npm run build && npm run test:unit && npm run test:station && npm run test:arena && npm run test:music && npm run test:home && npm run test:home:touch && npm run test:network && npm run test:network:touch && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "test": "npm run build && npm run test:unit && npm run test:station && npm run test:arena && npm run test:music && npm run test:inspection && npm run test:home && npm run test:home:touch && npm run test:network && npm run test:network:touch && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
-    "test:unit": "node --test tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs tests/network.mjs tests/home.mjs tests/arena.mjs",
+    "test:unit": "node --test tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs tests/network.mjs tests/home.mjs tests/arena.mjs tests/foundry.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
@@ -70,6 +70,7 @@
     "balance:home": "node scripts/balance-home.mjs",
     "test:station": "node tests/station-play.mjs && node tests/station-play.mjs --touch && node tests/station-sizes.mjs --touch && node tests/station-links.mjs --touch && node tests/station-long.mjs --touch",
     "test:arena": "node tests/arena-play.mjs && node tests/arena-play.mjs --touch && node tests/arena-sizes.mjs --touch",
+    "test:inspection": "node tests/inspection-play.mjs && node tests/inspection-play.mjs --touch && node tests/effects-play.mjs",
     "test:music": "node tests/soundtrack-play.mjs && node tests/soundtrack-play.mjs --touch",
     "test:home": "node tests/home-play.mjs && node tests/dorm-play.mjs",
     "test:home:touch": "node tests/home-play.mjs --touch && node tests/dorm-play.mjs --touch",
@@ -89,8 +90,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "1.0.1",
-  "description": "末日列车 · 熔炉竞技场 · Android 与离线网页版",
+  "version": "1.1.0",
+  "description": "末日列车 · 钢轨回响 · Android 与离线网页版",
   "engines": {
     "node": ">=20"
   }

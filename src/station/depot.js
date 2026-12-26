@@ -120,7 +120,8 @@ function workCard(s, c) {
  <div class="st-pair"><b>${heading(c, s)} ${grade(c)}</b><span>${post} · ${mounted}</span></div>
  <div class="st-pair"><small>${message}</small>
  <div>${own ? command('heads', '车头库', 'train') : command('earlier', '前移', 'back', s.cars.indexOf(c) <= 1) + command('later', '后移', 'arrow', c === s.cars.at(-1))}</div></div>
- <div class="st-row">${action('garage', '管理炮位和乘客', icon('tune', 17) + '进车库', 'st-ice')}
+ <div class="st-row st-manage">${action('garage', '管理炮位和乘客', icon('tune', 17) + '进车库', 'st-ice')}
+ ${action('showroom', '检阅模型与试听音效', icon('orbit', 16) + '检阅', 'st-ice')}
  ${traction ? command('motor', '去升车头', 'train') : command('upgrade', actionLabel, 'power', !!cause)}</div>`
 }
 function headsCard(s) {
@@ -313,6 +314,7 @@ export class Depot {
       if (!s.arena.engines[k] || (s.arena.pending && s.arena.pending.mode !== 'fair')) return
       if (this.settleForEdit()) return
       s.arena.owned.head = k
+      audio.fx('fit')
       this.persist('已换装' + heads[k].name, true)
       return
     }
@@ -349,7 +351,7 @@ export class Depot {
         if (this.settleForEdit()) return
         const c = this.car
         if (c.id === 'engine' ? upgrade(s, c.id) : promote(s, 'car', c.id)) {
-          audio.fx('ding')
+          audio.fx('reforge')
           this.persist(heading(c, s) + ' · ' + grade(c), true)
         }
         return
@@ -388,13 +390,14 @@ export class Depot {
       this.refresh()
     }
     this.initialize()
+    audio.prepare(['wind' + motor(this.s), 'gun-burst', 'hurt'])
+    audio.fx('depart')
     if (!this.world || this.world.soft) return this.go()
     this.leaving = true
     this.progress = 0
     this.last = 0
     this.world.leave()
     this.sync()
-    audio.fx('depart')
     this.invalidate()
   }
   finish() {
@@ -543,7 +546,7 @@ export class Depot {
       if (hit.index !== undefined) {
         if (hit.index === this.focus) this.act('work')
         else this.choose(hit.index)
-        audio.fx('tap')
+        audio.fx('select')
       } else {
         const p = passengers[hit.person]
         this.notify(p.name + '　' + p.quote)

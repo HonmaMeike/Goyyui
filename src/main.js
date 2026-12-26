@@ -34,6 +34,8 @@ import { completeTeam } from './railRescue.js'
 import { showPortrait } from './railRadio.js'
 import { RushRecords } from './railRush.js'
 import { themeFor } from './soundtrack.js'
+import { Inspection, inspectionMarkup } from './inspection.js'
+import { travelSpeed } from './railSound.js'
 import { musicDesk, playTrack, reflectMusic, wireMixer } from './musicDesk.js'
 import { audio } from './audio.js'
 import { device, chooseFile, saveImage, controlCode } from './device.js'
@@ -43,6 +45,8 @@ const gameId = 'rail',
   homeTitle = document.title
 const rushRecords = new RushRecords(browserStorage())
 const fleetSlot = new FleetSlot()
+let inspection
+let returnToMix = false
 let depot
 function showHome() {
   depot?.destroy()
@@ -103,6 +107,10 @@ function modal(id, tag, title, content, buttons, kind) {
   focus?.focus({ preventScroll: true })
 }
 function close() {
+  if (inspection) {
+    inspection.destroy()
+    inspection = null
+  }
   if (panel === 'mix') audio.preview = ''
   panel = ''
   panelId = null
@@ -415,11 +423,34 @@ function ui(action) {
   const [a, id] = action.split('-')
   if (depot?.leaving && action !== 'st-skip') return
   switch (a) {
+    case 'showroom': {
+      if (panel && panel !== 'mix') return
+      returnToMix = panel === 'mix'
+      audio.preview = ''
+      modal(gameId, 'HonmaMeike Studio', '列车检阅', inspectionMarkup(), '', 'inspection')
+      const head = (current?.s || depot?.s)?.arena?.owned?.head
+      inspection = new Inspection($('.in-room'), returnToMix ? null : depot?.car?.id, head)
+      $('.in-room [data-ui="unview"]').focus({ preventScroll: true })
+      break
+    }
+    case 'unview': {
+      if (panel !== 'inspection') return
+      close()
+      if (returnToMix) ui('mix')
+      break
+    }
     case 'mix':
       if (panel || (current?.arena && current.phase === 'run')) return
       if (current?.fleet && !current.arena && current.modal?.kind === 'settings') current.close()
       audio.preview = themeFor(current)
-      modal(gameId, 'HonmaMeike Studio', '列车电台', musicDesk(), btn('resume', '完成', 'check'), 'mix')
+      modal(
+        gameId,
+        'HonmaMeike Studio',
+        '列车电台',
+        musicDesk(),
+        btn('showroom', '列车检阅', 'orbit', 'secondary') + btn('resume', '完成', 'check'),
+        'mix',
+      )
       reflectMusic()
       break
     case 'track':
@@ -536,6 +567,10 @@ function ui(action) {
       }
       tools()
       if (panel === 'mix') reflectMusic()
+      if (inspection) {
+        inspection.interrupt()
+        inspection.refresh()
+      }
       break
     case 'full':
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
@@ -699,6 +734,7 @@ function ui(action) {
 }
 
 function dismiss() {
+  if (panel === 'inspection') return ui('unview')
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
   else if (['pause', 'help', 'log', 'sprint', 'updates', 'mix'].includes(panel)) ui('resume')
@@ -713,6 +749,7 @@ if (device) {
       capture()
       pause()
     }
+    inspection?.interrupt()
     audio.blur(true)
     blurKeys()
   }
@@ -831,6 +868,8 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (inspection && !e.target.matches('input') && !(e.repeat && k === 'Space') && inspection.key(k))
+    return e.preventDefault()
   if (camera.key(e, k)) return
   if (current?.fleet && !panel) return current.keyboard(e, k)
   if (panel === 'mix' && e.target.matches('input[type="range"]') && k !== 'Escape') return
@@ -932,13 +971,17 @@ function resize() {
   if (panel) current?.draw(0)
 }
 window.addEventListener('resize', resize)
-window.addEventListener('blur', blurKeys)
+window.addEventListener('blur', () => {
+  inspection?.interrupt()
+  blurKeys()
+})
 window.addEventListener('pagehide', capture)
 document.addEventListener('visibilitychange', () => {
   if (current?.rewards?.locked) {
     if (!document.hidden) current.rewards.sync()
     return
   }
+  if (document.hidden) inspection?.interrupt()
   audio.blur(document.hidden)
   if (document.hidden) {
     if (current?.fleet) current.suspend()
@@ -978,11 +1021,13 @@ function frame(t) {
   if (!current?.rewards?.locked) {
     const arena = current?.arena && current.m
     const silence = current?.suspended || current?.phase === 'pause' || panel === 'pause'
+    if (inspection) inspection.frame(dt)
+    else audio.motion(active && !silence ? travelSpeed(current) : 0)
     audio.tick(
       active && current.phase === 'run',
       score,
       themeFor(current),
-      !!silence,
+      !!silence || !!inspection,
       arena && current.phase === 'run' ? arena.t : null,
       !!(arena?.forge?.remaining || panel === 'choice'),
     )
@@ -1012,6 +1057,7 @@ function boot() {
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({
       panel,
+      inspection: inspection?.snapshot(),
       depot: depot?.snapshot(),
       camera: camera.snapshot(),
       ...current?.snapshot(),

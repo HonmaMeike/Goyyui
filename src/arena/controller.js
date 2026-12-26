@@ -169,6 +169,7 @@ export class Arena {
     this.dashboard = new Dashboard(this.base)
     this.clear()
     this.phase = 'run'
+    audio.prepare(['gun-burst', 'destroy', 'warning0', ...this.m.sides.map((u) => 'wind' + u.p.head)])
     this.resize()
     this.draw(0)
     this.host.resumeClock()
@@ -180,7 +181,20 @@ export class Arena {
     if (!d) return
     if (audio.on && !audio.held) {
       const k = voiceKey(tones[name] || name, m.sides[x.side || 0].p.head, x.absorbed, x.gun, x.kind)
-      if (k) audio.sample(soundOf(...k), frequency, (x.side ? 0.447 : 0.755) * (name === 'aux' ? 0.65 : 1))
+      if (k) {
+        const [voice, head, pattern = 0] = k
+        const level = (x.side ? 0.57 : 1) * (name === 'aux' ? 0.77 : 1)
+        const position = name === 'aux' ? (x.index - 1.5) * 0.236 : 0
+        const opt = {
+          level,
+          pan: x.side ? -0.39 : position + 0.137,
+          fallback: () => audio.sample(soundOf(...k), frequency, level * 0.75),
+        }
+        if (['launch', 'wind', 'impact'].includes(voice)) audio.cannon(voice, head, opt)
+        else if (voice === 'turret') audio.fx('gun-' + x.gun, opt)
+        else if (voice === 'warning' || voice === 'counter') audio.fx(voice + pattern, opt)
+        else audio.fx(voice, opt)
+      }
     }
     if (name === 'hit') {
       const heavy = x.type === 'main'

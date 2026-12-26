@@ -5,6 +5,8 @@ import { HuntScene } from './huntScene.js'
 import { Cabin } from './fleetCabin.js'
 import { ShootingRange } from './fleetRange.js'
 import { View, Batch, group, clamp, vec, PI, rand } from './scene.js'
+import { salvoAudio } from './railSound.js'
+import { types } from './arena/catalog.js'
 import { audio } from './audio.js'
 import { $, harm } from './ui.js'
 import { routes } from './railJourney.js'
@@ -68,12 +70,12 @@ export function drawVolley(world, { t, cluster }) {
       ? 0
       : clamp(Math.atan2(to.y - src.y - 0.5, Math.hypot(src.x - to.x, src.z - to.z)), -0.36, 0.57)
   m.last = v.clock
-  const a = m.muzzle.getWorldPosition(vec())
-  const loud = ['rocket', 'rail', 'gauss', 'barrage', 'orbit'].includes(t.gun)
-  if (v.clock - world.lastAudio > (loud ? 0.16 : 0.37)) {
-    world.lastAudio = v.clock
-    audio.fx('gun-' + t.gun)
-  }
+  const ports = m.ports?.map((p) => p.getWorldPosition(vec()))
+  const a = ports?.length ? ports[(m.fired || 0) % ports.length] : m.muzzle.getWorldPosition(vec())
+  m.fired = (m.fired || 0) + 1
+  const projection = src.clone().project(v.camera)
+  const pan = Number.isFinite(projection.x) ? clamp(projection.x * 0.57, -0.67, 0.67) : 0
+  audio.fx('gun-' + t.gun, { pan })
   v.ordnance.fire(
     t.gun,
     a,
@@ -83,6 +85,7 @@ export function drawVolley(world, { t, cluster }) {
     t.bonus,
     t.route,
     t.tier,
+    ports,
   )
 }
 
@@ -122,7 +125,6 @@ export class FleetWorld {
     this.velocity = 10
     this.skyTimer = 0
     this.sparks = 0
-    this.lastAudio = -1
     this.angle = 0.55
     this.targetScreen = new Map()
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -452,6 +454,7 @@ export class FleetWorld {
     const v = this.view
     if (key === 'fire') drawVolley(this, data)
     if (key === 'volleyHit') hitNumber(this, data)
+    if (key === 'kill' && data.kind === 'queen') audio.fx('destroy')
     if (key === 'kill')
       v.burst(
         data.x,
@@ -478,9 +481,9 @@ export class FleetWorld {
       v.burst(e.goal, 2, 0.61, 0xff8c4a, 10)
       if (special || v.clock - (this.lastImpact || 0) > 0.45) {
         this.lastImpact = v.clock
-        audio.fx('impact')
-        if (!this.still && data.value > 0) harm()
         const lost = data.value > 0
+        audio.fx(lost ? 'hurt' : 'guard', { gap: 0.25 })
+        if (!this.still && lost) harm()
         v.number(
           e.goal,
           2.4,
@@ -493,7 +496,8 @@ export class FleetWorld {
     }
     if (key === 'repair' || key === 'pulse') {
       const pulse = key === 'pulse'
-      audio.fx(pulse ? 'pulse' : 'absorb')
+      if (!pulse) audio.fx('repair')
+      else if (!data.target || !this.cars[0]?.main) audio.fx('pulse')
       this.cars.forEach((c) =>
         v.wave(c.root.position.x, 0.41, 0, pulse ? 0x84f7ff : 0x84ffb3, pulse ? 11 : 3, 0.57),
       )
@@ -503,6 +507,7 @@ export class FleetWorld {
           const { x, y, z } = data.target
           const k = this.cars[0].main.index
           this.round = { k, age: 0, target: vec(x, y, z) }
+          audio.cannon('wind', k)
           this.effects ??= salvos(v)
         }
       }
@@ -526,7 +531,10 @@ export class FleetWorld {
       this.theme()
       const delta = paused ? 0 : dt * this.state.speed
       this.velocity = this.still ? 3.5 : 10
-      this.scroll += this.station.approach(this.battle, delta, this.velocity, this.still)
+      const meters = this.station.approach(this.battle, delta, this.velocity, this.still)
+      this.rolling = dt ? Math.round((10 * meters) / dt) / 10 : 0
+      this.scroll += meters
+      v.odometer = this.scroll
       const len = TILE * this.tiles.length
       this.tiles.forEach((tile, i) => {
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
@@ -542,6 +550,7 @@ export class FleetWorld {
       if (arm && this.round) {
         const round = this.round
         round.age += delta
+        if (delta) salvoAudio(round, types[round.k])
         showMain(arm, v.clock, round.age)
         if (round.age >= 2.853) {
           this.effects.single(null)
@@ -566,6 +575,7 @@ export class FleetWorld {
       v.update(paused ? 0 : dt, 0)
     } else {
       this.camera()
+      v.odometer = 0
       v.update(dt)
       if (this.model.main && !this.still) showMain(this.model.main, v.clock, 9)
       for (const t of this.model.towers.values()) {
