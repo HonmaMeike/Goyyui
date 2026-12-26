@@ -77,18 +77,14 @@ try {
   const migrated = await confirm()
   assert.equal(migrated.format, 11)
   assert.deepEqual(migrated.home, homeDefaults())
-  for (const key of [
-    'network',
-    'cars',
-    'copies',
-    'visits',
-    'mail',
-    'gear',
-    'hunt',
-    'engineering',
-    'lab',
-    'plans',
-  ])
+  // Importing into an active train starts its next free leg. All old rail
+  // records, the previous station, and the seed must remain unchanged.
+  assert.equal(legacy.network.plan, null)
+  assert.deepEqual(migrated.network, {
+    ...legacy.network,
+    plan: { path: [1, 0], index: 1, pick: -2, crew: true, risk: false, loop: false },
+  })
+  for (const key of ['cars', 'copies', 'visits', 'mail', 'gear', 'hunt', 'engineering', 'lab', 'plans'])
     assert.deepEqual(migrated[key], legacy[key], key)
   await cmd('settings')
   await send(backup)

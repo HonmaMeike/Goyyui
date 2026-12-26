@@ -41,6 +41,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
   await cmd('close')
   const s = firstCircuit(stamp)
   assert.equal(s.best, circuit)
+  let cityDeparture
   for (const [i, zone] of sectors.entries()) {
     // Pick the destination independently of difficulty. Reach an adjacent
     // station first, then switch difficulty without cancelling this ticket.
@@ -72,6 +73,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     await modal('netCancel')
     await cmd('netStop')
     assert.equal((await state()).leg.to, destination)
+    if (zone === 'city') cityDeparture = await data()
     // The local vanguard is allowed to die before the boss arrives.
     if (zone !== 'rust')
       await wait('s.stage===' + n + ' && s.targets.some(e=>e.kind==="' + regions[zone].enemy + '")', 18000)
@@ -104,6 +106,11 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     assert.equal((await data()).best, circuit)
     console.log(zone, n, (await state()).time.toFixed(2), label)
   }
+  // A defeat during the shield exercise can end the last ticket. Test the
+  // difficulty switch against the saved departure, while it is still active.
+  assert(cityDeparture.network.plan)
+  assert.equal(cityDeparture.stage, circuit)
+  await load(cityDeparture)
   await map()
   await cmd('frontier')
   assert.equal((await state()).selection, circuit + 1)
@@ -116,6 +123,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
   await cmd('locate')
   assert.equal((await state()).selection, circuit)
   await cmd('pioneer')
+  await modal('netCancel')
   await cmd('netStop')
   await wait('s.stage===36 && s.region==="city"')
   assert((await data()).auto)
