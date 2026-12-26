@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 515 157" fill="#fffaf0">
+  <title>末日列车 · LAST TRAIN</title>
+  <defs>
+    <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".54" stop-color="#fffaf0"/><stop offset="1" stop-color="#fce5c3"/>
+    </linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-10" y="-10" width="515" height="145">
+      <path fill="white" d="M-10-10h515v145H-10z"/>
+      <path fill="black" d="m-2 36 44-4L0 33zm70 51 67-12-68 9zm38-55 53-6-50 4zm65 38 71-11-70 8zm91-12 48-7-51 5zm38 39 58-14-61 11zm98-49 87-14-86 11zm37 50 55-11-55 8zM25 102l57-14-62 12zM176 6l-7 11 2-11zm70 23 10-15-6 15zM385 98l15-13-11 14z"/>
+      <path stroke="black" stroke-width="1.25" opacity=".73" d="M0 93l30-4m-6-61 10-2m41 7 14-3M99 3l-7 8m27 101 11-15m13-24 13-2m63 27-29 4m43-67 9-1m46-15 9-2m-19 66 7-2m36-47 20-4m-6 21 5-1m37 14 11-1m15 19 14-2m50 28 6-1"/>
+    </mask>
+  </defs>
+  <g transform="translate(35 3) skewX(-13)" fill="url(#paint)" mask="url(#cut)">
+    <!-- 末 -->
+    <path d="M45 1h25v12h42l-6 19H70v11h35L99 61H79q14 21 35 34l-12 17Q82 98 70 80v34H45V80Q28 102 6 113L0 94q24-14 37-33H7l5-18h33V32H-2l6-19h41z"/>
+    <!-- 日 -->
+    <path fill-rule="evenodd" d="M122 8h98v104h-26v-6h-48v6h-24zm24 19v20h48V27zm0 39v21h48V66z"/>
+    <!-- 列 -->
+    <path d="M232 8h69l-5 18h-31l-3 9h34q-3 56-58 79l-12-17q20-7 35-23l-10-9-11 12-14-13q14-14 20-38h-19zm25 46 12 9 5-12h-15zm45-40h18v71h-18zm24-11h22v93q0 16-16 16h-27l-5-19h21q5 0 5-5z" fill-rule="evenodd"/>
+    <!-- 车 -->
+    <path d="M390 0h28l-7 12h61l-6 19h-67l-13 18h19V36h25v13h35l-5 18h-30v9h42l-5 19h-37v19h-25V95h-51l5-19h46v-9h-43V50l12-19h-19l6-19h22z"/>
+  </g>
+  <g fill="#ff9a32">
+    <path d="m5 143 96-6-3 7-93 1zm104-6h9l-4 8h-9zm16 0h7l-4 8h-7zm251 0h9l-4 8h-9zm16 0h10l-4 8h-10zm17 0 80 1-84 7z"/>
+    <path d="m127 6-5 18h-10l5-18zM11 51l26-4-5 13-18-3zM470 40l42-5-43 12zM432 121l71-10-66 5z"/>
+  </g>
+  <g transform="translate(144 132) scale(1.015 1) skewX(-12)" fill-rule="evenodd">
+    <path d="M0 0h5v14h11v4H0zM23 18 30 0h7l7 18h-6l-1-3h-8l-1 3zm8-7h5l-2-6zM53 0h15v4H55v3h10l3 3v5l-3 3H50v-4h13v-3H53l-3-3V3zm22 0h18v4h-6v14h-5V4h-7z"/>
+    <path d="M107 0h18v4h-6v14h-5V4h-7zM132 0h15l3 3v7l-4 2 5 6h-7l-4-6h-3v6h-5zm5 4v4h8V4zM156 18l7-18h7l7 18h-6l-1-3h-8l-1 3zm8-7h5l-2-6zM184 0h5v18h-5zm14 0h5l9 10V0h5v18h-5l-9-10v10h-5z"/>
+  </g>
+</svg>

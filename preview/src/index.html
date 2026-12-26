@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101723">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,@@MARK@@">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>末日列车 · 星火号试车场 | HonmaMeike Studio</title>
+<style>@@STYLE@@
+</style>
+</head>
+<body data-phase="yard">
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute">
+  <symbol id="i-horn" viewBox="0 0 24 24"><path d="M4 10h5l9-5v14l-9-5H4zM8 15l2 5H7l-2-5m16-6q2 3 0 6"/></symbol>
+  <symbol id="i-boost" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m8-14 7 7-7 7" /></symbol>
+  <symbol id="i-brakes" viewBox="0 0 24 24"><path d="M8 6v12m8-12v12" stroke-width="4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="10" ry="5"/><path d="m10 15 3 3-3 3M12 4v7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-10v12m4-8v4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke-width="1"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><path d="m4 12 16-7-6 15-2-6-8-2zm8 2 8-9"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="m14 2-3 7h8L8 22l3-9H4z" fill="currentColor" stroke-width="1"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M3 9h6V4m6 0v5h6m0 6h-6v5m-6 0v-5H3"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M7 12s5-7 10 0c0 0-5 7-10 0z"/><circle cx="12" cy="12" r=".9" /></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M5 16V7Q5 3 9 3h6q4 0 4 4v9H5Zm4 0-4 5m10-5 4 5M6 10h12m-9 3h.1m5.9 0h.1M9 19h6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 4 13h7l-1 8 10-12h-7z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1" fill="currentColor" /></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
+</svg>
+<canvas id="game" aria-label="星火号试车线，拖动旋转镜头，滚轮或捏合缩放"></canvas>
+<div class="shades"></div><div class="hit-fx"></div>
+<header>
+  <div class="brand"><img src="data:image/svg+xml;base64,@@MARK@@" alt="末日列车"><i></i><span>试车场</span></div>
+  <div class="selectors only-yard">
+    <div role="group" aria-label="车头模型" class="switch"><b>车头</b><button data-model="old" aria-pressed="false">原版</button><button data-model="new" aria-pressed="true">改装</button></div>
+    <div role="group" aria-label="音效版本" class="switch"><b>音效</b><button data-sound="old" aria-pressed="false">原版</button><button data-sound="new" aria-pressed="true">新版</button></div>
+  </div>
+  <div class="tools">
+    <button id="mixer" class="glass" title="音效台" aria-label="音效台"><svg aria-hidden="true" class="ic i-wave"><use href="#i-wave"/></svg> 音效台</button>
+    <button id="sound" class="glass round" aria-label="静音" title="静音 · M" aria-pressed="false"><svg aria-hidden="true" class="ic i-sound"><use href="#i-sound"/></svg><svg aria-hidden="true" class="ic i-mute"><use href="#i-mute"/></svg></button>
+    <button id="help" class="glass round only-yard" aria-label="操作说明" title="操作说明"><svg aria-hidden="true" class="ic i-help"><use href="#i-help"/></svg></button>
+    <button id="pause" class="glass round only-run" aria-label="暂停" title="暂停"><svg aria-hidden="true" class="ic i-brakes"><use href="#i-brakes"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="view-tools only-yard">
+    <button class="glass round" id="camera" aria-label="切换镜头" title="切换镜头 · C"><svg aria-hidden="true" class="ic i-orbit"><use href="#i-orbit"/></svg></button>
+    <button class="glass round" id="cinema" aria-label="隐藏界面" title="隐藏界面 · V"><svg aria-hidden="true" class="ic i-hide"><use href="#i-hide"/></svg></button>
+    <button class="glass round" id="fullscreen" aria-label="全屏" title="全屏 · F"><svg aria-hidden="true" class="ic i-expand"><use href="#i-expand"/></svg><svg aria-hidden="true" class="ic i-collapse"><use href="#i-collapse"/></svg></button>
+  </div>
+  <div class="peek" hidden>轻触画面恢复界面</div>
+  <div class="hint only-yard" id="hint"><svg aria-hidden="true" class="ic i-orbit"><use href="#i-orbit"/></svg> <span>拖动旋转　·　滚轮缩放</span></div>
+  <div class="only-yard dock">
+    <div class="identity">
+      <div class="edition"><i></i> SPARK <span>/</span> 01</div>
+      <h1>星火号</h1>
+      <div class="subtitle"><svg aria-hidden="true" class="ic i-bolt"><use href="#i-bolt"/></svg> 贯星电磁炮</div>
+    </div>
+    <div class="controls">
+      <button id="horn" data-hold="horn" class="pad glass"><svg aria-hidden="true" class="ic i-horn"><use href="#i-horn"/></svg><span>鸣笛</span><kbd>H</kbd></button>
+      <button id="ride" class="pad glass"><svg aria-hidden="true" class="ic i-boost"><use href="#i-boost"/></svg><svg aria-hidden="true" class="ic i-brakes"><use href="#i-brakes"/></svg><span>启动</span><kbd>W</kbd></button>
+      <button id="test" data-hold="shot" class="pad glass"><svg aria-hidden="true" class="ic i-target"><use href="#i-target"/></svg><span>试射</span><kbd>空格</kbd></button>
+    </div>
+    <button class="primary enter" id="begin"><span>拦截挑战</span><small>45 秒</small><svg aria-hidden="true" class="ic i-forward"><use href="#i-forward"/></svg></button>
+  </div>
+  <div class="speed" aria-label="当前时速"><strong id="km">00</strong><span>km/h</span><div><i id="speed-bar"></i></div></div>
+  <div class="only-run combat-hud">
+    <div class="indicators">
+      <div><small>击破</small><strong id="count">0 / 19</strong></div>
+      <div class="timer"><svg aria-hidden="true" class="ic i-clock"><use href="#i-clock"/></svg><strong id="time">45</strong><span>秒</span></div>
+      <div><small>得分</small><strong id="score">0000</strong></div>
+    </div>
+    <div class="combo" id="combo"></div>
+    <div class="tutorial" id="tutorial">点无人机集火，或点开火自动锁定</div>
+    <div class="launching" id="launching"><span>拦截挑战</span><b>驶出试车线</b></div>
+    <div id="targets"></div>
+    <div class="attack-alert" hidden><svg aria-hidden="true" class="ic i-boost"><use href="#i-boost"/></svg> 敌机逼近 · 冲刺闪避</div>
+    <div class="mission"><b id="wave">第 1 波</b> / 3</div>
+    <div class="range">
+      <button id="dodge" class="glass pad" data-hold="boost"><svg aria-hidden="true" class="ic i-boost"><use href="#i-boost"/></svg><span>冲刺</span><kbd>W</kbd></button>
+      <button id="fire" class="primary" data-hold="shot"><svg aria-hidden="true" class="ic i-target"><use href="#i-target"/></svg><span>开火</span><kbd>空格</kbd></button>
+    </div>
+  </div>
+</main>
+<div id="flash" role="status"></div>
+
+
+<dialog id="console" aria-labelledby="console-title">
+  <div class="title-line">
+    <h2 id="console-title"><svg aria-hidden="true" class="ic i-wave"><use href="#i-wave"/></svg> 音效台</h2>
+    <button id="local-audio" class="glass" aria-expanded="false" aria-controls="local-area">本机音效</button>
+    <button class="round" data-close aria-label="关闭音效台"><svg aria-hidden="true" class="ic i-close"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="mixing">
+    <label>主音量 <input id="volume" type="range" value="89" aria-label="主音量"><output for="volume">89%</output></label>
+    <label>环境声 <input id="bed" type="range" value="79" aria-label="环境声"><output for="bed">79%</output></label>
+  </div>
+  <section id="local-area" aria-label="试用本机音效文件" hidden>
+    <div class="file-tools">
+      <select id="part" aria-label="替换的新版音效">
+        <option value="horn">汽笛</option><option value="launch">主炮发射</option>
+        <option value="boost">增压</option><option value="brake">制动</option>
+        <option value="reload">装填</option><option value="warning">预警</option>
+        <option value="hurt">受击</option><option value="destroy">击破</option>
+      </select>
+      <input type="file" id="local-file" accept="audio/wav,audio/mpeg,audio/ogg,audio/mp4,.wav,.mp3,.ogg,.m4a" hidden>
+      <button id="load-clip">选文件试听</button>
+      <button id="clear-clip" class="glass" disabled>还原</button>
+    </div>
+    <p id="file-hint" role="status">可替换一个新版音效，最长 6 秒、最大 2 MB。仅在本页生效，不上传。</p>
+  </section>
+  <div id="takes"></div>
+  <div class="dialog-foot"><span id="now" role="status">选一行，对比原版和新版音效</span>
+    <button class="glass" id="stop" disabled><svg aria-hidden="true" class="ic i-stop"><use href="#i-stop"/></svg> 停止</button>
+  </div>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="title-line">
+    <h2 id="guide-title"><svg aria-hidden="true" class="ic i-help"><use href="#i-help"/></svg> 试车指南</h2>
+    <button class="round" data-close aria-label="关闭指南"><svg aria-hidden="true" class="ic i-close"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="guide-body">
+    <div><b><svg aria-hidden="true" class="ic i-orbit"><use href="#i-orbit"/></svg> 绕车看看</b><p>拖动旋转，双指或滚轮缩放。点右边的镜头键切到侧面、主炮或动轮。切换车头和音效，分别对比两版效果。</p></div>
+    <div><b><svg aria-hidden="true" class="ic i-boost"><use href="#i-boost"/></svg> 开动列车</b><p>依次点启动、加速、制动，听轮轨声跟着车速变化。还可以鸣笛、反复试射，或在音效台单独试听。</p></div>
+    <div><b><svg aria-hidden="true" class="ic i-target"><use href="#i-target"/></svg> 45 秒拦截挑战</b><p>点选无人机直接射击，或点开火攻击最近的敌机。装填快结束时可提前锁定下一发。金色装甲需命中两次。红色预警出现时冲刺闪避，保住连击。</p></div>
+    <div class="keyboard"><kbd>C</kbd> 镜头 <kbd>V</kbd> 隐藏界面 <kbd>M</kbd> 静音 <kbd>Esc</kbd> 暂停</div>
+    <label class="quiet"><input id="quiet" type="checkbox"> 减少震屏和粒子特效</label>
+  </div>
+  <div class="dialog-foot"><small>HonmaMeike Studio · 独立样片，不写入游戏存档</small></div>
+</dialog>
+<dialog id="intermission" class="break" aria-labelledby="pause-title">
+  <div class="title-line">
+    <h2 id="pause-title"><svg aria-hidden="true" class="ic i-brakes"><use href="#i-brakes"/></svg> 挑战暂停</h2>
+    <button class="round" data-close aria-label="继续挑战"><svg aria-hidden="true" class="ic i-close"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="changes"></div>
+  <div class="dialog-foot">
+    <button class="glass" data-home><svg aria-hidden="true" class="ic i-back"><use href="#i-back"/></svg> 返回试车场</button>
+    <button class="primary" data-close><svg aria-hidden="true" class="ic i-play"><use href="#i-play"/></svg> 继续挑战</button>
+  </div>
+</dialog>
+<dialog id="result" class="break" aria-labelledby="result-title">
+  <div class="title-line">
+    <h2 id="result-title"><svg aria-hidden="true" class="ic i-target"><use href="#i-target"/></svg> 拦截报告</h2>
+    <span id="loadout"></span>
+  </div>
+  <div class="report">
+    <div class="record"><small>最终得分</small><strong id="points"></strong></div>
+    <div class="stat-grid">
+      <div><small>击破</small><b id="kills"></b></div>
+      <div><small>最高连击</small><b id="combo-max"></b></div>
+      <div><small>闪避</small><b id="dodges"></b></div>
+      <div><small>受击</small><b id="wounds"></b></div>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <button class="glass" data-home><svg aria-hidden="true" class="ic i-back"><use href="#i-back"/></svg> 返回试车场</button>
+    <button class="primary" id="restart"><svg aria-hidden="true" class="ic i-replay"><use href="#i-replay"/></svg> 再来一次</button>
+  </div>
+</dialog>
+<div id="loading"><div class="spinner"></div><span>正在准备试车线…</span></div>
+<img hidden id="horizon" src="data:image/webp;base64,@@HORIZON@@" alt="">
+<script id="model" type="application/octet-stream">@@MODEL@@</script>
+<script id="far" type="application/octet-stream">@@FAR@@</script>
+<script id="soundData" type="application/octet-stream">@@SOUND@@</script>
+<script>@@SCRIPT@@</script>
+<!-- @@THREE@@ -->
+</body>
+</html>

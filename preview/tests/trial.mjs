@@ -1,0 +1,188 @@
+// Run after node preview/build.mjs. No network, browser or save data needed.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {Trial,charge,travel,count,duration,launchTime,loadTime} from '../src/trial.js'
+const read=f=>readFileSync(new URL('../'+f,import.meta.url))
+function prepare(){
+  const events=[]
+  const g=new Trial((name,t)=>events.push({name,at:g.clock,id:t?.id,hp:t?.hp}))
+  const step=seconds=>{
+    const n=Math.ceil(120*seconds)
+    for(let i=0;i<n;i++)g.step(seconds/n)
+  }
+  const times=key=>events.filter(e=>e.name===key)
+  return {events,g,step,times}
+}
+
+test('Yard → cruise → full throttle → brake, original spear firing sequence',()=>{
+  const {g,times,step}=prepare()
+  g.throttle()
+  g.horn()
+  step(2)
+  assert.equal(times('horn').length,1)
+  assert.ok(g.velocity>9)
+  g.throttle()
+  step(1.5)
+  assert.ok(g.velocity>19)
+  g.throttle()
+  step(3)
+  assert.equal(g.velocity,0)
+  assert.equal(times('brake').length,1)
+  assert.ok(g.shoot())
+  assert.ok(!g.shoot())
+  step(charge-.01)
+  assert.equal(times('launch').length,0)
+  assert.ok(g.pressure>.95)
+  step(.064)
+  assert.equal(times('launch').length,1)
+  assert.ok(g.recoil>.97)
+  step(loadTime)
+  assert.equal(g.bolt,null)
+  assert.equal(times('reload').length,1)
+  assert.equal(g.score,0)
+  assert.equal(g.time,0)
+  assert.equal(g.phase,'yard')
+})
+test('Select a particular drone, queue only once and use nearest when untargeted',()=>{
+  const {g,step,times}=prepare()
+  g.start()
+  assert.equal(g.shoot(),false)
+  step(launchTime+3.3)
+  assert.deepEqual(g.targets.map(t=>t.id),[0,1])
+  assert.equal(g.shoot(9),false)
+  assert.ok(g.shoot(1))
+  step(charge+travel+.008)
+  assert.equal(times('destroy')[0].id,1)
+  assert.deepEqual(g.targets.map(t=>t.id),[0])
+  assert.equal(g.shoot(),false)
+  step(.71)
+  assert.ok(g.shoot())
+  assert.ok(!g.shoot())
+  step(.31)
+  assert.equal(g.shots,2)
+  assert.equal(g.bolt.enemy.id,0)
+  step(.66)
+  assert.equal(g.score,215)
+  assert.equal(g.chain,2)
+})
+test('A missed drone breaks the streak, a timed boost preserves it',()=>{
+  for(const dodge of [false,true]){
+    const {g,step,times}=prepare()
+    g.start();step(launchTime+.72);g.shoot()
+    step(9.1)
+    assert.equal(g.chain,1)
+    assert.equal(times('warning')[0].id,1)
+    if(dodge){g.throttle();g.throttle()}
+    step(.97)
+    assert.equal(g.damage,dodge?0:1)
+    assert.equal(g.chain,dodge?1:0)
+    assert.equal(g.avoided,dodge?1:0)
+    assert.equal(times('boost').length,+dodge)
+  }
+})
+test('Armour takes two volleys and a nonlethal hit grants no kill',()=>{
+  const {g,step,times}=prepare()
+  g.start()
+  step(launchTime+17.6)
+  const t=g.targets.find(t=>t.armor)
+  assert.equal(t.hp,2)
+  assert.ok(g.shoot(t.id))
+  step(1.61)
+  assert.equal(t.hp,1)
+  assert.equal(g.hits,0)
+  assert.equal(g.score,0)
+  assert.ok(g.shoot(t.id))
+  step(.75)
+  assert.equal(t.dead,true)
+  assert.equal(g.hits,1)
+  assert.equal(g.score,200)
+  assert.equal(times('destroy').length,1)
+})
+test('An idle run receives all attacks, reports once, freezes and resets',()=>{
+  const {g,step,times}=prepare()
+  g.start()
+  step(launchTime+duration+1)
+  assert.equal(g.damage,count)
+  assert.equal(g.phase,'finish')
+  const after=g.clock
+  step(4);g.throttle()
+  assert.equal(g.shoot(),false)
+  assert.equal(g.clock,after)
+  assert.equal(times('finish').length,1)
+  assert.equal(g.time,duration)
+  assert.equal(g.hits,0)
+  assert.equal(g.wave,3)
+  g.start()
+  assert.equal(g.phase,'launch')
+  assert.equal(g.damage,0)
+  assert.equal(g.wave,1)
+  step(2.5)
+  assert.ok(g.shoot())
+  g.exit()
+  step(1)
+  assert.equal(g.phase,'yard')
+  assert.equal(g.targets.length,0)
+  assert.equal(g.shots,0)
+  assert.equal(g.velocity,0)
+  assert.equal(g.bolt,null)
+  assert.equal(g.pending,null)
+  assert.equal(times('launch').length,0)
+})
+for(const hz of [15,20,24,30,60,120]){
+  test('All 19 kills possible at '+hz+' Hz with one shot per reload',()=>{
+    const {g,times}=prepare()
+    g.start()
+    for(let i=0;i<48*hz&&g.phase!=='finish';i++){
+      g.step(1/hz)
+      if(!g.rearm)g.shoot()
+    }
+    assert.equal(g.phase,'finish')
+    assert.equal(g.hits,19)
+    assert.equal(g.high,19)
+    assert.equal(times('launch').length,23)
+    assert.equal(times('impact').length,23)
+    assert.equal(times('destroy').length,19)
+    assert.equal(g.score,4325)
+    assert.equal(g.damage,0)
+    const wind=times('wind')
+    wind.slice(1).forEach((e,i)=>assert.ok(e.at-wind[i].at>loadTime-.001))
+  })
+}
+test('GLB rigs expose their cannon pivot, muzzle, motion nodes and correct LOD budgets',()=>{
+  for(const file of ['spark','spark-far']){
+    const glb=read('art/'+file+'.glb')
+    assert.equal(glb.toString('ascii',0,4),'glTF')
+    assert.equal(glb.readUInt32LE(4),2)
+    assert.equal(glb.readUInt32LE(8),glb.length)
+    const json=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)))
+    const names=json.nodes.map(n=>n.name)
+    const required=['Traverse','Elevation','Muzzle','Slide','Lanterns']
+    if(file==='spark')required.push('Driver0','Driver1','Driver2','Truck0','Truck1','LinkL','LinkR','RodL','RodR','Rotor','RailTop','RailBase')
+    for(const name of required)assert.ok(names.includes(name),name)
+    const n=json.meshes.flatMap(m=>m.primitives).reduce((sum,p)=>sum+json.accessors[p.indices].count/3,0)
+    assert.ok(n>0&&n<=(file==='spark'?23000:6000),String(n))
+  }
+})
+test('A/B bank has distinct variants, isolated boundaries and valid loop lengths',()=>{
+  const {rate,timing,samples}=JSON.parse(read('sound/cues.json'))
+  assert.equal(Object.keys(timing).length,29)
+  let tail=0
+  for(const [id,[offset,length]] of Object.entries(timing)){
+    assert.ok(offset-tail>.12*rate,id)
+    assert.ok(length>.03*rate&&length<=10*rate)
+    assert.ok(offset+length<samples)
+    if(id.endsWith('/rail'))assert.equal(length,4*rate)
+    tail=offset+length
+  }
+  assert.ok(timing['new/air']&&timing['new/impact2'])
+})
+test('Offline deliverable contains all assets, license texts and no live probes',()=>{
+  const page=read('out/Spark.html').toString('utf8')
+  assert.ok(Buffer.byteLength(page)<4*1024*1024)
+  assert.doesNotMatch(page,/@@\w+@@|<script [^>]*src=|<link[^>]*href=.http|window\.lab|SINGLE_STEP/)
+  assert.match(page,/data:image\/webp;base64,/)
+  assert.match(page,/Arjun Barrett/)
+  assert.match(page,/three\.js authors/i)
+  assert.ok(page.includes(read('sound/effects.mp3').toString('base64')))
+})
