@@ -6,7 +6,8 @@
 
 - Three.js 0.187.0，Copyright © 2010–2026 three.js authors，使用 [MIT 许可](https://github.com/mrdoob/three.js/blob/r187/LICENSE)。构建从已锁定依赖的 `three/LICENSE` 读取原文。
 - Noto 字体使用 SIL Open Font License 1.1，见[原始字体许可](../assets/noto-license.txt)。
-- [构建脚本](../scripts/build.mjs)把两份声明写入 `Rail.html` 和 `Crew-80.html`。原有作者与开源许可继续有效。
+- fflate 随 Three.js 提供，用于在本机解压模型。Copyright © 2026 Arjun Barrett，见 [MIT 许可](../assets/fflate-license.txt)。
+- [构建脚本](../scripts/build.mjs)在游戏和乘务图鉴中都保留 Three.js 和字体声明。使用 fflate 的 `Rail.html` 另外保留其完整许可。
 
 ## 安卓
 
