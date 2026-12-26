@@ -46,7 +46,7 @@ async function find(label, options = {}) {
   let confirmed = false
   let launcherPosition = ''
   for (let i = 0; i < (options.attempts || 8); i++) {
-    await delay(800)
+    await delay(i === 0 ? (options.initialDelay ?? 800) : 800)
     try {
       const path = '/data/local/tmp/rail-ui.xml'
       sh('rm', '-f', path)
@@ -342,8 +342,18 @@ try {
     await find('回正')
     await find('贯星电磁炮')
     shot('90-engine')
-    await press('鸣笛')
-    await find('再点一次停止', { attempts: 3 })
+    // The sound prompt expires in 3.6 s. A cold UI Automator dump can
+    // outlast the cue. Replay it on the same inspection screen and still
+    // require a positive acknowledgement from the actual WebView.
+    for (let trial = 1; ; trial++) {
+      await press('鸣笛')
+      try {
+        await find('再点一次停止', { attempts: 1, initialDelay: 80 })
+        break
+      } catch (e) {
+        if (trial === 3 || !observed.includes('鸣笛') || observed.includes('解码失败')) throw e
+      }
+    }
     await press('试射主炮')
     await delay(445)
     shot('91-fire')

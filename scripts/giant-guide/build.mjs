@@ -41,7 +41,14 @@ const bundle = await build({
 })
 const rights = await Promise.all(['node_modules/three/LICENSE', 'assets/fflate-license.txt'].map(text))
 const textCss = await text(folder + 'guide.css')
-const body = (await text(folder + 'page.html'))
+let template = await text(folder + 'page.html')
+if (process.argv.includes('--offline-game')) {
+  template = template.replace(
+    'href="https://honmameike.github.io/play/" target="_blank" rel="noopener"',
+    'href="Rail.html"',
+  )
+}
+const body = template
   .replace('<!-- RIGHTS -->', () => rights.join('\n\n').replaceAll('&', '&amp;').replaceAll('<', '&lt;'))
   .replace('/* THEME */', () => textCss)
   .replace('<!-- STOCK -->', () => JSON.stringify(stock))

@@ -15,7 +15,9 @@ assert(/^\d+\.\d+\.\d+$/.test(version))
 const name = `Last-Train-${version}-Play.zip`
 const game = ['Rail.html', 'Crew-80.html', 'Crew-80.csv']
 const guide = '试玩说明'
-const source = readFileSync(join(root, guide + '.md'), 'utf8').replaceAll('dist/', '')
+const source = readFileSync(join(root, guide + '.md'), 'utf8')
+  .replaceAll('dist/', '')
+  .replaceAll('https://honmameike.github.io/trials/giants/', 'Giants.html')
 assert(source.split('\n')[0].includes(version), 'Please update the guide for this version')
 const body = execFileSync('pandoc', ['-f', 'gfm', '-t', 'html5', '--wrap=none'], {
   input: source,
@@ -48,16 +50,26 @@ th,td{text-align:left;padding:9px;border:1px solid #365064;vertical-align:top}
 th{background:#203b4d;color:#a6f5e3}tr:nth-child(even){background:#192e41}
 main{padding-bottom:80px;overflow-wrap:anywhere}
 @media(max-width:600px){th,td{font-size:13px;padding:6px}header div{gap:10px}header a{font-size:14px}header a:first-child{padding:7px 11px}}
+@media(max-width:375px){header div{padding-inline:9px;gap:8px}header a{font-size:13px}header a:first-child{padding-inline:8px}}
 @media print{header,nav{display:none}body,*{background:white!important;color:black!important}table{break-inside:avoid}h2,h3{break-after:avoid}}
 </style>
 <body id="top">
-<header><div><a href="Rail.html">开始游戏</a><a href="Crew-80.html">乘务图鉴</a><a href="#top">回到目录</a></div></header>
+<header><div><a href="Rail.html">开始游戏</a><a href="Giants.html">巨兽图鉴</a><a href="Crew-80.html">乘务图鉴</a><a href="#top">回到目录</a></div></header>
 <main>${body.replace('</h1>', `</h1><nav aria-label="玩法目录">${nav}</nav>`)}</main>
 </body></html>`
 const folder = mkdtempSync(join(tmpdir(), 'last-train-web-'))
 try {
   for (const file of game) copyFileSync(join(dist, file), join(folder, file))
-  const files = [...game, guide + '.md', guide + '.html']
+  // Bundle the viewer separately so opening the game never loads the
+  // guide's second 3D context. The Play link must stay on the local disk.
+  const viewer = 'Giants.html'
+  execFileSync(process.execPath, [join(root, 'scripts/giant-guide/build.mjs'), '--offline-game'], {
+    env: { ...process.env, GUIDE_OUTPUT: join(folder, viewer) },
+  })
+  const viewerText = readFileSync(join(folder, viewer), 'utf8')
+  assert(viewerText.includes('class="go" href="Rail.html"'))
+  assert(!viewerText.includes('https://honmameike.github.io/play/'))
+  const files = [...game, viewer, guide + '.md', guide + '.html']
   writeFileSync(join(folder, guide + '.md'), source)
   writeFileSync(join(folder, guide + '.html'), html)
   // Create from scratch so a previously released file can never linger.

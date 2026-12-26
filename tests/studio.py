@@ -70,6 +70,12 @@ def main():
     catalog = Path(__file__).resolve().parents[1] / "assets" / "foundry"
     keys = {path.name.removesuffix(".near.gz") for path in catalog.glob("*.near.gz")}
     assert keys and studio.is_dir(), studio
+    # The six component cards are baked from models outside the playable
+    # catalogue. A full workshop contains all six editable scenes.
+    if "--relics" in sys.argv or any(studio.glob("relic-*.blend")):
+        keys.update(f"relic-{name}" for name in ("chain", "core", "phoenix", "void", "clock", "hunt"))
+    for key in keys:
+        assert (studio / (key + ".blend")).is_file(), key
     results = [check_scene(studio / (key + ".blend")) for key in sorted(keys)]
     smallest = min(gap for gap, _ in results)
     print(

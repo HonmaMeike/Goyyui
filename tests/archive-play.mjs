@@ -71,14 +71,44 @@ async function grab() {
   return download
 }
 try {
-  execFileSync('unzip', ['-q', '-j', file, 'Rail.html', 'Crew-80.html', '试玩说明.html', '-d', dir])
+  execFileSync('unzip', [
+    '-q',
+    '-j',
+    file,
+    'Rail.html',
+    'Crew-80.html',
+    'Giants.html',
+    '试玩说明.html',
+    '-d',
+    dir,
+  ])
   for (const page of ['Rail.html', 'Crew-80.html'])
     assert((await readFile(join(dir, page))).equals(await readFile(join('dist', page))))
   browser = await engines[engine].launch(options)
   note(engine + ' ' + browser.version() + ' offline ZIP ' + hash)
   p = await clean(1132, 700)
   await p.goto(pathToFileURL(join(dir, '试玩说明.html')).href)
-  await p.getByRole('link', { name: '开始游戏' }).click()
+  const manual = pathToFileURL(join(dir, '试玩说明.html')).href
+  const playLink = p.getByRole('link', { name: '开始游戏' })
+  assert.equal(await playLink.getAttribute('href'), 'Rail.html')
+  await p.setViewportSize({ width: 320, height: 568 })
+  assert.equal(await p.locator('header').evaluate((el) => el.scrollWidth <= innerWidth), true)
+  await p.locator('header a[href="Giants.html"]').click()
+  await p.waitForURL('**/Giants.html')
+  await p.waitForSelector('#targets button[aria-pressed=true]')
+  await p.locator('#targets button').last().click()
+  assert.equal(await p.locator('#name').textContent(), '终末审判者')
+  await p.locator('#parts button').first().click()
+  assert.equal(await p.locator('#hp').textContent(), '80%')
+  assert.equal(await p.locator('#audio button').first().isDisabled(), true)
+  await p.setViewportSize({ width: 1132, height: 700 })
+  await screen('giants')
+  await p.locator('.go').click()
+  await p.waitForURL(home)
+  await p.waitForSelector('[data-ui="st-storm"]')
+  note('Opened the local giant viewer, broke one part and loaded Rail.html in ' + engine)
+  await p.goto(manual)
+  await playLink.click()
   await p.waitForURL(home)
   note('Opened the offline guide and game in ' + engine)
   const text = async (sel, re) => {
