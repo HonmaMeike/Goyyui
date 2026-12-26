@@ -263,11 +263,11 @@ def number(b, n, x, y, z, s, k=0.32):
     b.box(bronze, (x, y, z), (k * 2.115, k * 1.51, 0.09), 0.025)
     b.box(navy, (x, y, z + s * 0.051), (k * 1.951, k * 1.327, 0.028), 0.012)
     digits = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"]
-    for j, v in enumerate(f"{n:02d}"):
+    for j, digit in enumerate(f"{n:02d}"):
         for i, (u, v) in enumerate(
             [(0, 0.45), (0.253, 0.234), (0.253, -0.234), (0, -0.45), (-0.253, -0.234), (-0.253, 0.234), (0, 0)]
         ):
-            if "abcdefg"[i] not in digits[int(v)]:
+            if "abcdefg"[i] not in digits[int(digit)]:
                 continue
             w, h = (0.514, 0.124) if i in (0, 3, 6) else (0.129, 0.402)
             b.box(ivory, (x + s * (u + (j - 0.5) * 0.801) * k, y + v * k, z + s * 0.071), (w * k, h * k, 0.016))
