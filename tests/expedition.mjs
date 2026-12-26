@@ -200,12 +200,22 @@ const maximum = async (start) => {
   await cmd('duty')
   assert.equal(await p.locator('.fDutyList [data-f="inspectCar"]:visible').count(), 15)
   await shot('full-roster')
-  await cmd('pause')
+  // Close the panel before resuming. The next stretch can already have an
+  // ambush queued, in which case the pursuit replaces all the road controls.
   await cmd('tactics')
   await cmd('duty')
+  const beforeStart = await state()
+  assert(beforeStart.paused)
+  await cmd('pause')
   await shot('full')
-  const wins = (await state()).profile.wins
-  await wait('s.profile.wins>' + wins, 90000)
+  const wins = beforeStart.profile.wins
+  if (beforeStart.ride?.incoming) {
+    await wait('s.tab==="hunt" && s.hunt', 75000)
+    await armed()
+    await shot('full-intercept')
+  }
+  await wait('s.tab==="fight" && s.profile.wins>' + wins, 300000)
+  await armed()
   await cmd('home')
   await p.reload()
   await ui('fleet')
