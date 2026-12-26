@@ -2,7 +2,7 @@ import { icon } from './icons.js'
 import { passengers } from './fleetCast.js'
 import { portrait } from './fleetCards.js'
 import { compact } from './fleetCatalog.js'
-import { regionAt } from './fleetRoutes.js'
+import { nextLeg } from './line.js'
 import { doctrines, comparePlans } from './fleetFormations.js'
 import { action, code, duration, money, currency, infoRow } from './fleetPanels.js'
 import { nextPurchase, purchaseTitle } from './fleetPilot.js'
@@ -37,7 +37,7 @@ function selectRow(o, k, title, options, aside = '') {
 
 function tactics(o) {
   return `${light(o, 'team', '自动换队', 'formation', '开战前先试打。当前队打不过，才换能赢的编组。')}
- ${light(o, 'pulse', '主炮脉冲', 'pulse', '清理聚集的敌人，首领蓄力时优先打断。')}
+ ${light(o, 'pulse', '自动主炮', 'pulse', '清理聚集的敌人，首领蓄力时优先打断。')}
  ${selectRow(o, 'repair', '紧急抢修', ['关闭', '40%', '60%', '75%'], '耐久降至此值时触发')}
  ${light(o, 'retry', '整备后再战', 'reset', '推进失败后先退回巡航，连胜 3 场再挑战前线。')}
  ${light(o, 'offline', '离线作战', 'moon', '每 5 分钟结算 1 场，单次最多 12 小时。未满 5 分钟的时间可累积。')}
@@ -69,7 +69,7 @@ function supply(s) {
 
 function counters(r) {
   return `<div class="pCounters">
- ${infoRow('胜 / 负', compact(r.wins) + ' / ' + compact(r.losses))}${infoRow('脉冲 / 抢修', compact(r.pulses) + ' / ' + compact(r.repairs))}${infoRow('换队 / 升级', compact(r.swaps) + ' / ' + compact(r.upgrades))}
+ ${infoRow('胜 / 负', compact(r.wins) + ' / ' + compact(r.losses))}${infoRow('主炮 / 抢修', compact(r.pulses) + ' / ' + compact(r.repairs))}${infoRow('换队 / 升级', compact(r.swaps) + ' / ' + compact(r.upgrades))}
  </div>`
 }
 const net = (r) => {
@@ -88,14 +88,13 @@ export function awayCard(r, brief = false) {
 }
 
 export function lossTip(l) {
-  const region = regionAt(l.stage)
-  if (l.timeout) return ['输出不足', '时间耗尽。优先升级已装炮塔，空炮位记得装炮。']
+  if (l.timeout) return ['输出不足', '时间耗尽。优先强化已用炮位，空炮位记得装炮。']
   const other = Math.max(0, l.damage - l.air - l.heavy - l.boss)
   const main = Math.max(1, l.air, l.heavy, l.boss, other)
-  if (l.boss === main) return [region.boss + '重击', '首领蓄力时用脉冲打断，试试首领队。' + region.trick]
+  if (l.boss === main) return ['首领重击', '等首领蓄力再发射主炮，试试集火首领的编组。']
   if (l.air === main) return ['飞行敌人突破', '猎空双联优先拦截飞翼。试试防空队，或把索敌调到防空优先。']
   if (l.heavy === main) return ['重甲敌人压制', '磁轨穿甲，激光持续锁定。试试首领队，或把索敌调到重甲优先。']
-  return ['近敌包围', '升级铁壁战车，提升全列耐久。' + region.advice]
+  return ['近敌包围', '升级铁壁战车，提升全列耐久。火箭适合清理成群近敌。']
 }
 
 function analysis(l) {
@@ -108,7 +107,7 @@ function analysis(l) {
     ['其他', l.damage - l.air - l.heavy - l.boss, '#99e3cd'],
   ].filter(([, n]) => n)
   return `<section class="pLoss">
- <div class="pHeading">${icon('shot', 19)}<b>最近失利 · 第 ${l.stage} 关</b><small>击败 ${l.defeated} / ${l.count}</small></div>
+ <div class="pHeading">${icon('shot', 19)}<b>最近失利 · 难度 ${l.stage}</b><small>击败 ${l.defeated} / ${l.count}</small></div>
  <b>${title}</b><p>${tip}</p><small>受到 ${l.hits} 次攻击 · 损失 ${compact(l.damage)} 耐久</small>
  ${
    sources.length
@@ -136,12 +135,12 @@ export function pilotPanel(s, m) {
   const o = s.pilot,
     lead = s.cars[0].work
   const status = !o.on
-    ? '手动指挥'
+    ? '未开启值守'
     : o.retryIn
       ? '再胜 ' + o.retryIn + ' 场挑战前线'
       : s.auto
-        ? '自动推进中'
-        : '本关巡航中'
+        ? '胜利后提升难度'
+        : '固定难度巡航'
   return `<div class="pDesk">
  <div class="pLeader ${o.on ? 'running' : ''}">
  ${lead === null ? icon('pilot', 41) : portrait(lead)}
@@ -190,6 +189,9 @@ export const pilotCommands = {
   },
   review: (f) => {
     const stage = f.s.pilot.loss?.stage
-    if (stage) f.open('formations', { stage, scores: comparePlans(f.s, stage) })
+    if (stage) {
+      const leg = nextLeg(f.s)
+      f.open('formations', { stage, leg, scores: comparePlans(f.s, stage, leg) })
+    }
   },
 }

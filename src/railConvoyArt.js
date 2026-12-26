@@ -153,7 +153,8 @@ export function updateTow(art, call, game, dt) {
   const f = towing ? age / transferSeconds : 0
   const lifted = ease(unit((f - 0.195) / 0.76))
   const travel = unit(f / 0.192)
-  from.set(game.cars[1].body.position.x, 5.15, 1.06)
+  const anchor = game.cars[Math.floor(game.cars.length / 2)]
+  from.set((anchor.body || anchor.root).position.x, anchor.body ? 5.15 : 2.85, 1.06)
   to.set(x - 1.11, 3.49 + bounce, z)
   tip.copy(from).lerp(to, travel)
   for (const rope of ropes) {

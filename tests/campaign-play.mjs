@@ -99,11 +99,14 @@ try {
   assert.equal(r, '900')
   // Compact station icons keep their full progress in the accessible labels.
   // Rotate and verify them against the data restored above.
-  assert(await p.locator('[data-ui="hunt"]').isVisible())
-  assert(await p.locator('[data-ui="network"]').isVisible())
+  assert.equal(await p.locator('[data-ui="hunt"]').count(), 0)
+  const railway = p.locator('.st-dock[data-ui="network"]')
+  assert(await railway.isVisible())
+  for (const entry of ['fleet', 'arena', 'boss'])
+    assert(await p.locator('[data-ui="' + entry + '"]').isVisible())
   await p.setViewportSize({ width: 390, height: 844 })
-  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /6 \/ 6/)
-  assert.match(await p.locator('[data-ui="network"]').getAttribute('aria-label'), /幸存者都市 · 2\/8/)
+  assert.match(await railway.getAttribute('aria-label'), /6 \/ 6/)
+  assert.match(await railway.getAttribute('aria-label'), /幸存者都市 · 2\/8/)
   const network = JSON.parse(f).run.data.network
   assert.equal(network.saved, 1)
   assert.deepEqual(network.plan.path, [1, 0, 3])

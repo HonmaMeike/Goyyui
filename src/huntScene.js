@@ -1,3 +1,4 @@
+import { warn } from './hostileFx.js'
 import { T, PI, Batch, group, glow, clamp, vec, rand, mix } from './scene.js'
 import { rivalCar, interceptor } from './huntModels.js'
 import { HuntTrack, atmosphere, releaseTrack } from './huntTrack.js'
@@ -335,15 +336,13 @@ export class HuntScene {
       else if (key === 'heal') v.streak(a, point(to), green, 0.11, 0.48)
       else {
         const end = point(to)
-        v.streak(a, end, 0xeb50ff, 0.87, 0.49)
-        v.streak(a, end, 0xffedff, 0.36, 0.38)
+        if (v.ordnance.reduced) v.streak(a, end, 0xeb88ff, 0.24, 0.25)
+        else v.ordnance.strike('railgun', a, end)
         v.kick(0.28)
         audio.fx('gun-gauss')
       }
     } else if (key === 'pulse') {
-      v.wave(0, 1, -4, 0x8febff, 20, 0.89)
-      v.wave(0, 1.15, -3, 0xf6ffff, 11, 0.62)
-      audio.fx('absorb')
+      this.world.fireMain(data.target)
     } else if (key === 'brace') {
       v.wave(0, 0.64, 0, green, 8, 0.55)
       audio.fx('guard')
@@ -384,6 +383,14 @@ export class HuntScene {
       m.charge.visible = !!p.mark
       if (p.mark)
         m.charge.scale.setScalar(3.2 + Math.cos(this.clock * 7) * 0.7 + Math.max(0, 4 - p.wait) * 0.42)
+      if (p.mark && !this.still && p.section !== 'drive')
+        warn(
+          v.ordnance,
+          m.weapon?.muzzle.getWorldPosition(vec()) ?? point(p, 1.38),
+          null,
+          1 - p.wait / (p.section === 'frost' ? 2.4 : 3.8),
+          p.section === 'frost' ? 'lake' : 'railgun',
+        )
       if (m.weapon) m.weapon.slide.position.x = -0.42 * Math.max(0, 1 - (this.clock - m.since) / 0.25)
       this.damage(p, m, emit)
     }
@@ -427,6 +434,7 @@ export class HuntScene {
         q.m.rotation.y += delta * 7
         if (q.life <= 0 || q.m.position.y < 0) q.m.visible = false
       }
+    this.world.drawMain(delta)
     v.odometer = this.clock * (this.track.index === 0 ? 21 : 17) * (this.still ? 0.27 : 1)
     v.update(delta, 0)
     this.aim()

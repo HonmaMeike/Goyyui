@@ -1,4 +1,5 @@
-import { freshLeague, modes, eligible, rosterStats, basePlan, tierAt, limit } from './league.js'
+import { expeditionGrowth, validManifest } from './manifest.js'
+import { rankOfHead, freshLeague, modes, eligible, rosterStats, basePlan, tierAt, limit } from './league.js'
 
 // Only input edges and a seed are persisted. A restored game must rebuild all
 // timers, damage queues and AI intentions, never trust a serialized winner.
@@ -60,10 +61,34 @@ export function validArena(s, exact, whole) {
   }
   const p = a.pending
   if (p === null) return true
+  if (!p || typeof p !== 'object') return false
+  // A pending 1.1.0 match has no convoy. Keep its original lockstep rules
+  // until it has settled, including its old seed and command bit layout.
+  const current = Object.hasOwn(p, 'convoy')
+  if (
+    current &&
+    (!validManifest(s, p.convoy, exact, whole) ||
+      (p.mode !== 'fair' &&
+        (p.level !== p.convoy.cars[0].lv ||
+          p.tier !== rankOfHead(p.convoy.count) ||
+          p.bonus > expeditionGrowth(s, p.convoy, p.tier).bonus)))
+  )
+    return false
   if (
     !a.serial ||
     !a.day ||
-    !exact(p, ['mode', 'seed', 'level', 'tier', 'bonus', 'grade', 'tick', 'inputs', 'auto']) ||
+    !exact(p, [
+      'mode',
+      'seed',
+      'level',
+      'tier',
+      'bonus',
+      'grade',
+      'tick',
+      'inputs',
+      'auto',
+      ...(current ? ['convoy'] : []),
+    ]) ||
     !isMode(p.mode) ||
     !uint(p.seed, 4294967295) ||
     !whole(p.level, 1) ||
@@ -85,7 +110,11 @@ export function validArena(s, exact, whole) {
       !uint(q[0], p.tick) ||
       q[0] <= last ||
       !whole(q[1], 1) ||
-      q[1] > 95 ||
+      q[1] > (current ? 0xbdf : 95) ||
+      (q[1] & 96) === 96 ||
+      (q[1] >> 8 > 0 &&
+        (!current || p.mode === 'boss' || q[1] & 7 || (q[1] >> 8) + 3 >= p.convoy.cars.length)) ||
+      (current && (q[1] & 7) === 4 && p.convoy.cars.length < 4) ||
       (q[1] & 7) > 5 ||
       (p.mode === 'boss' ? q[1] & 7 : q[1] & 16)
     )

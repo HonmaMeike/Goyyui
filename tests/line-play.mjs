@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { journey } from './journey-ui.mjs'
 import { firstCircuit, patrol } from './journey-fixture.mjs'
+import { arrive } from './network-fixture.mjs'
+import { stations, setItinerary, forecastLeg, pathsBetween } from '../src/railNetwork.js'
+import { travel } from '../src/fleetState.js'
 import { sectors, regions, circuit } from '../src/fleetRoutes.js'
 
 await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait, shot }) => {
@@ -13,8 +16,10 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     assert.equal((await state()).focus, id)
   }
   const map = async () => {
-    if (touch) await cmd('routes', undefined, '.fBattleTop ')
-    else await key('m')
+    if (touch) {
+      await cmd('routes', undefined, '.fBattleTop ')
+      await cmd('netSeven')
+    } else await key('m')
     await modal('route')
   }
   await map()
@@ -36,10 +41,27 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
   await cmd('close')
   const s = firstCircuit(stamp)
   assert.equal(s.best, circuit)
-  await load(patrol(s))
-  await cmd('speed')
   for (const [i, zone] of sectors.entries()) {
+    // Pick the destination independently of difficulty. Reach an adjacent
+    // station first, then switch difficulty without cancelling this ticket.
     const n = (i + 1) * 5
+    const guest = structuredClone(s)
+    assert(travel(guest, 1))
+    const destination = stations.findIndex((station) => station.zone === zone)
+    const path = destination === 0 ? [0, 1, 0] : pathsBetween(guest.network.lines, 0, destination)[0]
+    if (path.length > 2) {
+      assert(setItinerary(guest, path.slice(0, -1), false, true))
+      while (guest.network.plan) arrive(guest)
+    }
+    const from = guest.network.at
+    for (let i = 0; i < 500; i++) {
+      if (forecastLeg(guest.network, from, destination, false).sky !== 'clear') break
+      guest.network.seed = (guest.network.seed + 1) >>> 0
+    }
+    assert(setItinerary(guest, [from, destination], false, true))
+    guest.line.auto = false
+    guest.speed = 2
+    await load(patrol(guest))
     await map()
     await cmd('station', zone)
     assert.equal((await state()).selection, n)
@@ -47,6 +69,9 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     assert(msg.includes(regions[zone].boss))
     if (zone === 'city') await shot('city-details')
     await cmd('travel', n)
+    await modal('netCancel')
+    await cmd('netStop')
+    assert.equal((await state()).leg.to, destination)
     // The local vanguard is allowed to die before the boss arrives.
     if (zone !== 'rust')
       await wait('s.stage===' + n + ' && s.targets.some(e=>e.kind==="' + regions[zone].enemy + '")', 18000)
@@ -91,6 +116,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
   await cmd('locate')
   assert.equal((await state()).selection, circuit)
   await cmd('pioneer')
-  await wait('s.stage===36 && s.region==="rust"')
+  await cmd('netStop')
+  await wait('s.stage===36 && s.region==="city"')
   assert((await data()).auto)
 })

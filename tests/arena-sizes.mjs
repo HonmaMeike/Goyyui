@@ -74,14 +74,15 @@ try {
   await ui('arena')
   await p.evaluate(() => document.fonts.ready)
   await testPanel('fair')
-  for (const k of ['pick:head', 'arrange', 'pick:captain', 'history', 'hangar', 'rules']) {
+  for (const k of ['history', 'hangar', 'rules']) {
     await ar(k)
     await testPanel(k.replace(':', '-'))
     await ar('close')
   }
   await ar('mode:peak')
   await testPanel('peak')
-  await ar('mode:boss')
+  await ar('home')
+  await ui('boss')
   await testPanel('boss')
   await ar('start')
   assert.equal((await state()).phase, 'brief')

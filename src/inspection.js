@@ -258,7 +258,7 @@ export class Inspection {
     this.view?.animate(action)
     if (action === 'salvo') audio.cannon('wind', k, { audition: true })
     else if (action === 'motion') audio.motion(12)
-    else audio.fx(key, { audition: true })
+    else if (action !== 'shot' || !this.view?.muzzle) audio.fx(key, { audition: true })
   }
   frame(dt) {
     if (document.hidden) return

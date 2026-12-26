@@ -52,7 +52,7 @@ export const chassis = {
     start: 'arc',
     role: '电气师',
     trait: '超频供电',
-    text: '加速全列炮塔装填，缩短脉冲冷却。',
+    text: '加速全列炮塔装填，缩短主炮冷却。',
   },
   sky: {
     name: '游隼天台',
@@ -111,7 +111,7 @@ export const chassis = {
     affinity: 'volt',
     role: '核芯工程师',
     trait: '能量增幅',
-    text: '提高全车炮塔伤害，缩短脉冲充能时间。',
+    text: '提高全车炮塔伤害，缩短主炮充能时间。',
   },
   biolab: {
     name: '生物实验车',
@@ -369,7 +369,7 @@ export const links = [
   ['开花结果', 'rate', '巡航收益', 10],
   ['风车之歌', 'haste', '装填速度', 5],
   ['沙海探灯', 'heavy', '对重甲伤害', 12],
-  ['终幕齐奏', 'pulse', '脉冲威力', 18],
+  ['终幕齐奏', 'pulse', '主炮威力', 18],
   ['零点校准', 'elite', '对首领伤害', 12],
   ['万家灯火', 'prize', '战斗铆币', 10],
 ].map(([name, key, stat, buff], i) => ({ name, key, stat, buff, line: lines[i] }))

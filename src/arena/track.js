@@ -25,3 +25,32 @@ export function framing(width, height, top, bottom, pitch, zoom, wind = 0, overv
   )
   return { distance, span: span * zoom, offset: (top - bottom) / height + (far + near) / 2 / (span * zoom) }
 }
+
+// Fit a real train, including both running boards, into the playable
+// viewport. A portrait phone looks down the bridge so long trains use the
+// available vertical space. Keep a little room for the sway of the AI cab.
+export function parallelFrame(length, w, h, top, bottom, angle, pitch) {
+  const x0 = length * 2.35 + 1.6,
+    z0 = 10.2
+  const s = Math.sin(angle),
+    c = Math.cos(angle),
+    sp = Math.sin(pitch),
+    cp = Math.cos(pitch)
+  const distance = Math.max(38, 2.36 * x0 + 10)
+  let widest = 0,
+    low = 0,
+    high = 0
+  for (const x of [-x0, x0])
+    for (const z of [-z0, z0])
+      for (const y of [-2.3, 2.8]) {
+        const forward = s * x + c * z
+        const depth = distance - forward * cp - y * sp
+        widest = Math.max(widest, Math.abs(x * c - z * s) / depth)
+        const at = (cp * y - sp * forward) / depth
+        low = Math.min(at, low)
+        high = Math.max(at, high)
+      }
+  const fraction = Math.max(0.25, (h - top - bottom) / h)
+  const span = Math.max(0.16, (high - low) / 2 / fraction, (widest * h) / w) * 1.035
+  return { span, distance, offset: (top - bottom) / h + (high + low) / 2 / span }
+}

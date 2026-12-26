@@ -6,6 +6,8 @@ import { Expedition, lock } from '../src/fleetBattle.js'
 import { gunIds } from '../src/fleetCatalog.js'
 import { newFleet } from '../src/fleetState.js'
 import { WeaponFx } from '../src/weaponFx.js'
+import { memories } from '../src/personalLines.js'
+import { warn, enemyType } from '../src/hostileFx.js'
 
 const near = (x, y) => assert(Math.abs(x - y) < 1e-6, x + ' != ' + y)
 function scene(gun, mod = 0, refit = 0) {
@@ -288,7 +290,14 @@ test('repeated 62-gun volleys stay within a fixed geometry budget at both detail
       fx.draw(camera)
       assert(fx.shots.length <= 52)
       checkBuffers(fx)
-      assert.equal(world.children.length, 5)
+      // Five solid/sprite batches and one instanced transient light field.
+      assert.equal(world.children.length, 6)
+      const field = fx.info().lightField
+      assert.equal(field.overflow, 0)
+      assert(field.visible <= 64)
+      if (reduced) assert.equal(field.visible, 0)
+      else assert(field.peak > 0)
+      assert(fx.field.data.array.every(Number.isFinite))
       assert(children.every((child, k) => child === world.children[k]))
     }
     assert.equal(
@@ -297,7 +306,144 @@ test('repeated 62-gun volleys stay within a fixed geometry budget at both detail
     )
     fx.clear()
     assert.equal(fx.shots.length, 0)
+    assert(!fx.field.mesh.visible)
     assert(fx.info().instances.every((n) => n === 0))
+    fx.destroy()
+  }
+})
+
+test('each passenger skill travels from the assigned car, freezes with the fight and clears without ghosts', () => {
+  const centers = Array.from({ length: 15 }, (_, i) => new T.Vector3((7 - i) * 4.41, 1.82, 0))
+  const foes = Array.from({ length: 10 }, (_, i) => new T.Vector3((i - 5) * 1.89, 1.7, 9.1 + i * 0.4))
+  const signatures = new Set()
+  for (const quiet of [false, true]) {
+    const fx = new WeaponFx(new T.Scene(), quiet)
+    for (let style = 0; style < 8; style++) {
+      const n = [3, 0, 0, 10, 6, 0, 1, 10][style]
+      fx.field.cast(style, 63 + style, 0x7abaff, foes.slice(0, n), centers, 10)
+      const e = fx.field.events[0]
+      assert.equal(e.source.x, centers[10].x)
+      if (n) assert.notEqual(e.targets[0], foes[0])
+      const history = []
+      for (let i = 0; i < 40; i++) {
+        fx.advance(1 / 24)
+        fx.draw(camera)
+        checkBuffers(fx)
+        const field = fx.info().lightField
+        assert.equal(field.overflow, 0)
+        assert(field.visible <= 48)
+        assert(fx.field.data.array.every(Number.isFinite))
+        if (quiet) {
+          assert.equal(field.visible, 0)
+          assert(fx.info().instances.every((v) => !v))
+        } else {
+          history.push(fx.info().instances)
+          if (i === 5) {
+            const snap = fx.batches.map((m) => m.instanceMatrix.array.slice(0, m.count * 16))
+            const plates = fx.field.data.array.slice(0, field.visible * 17)
+            fx.advance(0)
+            fx.draw(camera)
+            assert.deepEqual(
+              fx.batches.map((m) => m.instanceMatrix.array.slice(0, m.count * 16)),
+              snap,
+            )
+            assert.deepEqual(fx.field.data.array.slice(0, field.visible * 17), plates)
+          }
+        }
+      }
+      if (!quiet) {
+        signatures.add(JSON.stringify(history))
+        assert(history.some((v) => v.some(Boolean)))
+      }
+      fx.advance(1 / 12)
+      fx.draw(camera)
+      assert.equal(fx.field.events.length, 0)
+      assert.equal(fx.info().lightField.visible, 0)
+      assert(fx.info().instances.every((v) => !v))
+    }
+    fx.destroy()
+  }
+  assert.equal(signatures.size, 8)
+})
+
+test('Zhaoge keeps her full solar silhouette through a 62-gun volley and a screen rotation', () => {
+  const scene = new T.Scene()
+  const fx = new WeaponFx(scene, false)
+  const focus = targets[0]
+  const phoenix = memories.findIndex((entry) => entry.call === '丹凤朝阳')
+  assert.equal(phoenix, 79)
+  fx.field.cast(memories[phoenix].style, phoenix, 0xffba29, targets, [start], 0)
+  for (let i = 0; i < 12; i++) fx.advance(1 / 24)
+  for (let i = 0; i < 62; i++) fx.fire(gunIds[i % gunIds.length], start, targets, undefined, 1)
+  fx.advance(1 / 24)
+  const view = new T.PerspectiveCamera(45, 1, 0.04, 400)
+  for (const aspect of [16 / 9, 9 / 19]) {
+    view.aspect = aspect
+    view.position.set(-13, 9, 21)
+    view.lookAt(focus)
+    view.updateProjectionMatrix()
+    view.updateMatrixWorld()
+    fx.draw(view)
+    checkBuffers(fx)
+    const field = fx.info().lightField
+    assert.equal(field.overflow, 0)
+    const a = fx.field.data.array
+    let feathers = 0,
+      red = 0
+    for (let i = 0; i < field.visible * 17; i += 17) {
+      if (a[i + 3] !== 8) continue
+      feathers++
+      if (a[i + 10] > 0.99 && a[i + 11] < 0.3) red++
+      const center = new T.Vector3().fromArray(a, i)
+      const blade = new T.Vector3().fromArray(a, i + 4)
+      for (const n of [-1, 1]) {
+        const tip = center.clone().addScaledVector(blade, n).project(view)
+        assert(Math.abs(tip.x) < 1 && Math.abs(tip.y) < 1 && Math.abs(tip.z) < 1)
+      }
+    }
+    assert.equal(feathers, 14)
+    assert.equal(red, 8)
+    assert.equal(scene.children.length, 6)
+  }
+  fx.destroy()
+  assert.equal(scene.children.length, 0)
+})
+
+test('incoming strikes do not sweep away warnings, allocate meshes or run after leaving combat', () => {
+  const kinds = ['rust', 'lake', 'forge', 'marsh', 'wind', 'hive', 'city', 'railgun', 'titan', 'warden']
+  assert.equal(enemyType({ region: 'city', special: 'titan' }), 'titan')
+  assert.equal(enemyType({ region: 'lake', special: 'hive' }), 'hive')
+  assert.equal(enemyType({ region: 'city', warden: true }), 'warden')
+  for (const quiet of [false, true]) {
+    const scene = new T.Scene()
+    const fx = new WeaponFx(scene, quiet)
+    for (const [i, k] of kinds.entries()) {
+      const where = targets[i % targets.length]
+      warn(fx, where, start, 0.84, k)
+      // Earlier impacts may still be fading. Each warning must retain the first three slots.
+      assert.equal(fx.field.count, quiet ? 0 : 3)
+      const lock = fx.field.data.array.slice(0, fx.field.count * fx.field.data.stride)
+      if (!quiet) assert.equal(lock[3], 7)
+      fx.draw(camera)
+      assert.deepEqual(fx.field.data.array.slice(0, lock.length), lock)
+      assert.equal(fx.field.mesh.geometry.instanceCount >= (quiet ? 1 : 3), !quiet)
+      assert.equal(fx.info().lightField.overflow, 0)
+      fx.strike(k, where, start)
+      fx.advance(0.12)
+      fx.draw(camera)
+      assert.equal(fx.info().lightField.visible > 0, !quiet)
+      checkBuffers(fx)
+      assert(fx.field.data.array.every(Number.isFinite))
+      assert.equal(scene.children.length, 6)
+      assert(fx.strikes.length <= 3)
+    }
+    fx.advance(0.9)
+    fx.draw(camera)
+    assert(!fx.field.mesh.visible && !fx.strikes.length)
+    fx.strike('railgun', targets[1], start)
+    fx.clear()
+    fx.draw(camera)
+    assert(!fx.field.mesh.visible && fx.info().instances.every((n) => n === 0))
     fx.destroy()
   }
 })

@@ -140,7 +140,7 @@ test('0.6 export keeps all cars, research, handles, pilot, currency, latest rece
   const { value, migrated, sourceFormat } = slot.parse(oldRaw)
   assert(migrated && sourceFormat === 3)
   const s = value.run.data
-  assert.equal(s.format, 10)
+  assert.equal(s.format, 11)
   assert(validFleet(s))
   const old = JSON.parse(oldRaw).run.data
   for (const [k, v] of Object.entries(expanded(old))) if (k !== 'format') assert.deepEqual(s[k], v, k)

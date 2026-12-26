@@ -1,5 +1,6 @@
 import { autoStaff, posts, tripOf, carOf, install, efficiency, specialty } from './fleetState.js'
 import { combinations, readyPair } from './fleetCombos.js'
+import { previewLeg } from './line.js'
 import { copyNetwork } from './railNetwork.js'
 import { Expedition } from './fleetBattle.js'
 import { chassis, weapons, aims, carIds, gunIds } from './fleetCatalog.js'
@@ -260,8 +261,17 @@ export function applyPlan(s, i, allowAway = false) {
 }
 // Use the actual battle step on a detached profile. No currency, awards,
 // personal cooldowns or enemies cross over into the playable expedition.
-export function trial(s, stage, cars = s.cars) {
-  const spare = { ...s, cars, stage, auto: false, network: copyNetwork(s.network) }
+export function trial(s, stage, cars = s.cars, leg = null) {
+  const spare = leg
+    ? { ...previewLeg(s, leg, stage), cars }
+    : {
+        ...s,
+        cars,
+        stage,
+        auto: false,
+        line: { ...s.line, forks: s.line.forks.slice() },
+        network: copyNetwork(s.network),
+      }
   const b = new Expedition(spare)
   b.preview = true
   for (let i = 0; i < 60 * (b.limit + 1) && !b.result; i++) b.tick(1 / 60)
@@ -273,11 +283,11 @@ export function trial(s, stage, cars = s.cars) {
     total: b.wave.length,
   }
 }
-export function comparePlans(s, stage) {
+export function comparePlans(s, stage, leg = null) {
   const memo = new Map()
   const sample = (cars) => {
     const key = signature({ cars })
-    if (!memo.has(key)) memo.set(key, trial(s, stage, cars))
+    if (!memo.has(key)) memo.set(key, trial(s, stage, cars, leg))
     return memo.get(key)
   }
   return {

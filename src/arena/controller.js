@@ -4,7 +4,6 @@ import { notice } from '../ui.js'
 import { heads } from './catalog.js'
 import {
   applyResult,
-  eligible,
   enlist,
   focusHead,
   freeRolls,
@@ -13,10 +12,11 @@ import {
   tickCalendar,
   tierAt,
 } from './league.js'
-import { Contest, actions } from './match.js'
+import { Contest, actions, focusOrder } from './match.js'
 import { ArenaStage } from './stage.js'
 import { frequency, voiceKey, soundOf } from './pcm.js'
-import { panel, lobby, picker, history, hangar, arrangement, swapSlots, rules, primary, btn } from './desk.js'
+import { manifest } from './manifest.js'
+import { panel, lobby, history, hangar, rules, primary, btn } from './desk.js'
 import { briefing, report, cockpit, pauseMenu, surrender, Dashboard } from './battleUI.js'
 
 const cap = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
@@ -41,7 +41,8 @@ export class Arena {
     this.s = slot.snapshot()
     this.a = this.s.arena
     this.dirty = tickCalendar(this.a)
-    this.mode = this.a.pending?.mode || 'fair'
+    this.mode =
+      this.a.pending?.mode || (host.route === 'boss' ? 'boss' : host.route === 'peak' ? 'peak' : 'fair')
     this.pointers = new Map()
     this.abort = new AbortController()
     const hud = document.querySelector('#hud')
@@ -74,9 +75,6 @@ export class Arena {
     this.pointers.clear()
     this.touch = null
     this.pressed = null
-    this.drag?.button.classList.remove('ar-dragging')
-    this.drag?.target?.classList.remove('ar-target')
-    this.drag = null
   }
   unmount() {
     this.release()
@@ -127,14 +125,6 @@ export class Arena {
     if (tickCalendar(this.a)) this.commit()
     this.phase = 'lobby'
     this.base.innerHTML = lobby(this)
-  }
-  updatePlan(p) {
-    if (this.a.pending || !eligible(this.s, p, this.mode === 'fair')) return
-    const from = this.modal
-    Object.assign(this.p, p)
-    this.commit()
-    this.dock()
-    if (from) this.focus(this.root.querySelector('[data-ar="' + from + '"]'))
   }
   start() {
     if (this.phase !== 'lobby') return
@@ -231,6 +221,7 @@ export class Arena {
     audio.stopSamples()
     const { m } = this
     this.a.auto = m.auto
+    this.s.line.auto = m.auto
     this.result = applyResult(this.s, m.ticket, m.end)
     this.commit()
     this.phase = 'result'
@@ -273,7 +264,11 @@ export class Arena {
     if (action === actions.auto || action === actions.manual) {
       d.signal(m, action === actions.auto ? '主炮自动开火' : '手动开火 · 点主炮发射')
     } else if (action === actions.release) d.signal(m, '解除锁定 · 车长自动选敌')
-    else if (action <= 4) d.signal(m, action === 1 ? '集火车头' : '集火 ' + action + ' 号位')
+    else if (action <= 4 || action >= 256)
+      d.signal(
+        m,
+        action === 1 ? '集火车头' : '集火 ' + (action >= 256 ? (action >> 8) + 4 : action) + ' 号位',
+      )
   }
   act(value) {
     if (this.suspended) return
@@ -295,13 +290,15 @@ export class Arena {
         case 'reset':
           return stage.reset()
         case 'focusCar':
-          return this.command(Number(id) + 1)
+          return this.command(focusOrder(Number(id)))
         case 'auto':
           return this.command(m.auto ? actions.manual : actions.auto)
         case 'release':
           if (m.us.locked) this.command(actions.release)
           else this.dashboard.signal(m, '点上方目标栏或敌车，锁定集火')
           return
+        case 'repair':
+          return this.command(actions.repair)
         case 'fire':
           return this.command(actions.fire)
         case 'boost':
@@ -356,28 +353,13 @@ export class Arena {
     }
     if (key === 'start') return this.start()
     if (a.pending) return
-    const p = this.p
     switch (key) {
       case 'mode':
         if (Object.hasOwn(modes, id)) this.mode = id
         return this.dock()
-      case 'pick':
-        return this.popup(value, picker(this, id))
-      case 'arrange':
-        return this.popup(key, arrangement(this))
-      case 'order': {
-        const j = Number(id)
-        const next = { ...p, position: j % 3 }
-        if (j >= 3) {
-          next.first = p.second
-          next.second = p.first
-        }
-        return this.updatePlan(next)
-      }
-      case 'equip': {
-        if (!Object.hasOwn(p, id)) return
-        return this.updatePlan({ ...p, [id]: id === 'head' || id === 'captain' ? Number(choice) : choice })
-      }
+      case 'garage':
+        if (this.s.cars.some((c) => c.id === id)) return this.host.garage(this.mode, id)
+        return
       case 'fit': {
         const n = Number(id)
         if (this.modal !== 'hangar' || !a.engines[n] || !heads[n]) return
@@ -385,7 +367,7 @@ export class Arena {
         this.commit()
         this.dock()
         audio.fx('ding')
-        notice('车站、巅峰和世界 BOSS 已换装' + heads[n].name)
+        notice('全列已换装' + heads[n].name)
         return
       }
       case 'focus':
@@ -418,10 +400,6 @@ export class Arena {
       if (e.button !== 0) return
       audio.unlock()
       this.pressed = e.target.closest('[data-ar]')
-      if (this.pressed?.dataset.index) {
-        this.drag = { id: e.pointerId, button: this.pressed, ...coords(e) }
-        this.pressed.setPointerCapture(e.pointerId)
-      }
       if (this.phase !== 'run' || !e.target.closest('[data-swipe]')) return
       e.target.setPointerCapture(e.pointerId)
       this.pointers.set(e.pointerId, coords(e))
@@ -429,17 +407,7 @@ export class Arena {
       this.touch = { ...pair, moved: this.pointers.size !== 1 }
     })
     listen('pointermove', (e) => {
-      const { x, y } = coords(e),
-        d = this.drag
-      if (d?.id === e.pointerId) {
-        if (Math.hypot(x - d.x, y - d.y) > 9) d.moved = true
-        if (!d.moved) return
-        this.pressed = null
-        d.button.classList.add('ar-dragging')
-        d.target?.classList.remove('ar-target')
-        d.target = document.elementFromPoint(x, y)?.closest('.ar-card[data-index]')
-        if (d.target !== d.button) d.target?.classList.add('ar-target')
-      }
+      const { x, y } = coords(e)
       if (!this.pointers.has(e.pointerId) || !this.touch) return
       const old = fingerPair(this.pointers)
       this.pointers.set(e.pointerId, { x, y })
@@ -453,15 +421,6 @@ export class Arena {
     })
     listen('pointercancel', () => this.release())
     listen('pointerup', (e) => {
-      const d = this.drag
-      if (d?.id === e.pointerId) {
-        if (d.moved) {
-          const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ar-card[data-index]')
-          const next = swapSlots(this.p, Number(d.button.dataset.index), Number(target?.dataset.index))
-          this.release()
-          if (next) this.updatePlan(next)
-        } else this.drag = null
-      }
       if (!this.pointers.delete(e.pointerId) || !this.touch) return
       const click = !this.touch.moved
       if (!this.pointers.size) this.touch = null
@@ -477,9 +436,17 @@ export class Arena {
           target = i
         }
       }
-      if (target !== undefined) this.command(target + 1)
+      if (target !== undefined) this.command(focusOrder(target))
     })
     listen('wheel', (e) => {
+      if (this.phase === 'lobby' || e.target.closest('.ar-aim')) {
+        const list = e.target.closest('.ar-consist,.ar-aim')
+        if (list && !e.deltaX && list.scrollWidth > list.clientWidth) {
+          e.preventDefault()
+          list.scrollLeft += e.deltaY
+        }
+        return
+      }
       if (this.phase !== 'run') return
       e.preventDefault()
       this.stage.zoom = cap(this.stage.zoom * Math.exp(e.deltaY * 0.00093), 0.8, 1.35)
@@ -512,8 +479,18 @@ export class Arena {
       return
     }
     if (this.phase !== 'run' || e.repeat) return
-    let action = { KeyF: 'boost', Space: 'fire', KeyA: 'auto', KeyZ: 'reset', KeyH: 'view' }[k]
-    if (!this.m.ring && /^Digit[1-4]$/.test(k)) action = 'focusCar:' + (Number(k.at(-1)) - 1)
+    let action = {
+      KeyF: 'boost',
+      KeyW: 'boost',
+      KeyQ: 'fire',
+      KeyE: 'repair',
+      KeyC: 'view',
+      Space: 'fire',
+      KeyA: 'auto',
+      KeyZ: 'reset',
+      KeyH: 'view',
+    }[k]
+    if (!this.m.ring && /^Digit[1-9]$/.test(k)) action = 'focusCar:' + (Number(k.at(-1)) - 1)
     if (!action) return
     e.preventDefault()
     audio.unlock()
@@ -529,6 +506,9 @@ export class Arena {
       links: u.links,
       damage: u.damage,
       shots: u.shots,
+      repairs: u.repairs,
+      service: u.service,
+      mounted: u.guns?.map((g) => g.key),
       cd: u.cd,
       done: u.done,
     })
@@ -543,7 +523,7 @@ export class Arena {
       pulls: freeRolls(a),
       coins: this.s.coins,
       standing: a,
-      plan: this.p,
+      plan: a.pending?.convoy || (a.pending ? this.p : manifest(this.s)),
       contest: m
         ? {
             time: m.t,

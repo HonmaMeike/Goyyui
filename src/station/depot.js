@@ -1,6 +1,7 @@
 import { icon } from '../icons.js'
 import { audio } from '../audio.js'
 import { stations, visited } from '../railNetwork.js'
+import { arrivalLabel, nextCaption, suggestion } from '../line.js'
 import { art } from '../fleetGearUI.js'
 import { compact, chassis, weapons } from '../fleetCatalog.js'
 import { reorder } from '../fleetFormations.js'
@@ -24,7 +25,8 @@ const rail = (act, text, art, label = text, tip = '') =>
 const chevron = (id, label) =>
   action('st-' + id, label, icon(id === 'left' ? 'back' : 'arrow', 20), 'st-chevron')
 const motor = (s) => s.arena.owned.head
-const departure = (s) => '出发 · 列车巡航 · 第 ' + s.stage + ' 关' + (s.pilot.on ? ' · 值守中' : '')
+const departure = (s) =>
+  '出发 · ' + arrivalLabel(s) + ' · ' + nextCaption(s) + (s.pilot.on ? ' · 值守中' : '')
 const face = (s) => s.cars[0].work ?? 0
 const count = (s) => 1 + s.cars.reduce((n, c) => n + c.mounts.filter((m) => m.gun).length, 0)
 const heading = (c, s) => (c.id === 'engine' ? heads[motor(s)].name : chassis[c.id].name)
@@ -37,10 +39,8 @@ function badge(s) {
  <span class="st-numbers">${icon('formation', 18)} ${s.cars.length} 节 <i></i>${icon('shot', 17)} ${count(s)} 门</span>`
 }
 function layout(s, best, story, faces) {
-  const seen = s.hunt.records.filter((r) => r.level).length
   const station = stations[s.network.at].name
   const current = station + ' · ' + visited(s) + '/8'
-  const wins = seen + ' / 6'
   const now = s.arena.pending
   return `<section class="cover rail st-depot" data-id="rail" aria-label="末日列车整备站">
  <canvas id="st-world" aria-label="站台列车，可拖动旋转，点选车厢管理"></canvas>
@@ -55,20 +55,19 @@ function layout(s, best, story, faces) {
  ${rail('market', '商城', icon('shop', 27), '补给商城')}
  </nav>
  <nav class="st-starboard" aria-label="战斗与铁路">
- ${rail('arena', now ? '续战' : '竞技场', icon('award', 29), '竞技场 · AI 排位与世界 BOSS')}
- ${rail('network', '铁路', icon('route', 27), '荒原铁路 · ' + current, current)}
- ${rail('hunt', '追猎', icon('shot', 27), '钢铁追猎 · ' + wins, wins)}
+ ${rail('boss', now?.mode === 'boss' ? '续战' : '世界 BOSS', icon('shot', 28), '世界 BOSS · 环轨限时 60 秒')}
+ ${rail('arena', now && now.mode !== 'boss' ? '续战' : '竞技场', icon('award', 29), '竞技场 · AI 排位与巅峰')}
+ ${rail('network', '铁路', icon('route', 27), '荒原铁路 · ' + current + ' · 追猎 ' + s.hunt.records.filter((r) => r.level).length + ' / 6', current)}
  ${rail('range', '试射', art('gun', 'burst'), '武器试射')}
  </nav>
  <div class="st-foot">
  <div class="st-readout"></div>
  <div class="st-controls">
  ${action('st-work', '编组与升级', icon('formation', 23) + '编组', 'st-work')}
- ${action('fleet', departure(s), icon('speed', 25) + '出发 <small>第 ' + s.stage + ' 关</small>' + (s.pilot.on ? '<em>值守中</em>' : ''), 'st-depart')}
+ ${action('fleet', departure(s), icon('speed', 25) + '出发 <small>第 ' + (s.network.legs + 1) + ' 程</small>' + (s.pilot.on ? '<em>值守中</em>' : ''), 'st-depart')}
  </div></div>
  <div class="st-extra">
- ${action('start-rail', story + ' · 末日列车', icon('play', 14) + story)}
- ${action('sprint', '60 秒急援 · ' + (best ? '最高 ' + best + ' 分' : '计时挑战'), icon('timer', 16) + '急援')}
+ ${action('network', '查看行程 · ' + arrivalLabel(s), icon('route', 18) + '<span><b>下一站 · ' + stations[suggestion(s)].short + '</b><small>' + nextCaption(s) + '</small></span>' + icon('arrow', 14), 'st-line')}
  </div>
  <div class="st-tools">
  ${action('help-rail', '末日列车操作指南', icon('help', 18))}
@@ -115,7 +114,7 @@ function workCard(s, c) {
         .filter((x) => x.gun)
         .map((t) => weapons[t.gun].name)
         .join('、') || '尚未装备炮塔'
-  return `<header><b>列车编组</b><span>${s.cars.length > 3 ? '拖车换位 · 滑名称浏览' : s.cars.length + ' 节 · ' + count(s) + ' 门炮'}</span>${command('close', '完成', 'check')}</header>
+  return `<header><b>列车编组</b><span>${s.cars.length > 3 ? '拖车换位 · 滑名称浏览' : s.cars.length + ' 节 · ' + count(s) + ' 门炮'}</span>${action('rapid', '一键升级', icon('power', 16) + '一键升级', 'st-ice st-quick')}${command('close', '完成', 'check')}</header>
  <div class="st-order">${rows}</div>
  <div class="st-pair"><b>${heading(c, s)} ${grade(c)}</b><span>${post} · ${mounted}</span></div>
  <div class="st-pair"><small>${message}</small>
@@ -178,7 +177,7 @@ export class Depot {
       s = this.s
     const lesson = this.guided && !this.focus && !this.slot.message
     const ready = c.lv > this.guideLevel || c.lv >= carLimit(s, c) || s.coins < carPrice(c)
-    const hint = ready ? '出发，进入自动巡航' : '点「编组」升级机车'
+    const hint = ready ? '点「出发」沿铁路探索' : '点「编组」升级机车'
     this.el.dataset.guide = lesson ? (ready ? 'depart' : 'work') : ''
     this.el.querySelector('.st-readout').innerHTML =
       `<button data-ui="st-work" aria-label="管理${heading(c, s)}">
@@ -187,7 +186,7 @@ export class Depot {
     this.el.querySelector('.st-badge').innerHTML = badge(s)
     this.el.querySelector('.st-name span').textContent = stations[s.network.at].name
     const start = this.el.querySelector('.st-depart')
-    start.querySelector('small').textContent = '第 ' + s.stage + ' 关'
+    start.querySelector('small').textContent = '第 ' + (s.network.legs + 1) + ' 程'
     start.title = departure(s)
     start.setAttribute('aria-label', start.title)
     this.foot.hidden = !!this.sheet

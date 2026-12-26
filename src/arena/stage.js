@@ -1,6 +1,6 @@
 import { T, View, PI, TAU, vec, clamp, mix } from '../scene.js'
 import { engineTrain } from './formation.js'
-import { framing, radius } from './track.js'
+import { framing, radius, parallelFrame } from './track.js'
 import { caldera } from './caldera.js'
 import { bridge, seaZ } from './bridge.js'
 import { salvos } from './salvos.js'
@@ -21,6 +21,8 @@ export class ArenaStage {
     this.t = match.t
     this.view.renderer.shadowMap.enabled = false
     this.world = this.ring ? caldera(view) : bridge(view)
+    if (!this.ring && view.scene.fog)
+      view.scene.fog.density = 0.0106 * Math.min(1, 5 / this.match.us.hp.length)
     this.deck = match.sides.map((u) => engineTrain(view.scene, u.p, this.ring, u.slot, u.slot ? 0 : honor))
     this.effects = salvos(view)
     this.core = vec()
@@ -84,8 +86,29 @@ export class ArenaStage {
       if (!x.side) view.kick(0.136)
     } else if (name === 'aux') {
       const c = cars[x.index]
-      c.recoil = 1
-      view.ordnance.fire(x.gun, c.tip, [this.target(x.side, x.id)])
+      const turret = c.towers?.get(x.key)
+      if (turret) {
+        turret.last = m.t
+        const ports = turret.ports?.map((port) => port.getWorldPosition(vec()))
+        const tip = ports?.length
+          ? ports[(turret.fired || 0) % ports.length]
+          : turret.muzzle.getWorldPosition(vec())
+        turret.fired = (turret.fired || 0) + 1
+        view.ordnance.fire(
+          x.gun,
+          tip,
+          [this.target(x.side, x.id)],
+          undefined,
+          x.mod,
+          0,
+          x.route,
+          x.tier,
+          ports,
+        )
+      } else {
+        c.recoil = 1
+        view.ordnance.fire(x.gun, c.tip, [this.target(x.side, x.id)])
+      }
     } else if (name === 'hit') {
       if (!this.ring) deck[1 - x.side].cars[x.id].hit = 0.73
       if (x.type === 'aux' || x.chain)
@@ -122,19 +145,21 @@ export class ArenaStage {
       portrait = clamp((h / w - 0.78) / 0.81, 0, 1)
     const tilt = this.pitch + this.lens * (ring ? 0.545 : 0.542)
     const pitch = clamp((ring ? 0.427 + 0.22 * portrait : 0.531 + 0.185 * portrait) + tilt, 0.223, 1.437)
-    const angle = this.yaw + (ring ? -0.046 : 0.109 * (1 - portrait))
+    const length = this.deck[0].cars.length
+    const along = clamp((h / w - 0.94) / 0.33, 0, 1) * clamp((length - 3) / 2, 0, 1)
+    const angle = this.yaw + (ring ? -0.046 : 0.109 * (1 - portrait) + along * 1.48)
     const f = this.match.forge
     const wind =
       ring && !soft && f.attack % 3 !== 2
         ? clamp(Math.min((2.23 - f.remaining) * 1.72, f.remaining * 2.33), 0, 1)
         : 0
-    const frame = ring && framing(w, h, top, bottom, pitch, this.zoom, wind, this.lens)
-    const distance = ring ? frame.distance : 39.6 * this.zoom
+    const frame = ring
+      ? framing(w, h, top, bottom, pitch, this.zoom, wind, this.lens)
+      : parallelFrame(length, w, h, top, bottom, angle, pitch)
+    const distance = frame.distance
     const height = ring ? 0 : 1.956
     const center = ring ? 0 : seaZ / 2
-    const span = ring
-      ? frame.span
-      : Math.max(((0.221 + tilt * 0.155) * h) / Math.max(h - top - bottom, h * 0.418), (0.347 * h) / w)
+    const span = ring ? frame.span : frame.span * this.zoom
     const q = Math.cos(pitch) * distance
     const shake = soft ? 0 : view.shake * 0.733
     camera.fov = (2 * Math.atan(span) * 180) / PI
@@ -146,7 +171,7 @@ export class ArenaStage {
     )
     camera.lookAt(shake * Math.cos(63 * this.t), height + shake * Math.sin(39 * this.t), center)
     camera.updateProjectionMatrix()
-    camera.projectionMatrix.elements[9] = ring ? frame.offset : (top - bottom) / h
+    camera.projectionMatrix.elements[9] = frame.offset
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     camera.updateMatrixWorld()
   }

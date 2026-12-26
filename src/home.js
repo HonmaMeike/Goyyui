@@ -8,64 +8,52 @@ export const info = {
   rail: {
     title: '末日列车',
     chapter: '失联车队',
-    opening: '主线闯关',
+    opening: '旧线回忆',
     book: '行车日志',
     intro: '循着最后的电波，把失联的队友带回曙光城。',
     resumeAt: '行驶中退出，续玩会回到本段发车前。',
     tips: [
       [
-        '在中央车站出发',
-        '点「出发」进入自动巡航，打赢后继续前进。拖动车站画面可转动镜头，点车身或左右箭头选车厢。想升级、调换顺序或换车头时，点「编组」。',
+        '先编组，再出发',
+        '点车身看装备，点「编组」升级或调换车厢。点「出发」沿铁路连续行驶，列车长会选路、接应和开火。想回站改装就点「到站停」。',
       ],
       [
-        '第一次挑战竞技场',
-        '并轨排位可借用全部车头和乘客，对手由本机 AI 模拟。点敌车集火。世界 BOSS 比拼 60 秒伤害，红色预警即将合拢时点加速闪避，等核心打开再发射主炮。',
+        '沿途救援',
+        '每五程护送一轮。第 1、2、4 程接应失联小队。绿区亮起时点接应或按 F，托管时列车长也会帮忙。乔禾带回铆币，程野补盾，白榆提供双联火箭。',
       ],
       [
-        '同一列车',
-        '追猎、巡航和主线共用车厢、炮塔与乘客。车站点「车库」改装，再点「回主线」返回原站。车体损伤和废铁只跟随本次旅程。',
+        '道岔和火种',
+        '第 2、4 程选一条支线，效果持续至本轮结束。第 5 程可点亮火种，首领更强，铆币奖励更高。到站后去行车日志看新车票。',
       ],
       [
-        '同乘手记',
-        '车站点「车厢」或按 5，选一位乘客打开手记。每人首次赠礼免费，好感到 5 可读故事、获得专属装备。好感到 20 读后续，珍藏故事可解锁宿舍家具。',
-      ],
-      [
-        '养成和支援',
-        '安排乘客值勤、外勤或支援。巡航胜利按出战秒数积累经验，追猎双倍，突破前多余经验会保留。手记里可选一人支援，主线每程、巡航每关和追猎每场各能用一次，点头像或按 G 手动发动。',
-      ],
-      [
-        '第一门副炮',
-        '车库里先把车头升到 3 级，点「免费整备」补齐空位。去「招募」抽车厢与炮塔，用同名卡升星。升级炮位后，换炮也能保留加成。',
-      ],
-      [
-        '荒原铁路',
-        '车站点「铁路」或按 4，巡航中按 N。点地图换终点，查看逐站天气、增益和胜算。手动答复电台，或交给列车长。高风险驶向要塞或终焉可触发特别战斗。',
+        '铁路与难度',
+        '站台点「铁路」选目的地，开车后按 N 看行程。手动应答可决定如何处理沿途事件。高风险线能遇到特殊敌车和隐藏首领。调低难度可以边开车边积累物资。',
       ],
       [
         '钢铁追猎',
-        '点敌方车厢或下方目标集火，再点一次交回列车长。先拆动力，保住物资车。Q 脉冲打断，W 屏障减伤，点己方车厢按 E 抢修。P 暂停，A 切换自动技能。',
+        '第 3 程会有敌车靠近，可迎击或避让。先拆动力车，留住物资车。打完继续赶路。也可在铁路图里点「追踪敌车」选择目标与威胁。',
       ],
       [
-        '编排与进化',
-        '在车库拖动车厢左侧把手调整顺序。击败 1、3、6 种敌车后，对应星级的炮塔可进化。每个炮位单独选路线、装组件，随时免费更换。',
-      ],
-      ['锈湾整备', '点「收齐补给」接上幸存者，也可按 F 依次收取。按 C 调整随行队员的临时分工。'],
-      ['车站强化', '每站可用废铁加一门支援炮。1 机炮，2 霜冻，3 强化主炮，4 维修，回车发车。'],
-      [
-        '转动视角',
-        '双指拖动旋转，捏合缩放，点「视角」可单手转动。电脑右键拖动、滚轮缩放、Z 回正。追猎按 C 换镜头，主线行车和巡航可在「视角」里切换，快捷键 H。',
+        '战斗操作',
+        '点敌人集火，Q 或空格发射主炮，E 抢修，A 切换自动，P 暂停。并轨时按 W 开屏障，环轨按 W 加速。点击「视角」调整镜头，双指或鼠标滚轮缩放，Z 回正。',
       ],
       [
-        '抛缆救援',
-        '第 1、2、4 程有求援信号。指针进入绿区时按 F 或点抛缆，每次点亮一扣。整备时按 V 查看车队电台。',
+        '改装这列车',
+        '先升车头再升车厢，3 级可扩炮位。招募里抽乘客、车厢和炮塔。换炮不丢炮位等级。击败 1、3、6 种敌车后，对应星级的炮塔可进化。',
       ],
-      ['岔路抉择', '点站名或按 M 查看路线。去冰湖能增援电工，去熔炉能强化主炮。每条支线都有不同奖励。'],
       [
-        '沿途火力',
-        '主炮默认自动开火。点敌人追踪集火，点空地解除，长按直瞄增伤。A 切换自动，空格临时开火。点黄箱捡废铁。',
+        '同乘手记',
+        '乘务里给乘客安排工作岗或炮位。车厢中可赠礼、读故事、解锁专属装备。选一人支援，每程点头像或按 G 发动一次，并轨时沿用。',
       ],
-      ['冲过夜幕', 'W 提速或 Q 震荡都能避开落弹。电弧炮充满后按 E，留到铁脊巨兽蓄力时打断它。'],
-      ['火种委托', '最后一站可按 R 挑战火种护送。迎战更强的巨兽，抵达曙光城，点亮万家灯火。'],
+      [
+        '挂机值守',
+        '行驶中点「挂机」可开启自动编组、整备和离线作战。离线战斗只执行已授权的免费托管路线。应答、定向追猎或已选到站停车时不会自行出发。',
+      ],
+      [
+        '世界 BOSS 与竞技场',
+        '都带上站台这列车。环轨限时 60 秒，红区合拢前加速，炉心打开后开主炮。竞技场对手由本机 AI 生成，公平排位统一基础数值，巅峰赛计算养成。',
+      ],
+      ['行车日志', '点存档图标导出完整备份，保存列车、铁路、竞技和纪念车票。旧版故事与急援可以从日志回放。'],
     ],
   },
 }
@@ -128,7 +116,7 @@ export function inspectMark(id, n) {
     mark.setAttribute('aria-pressed', String(open && mark === b))
   hint.textContent = open ? designs[id][n][3] : hint.dataset.hint
 }
-export function logPage(id, slot, notice = '', hasTrain = false) {
+export function logPage(id, slot, notice = '', hasTrain = false, stamps = []) {
   const entry = info[id],
     { value } = slot
   const win = value.lastWin
@@ -141,20 +129,20 @@ export function logPage(id, slot, notice = '', hasTrain = false) {
     saveStatus(notice, notice === '存档已导入。') +
     savedRun(value, slot.localOnly || slot.status === 'conflict' ? '本次进度' : '本地自动存档') +
     latest +
-    collection(id, value.marks) +
-    `<p class="copy bookTip">${entry.resumeAt}「完整备份」可把主线、巡航、追猎和急援纪录一起带走。「导入存档」可读取主线单档或完整备份。</p>`
+    collection(id, [...new Set([...stamps, ...value.marks])]) +
+    `<p class="copy bookTip">沿线营救乘员、护送火种，集齐六张纪念车票。「完整备份」带走列车、铁路、竞技记录和旧线回忆。</p>`
   const controls =
     (!slot.playable
       ? ''
-      : (value.run ? btn('start-' + id, '继续游戏') : btn('start-' + id, entry.opening)) +
+      : `<div class="dialogRow">${btn('start-' + id, value.run ? '继续旧线' : '旧线回忆', 'journal', 'secondary')}${btn('sprint', '旧版急援', 'timer', 'secondary')}</div>` +
         (hasData || hasTrain ? btn('backup', '完整备份', 'exportFile', 'secondary') : '') +
         `<div class="dialogRow">${hasData ? btn('export-' + id, '导出存档', 'exportFile', 'secondary') : ''}${btn('import-' + id, '导入存档', 'importFile', 'secondary')}</div>` +
-        (value.run ? btn('new-' + id, '另开新局', 'reset', 'inline') : '')) +
+        (value.run ? btn('new-' + id, '重开旧线', 'reset', 'inline') : '')) +
     btn('resume', '返回', 'back', 'inline')
   return [content, controls]
 }
 export function startText(slot) {
-  return slot.value.run ? '继续主线' : slot.value.lastWin ? '重走主线' : info[slot.game].opening
+  return slot.value.run ? '继续旧线' : slot.value.lastWin ? '重走旧线' : info[slot.game].opening
 }
 export function home(slot, best, fleetSlot, onStart) {
   return new Depot(fleetSlot, best, startText(slot), faceLinks(false), onStart)
@@ -176,7 +164,7 @@ export function sprintBrief(best) {
     <p class="copy rushDesc">守住列车 60 秒，接回三位队友。全员归队且没有失手，就能拿到 S 级评价。</p>
     <div class="rushInstructions"><p>${icon('shot', 18)}<span>使用固定列车，主炮自动开火。点敌人集火，震荡或提速拦截落弹，补给箱修复 8 点车体。</span></p>
     <p>${icon('cable', 18)}<span>指针进绿区时按 F 或点「抛缆」。救人得 1000 分，越快越高。击退敌人得 10 分，补给得 30 分。</span></p></div>
-    <p class="rushBest">${best ? '最高 ' + best + ' 分 · ' : ''}独立计分，保留主线存档</p>`
+    <p class="rushBest">${best ? '最高 ' + best + ' 分 · ' : ''}独立计分，保留旧线存档</p>`
 }
 export function sprintSummary(report, record, fresh) {
   const { survived, rank, score, count, errors, kills, boxes } = report

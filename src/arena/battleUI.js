@@ -16,7 +16,7 @@ function labels(m) {
     .map((hp, i) => {
       const c = m.them.cars[i - 1]
       const def = i ? coachSlot(c) : null
-      const name = i ? (c.gun ? def.label : def.name) : '车头'
+      const name = i ? (c.actual ? def.name : c.gun ? def.label : def.name) : '车头'
       return `<button data-ar="focusCar:${i}" aria-label="集火 ${i + 1} 号位 ${name}"><b>${i + 1}</b><span>${name}</span>${bar()}<small></small></button>`
     })
     .join('')
@@ -35,7 +35,7 @@ export function cockpit({ m }) {
  <div class="ar-tally"><small>${ring ? '累计伤害' : '敌车头减伤'}</small><b id="ar-points"></b></div>
  ${tool('view', '俯瞰视角', 'orbit')}
  </header>
- ${ring ? '' : `<nav class="ar-aim" aria-label="指定攻击目标">${labels(m)}</nav>`}
+ ${ring ? '' : `<nav class="ar-aim" style="--positions:${m.them.hp.length}" aria-label="指定攻击目标">${labels(m)}</nav>`}
  <div class="ar-glass" data-swipe></div>
  <div class="ar-impact" aria-hidden="true"></div>
  ${ring ? '' : '<i class="ar-lock" hidden></i>'}
@@ -44,10 +44,11 @@ export function cockpit({ m }) {
  <div class="ar-dash">
  <div class="ar-armor"><b>${heads[u.p.head].name}</b><span id="ar-life"></span></div>
  ${bar('hull')}
- <div class="ar-pips">${ring ? `<small id="ar-daily"></small>` : u.cars.map((c) => `<span>${c.gun ? '战斗' : '辅助'}${bar()}</span>`).join('')}</div>
+ <div class="ar-pips">${ring ? `<small id="ar-daily"></small>` : u.cars.map((c) => `<span>${u.cars.length > 4 ? '' : c.gun ? '战斗' : '辅助'}${bar()}</span>`).join('')}</div>
  </div>
  <div class="ar-helm">
  ${btn('auto', '自动', 'pilot', 'aria-label="切换主炮自动开火"')}
+ ${m.ticket.convoy ? btn('repair', '抢修', 'shield', 'aria-label="抢修受损车厢"') : ''}
  ${
    ring
      ? `<button class="ar-boost" data-ar="boost" aria-label="加速闪避"><i></i>${icon('speed', 24)}<b></b></button>`
@@ -83,7 +84,7 @@ export class Dashboard {
     this.effect = el.querySelector('.ar-impact')
     this.mark = el.querySelector('.ar-lock')
     this.controller = {}
-    for (const k of ['fire', 'auto', 'boost', 'release', 'view']) {
+    for (const k of ['fire', 'auto', 'boost', 'release', 'view', 'repair']) {
       const button = el.querySelector('[data-ar="' + k + '"]')
       if (button)
         this.controller[k] = {
@@ -177,6 +178,13 @@ export class Dashboard {
     field(fire.title, cd ? label(cd) : m.auto ? '自动开火' : '点击开火')
     fill(fire.meter, Math.max(0, 1 - cd / types[u.p.head].wait))
     fire.button.classList.toggle('ar-loaded', !cd)
+    const repair = this.controller.repair
+    if (repair) {
+      const cd = Math.max(u.service, f.stunned)
+      const disabled = !!cd || !u.hp.some((hp, i) => hp > 0 && hp < u.max[i])
+      if (repair.button.disabled !== disabled) repair.button.disabled = disabled
+      field(repair.title, cd ? Math.ceil(cd) + 's' : '抢修')
+    }
     const soft = stage.view.ordnance.reduced
     this.floaters = this.floaters.filter(({ node, id, side, birth, dx }) => {
       const age = m.t - birth
@@ -203,13 +211,13 @@ export function briefing({ m, mode }) {
         ['flame', '每轮攻击结束，打中炉心造成 1.85 倍伤害。'],
       ]
     : [
-        ['shot', '选中敌车集火。拆一节战斗车，车头少 35% 减伤。'],
+        ['shot', '选中敌车集火。击毁武装车厢，降低车头减伤。'],
         ['timer', '击毁敌车头即胜。超时先比车头剩余耐久比例。'],
       ]
   const duel = m.ring
     ? `<div class="ar-boss-art"><h3>熔炉巨像</h3><p>无限耐久　·　限时 60 秒</p></div>`
     : `<div class="ar-faceoff">
- <div>${portrait(player.p.captain)}<small>我方车长</small><b>${passengers[player.p.captain].name}</b></div>
+ <div>${player.p.captain === null ? icon('train', 36) : portrait(player.p.captain)}<small>我方车长</small><b>${passengers[player.p.captain]?.name || '自动驾驶'}</b></div>
  <span>VS</span>
  <div>${portrait(bot.captain)}<small>本地 AI · ${policies[bot.style][0]}</small><b>${bot.name}</b></div></div>
  <div class="ar-rival">${visual(bot.head)}<div><b>${heads[bot.head].name} · ${types[bot.head].name}</b>

@@ -9,6 +9,9 @@ import { WeaponFx } from './weaponFx.js'
 import { clamp, vec, Batch } from './scene.js'
 import { salvoAudio } from './railSound.js'
 import { audio } from './audio.js'
+import { flight } from './ballistics.js'
+
+const sightTime = 0.364
 
 function platform(scene) {
   const base = new T.Group()
@@ -235,14 +238,45 @@ export class Showroom {
     this.event = action
     if (action === 'salvo') {
       this.round = { k: this.item.k, age: 0 }
+      this.target = vec(9.86, 3.64, 1.24)
     } else if (action === 'shot' && this.muzzle) {
-      const port = this.muzzle.getWorldPosition(vec())
-      const sockets = Object.entries(this.weapon.joints)
-        .filter(([n]) => n.startsWith('Port'))
-        .map(([, p]) => p.getWorldPosition(vec()))
-      const target = vec(10, port.y + 0.31, 1.45)
-      this.ordnance.fire(this.item.gun, port, [target], undefined, 0, 0, 0, 0, sockets)
+      this.target = vec(8.6, this.muzzle.getWorldPosition(vec()).y + 0.27, 1.12)
+      this.fired = false
     }
+  }
+
+  // Pull out for a whole trajectory, then return to the precise inspection angle.
+  // A holographic test target catches the hit without adding another scene or render pass.
+  testRange(focus, dist, aspect, fov) {
+    const main = this.event === 'salvo'
+    if (this.soft || !(main || this.event === 'shot') || !this.muzzle) return dist
+    const impact = main
+      ? types[this.item.k].wind + types[this.item.k].travel
+      : sightTime + flight[this.item.gun]
+    const smooth = T.MathUtils.smoothstep
+    const t = this.time
+    const track =
+      smooth(t, main ? 0.085 : 0, main ? 0.51 : 0.373) * (1 - smooth(t, impact + 1.02, impact + 1.92))
+    if (track <= 0) return dist
+    const q = this.target
+    const k = main ? types[this.item.k].beam : this.item.color
+    const field = this.ordnance.field
+    const seek = 1 - smooth(t, impact, impact + 0.12)
+    if (seek > 0) {
+      const r = (main ? 1.82 : 1.56) * (1 + 0.17 * (1 - track))
+      field.plate(1, q, 0xffb35e, r, r, smooth(track, 0.62, 1) * seek * 0.86, t, -0.143 * t)
+      field.glint(q, 0xff8353, 0.62, smooth(track, 0.62, 1) * seek)
+    }
+    const hit = t - impact
+    if (hit > 0 && hit < 0.95) {
+      const front = 1 - (1 - hit / 0.95) ** 3
+      const r = (main ? 4.53 : 2.76) * front
+      field.plate(2, q, k, r, r, (1 - front) * 1.35, front, hit * 0.4)
+      if (!main) field.glint(q, k, r * 2.4, (1 - front) * 1.26)
+    }
+    focus.lerp(vec(q.x * 0.404, q.y * (main ? 0.685 : 0.62), 0.31), track)
+    const fit = Math.max(main ? 10.8 : 7.94, (main ? 18.63 : 16.1) / aspect) / fov
+    return dist + track * (Math.max(dist, fit) - dist)
   }
   renderAction() {
     const t = this.time,
@@ -259,14 +293,25 @@ export class Showroom {
       this.flash.position.copy(tip)
       this.flash.color.set(type.beam)
       this.flash.intensity = this.soft ? 0 : age < 0 ? rig.pressure * 3 : 15 * clamp(1 - age / 0.249, 0, 1)
-      this.effects.single(shot, tip, vec(0, 2, 0), vec(12, 3.5, 1.61), [])
+      this.effects.single(shot, tip, vec(0, 2, 0), this.target, [])
     }
     if (this.event === 'shot' && this.muzzle) {
-      this.slide.position.x = -0.259 * clamp(1 - t / 0.214, 0, 1)
-      rig.pressure = clamp(1 - t / 0.317, 0, 1)
+      const elapsed = t - (this.soft ? 0 : sightTime)
+      if (elapsed < 0) return
+      if (!this.fired) {
+        this.fired = true
+        const port = this.muzzle.getWorldPosition(vec())
+        const sockets = Object.entries(this.weapon.joints)
+          .filter(([n]) => n.startsWith('Port'))
+          .map(([, p]) => p.getWorldPosition(vec()))
+        this.ordnance.fire(this.item.gun, port, [this.target], undefined, 0, 0, 0, 0, sockets)
+        audio.fx('gun-' + this.item.gun, { audition: true })
+      }
+      this.slide.position.x = -0.259 * clamp(1 - elapsed / 0.214, 0, 1)
+      rig.pressure = clamp(1 - elapsed / 0.317, 0, 1)
       this.muzzle.getWorldPosition(this.flash.position)
       this.flash.color.set(this.item.color)
-      this.flash.intensity = this.soft ? 0 : 5.4 * clamp(1 - t / 0.153, 0, 1)
+      this.flash.intensity = this.soft ? 0 : 5.4 * clamp(1 - elapsed / 0.153, 0, 1)
     }
   }
   draw(dt) {
@@ -301,18 +346,20 @@ export class Showroom {
     const camera = this.camera
     const fovH = 2 * Math.tan((camera.fov * Math.PI) / 360)
     const dist = Math.max(this.height * 1.411, (this.span * 1.24) / (w / h)) / fovH / this.zoom
-    const a = this.tilt,
+    const focus = this.aim.clone()
+    const range = this.testRange(focus, dist, w / h, fovH)
+    const a = this.tilt - (Math.min(0.123, Math.max(this.tilt, 0)) * (focus.x - this.aim.x)) / 3.7,
       b = this.turn
     camera.position
       .set(Math.sin(b) * Math.cos(a), Math.sin(a), Math.cos(b) * Math.cos(a))
-      .multiplyScalar(dist)
-      .add(this.aim)
-    camera.lookAt(this.aim)
+      .multiplyScalar(range)
+      .add(focus)
+    camera.lookAt(focus)
     camera.updateMatrixWorld()
+    this.ordnance.advance(dt)
     this.renderAction()
     updateStock(this.scene, camera, Math.max(h, 720), this.soft ? 0 : this.clock || 0, this.distance, 'sharp')
     this.clock = (this.clock || 0) + dt
-    this.ordnance.advance(dt)
     this.ordnance.draw(camera)
     this.renderer.render(this.scene, camera)
   }

@@ -1,3 +1,5 @@
+import { stations } from './railNetwork.js'
+import { heads, types } from './arena/catalog.js'
 import { supportButton, updateSupport } from './supportUI.js'
 import { pictureSettings } from './graphics.js'
 import { rivals, beaten, eligible, tactics, targetTypes, threatLimit, recovered } from './huntData.js'
@@ -98,7 +100,7 @@ function dossier(f, m) {
     <div class="htBoardFoot">
       ${huntButton('Guide', 'help', '战术说明')}
       ${huntButton('Garage', 'gear', '整备')}
-      ${huntButton('Start', allowed ? 'play' : 'lock', allowed ? '开始追猎' : '先击败' + rivals[i - 1]?.name, '', false, !allowed)}
+      ${huntButton('Start', allowed ? 'play' : 'lock', allowed ? '并轨拦截' : '先击败' + rivals[i - 1]?.name, '', false, !allowed)}
     </div>
   </section>`
 }
@@ -114,10 +116,10 @@ function guide() {
     .join('')}</div>
   <p>点下方己方车厢，再点抢修可指定复原。未选时优先救急。失能会暂时停用炮塔、乘客和支援系统，结束后全列自动修复，撤退或失败都不扣仓库物资。</p>
   <h3>列车长接管</h3>${tactics.map(([name, t]) => `<p><b>${name}</b> ${t}</p>`).join('')}
-  <p>自动模式会释放技能，手动仍可随时接管。蓄力中用脉冲打断，屏障可在 3.4 秒内减伤 78%。暂停能查看炮塔和乘客贡献。</p>
+  <p>自动模式会释放技能，手动仍可随时接管。蓄力中用主炮打断，屏障可在 3.4 秒内减伤 78%。暂停能查看炮塔和乘客贡献。</p>
   <h3>威胁与战利品</h3><p>点威胁数字直接选档。每升一级车头开放三个威胁等级，刷新最高等级也能继续挑战，上限 99。首次击破每个档位得 8 工程经验，合计增加 1 张装备券。跳过的档位仍可回头领取首胜奖励。</p>
   <p>敌人耐久由威胁决定。并轨时过高的瞬间火力会被装甲削减，较强车队仍会打得更快。保住货箱可按顺序获得可拆装组件，每种最多 60 件。即使失败也不会失去已有装备。</p>
-  <p>键鼠可用 Q 脉冲、W 屏障、E 抢修、A 切换自动、C 切换镜头、P 暂停。自由视角用 X 开关，Z 回正。</p>
+  <p>键鼠可用 Q 主炮、W 屏障、E 抢修、A 切换自动、C 切换镜头、P 暂停。自由视角用 X 开关，Z 回正。</p>
   ${action('back', '明白了', 'check', 'fGold')}</article>`
 }
 function dutyBoard(b) {
@@ -146,7 +148,7 @@ function scoreboard(f) {
     kit = stats(f.s)
   const rows = kit.turrets.map((t) => ({ ...t, n: b.damage.get(t.key) || 0 })).sort((a, b) => b.n - a.n)
   const total = rows.reduce((n, t) => n + t.n, 0)
-  return `<div class="htBreakdown"><h3>炮击贡献 <small>不计持续伤害、脉冲和殉爆</small></h3>
+  return `<div class="htBreakdown"><h3>炮击贡献 <small>不计持续伤害、主炮和殉爆</small></h3>
    ${rows
      .map(
        (t) => `<div style="--dmg:${pct(t.n, total)}%;--hue:${tint(weapons[t.gun].paint)}">
@@ -230,15 +232,17 @@ const skill = (id, iconName, label, key) =>
   `<button data-f="htSkill" data-id="${id}" aria-label="${label}"><i>${icon(iconName, 25)}<em></em></i><span>${label}</span><kbd>${key}</kbd></button>`
 export function cockpit(run) {
   const b = run.battle,
-    d = b.rival
+    d = b.rival,
+    head = b.s.arena.owned.head,
+    leg = run.f.battle.leg
   return `<div class="htStage" style="${paint(b.index)}">
-    <div class="htSpace"></div>
+    <div class="htSpace"></div><div class="htRejoin" hidden role="status"></div>
     <div class="fSceneInput" data-f="htAim"></div>
     <div class="htMarks">${b.parts.map((p) => meter(p, false)).join('')}${b.hull.map((p) => meter(p, true)).join('')}</div>
     <div class="htTop">
       ${huntButton('Retreat', 'back', '撤退', '', false, false, 'aria-label="撤退"')}
-      ${gauge('星火机车', 'train', 'Ally')}
-      <button data-f="htPause" id="htClock"><small>威胁 ${b.level}</small><strong></strong></button>
+      ${gauge(heads[head].name, 'train', 'Ally')}
+      <button data-f="htPause" id="htClock"><small>${run.rolling && leg ? `第${leg.serial + 1}程` : `威胁 ${b.level}`}</small><strong></strong></button>
       ${gauge(d.name, d.icon, 'Rival')}
       ${huntButton('Speed', 'speed', '1×', '', false, false, 'title="切换战斗倍速"')}${huntButton('Pause', 'pause', '暂停', '', false, false, 'aria-label="暂停"')}
     </div>
@@ -262,11 +266,11 @@ export function cockpit(run) {
         ${huntButton('Assist', 'pilot', '自动')}
       </div>
       <div class="htTargetBar"><div class="htTargets">${b.parts.map(quickTarget).join('')}</div>
-        <div class="htSkills">${supportButton()}${skill('pulse', 'pulse', '脉冲', 'Q')}${skill('brace', 'shield', '屏障', 'W')}${skill('repair', 'gear', '抢修', 'E')}</div>
+        <div class="htSkills" title="${types[head].name} · ${types[head].tip}">${supportButton()}${skill('pulse', 'pulse', '主炮', 'Q')}${skill('brace', 'shield', '屏障', 'W')}${skill('repair', 'gear', '抢修', 'E')}</div>
       </div>
     </div>
     <div class="htIntro" ${run.intro ? '' : 'hidden'}>
-      <div><small>${d.subtitle}</small><h2>${d.name}</h2><p>${d.counter} · 保住物资车</p></div>
+      <div><small>${run.rolling && leg ? `驶向${stations[leg.to].short} · 并轨拦截　/　威胁 ${b.level}` : d.subtitle}</small><h2>${d.name}</h2><p>${d.counter} · 保住物资车</p></div>
       ${huntButton('Skip', 'speed', '跳过')}
     </div>
   </div>`
@@ -328,7 +332,7 @@ export function instruments(run) {
   const msg = get('#htMessage')
   const countdown = alert ? Math.max(1, Math.ceil(alert.wait / b.pace / (alert.slow > 0 ? 0.65 : 1))) : 0
   const warning = alert
-    ? `${{ railgun: '轨道炮', frost: '冻结', drive: '夺货' }[alert.section]} · ${countdown}秒 ${b.cool.pulse <= 0 ? '脉冲打断' : alert.section === 'railgun' ? '开启屏障' : '集火打断'}`
+    ? `${{ railgun: '轨道炮', frost: '冻结', drive: '夺货' }[alert.section]} · ${countdown}秒 ${b.cool.pulse <= 0 ? '主炮打断' : alert.section === 'railgun' ? '开启屏障' : '集火打断'}`
     : ''
   const note = warning || (run.before > b.time ? run.message : '')
   if (note) text(msg, note)

@@ -1,3 +1,5 @@
+import { beginLine } from './line.js'
+import { boardParallel, rejoin } from './crossing.js'
 import { castFlash } from './supportUI.js'
 import { callSupport } from './crewSupport.js'
 import { ambushWon } from './roadEvents.js'
@@ -16,11 +18,43 @@ export function huntBoard(f, index, level) {
     .querySelector('[data-f="htSelect"][aria-pressed=true]')
     ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
+// Deliberately tracking a particular train from the map preserves the
+// optional in-depth combat report. Passing trains return automatically.
+export function pursueOrder(f) {
+  const b = f.battle,
+    order = f.s.line.duel
+  if (order?.state !== 'trail' || !b.ride || b.waiting || b.result || f.hunt) return false
+  const { id, level } = order
+  order.state = 'active'
+  b.ride.incoming = { id, name: '指定拦截', engaged: true, left: 0 }
+  depart(f, id, level)
+  return true
+}
+function orderHunt(f, id, level) {
+  if (!eligible(f.s, id, level)) return
+  if (f.battle.waiting) return f.toast('请先接听沿途电台')
+  if (f.hunt) leaveHunt(f)
+  beginLine(f.s)
+  f.s.line.duel = { id, level, state: 'trail' }
+  if (f.stationDoor === 'network') {
+    f.savePoint()
+    return f.host.takeTrain()
+  }
+  if (!f.battle.ride || f.battle.result) f.battle.start()
+  f.stopped = false
+  f.go('fight')
+  return pursueOrder(f)
+}
 export function depart(f, index, level, intercept = false) {
   if (!eligible(f.s, index, level)) return
   const returning = f.hunt
   f.hunt = new HuntRun(f, index, level)
   f.hunt.intercept = intercept
+  f.hunt.rolling = !!f.battle.ride?.incoming?.engaged
+  if (f.hunt.rolling) {
+    boardParallel(f.battle, f.hunt.battle)
+    f.hunt.speed = f.s.speed
+  }
   if (returning) f.hunt.pose = returning.pose
   f.close()
   f.host.camera.reset()
@@ -32,6 +66,7 @@ export function depart(f, index, level, intercept = false) {
 export function leaveHunt(f, next = 'fight', index, level) {
   const run = f.hunt
   if (!run) return
+  if (run.rolling && !run.battle.result) rejoin(f.battle, run.battle)
   f.close()
   f.host.camera.reset()
   f.host.camera.set(run.pose)
@@ -90,9 +125,10 @@ export function huntCommand(f, button, e) {
       return f.open('order', { mode: 'guns', gun: plan.gun })
     }
     case 'htStart':
-      return depart(f, m.id, m.level)
+      if (m?.kind === 'htBoard') return orderHunt(f, m.id, m.level)
+      return
     case 'htRetry':
-      return depart(f, b.index, b.level)
+      return orderHunt(f, b.index, b.level)
     case 'htNext':
       return leaveHunt(f, 'fight', b.index + 1)
     case 'htGarage': {
@@ -130,9 +166,11 @@ export function huntCommand(f, button, e) {
       break
     case 'htSpeed':
       run.speed = run.speed === 1 ? 2 : 1
+      if (run.rolling) s.speed = run.speed
       break
     case 'htAssist':
       b.assist = !b.assist
+      if (run.rolling) s.line.auto = b.assist
       run.tell(b.assist ? '列车长会自动释放技能' : '手动释放技能 · 炮塔继续开火')
       break
     case 'htTarget':
@@ -218,7 +256,7 @@ export class HuntRun {
   event(key, data) {
     const { f, battle: b } = this
     f.world.huntEvent(key, data)
-    if (key === 'support') castFlash(f.view, data, f.world.still)
+    if (key === 'support') castFlash(f.view, data, f.world.still, f.world.cars, f.s.cars)
     switch (key) {
       case 'wreck':
         if (data.section === 'cargo') this.tell('货箱损毁 · 本场仍可结算胜利奖励')
@@ -241,7 +279,15 @@ export class HuntRun {
         break
       case 'finish':
         if (this.intercept && b.result.win) ambushWon(f.battle)
-        this.outro = f.world.still ? 0.08 : 0.98
+        if (this.rolling) {
+          rejoin(f.battle, b)
+          const node = f.main.querySelector('.htRejoin')
+          node.hidden = !this.intercept
+          node.textContent = b.result.win
+            ? '并轨胜利 · 铆币 +' + b.result.loot.amount.coins + (b.result.loot.cargo ? ' · 货箱完整' : '')
+            : '脱离追击 · 继续行驶'
+        }
+        this.outro = this.rolling && this.intercept ? 1.68 : f.world.still ? 0.08 : 0.98
         f.savePoint()
         audio.fx(b.result.win ? 'ding' : 'slip')
         break
@@ -258,7 +304,7 @@ export class HuntRun {
     if (this.outro > 0) {
       f.view.ordnance.advance(dt * 0.23)
       this.outro -= dt
-      if (this.outro <= 0) f.open('htEnd')
+      if (this.outro <= 0) this.rolling && this.intercept ? leaveHunt(f) : f.open('htEnd')
       return
     }
     if (b.result) return
@@ -291,9 +337,12 @@ export class HuntRun {
     }
     if (this.intro || this.battle.result) return
     if (code === 'KeyG') callSupport(this.battle)
-    if (code === 'KeyA') this.battle.assist = !this.battle.assist
+    if (code === 'KeyA') {
+      this.battle.assist = !this.battle.assist
+      if (this.rolling) this.f.s.line.auto = this.battle.assist
+    }
     if (/^Digit[1-9]$/.test(code)) this.target(Number(code.at(-1)))
-    const skill = { KeyQ: 'pulse', KeyE: 'repair', KeyW: 'brace' }[code]
+    const skill = { KeyQ: 'pulse', Space: 'pulse', KeyE: 'repair', KeyW: 'brace' }[code]
     if (skill) this.skill(skill)
     instruments(this)
   }
@@ -303,6 +352,7 @@ export class HuntRun {
       assistCast: this.battle.usedSupport,
       camera: this.camera,
       intercept: !!this.intercept,
+      rolling: !!this.rolling,
       intro: this.intro,
       speed: this.speed,
       positions: Object.fromEntries([...(this.f.world.chase?.spots || [])].map(([id, e]) => [id, e.point])),

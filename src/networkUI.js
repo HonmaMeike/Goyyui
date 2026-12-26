@@ -1,3 +1,5 @@
+import { nextCaption, suggestion } from './line.js'
+import { specialists } from './railRescue.js'
 import { icon } from './icons.js'
 import {
   stations,
@@ -16,7 +18,7 @@ import {
   weatherTypes,
 } from './railNetwork.js'
 import { signals, canRespond, signalTitle, roadLoot, weatherAt } from './roadEvents.js'
-import { estimate, intercept } from './fleetNetwork.js'
+import { estimate, intercept } from './itinerary.js'
 import { regions, isBoss } from './fleetRoutes.js'
 import { compact } from './fleetCatalog.js'
 import { supplyNames } from './fleetSupply.js'
@@ -132,13 +134,13 @@ function timetable(f, m) {
        <div><b>${icon(sky[2], 19)}${dest.name} · ${sky[0]}</b><span>${stampText(clockAt(s.wins + m.step - 1))}</span></div>
        <p>${sky[1]}</p>
        <p class="nwBoon">${icon(dest.icon, 15)} ${dest.boon}</p>
-       <div class="nwRisk"><span>第 ${e.stage} 关 · ${isBoss(e.stage) ? regions[dest.zone].boss : step}</span><b class="${e.won && e.readout >= 30 ? '' : 'warn'}">${e.won ? '预计余血 ' + e.readout + '%' : '有战败风险'}</b></div>
+       <div class="nwRisk"><span>难度 ${e.stage} · ${e.boss || step}</span><b class="${e.won && e.readout >= 30 ? '' : 'warn'}">${e.won ? '预计余血 ' + e.readout + '%' : '有战败风险'}</b></div>
      </article>`
         : `<p class="nwHint">点选一座与始发站连通的车站。灰线需要先到访两端，点「完成」可切回自动寻路。</p>`
     }
    ${
      active
-       ? `<div class="nwStatus">${icon(m.crew ? 'pilot' : 'radio', 21)}<b>${guide}</b>· ${s.auto ? '逐关前进' : '留在本关'}</div>`
+       ? `<div class="nwStatus">${icon(m.crew ? 'pilot' : 'radio', 21)}<b>${guide}</b>· ${s.auto ? '逐步增难' : '固定难度'}</div>`
        : `<div class="nwRules">
      ${strip(
        [
@@ -157,19 +159,25 @@ function timetable(f, m) {
        'netCrew',
        m.crew,
      )}
-     <div class="nwChecks"><button data-f="netAdvance" aria-pressed="${m.advance}">${icon(m.advance ? 'check' : 'reset', 15)}${m.advance ? '逐关前进' : '留在第 ' + s.stage + ' 关'}</button>
+     <div class="nwChecks"><button data-f="netAdvance" aria-pressed="${m.advance}">${icon(m.advance ? 'check' : 'reset', 15)}${m.advance ? '逐步增难' : '难度 ' + (m.difficulty ?? s.stage)}</button>
      ${m.crew ? `<button data-f="netLoop" aria-pressed="${m.loop}">${icon(m.loop ? 'check' : 'switch', 15)}往返运行</button>` : `<span>来电时暂停</span>`}</div>
      </div>`
    }
     ${m.crew ? `<p class="nwHint">只用免费方案。${offline ? '离线每 5 分钟值守一战。' : '离线行驶需开启值守和离线战斗。<button data-f="pilot" class="nwDuty">设置</button>'}</p>` : ''}
     ${m.edit ? `<p class="nwHint">${guide}</p>` : ''}
+    <div class="lr-hunt"><span>${icon('radio', 17)} ${nextCaption(s, m.step - 1)}</span>${button('htBoard', '追踪敌车', 'shot')}</div>
     </div>
     <div class="nwFooter">
      ${!active ? `<button class="nwSetup" data-f="netSetup" aria-controls="nwDetails" aria-label="在预报和行车设置间切换">${icon('tune', 18)}<span>${m.risk ? '高风险' : '安全'} · ${m.crew ? '托管' : '手动'}</span></button>` : ''}
      ${
        active
-         ? button('netCancel', '结束行程', 'back') +
-           button('netContinue', pending ? '接听电台' : '返回战场', pending ? 'radio' : 'play', 'primary')
+         ? button('netCancel', '回站改线', 'back') +
+           button(
+             'netContinue',
+             pending ? '接听电台' : f.stationDoor === 'network' ? '按计划出发' : '继续行驶',
+             pending ? 'radio' : 'play',
+             'primary',
+           )
          : `<button class="nwBtn primary" data-f="netGo" ${route ? '' : 'disabled'}>${icon('train', 21)}${route ? '发车 · ' + (m.path.length - 1) + ' 站' + (m.loop ? '往返' : '') : '请先选择车站'} ${arrow}</button>`
      }
     </div>
@@ -239,17 +247,17 @@ function manual() {
     [
       'route',
       '选路与联络线',
-      '一站打一场当前关卡的巡航。点地图换终点，点「换线」浏览备选，或用「自选经停」逐站连接。灰色联络线在到访两端后开放。',
+      '每段行程结算一次。点地图换终点，点「换线」浏览备选，或用「自选经停」逐站连接。灰色联络线在到访两端后开放。',
     ],
     [
       'train',
       '难度跟随你的列车',
-      '「逐关前进」每胜一场挑战新关卡。点它可留在本关。战败退一关，行程停在上次到站处，装备和奖励保留。',
+      '「逐步增难」每胜一场提升挑战等级。也能固定难度收集资源。战败会退一档，从上一站重新出发。',
     ],
     [
       'radio',
       '沿途电台',
-      '手动应答会暂停，关闭电台可稍后再接。托管只选第一项，不交易、不消耗物资、不进入额外战斗。启用智能值守与离线战斗后，托管线路也能离线运行。',
+      '手动应答会暂停，关闭电台可稍后再接。列车长托管只用免费方案，自动接应小队和迎击并轨敌车。启用智能值守与离线战斗后，托管线路也能离线运行。',
     ],
     [
       'cannon',
@@ -264,7 +272,7 @@ function manual() {
     [
       'flame',
       '特别警报',
-      '高风险驶向荒原要塞可遇敌车，反击进入并轨追猎。高风险驶向终焉之城能找到归零日轮。关闭游戏将离开未完成的追猎，巡航从该段开头恢复，已经回复的电台不会再次扣费。',
+      '高风险驶向荒原要塞可遇敌车，反击进入并轨追猎。高风险驶向终焉之城能找到归零日轮。关闭游戏后，未完成的战斗从本段开头恢复，已经回复的电台不会再次扣费。',
     ],
     [
       'sun',
@@ -278,7 +286,7 @@ export function netTools(kind) {
   if (kind === 'route') return button('netMap', '荒原铁路', 'route', 'nwTool')
   if (kind !== 'netMap') return ''
   return (
-    button('netSeven', '七区选关', 'formation', 'nwTool') +
+    button('netSeven', '调整难度', 'formation', 'nwTool') +
     button('netBook', '手记', 'journal', 'nwTool') +
     '<button class="nwHelp" aria-label="行车指南" data-f="netGuide">' +
     icon('help', 20) +
@@ -297,8 +305,8 @@ export function networkDialog(f, m) {
       return ['沿途电台', radio(f)]
     case 'netCancel':
       return [
-        '结束本次行程？',
-        `<p class="fNote">返回${stations[f.s.network.at].name}，${m.stage ? '切换至第 ' + m.stage + ' 关。' : '恢复普通巡航。'}当前路段不会结算，先前到站奖励、物资和已完成的交易保留。</p><div class="nwFooter">${button('back', '再想想') + button('netStop', '结束行程', 'back', 'primary')}</div>`,
+        m.stage ? '调整行驶难度？' : '结束本次行程？',
+        `<p class="fNote">${m.stage ? '以难度 ' + m.stage + ' 重新开始本段。保留已选路线和电台答复。' : '回到' + stations[f.s.network.at].name + '重新选路。'}本段暂不结算，已获得的奖励和已完成的交易保留。</p><div class="nwFooter">${button('back', '再想想') + button('netStop', m.stage ? '确认调整' : '回站改线', m.stage ? 'check' : 'back', 'primary')}</div>`,
       ]
   }
 }
@@ -316,8 +324,10 @@ export function travelTip(b) {
     if (b.enemies.some((e) => e.wing)) return '先打翼卫 · 解除日轮护盾'
     return '归零日轮 · 注意重击'
   }
+  if (b.enemies.some((e) => e.special === 'titan')) return '铁脊巨兽 · 主炮打断蓄力'
+  if (b.enemies.some((e) => e.special === 'hive')) return '荒原母巢 · 点按集火'
   if (b.focus !== -1) return '集火中 · 伤害 +22%'
-  if (isBoss(b.stage)) return regions[b.region].boss + ' · 脉冲打断'
+  if (isBoss(b.stage)) return regions[b.region].boss + ' · 主炮打断'
   if (b.answered) return signalTitle(b.leg) + ' · ' + weatherTypes[weatherAt(b.leg, b.time)][0]
   return b.leg.crew ? '电台托管 · 不消耗物资' : '留意沿途电台'
 }
@@ -327,6 +337,24 @@ export function arrivalRibbon(b) {
     sum = { ...loot }
   for (const [k, v] of Object.entries(reward)) sum[k] = (sum[k] || 0) + v
   const p = b.s.network.plan
+  const story = arrival.story
+  if (story) {
+    const crew = specialists.find((_, i) => story.collected & (1 << i))
+    const note = crew
+      ? crew.name + '小队归队'
+      : story.marks.length
+        ? '新车票 · ' + story.marks.join(' / ')
+        : story.light
+          ? '火种送达'
+          : story.finale
+            ? '护送完成'
+            : row.first
+              ? '首次抵达'
+              : '抵达'
+    const next = b.s.line.standby ? '到站停车' : stations[suggestion(b.s)].short + ' · ' + nextCaption(b.s)
+    return `<strong>${note} · ${stations[row.to].short}</strong><span>${lootText(sum)}</span>
+      <button data-f="netMap">${icon('route', 15)}${next}${arrow}</button>`
+  }
   return `<strong>${row.first ? '首达' : '抵达'}${stations[row.to].name} · ${p ? '下一站 ' + stations[p.path[p.index]].short : '行程完成'}</strong>
  <span>${lootText(sum)}</span>
  <button data-f="netMap">${icon('route', 15)}${p ? '查看行程' : '规划下一程'}${arrow}</button>`

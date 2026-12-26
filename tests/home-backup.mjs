@@ -1,6 +1,7 @@
 import { freshLeague } from '../src/arena/league.js'
 // Let the previous official HTML write the actual complete backup file.
 // Hand that download to a new, empty profile through the file picker.
+import { lineDefaults } from '../src/line.js'
 import { play } from './play.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -123,11 +124,20 @@ try {
   const original = JSON.parse(exported)
   assert.deepEqual(rebuilt.story.run, original.story.run)
   assert.equal(rebuilt.best, 717)
-  if (station) assert.deepEqual(rebuilt.fleet.run, original.fleet.run)
+  if (station)
+    assert.deepEqual(rebuilt.fleet.run, {
+      ...original.fleet.run,
+      data: {
+        ...original.fleet.run.data,
+        format: 11,
+        line: lineDefaults(original.fleet.run.data.network.legs),
+      },
+    })
   else
     assert.deepEqual(rebuilt.fleet.run.data, {
       ...original.fleet.run.data,
-      format: 10,
+      format: 11,
+      line: lineDefaults(original.fleet.run.data.network.legs),
       home: homeDefaults(),
       arena: freshLeague(),
     })

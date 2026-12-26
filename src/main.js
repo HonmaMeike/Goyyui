@@ -1,5 +1,7 @@
+import { editUpgrade, upgradePage, upgradeMarkup, upgradedText } from './quickUpgradeUI.js'
 import { activePlacement, hasLedger, adState } from './gameRewards.js'
 import { writable } from './fleetSupply.js'
+import { lineMarks } from './line.js'
 import { Arena } from './arena/controller.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
@@ -7,7 +9,6 @@ import { Fleet } from './fleet.js'
 import { railMap } from './fleetNetwork.js'
 import { finishedNotes, finishes } from './dormPlan.js'
 import { stations, visited } from './railNetwork.js'
-import { huntBoard } from './fleetHunt.js'
 import { FleetSlot } from './fleetSave.js'
 import { $, tools, choices, notice } from './ui.js'
 import {
@@ -19,7 +20,6 @@ import {
   logPage,
   savedRun,
   saveStatus,
-  startText,
   escapeText,
   collection,
   inspectMark,
@@ -50,11 +50,14 @@ let returnToMix = false
 let depot
 function showHome() {
   depot?.destroy()
-  depot = home(slotData, rushRecords.read(), fleetSlot, () => launch(gameId, null, false, true))
+  depot = home(slotData, rushRecords.read(), fleetSlot, () =>
+    launch(gameId, null, false, true, false, 'depart'),
+  )
 }
 const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
 recoverBackup(slotData, fleetSlot)
 let current = null
+let quickPage = null
 let panel = '',
   panelId,
   onChoice,
@@ -113,6 +116,7 @@ function close() {
   }
   if (panel === 'mix') audio.preview = ''
   panel = ''
+  quickPage = null
   panelId = null
   onChoice = undefined
   pendingSave = null
@@ -163,7 +167,7 @@ function menu() {
   else if (wasArena) $('[data-ui="arena"]')?.focus({ preventScroll: true })
   else if (wasFleet) $('[data-ui="fleet"]')?.focus({ preventScroll: true })
   else if (wasRush) $('[data-ui="sprint"]')?.focus({ preventScroll: true })
-  else if (lastId) $(`[data-ui="start-${lastId}"]`)?.focus({ preventScroll: true })
+  else if (lastId) $('[data-ui="fleet"]')?.focus({ preventScroll: true })
 }
 const host = {
   keys,
@@ -231,7 +235,7 @@ function pause() {
       id,
       '雷鸣海峡 / 60 秒急援',
       '暂停中',
-      `<p class="copy">${escapeText(current.objective())}</p><p class="rushBest">${current.rush.score(current.state)} 分 · 本次急援不写入主线</p>`,
+      `<p class="copy">${escapeText(current.objective())}</p><p class="rushBest">${current.rush.score(current.state)} 分 · 本次急援不写入旧线</p>`,
       btn('resume', '继续急援') +
         btn('help-' + id, '操作指南', 'pad', 'secondary') +
         `<div class="dialogRow">${btn('again', '重新挑战', 'reset', 'secondary')}${btn('menu', homeLabel(), 'home', 'secondary')}</div>`,
@@ -255,7 +259,7 @@ function pause() {
     'pause',
   )
 }
-function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation = false) {
+function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation = false, route = '') {
   if (waiting || id !== gameId) return
   waiting = true
   depot?.destroy()
@@ -273,6 +277,16 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
       document.title = '末日列车 · 熔炉竞技场'
       current = new Arena(fleetSlot, {
         menu,
+        route,
+        garage: (mode, id) => {
+          capture()
+          launch(gameId, null, false, true, false, mode)
+          if (current?.fleet && !current.slot.message) {
+            current.stationDoor = 'arena'
+            current.car = id
+            current.go('garage')
+          }
+        },
         sound: () => ui('sound'),
         resumeClock: () => {
           previous = performance.now()
@@ -282,7 +296,17 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
       current = new Fleet(fleetSlot, {
         menu,
         camera,
+        departure: route === 'depart',
+        archive: slotData.value,
         fromStation,
+        takeTrain: () => {
+          menu()
+          depot?.depart()
+        },
+        returnGarage: () => {
+          capture()
+          launch(gameId, null, false, 'arena', false, route)
+        },
         resumeClock: () => {
           previous = performance.now()
         },
@@ -335,7 +359,13 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
 }
 function book(id, message) {
   pendingSave = null
-  const [content, buttons] = logPage(id, slotData, message, !!fleetSlot.value.run || !!rushRecords.read())
+  const [content, buttons] = logPage(
+    id,
+    slotData,
+    message,
+    !!fleetSlot.value.run || !!rushRecords.read(),
+    lineMarks(fleetSlot.snapshot()),
+  )
   modal(id, info[id].title, info[id].book, content, buttons, 'log')
 }
 function confirmNew(id, fromGame) {
@@ -378,9 +408,9 @@ $('#importFile').addEventListener('change', async (e) => {
       info[id].title,
       '恢复完整备份？',
       (story
-        ? savedRun(story, '主线 · 通关 ' + story.wins + ' 次') +
-          (!story.run ? `<p class="copy">主线已通关 ${story.wins} 次，当前没有进行中的旅程。</p>` : '')
-        : '<p class="copy">不改变本机主线</p>') +
+        ? savedRun(story, '旧线 · 通关 ' + story.wins + ' 次') +
+          (!story.run ? `<p class="copy">旧线已通关 ${story.wins} 次，当前没有进行中的旅程。</p>` : '')
+        : '<p class="copy">不改变本机旧线</p>') +
         (profile
           ? savedRun(
               fleet,
@@ -423,6 +453,30 @@ function ui(action) {
   const [a, id] = action.split('-')
   if (depot?.leaving && action !== 'st-skip') return
   switch (a) {
+    case 'rapid': {
+      if (!depot || depot.slot.message || (panel && panel !== 'rapid')) return
+      if (!id) {
+        if (panel || depot.settleForEdit()) return
+        quickPage = upgradePage(depot.s, 'all', depot.car.id)
+        if (depot.car.id !== 'engine') quickPage.target = 'car'
+      } else {
+        if (panel !== 'rapid' || !quickPage) return
+        if (id === 'cancel') return close()
+        if (id === 'apply' && depot.settleForEdit()) return close()
+        if (editUpgrade(depot.s, quickPage, id)) {
+          const message = upgradedText(quickPage.order)
+          close()
+          audio.fx('reforge')
+          depot.persist(message, true)
+          return
+        }
+      }
+      modal(gameId, '列车编组', '一键升级', upgradeMarkup(depot.s, quickPage, true), '', 'rapid')
+      $('#sheet .quScope [aria-pressed=true], #sheet .quLocal [aria-pressed=true]')?.focus({
+        preventScroll: true,
+      })
+      return
+    }
     case 'showroom': {
       if (panel && panel !== 'mix') return
       returnToMix = panel === 'mix'
@@ -541,22 +595,20 @@ function ui(action) {
       launch(gameId, null, false, true)
       if (current?.fleet && !current.slot.message) {
         if (current.modal?.kind === 'idle') current.close()
+        current.stationDoor = 'network'
         railMap(current)
       }
       break
+    case 'boss':
     case 'arena':
-      launch(gameId, null, false, 'arena')
-      break
-    case 'hunt':
-      launch(gameId, null, false, true)
-      if (current?.fleet && !current.slot.message) {
-        if (current.modal?.kind === 'idle') current.close()
-        huntBoard(current)
-      }
+      launch(gameId, null, false, 'arena', false, a)
       break
     case 'fleet':
-      if (depot && !panel) return depot.depart()
-      launch(gameId, null, false, true)
+      if (depot) {
+        if (panel) close()
+        return depot.depart()
+      }
+      launch(gameId, null, false, true, false, 'depart')
       break
     case 'sound':
       audio.toggle()
@@ -669,7 +721,7 @@ function ui(action) {
       const message = {
         ok: '存档已导入。',
         memory: '已恢复到本次游戏。本机无法持久保存，请在退出前备份。',
-        score: '已恢复列车和主线，急援纪录仅暂存。',
+        score: '已恢复列车和旧线，急援纪录仅暂存。',
         storage: '无法完成写入。请检查设备存储空间，再重新打开游戏。',
         conflict: '本机进度已变化或需要更新版本。请先备份当前进度，再重开游戏。',
         pending: '有一份物资待确认，请进入巡航结算后再恢复。',
@@ -707,7 +759,7 @@ function ui(action) {
         current
           ? btn('resume', '继续游戏')
           : btn('coach', '车站实操引导', 'formation') +
-              btn('start-' + id, startText(slotData), 'play', 'secondary') +
+              btn('fleet', '沿铁路出发', 'play', 'secondary') +
               btn('resume', '返回车站', 'back', 'inline'),
         'help',
       )
@@ -734,6 +786,7 @@ function ui(action) {
 }
 
 function dismiss() {
+  if (panel === 'rapid') return close()
   if (panel === 'inspection') return ui('unview')
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
@@ -914,9 +967,9 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (!current) {
-    if (k === 'Digit1') ui('start-' + gameId)
+    if (k === 'Digit1') ui('fleet')
     else if (k === 'Digit2') ui('fleet')
-    else if (k === 'Digit3') ui('hunt')
+    else if (k === 'Digit3') ui('boss')
     else if (k === 'Digit6') ui('arena')
     else if (k === 'Digit5') ui('homeCar')
     else if (k === 'Digit4' || k === 'KeyN') ui('network')
@@ -1033,9 +1086,12 @@ function frame(t) {
     )
   }
   if (active && !current.suspended && !(document.hidden && current.fleet)) {
-    for (let n = dt; n > 0 && !panel; n -= 1 / 60) current.update(Math.min(1 / 60, n))
-    current.draw(dt)
-    if (t >= nextSave || panel) {
+    // Arrival can park the train and dispose this view mid-step. Leave
+    // drawing and saving the new station to its own frame.
+    const owner = current
+    for (let n = dt; n > 0 && !panel && current === owner; n -= 1 / 60) owner.update(Math.min(1 / 60, n))
+    if (current === owner) owner.draw(dt)
+    if (current === owner && (t >= nextSave || panel)) {
       capture()
       nextSave = t + 1800
     }

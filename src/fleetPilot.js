@@ -1,3 +1,5 @@
+import { startNext } from './line.js'
+import { settleJourney } from './lineBattle.js'
 import { dutyExperience, leadOf, levelOf } from './companions.js'
 import { copyNetwork, currentLeg, cancelItinerary } from './railNetwork.js'
 import { settleLeg } from './roadEvents.js'
@@ -33,7 +35,7 @@ function count(o, key, n = 1) {
 // A repair never spends more than the normal cooldown. Hold the pulse until a
 // boss telegraphs a strike, or a pack is in reach on a regular stage.
 export function assist(b, orders = b.s.pilot, counters = orders.stats) {
-  if (!orders.on || b.result || b.waiting || b.hp <= 0) return
+  if (!orders.on || (b.ride && !b.s.line.auto) || b.result || b.waiting || b.hp <= 0) return
   if (orders.repair && b.hp * 100 <= orders.repair * b.kit.hp && b.use('repair'))
     counters.repairs = plus(counters.repairs, 1)
   if (!orders.pulse || b.cool.pulse > 0 || !b.enemies.length) return
@@ -70,7 +72,13 @@ function diagnosis(b) {
 }
 export function rehearsal(s, cars = s.cars) {
   // Only counters and currencies on this disposable profile may be changed.
-  const b = new Expedition({ ...s, cars, auto: false, network: copyNetwork(s.network) })
+  const b = new Expedition({
+    ...s,
+    cars,
+    auto: false,
+    line: { ...s.line, forks: s.line.forks.slice() },
+    network: copyNetwork(s.network),
+  })
   b.preview = true
   const tally = { repairs: 0, pulses: 0 }
   for (let frame = 0; !b.result && frame < 60 * (b.limit + 1); frame++) {
@@ -236,7 +244,15 @@ export function settleAbsence(s, now = Date.now(), allow = true) {
 export function catchUp(s, now = Date.now(), allow = true) {
   const gap = Math.max(0, now - s.lastAt)
   const o = s.pilot
-  if (!gap || !allow || !o.on || !o.offline || (s.network.plan && !s.network.plan.crew)) {
+  if (
+    !gap ||
+    !allow ||
+    !o.on ||
+    !o.offline ||
+    (s.line.active &&
+      (s.line.standby || s.line.duel?.state === 'active' || s.line.duel?.state === 'trail')) ||
+    (s.network.plan && !s.network.plan.crew)
+  ) {
     accrue(s, now)
     return { gap, report: null }
   }
@@ -260,6 +276,7 @@ export function catchUp(s, now = Date.now(), allow = true) {
   while (s.lastAt + dutyInterval - o.carry <= until) {
     accrue(s, s.lastAt + dutyInterval - o.carry)
     o.carry = 0
+    if (s.line.active) startNext(s)
     dispatch(s)
     const key = stamp()
     if (key !== cache?.key) {
@@ -279,7 +296,9 @@ export function catchUp(s, now = Date.now(), allow = true) {
       if (s.network.plan) {
         const p = s.network.plan
         if (p.pick < 0) p.pick = 0
-        settleLeg(s, currentLeg(s), stage, reward.coins)
+        const arrival = settleLeg(s, currentLeg(s), stage, reward.coins)
+        if (arrival && s.line.active)
+          settleJourney(s, arrival, reward, s.line.escort ? 1 << (s.line.escort - 1) : 0)
       }
     } else {
       cancelItinerary(s)

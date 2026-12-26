@@ -1,3 +1,4 @@
+import { gunIds } from '../fleetCatalog.js'
 import { heads, combos, support } from './catalog.js'
 import { passengers } from '../fleetCast.js'
 import { badgeFor } from './league.js'
@@ -83,7 +84,8 @@ export function priority(target, style, grade, t, focus = -1) {
   if (t > 54 && hp[0] / max[0] < 0.68) return 0
   if (style === 4 && t < Math.max(0, 8 - grade * 1.6)) return 0
   const support = cars.findIndex((c) => !c.gun) + 1
-  const defended = hp[support] > 0 && ['aegis', 'medic', 'reactor', 'forge'].includes(cars[support - 1].id)
+  const defended =
+    support > 0 && hp[support] > 0 && ['aegis', 'medic', 'reactor', 'forge'].includes(cars[support - 1].id)
   if (style === 1 && defended && attackers.length === 2 && grade < 2 && t < 11) return support
   if (style === 2 && attackers.length < 2 && t < 32 && grade < 3) return 0
   if (style === 2 && grade < 2) return attackers[0]
@@ -105,4 +107,44 @@ export function triggerDelay(side, ticket) {
   const phase = (ticket.seed ^ Math.imul(side.shots + 1, 0x9e3779b9)) >>> 0
   const delay = series(phase)()
   return delay * Math.max(0, 0.24 - ticket.grade * 0.085)
+}
+
+// Local opponents get the same number of vehicles, turret sockets and
+// intrinsic launchers. Only the public starting manifest is sampled, never
+// the player's commands, mid-battle HP or random frame timings.
+export function rivalManifest(ticket, bot) {
+  const next = series(ticket.seed ^ 0xe31da57b)
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor((i + 1) * next())
+      ;[list[i], list[j]] = [list[j], list[i]]
+    }
+    return list
+  }
+  const original = ticket.convoy
+  const ids = original.cars.slice(1).map((c) => c.id)
+  if (ids.length > 2 && !ids.includes(bot.coach)) {
+    const replace = ids.findIndex((id) => !['guard', 'cargo', 'silo', 'carrier'].includes(id))
+    if (replace >= 0) ids[replace] = bot.coach
+  }
+  shuffle(ids)
+  const crew = shuffle(passengers.map((p) => p.id).filter((id) => id !== bot.captain))
+  const slots = original.cars.flatMap((c) => c.mounts).filter((m) => m.gun)
+  const choices = shuffle(gunIds.slice())
+  let n = 0
+  const cars = original.cars.map((c, i) => {
+    const mounts = c.mounts.map((slot) => {
+      if (!slot.gun) return { ...slot }
+      const gun = n === 0 ? bot.first : n === 1 ? bot.second : choices[n % choices.length]
+      const sample = slots[n++]
+      return { ...sample, gun, op: slot.op == null ? null : crew.pop() }
+    })
+    return {
+      ...c,
+      id: i ? ids[i - 1] : 'engine',
+      work: i ? (c.work == null ? null : crew.pop()) : bot.captain,
+      mounts,
+    }
+  })
+  return { ...original, head: bot.head, cars, charm: null }
 }

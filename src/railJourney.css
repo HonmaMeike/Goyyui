@@ -1,5 +1,4 @@
-/* Seven stations on a painted railway atlas, with an independent HTML hit
-   target for every stop. Route paths share coordinates with the artwork. */
+/* A segmented difficulty scale. The railway atlas appears only as a backdrop. */
 #game.fleet {
   --itinerary: url('asset:rail-atlas.webp');
 }
@@ -20,100 +19,85 @@
   min-width: 0;
 }
 .vPaper {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  aspect-ratio: 3/2;
+  display: grid;
+  gap: clamp(4px, 0.7vw, 8px);
+  padding: clamp(10px, 1.5vw, 22px);
+  color: #f8edd3;
   overflow: hidden;
   border-radius: 17px;
   border: 1px solid #ffd99780;
   box-shadow: 0 6px 15px #030e243d;
   background:
-    linear-gradient(180deg, #14132307, #041a3a22),
-    var(--itinerary) center/100% 100%;
+    linear-gradient(105deg, #091723e8, #0a2030a1),
+    var(--itinerary) center/cover;
 }
-.vTracks {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.vTracks path {
-  fill: none;
-  stroke-width: 11;
-  stroke: #201626ba;
-}
-.vTracks path + path {
-  stroke: #fff4cf;
-  stroke-width: 4.6;
-  stroke-dasharray: 13 8;
-  stroke-linecap: round;
-}
-.vTracks .passed path + path {
-  stroke: #74ffed;
-  stroke-dasharray: none;
-}
+.vDifficulty,
 .vStop {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  top: var(--y);
-  left: var(--x);
-  min-height: 44px;
-  min-width: 48px;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 2px 3px #140b198f);
-}
-.vStop i,
-.vStop span {
   display: flex;
   align-items: center;
-  justify-content: center;
-  line-height: 1;
-  font-style: normal;
-  font-weight: 800;
-  border: 1px solid #ffedc3;
+  gap: clamp(8px, 1.2vw, 16px);
 }
-.vStop i {
-  width: 25px;
-  height: 25px;
-  color: var(--local);
-  border-radius: 100%;
-  background: #102334;
-  position: relative;
-  z-index: 1;
+.vDifficulty {
+  justify-content: space-between;
+  font-weight: bold;
+  padding: 0 4px 4px;
+  text-shadow: 0 1px 2px #052131;
+}
+.vStop {
+  width: 100%;
+  min-height: clamp(37px, 5vh, 49px);
+  padding: 6px clamp(8px, 1.5vw, 16px);
+  color: #daf8fc;
+  line-height: 1.1;
+  font-size: clamp(12px, 1.6vw, 16px);
+  border-radius: 10px;
+  border: 1px solid #a2e2f351;
+  background: #0b2133d9;
+  font-variant-numeric: tabular-nums;
+}
+.vStop b {
+  min-width: 4.7em;
+  text-align: left;
 }
 .vStop span {
-  font-size: clamp(12px, 1.05vw, 16px);
-  letter-spacing: 0.035em;
-  background: #142133f5;
-  padding: 6px 10px 5px;
-  border-radius: 20px;
-  white-space: nowrap;
-  margin-top: -3px;
+  font-size: 0.9em;
 }
-.vStop.locked i,
-.vStop.locked span {
-  background: #1b2233eb;
-  border-color: #fff8dfaa;
-  color: #e3e7ed;
+.vStop i {
+  display: flex;
+  gap: 4px;
+  flex: auto;
 }
-.vStop.here i,
-.vStop[aria-pressed='true'] span,
-.vStop[aria-pressed='true'] i {
-  background: linear-gradient(#fff0b0, #ffae4f);
-  color: #322120;
-  border-color: #fffae7;
+.vStop em {
+  flex: 1;
+  height: 9px;
+  border-radius: 3px;
+  background: #85a6c955;
+  transform: skew(-18deg);
 }
-.vStop[aria-pressed='true'] i {
-  box-shadow: 0 0 0 4px #ffbd495c;
+.vStop em.passed {
+  background: #79dfc9;
 }
-.vStop:hover span {
-  border-color: white;
-  color: var(--local);
-  background: #253946;
+.vStop.locked {
+  color: #b4ccdc;
+  background: #152532bc;
+}
+.vStop.here {
+  color: #9bfff5;
+}
+.vStop:hover {
+  border-color: #ffe6a8;
+}
+.vStop[aria-pressed='true'] {
+  color: #46210b;
+  border-color: #ffe08f;
+  background: linear-gradient(115deg, #ffecb6, #ffb659);
+  box-shadow: 0 2px 10px #db84073d;
+}
+.vStop[aria-pressed='true'] em {
+  background: #70390744;
+}
+.vStop[aria-pressed='true'] em.passed {
+  background: #84412b;
 }
 .vLineNav,
 .vLineNav div,
@@ -503,17 +487,9 @@
     max-height: calc(100% - 14px);
     border-radius: 18px;
   }
-  .vStop span {
-    padding: 5px 6px;
-    font-size: 11px;
-    letter-spacing: 0;
-  }
-  .vStop i {
-    width: 21px;
-    height: 21px;
-  }
-  .vStop i svg {
-    width: 14px;
+  .vStop {
+    font-size: 12px;
+    min-height: 32px;
   }
   .vLineNav div {
     gap: 1px;
@@ -566,9 +542,6 @@
   .vStopList button {
     font-size: 0.92em;
   }
-  .vStop span {
-    font-size: 10px;
-  }
 }
 @media (max-height: 500px) and (min-width: 630px) {
   #fModal[data-kind='route'] {
@@ -583,13 +556,8 @@
     border: 0;
     padding-top: 0;
   }
-  .vStop span {
-    padding: 4px 6px;
-    font-size: 11px;
-  }
-  .vStop i {
-    width: 19px;
-    height: 19px;
+  .vStop {
+    min-height: 34px;
   }
   .vLineNav {
     gap: 4px;

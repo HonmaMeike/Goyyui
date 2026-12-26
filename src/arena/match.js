@@ -1,13 +1,18 @@
+import { dispatchPlan } from './manifest.js'
 import { cruise, sprint } from './track.js'
-import { types } from './catalog.js'
+import { types, cannonScale } from './catalog.js'
 import { lineOf, linkage, badgeFor, bossHit, bossGrowth, hz, limit } from './league.js'
-import { rival, priority, triggerDelay } from './opponent.js'
+import { rival, rivalManifest, priority, triggerDelay } from './opponent.js'
 import { flight } from '../ballistics.js'
 
 const step = 1 / hz
 const time = (t) => Math.round(t * hz)
 const decrement = (n, by = step) => Math.max(0, n - by)
-export const actions = { release: 5, fire: 8, boost: 16, auto: 32, manual: 64 }
+export const actions = { release: 5, fire: 8, boost: 16, auto: 32, manual: 64, repair: 128 }
+// Slots 1–4 use the original three-bit protocol. Additional target
+// positions use the high nibble without colliding with timed actions.
+export const focusOrder = (i) => (i < 4 ? i + 1 : (i - 3) << 8)
+const targetOf = (cmd) => (cmd >= 256 ? (cmd >> 8) + 3 : (cmd & 7) - 1)
 export const bossWeapons = ['追踪弹雨', '重锤震荡', '熔炉射线']
 export const boostWindow = 1.38
 export const coreBonus = 1.85
@@ -25,11 +30,10 @@ export const supportLabels = {
 }
 export const attackCycle = 7.35
 function buildSide(p, slot, rank, power, health) {
-  const cars = lineOf(p),
-    pair = linkage(cars)
-  const max = [1740, ...cars.map((c) => (!c.gun ? 606 : 798))].map((n) =>
-    Math.round(n * health * (p.coach === 'hauler' ? 1.11 : 1)),
-  )
+  const cars = p.convoy ? p.cars : lineOf(p),
+    pair = p.convoy ? p.pair : linkage(cars)
+  const base = p.convoy ? p.health : [1740, ...cars.map((c) => (!c.gun ? 606 : 798))]
+  const max = base.map((n) => Math.round(n * health * (cars.some((c) => c.id === 'hauler') ? 1.11 : 1)))
   const ward = max.map((n, j) =>
     p.coach === 'aegis' && Math.abs(j - p.position - 1) <= 1 ? Math.round(n * 0.126) : 0,
   )
@@ -59,31 +63,43 @@ function buildSide(p, slot, rank, power, health) {
     mark: 0,
     tempo: 0,
     delays,
+    guns: p.guns,
+    service: 0,
+    repairs: 0,
     breaks: 0,
     links: 0,
     shields: 0,
     healed: 0,
     absorbed: 0,
     damage: 0,
-    tags: [0, 0, 0, 0],
-    done: [0, 0, 0, 0],
+    tags: Array(4).fill(0),
+    done: max.map(() => 0),
     online: true,
   }
 }
 export function protection(unit) {
-  return unit.cars.reduce((n, c, j) => n + (c.gun && unit.hp[j + 1] > 0 ? 35 : 0), 0)
+  const total = unit.cars.filter((c) => c.gun).length
+  return total ? Math.round((70 * unit.cars.filter((c, j) => c.gun && unit.hp[j + 1]).length) / total) : 0
 }
-const staffed = (u, id) => u.p.coach === id && u.hp[u.p.position + 1] > 0
+const staffed = (u, id) =>
+  u.p.convoy
+    ? u.cars.some((c, i) => c.id === id && u.hp[i + 1] > 0)
+    : u.p.coach === id && u.hp[u.p.position + 1] > 0
 const liveSlots = (u) => u.hp.slice(1).filter(Boolean).length
 export function judge(a, b) {
   if (!a.hp[0] && !b.hp[0]) return 'draw'
-  const dif = a.hp[0] * b.max[0] - b.hp[0] * a.max[0] || liveSlots(a) - liveSlots(b)
+  const dif =
+    a.hp[0] * b.max[0] - b.hp[0] * a.max[0] || liveSlots(a) * b.cars.length - liveSlots(b) * a.cars.length
   return dif === 0 ? 'draw' : dif > 0 ? 'win' : 'loss'
 }
-function strength(ticket) {
+export function strength(ticket) {
   if (ticket.mode === 'fair') return [1, 1]
   const lv = bossGrowth(ticket.level)
   const x = ticket.bonus / 100
+  if (ticket.mode === 'peak' && ticket.convoy) {
+    const matched = lv * (1 + 0.38 * x)
+    return [matched * (1 + (0.056 * x) / (1 + x)), matched]
+  }
   return [lv * (1 + x), lv * (1 + 0.452 * x)]
 }
 export class Contest {
@@ -92,14 +108,24 @@ export class Contest {
     const ring = ticket.mode === 'boss'
     this.ring = ring
     const [power, health] = strength(ticket)
-    this.us = buildSide(plan, 0, ticket.tier, power, health)
+    this.us = buildSide(
+      ticket.convoy ? dispatchPlan(ticket.convoy, ticket.mode === 'fair') : plan,
+      0,
+      ticket.tier,
+      power,
+      health,
+    )
     this.bot = ring ? null : rival(ticket.seed, ticket.grade)
     if (!ring) {
       // In the weekly bracket the AI borrows comparable equipment. Personal
       // refits and crew training still confer an edge. Fair never reads either.
       const scaled =
         ticket.mode === 'peak' ? 1 + 0.75 * (bossGrowth(ticket.level) - 1) + 0.0021 * ticket.bonus : 1
-      this.them = buildSide(this.bot, 1, 0, scaled, scaled)
+      if (ticket.convoy) {
+        const rivalPlan = dispatchPlan(rivalManifest(ticket, this.bot), ticket.mode === 'fair')
+        this.them = buildSide(rivalPlan, 1, ticket.tier, health, health)
+      } else this.them = buildSide(this.bot, 1, 0, scaled, scaled)
+      this.them.tags = this.us.max.map(() => 0)
     }
     this.sides = ring ? [this.us] : [this.us, this.them]
     this.us.focus = ring ? 0 : priority(this.them, 0, 4, 0)
@@ -145,10 +171,22 @@ export class Contest {
   }
   command(cmd) {
     if (this.end) return false
-    if (!Number.isInteger(cmd) || ![1, 2, 3, 4, ...Object.values(actions)].includes(cmd)) return false
+    if (!Number.isSafeInteger(cmd) || cmd < 1) return false
+    const targeting = cmd <= 4 || cmd >= 256
+    if (targeting) {
+      const i = targetOf(cmd)
+      if (this.ring || cmd !== focusOrder(i) || !this.them.hp[i]) return false
+    } else if (!Object.values(actions).includes(cmd)) return false
     if (cmd === actions.release && this.ring) return false
-    if (cmd <= 4 && (this.ring || !this.them.hp[cmd - 1])) return false
     if (cmd === 8 && (this.us.cd > 0 || this.forge.stunned > 0)) return false
+    if (
+      cmd === actions.repair &&
+      (!this.ticket.convoy ||
+        this.us.service ||
+        this.forge.stunned ||
+        !this.us.hp.some((n, i) => n > 0 && n < this.us.max[i]))
+    )
+      return false
     if (cmd === 16 && (!this.ring || this.forge.boost > 0 || this.forge.stunned > 0)) return false
     const list = this.ticket.inputs
     let last = list.at(-1)
@@ -156,12 +194,12 @@ export class Contest {
       last = [this.tick, 0]
       list.push(last)
     }
-    const mask = cmd <= actions.release ? 7 : cmd >= 32 ? 96 : cmd
+    const mask = targeting || cmd === actions.release ? 0xf07 : cmd === 32 || cmd === 64 ? 96 : cmd
     last[1] = (last[1] & ~mask) | cmd
     return true
   }
   readOrder(bits) {
-    const id = (bits & 7) - 1
+    const id = targetOf(bits)
     if (!this.ring && id >= 0 && this.them.hp[id]) {
       this.us.focus = id
       this.us.locked = true
@@ -176,6 +214,9 @@ export class Contest {
       this.forge.boost = 4.54
       this.forge.spin = boostWindow
       this.send('dash', {})
+    }
+    if (bits & actions.repair && !this.us.service && !this.forge.stunned) {
+      this.service(this.us)
     }
     this.fireNow = !!(bits & 8)
   }
@@ -223,6 +264,11 @@ export class Contest {
   }
   retire() {
     this.finish('retreat')
+  }
+  service(u) {
+    this.heal(u, 270)
+    u.service = 16
+    u.repairs++
   }
   heal(u, n) {
     let id = -1,
@@ -283,7 +329,13 @@ export class Contest {
   actor(u) {
     const enemy = u.slot ? this.us : this.them,
       ai = u.slot === 1
-    for (const k of ['haste', 'mark', 'weak', 'chill', 'delay']) u[k] = decrement(u[k])
+    for (const k of ['haste', 'mark', 'weak', 'chill', 'delay', 'service']) u[k] = decrement(u[k])
+    // Ranked AI has the same repair button and 16 s cooldown. New
+    // captains react later, higher tiers repair before the next salvo.
+    if (enemy && u.guns && !u.service && (ai || this.auto)) {
+      const threshold = ai ? 0.16 + 0.068 * this.ticket.grade : 0.35
+      if (u.hp.some((life, i) => life > 0 && life / u.max[i] < threshold)) this.service(u)
+    }
     if (u.shot) {
       const q = u.shot,
         g = types[q.k]
@@ -291,7 +343,7 @@ export class Contest {
       if (this.tick === q.born + time(g.wind)) {
         this.send('launch', { side: u.slot, shot: q })
         if (q.k === 1) {
-          for (let i = 0; i < 4; i++)
+          for (let i = 0; i < u.hp.length; i++)
             if (u.hp[i]) {
               const value = Math.round((i ? 25 : 40) * u.health)
               u.ward[i] = Math.min(Math.round(u.max[i] * 0.321), u.ward[i] + value)
@@ -346,24 +398,45 @@ export class Contest {
       this.send('wind', { side: u.slot, shot: u.shot })
     }
     const speed = (u.haste ? 1.38 : 1) * (staffed(u, 'volt') ? 1.24 : 1)
-    for (const [j, c] of u.cars.entries()) {
-      if (!c.gun || !u.hp[j + 1]) continue
-      u.delays[j] = decrement(u.delays[j], dt * speed)
-      if (u.delays[j]) continue
-      const second = u.pair?.b === j + 1
-      const trained = badgeFor(u.p.captain, c.gun)
-      const amount = (second ? 47 : 38) * (trained ? 1.12 : 1)
-      this.later(flight[c.gun], u, u.focus, 'aux', amount, j + 1)
-      u.delays[j] = 2.2
-      this.send('aux', { side: u.slot, index: j + 1, id: u.focus, gun: c.gun })
-    }
+    if (u.guns) this.volley(u, dt * speed)
+    else
+      for (const [j, c] of u.cars.entries()) {
+        if (!c.gun || !u.hp[j + 1]) continue
+        u.delays[j] = decrement(u.delays[j], dt * speed)
+        if (u.delays[j]) continue
+        const second = u.pair?.b === j + 1
+        const trained = badgeFor(u.p.captain, c.gun)
+        const amount = (second ? 47 : 38) * (trained ? 1.12 : 1)
+        this.later(flight[c.gun], u, u.focus, 'aux', amount, j + 1)
+        u.delays[j] = 2.2
+        this.send('aux', { side: u.slot, index: j + 1, id: u.focus, gun: c.gun })
+      }
     if (this.tick % hz === 0 && staffed(u, 'forge')) this.heal(u, 7)
     if (this.tick % (hz * 6) === 0 && staffed(u, 'medic')) this.heal(u, 82)
   }
-  later(wait, u, id, type, n, part = -1) {
-    this.queue.push({ at: this.tick + Math.max(1, time(wait)), u, id, type, n, part })
+  volley(u, dt) {
+    for (const g of u.guns) {
+      if (!u.hp[g.index]) continue
+      g.delay -= dt
+      if (g.delay > 0) continue
+      g.delay += g.cd
+      this.later(flight[g.gun], u, u.focus, 'aux', g.damage, g.index, g)
+      this.send('aux', {
+        side: u.slot,
+        index: g.index,
+        id: u.focus,
+        gun: g.gun,
+        key: g.key,
+        mod: g.mod,
+        route: g.route,
+        tier: g.tier,
+      })
+    }
   }
-  resolve({ u, id, type, n, part }) {
+  later(wait, u, id, type, n, part = -1, mount) {
+    this.queue.push({ at: this.tick + Math.max(1, time(wait)), u, id, type, n, part, mount })
+  }
+  resolve({ u, id, type, n, part, mount }) {
     const e = u.slot ? this.us : this.them
     if (type === 'repair') {
       this.heal(u, n)
@@ -377,8 +450,13 @@ export class Contest {
     let chain = null
     if (type === 'aux' && u.pair) {
       const { a, b, bonus } = u.pair
-      if (part === a) u.tags[id] = this.tick + time(1.56)
-      if (part === b && u.hp[a] && u.hp[b] && u.tags[id] >= this.tick) {
+      if (mount ? mount.key === u.pair.first : part === a) u.tags[id] = this.tick + time(1.56)
+      if (
+        (mount ? mount.key === u.pair.second : part === b) &&
+        u.hp[a] &&
+        u.hp[b] &&
+        u.tags[id] >= this.tick
+      ) {
         chain = u.pair.name
         n *= 1 + bonus * 0.01
         u.tags[id] = 0
@@ -389,7 +467,7 @@ export class Contest {
       this.send('impact', { side: u.slot, id, k: part })
       if (part === 0) u.haste = 2.43
       if (part === 1 && !this.ring) {
-        for (let j = 0; j < 4; j++) if (Math.abs(j - id) === 1) this.later(0.141, u, j, 'shock', 39)
+        for (let j = 0; j < e.hp.length; j++) if (Math.abs(j - id) === 1) this.later(0.141, u, j, 'shock', 39)
       }
       if (part === 2) {
         if (e) e.weak = 2.56
@@ -411,9 +489,13 @@ export class Contest {
       }
       if (part === 6) this.later(0.641, u, id, 'repair', 60)
       if (part === 7 && e)
-        for (let j = 0; j < 4; j++) if (Math.abs(j - id) === 1) this.later(0.179, u, j, 'star', 22)
+        for (let j = 0; j < e.hp.length; j++) if (Math.abs(j - id) === 1) this.later(0.179, u, j, 'star', 22)
     }
-    let value = n * u.power
+    // A pre-convoy ticket must replay its original battle exactly. Healing
+    // has already returned above. Include fragments, arcs and delayed hits.
+    const charge =
+      this.ticket.convoy && type !== 'aux' ? (this.ring ? cannonScale.adventure : cannonScale.ranked) : 1
+    let value = n * u.power * charge
     const core = this.ring && this.forge.open > 0
     if (staffed(u, 'reactor')) value *= 1.1
     if (staffed(u, 'biolab') && (!e || e.hp[id] > e.max[id] * 0.5)) value *= 1.16
@@ -429,8 +511,14 @@ export class Contest {
     if (u.mark && type === 'aux') value *= 1.27
     if (core) value *= coreBonus
     if (e && id === 0) value *= 1 - protection(e) / 100
-    let damage = Math.max(1, Math.round(value)),
+    // Preserve fractional hits on long trains. Rounding every bullet to
+    // one damage would make extra machine guns defeat normalization.
+    let damage = mount ? Math.floor(value + mount.carry) : Math.max(1, Math.round(value)),
       absorbed = 0
+    if (mount) {
+      mount.carry += value - damage
+      if (!damage) return
+    }
     if (e) {
       absorbed = Math.min(e.ward[id], damage)
       e.ward[id] -= absorbed

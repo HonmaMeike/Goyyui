@@ -1,3 +1,6 @@
+import { upgradeLink } from './quickUpgradeUI.js'
+import { art } from './equipmentArt.js'
+export { art }
 import { icon } from './icons.js'
 import { chassis, weapons, starPerks, tint, compact, gunAppearance, gunStage } from './fleetCatalog.js'
 import {
@@ -18,13 +21,6 @@ import { carOf, install } from './fleetState.js'
 import { action, code, recruitPage } from './fleetPanels.js'
 
 const data = (kind, id) => code(id) + ` data-pool="${kind}"`
-export function art(kind, id) {
-  const pos =
-    id === 'engine'
-      ? pools.gun.ids.length + pools.car.ids.length
-      : pools[kind].ids.indexOf(id) + (kind === 'car' ? pools.gun.ids.length : 0)
-  return `<i class="geArt" aria-hidden="true" style="background-position:${((pos % 4) * 100) / 3}% ${(Math.floor(pos / 4) * 100) / 7}%"></i>`
-}
 const ticket = (n) => `<span class="geTicket">${icon('ticket', 18)} ${compact(n)}</span>`
 function starTag(s, kind, id) {
   const stars = gearStars(s, kind, id)
@@ -57,7 +53,7 @@ function getActions(s, kind, id) {
         ? '先升车头'
         : '工程 ' + ranks[upgradeRank(kind, stars + 1)].name
   return `<div class="geFast">${ready ? action('gearRise', title, 'star', 'fMint fSmall', data(kind, id)) : `<small>${title}</small>`}
-  ${action('gearUse', kind === 'gun' ? '选择炮位' : '管理车厢', 'arrow', 'fSmall', data(kind, id))}</div>`
+  ${ready && have >= partCost(stars, 2) && stars + 2 <= cap ? upgradeLink(kind, '升满', id) : ''}${action('gearUse', kind === 'gun' ? '选择炮位' : '管理车厢', 'arrow', 'fSmall', data(kind, id))}</div>`
 }
 function equipmentPage(s, kind) {
   const { title, catalog, ids, rank } = pools[kind]
@@ -82,7 +78,7 @@ function equipmentPage(s, kind) {
         <div class="geHint"><span>${progress(s)} · 自动到账</span>${action('goals', '看任务', 'journal', 'fSmall fGhost')}</div>
       </div>
     </article>
-    <div class="geHeading"><div><b>选择定向</b> <small>更换保留进度</small></div>${action('gearLog', '补给记录', 'journal', 'fSmall')}</div>
+    <div class="geHeading"><div><b>选择定向</b> <small>更换保留进度</small></div>${upgradeLink(kind + 's', '一键升星')}${action('gearLog', '补给记录', 'journal', 'fSmall')}</div>
     <div class="geCatalog" data-pool="${kind}">${ids
       .map((k) => {
         const locked = !availableGear(s, kind, k)
@@ -118,7 +114,7 @@ function gearInfo(s, kind) {
   const odds = gearOdds(s, kind)
   const pool = pools[kind]
   return `<p class="fNote">初始 10 张补给券，每累计 ${supplyXP} 点工程经验自动再得 1 张。以往经验也算。持有 ${ticket(gearTickets(s))}，${progress(s)}。</p>
-  <p class="fNote">巡航首通 +5，重打胜利 +1，离线值守同样有效。完成主线、重逢和急援任务后记得领奖。</p>
+  <p class="fNote">巡航首通 +5，重打胜利 +1，离线值守同样有效。沿途接应小队、护送火种也能完成任务。</p>
   <div class="geRules"><b>${pool.title} · 下一抽</b><span>${ruleText(odds)}</span></div>
   <div class="geRates">${pool.ids.map((id) => `<div>${pool.catalog[id].name}<b>${availableGear(s, kind, id) ? rate(odds, id) : '工程 ' + ranks[pool.rank(id)].name}</b></div>`).join('')}</div>
   <p class="fNote">每池首抽从本池已开放且未获得的装备中等概率抽取。没有新品时正常抽。平时已入池的 ${pool.title} 等概率，连续 ${supplyPity - 1} 次未中定向，下次必得。抽中后重计。切换定向保留次数，多抽逐次结算，概率显示四舍五入。</p>

@@ -1,5 +1,8 @@
 export { combinations as combos } from '../fleetCombos.js'
 // Main weapons are inseparable from their locomotives. One model index selects both the hull and the fixed weapon.
+// Raid and road use the same charge gain. In a ranked duel both sides
+// receive a smaller gain so a full-health engine cannot be sniped at spawn.
+export const cannonScale = Object.freeze({ adventure: 1.5, ranked: 1.25 })
 const signature = (id, name, label, tone, light, wind, travel, wait, tip, verb, damage) =>
   Object.freeze({
     id,

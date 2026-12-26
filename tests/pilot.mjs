@@ -149,8 +149,10 @@ test('pulse is held for a boss warning, clears the charge, and never bypasses co
 })
 
 test('team decisions use complete battles, keep a winning team and support undo', () => {
+  // A staffed gun can clear stage 3 with the stronger main cannon.
   const s = active(3)
   assert.equal(autoTeam(s), -1)
+  assert(assign(s, 'engine', 0, null))
   for (const id of ['guard', 'cargo']) assert(install(s, id, 0, null))
   keepPlan(s, 0)
   const original = structuredClone(s)
@@ -475,7 +477,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 11
+  newer.run.data.format = 12
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

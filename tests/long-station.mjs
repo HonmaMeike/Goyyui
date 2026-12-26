@@ -19,7 +19,8 @@ const sizes = [
 ]
 await journey(async ({ p, ui, cmd, load, shot, wait, key }) => {
   await load(huntTrain(15, 0))
-  await cmd('story')
+  await cmd('home')
+  await ui('start-rail')
   await wait('s.phase==="stop" && s.train.count===15', 30000)
   const bad = []
   for (const angle of ['side', 'end', 'free']) {

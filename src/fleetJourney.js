@@ -1,5 +1,6 @@
 import { audio } from './audio.js'
 import { passengers } from './fleetCast.js'
+import { nextLeg } from './line.js'
 import { applyPlan, keepPlan, previewPlan, comparePlans, doctrines } from './fleetFormations.js'
 import { startOf, lastStop, circuit, lapOf } from './fleetRoutes.js'
 import { readBeat, readyStory, ownsTrinket } from './fleetEpisodes.js'
@@ -102,9 +103,9 @@ export function storyKeys(f, e, code) {
   const m = f.modal
   if (!m) {
     if (e.repeat) return false
-    if (code === 'KeyB') f.open('formations', { stage: f.battle.stage })
+    if (code === 'KeyB') f.open('formations', { stage: f.battle.stage, leg: nextLeg(f.s) })
     else if (code === 'KeyM' || (code === 'KeyR' && f.page !== 'fight'))
-      f.open('route', { stage: f.battle.stage })
+      f.open('route', { stage: f.battle.stage, leg: nextLeg(f.s) })
     else if (code === 'KeyJ') f.open('episodes')
     else return false
   } else if (m.kind === 'scene' && code === 'KeyF' && m.task?.type === 'cable' && !m.task.won) {
@@ -157,10 +158,11 @@ export const journeyCommands = {
   pickStop: (f, id) => setStage(f, Number(id)),
   less: (f) => setStage(f, f.modal.stage - 1),
   more: (f) => setStage(f, f.modal.stage + 1),
-  formations: (f, id) => f.open('formations', { stage: Number(id) || f.battle.stage }),
+  formations: (f, id) =>
+    f.open('formations', { stage: Number(id) || f.battle.stage, leg: f.modal?.leg || nextLeg(f.s) }),
   inspectPlan: (f, id) => f.open('inspectPlan', { id: Number(id) }),
   drill: (f) => {
-    f.modal.scores = comparePlans(f.s, f.modal.stage)
+    f.modal.scores = comparePlans(f.s, f.modal.stage, f.modal.leg)
     f.drawModal(true)
   },
   applyPlan: (f, id) => switchPlan(f, Number(id)),

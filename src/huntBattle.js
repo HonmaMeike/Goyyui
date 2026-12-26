@@ -1,3 +1,5 @@
+import { cannonScale } from './arena/catalog.js'
+import { mainSalvo, advanceMain } from './mainCannon.js'
 import { autoSupport, rapidRate } from './crewSupport.js'
 import { dutyExperience } from './companions.js'
 import { stats, earn, plus } from './fleetState.js'
@@ -291,19 +293,26 @@ export class Pursuit {
       this.notify('brace', {})
       return true
     }
-    if (kind !== 'pulse') return false
+    if (kind !== 'pulse' || this.mainRound) return false
+    const target = this.danger || (this.lock?.section !== 'cargo' && this.lock) || this.powerCars.find(live)
+    if (!target) return false
     this.cool.pulse = this.kit.pulseCd
+    mainSalvo(
+      this,
+      // Raise both sides of the cap so late trains benefit too. Each hull
+      // is hit once. Cargo never contributes to the denominator.
+      Math.min(
+        this.max * cannonScale.adventure * Math.min(0.022, 0.11 / this.powerCars.length),
+        this.kit.pulse * 0.47,
+      ),
+      target,
+    )
     for (const car of this.hull) car.freeze = 0
     for (const e of this.enemies) {
       if (!live(e) || e.section === 'cargo') continue
       if (e.mark) this.interrupt(e)
-      this.hurt(
-        e,
-        Math.min(this.max * Math.min(0.022, 0.11 / this.powerCars.length), this.kit.pulse * 0.47),
-        'pulse',
-      )
     }
-    this.notify('pulse', {})
+    this.notify('pulse', { target })
     return true
   }
   interrupt(e) {
@@ -655,6 +664,7 @@ export class Pursuit {
     this.brace = Math.max(0, this.brace - dt)
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
     this.recover(dt)
+    advanceMain(this, dt)
     landShots(this, dt)
     if (this.enemyHp <= 0) return this.finish(true)
     this.receiveFire(dt)

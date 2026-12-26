@@ -48,6 +48,17 @@ export async function play({ actionTimeout = 16000 } = {}) {
     // after the document loads. Keep that cost out of the input timeout.
     if (['fleet', 'start-rail', 'help-rail', 'log-rail'].includes(id))
       await wait('!s.depot || s.depot.failed || s.depot.view?.draws > 0', 60000)
+    // Old-line recordings are deliberately reached through the log.
+    // Use real navigation so that a missing link in the release fails here.
+    if (
+      (id === 'start-rail' || id === 'sprint') &&
+      !(await p.locator('[data-ui="' + id + '"]:visible').count())
+    )
+      await ui('log-rail')
+    if (id === 'hunt') {
+      await ui('network')
+      return select('.nwDetails [data-f="htBoard"]')
+    }
     await select('[data-ui="' + id + '"]')
     if (id === 'fleet') await wait('!s.depot?.leaving', 30000)
   }

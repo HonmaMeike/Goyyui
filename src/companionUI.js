@@ -1,3 +1,4 @@
+import { upgradeLink } from './quickUpgradeUI.js'
 import { passengers } from './fleetCast.js'
 import { chassis, weapons, compact } from './fleetCatalog.js'
 import { dutyOf, efficiency } from './fleetState.js'
@@ -68,7 +69,7 @@ const personalIndex = (s) => {
     .join('')
   return [
     '同乘手记 · ' + owned.length + ' 人',
-    `<div class="cmIndexHead"><span>${icon('journal')} 珍藏 ${finishedNotes(s)} / 80</span><span>支援 · ${passengers[selected]?.name || '未指定'}</span></div><div class="cmIndex">${badges}</div>`,
+    `<div class="cmIndexHead">${upgradeLink('crew', '一键突破')}<span>${icon('journal')} 珍藏 ${finishedNotes(s)} / 80</span><span>支援 · ${passengers[selected]?.name || '未指定'}</span></div><div class="cmIndex">${badges}</div>`,
   ]
 }
 function together(s, m) {
@@ -126,6 +127,7 @@ function growth(s, id) {
  <small>值班和支援乘客随车胜利获得经验，巡航每秒 1 点，追猎双倍。完成外勤也有经验。</small></div>
  <div class="cmSkills">${training.map(([name, detail, cost], i) => `<div class="${i < r.tier ? 'done' : i === r.tier ? 'next' : ''}"><i>${i < r.tier ? icon('check', 16) : i + 1}</i><span><b>${name} <small>Lv.${gates[i]} · ${classes[i + 1]}</small></b><small>${detail}</small></span><small>${i < r.tier ? '已解锁' : cost + ' 币'}</small></div>`).join('')}</div>
  <div class="cmFlex"><small>每升两级，岗位效能 +1%</small><small>持有 ${compact(s.coins)} 铆币</small></div>
+ <div class="quTray">${upgradeLink('crew', '全员突破')}${ready && next ? upgradeLink('member', '个人突破', id) : ''}</div>
  ${button('Promote', !aboard(s, id) ? '外勤归来再突破' : !next ? '已完成全部突破' : !ready ? 'Lv.' + gates[r.tier] + ' 可突破' : s.coins < fee ? '还差 ' + (fee - s.coins) + ' 铆币' : '突破为' + classes[r.tier + 1] + ' · ' + fee + ' 铆币', '', 'gold wide', !aboard(s, id) || !ready || s.coins < fee)}
  </section>`
 }
@@ -146,7 +148,7 @@ function combat(s, id) {
  <div class="cmFlex"><small>${icon(tabIcons[2], 16)} ${label}</small><small>开战 ${ready} 秒就绪</small></div>
  <h3>${entry.call}</h3><p>${moveText(id)}</p>
  <small>主效果 +${Math.round(100 * (scale - 1))}% · 后续 +12% · 好感 50 再 +10%</small></div>
- <small>主线每程、巡航每关、追猎每场可用一次。火力取随车炮塔秒伤。支援不占岗位，外勤期间暂停。</small>
+ <small>每程一次，途中并轨共用次数。单独追猎每场一次。火力取随车炮塔秒伤。支援不占岗位，外勤期间暂停。</small>
  <div class="cmFlex"><span>${s.home.lead === null ? '暂无支援' : '当前 · ' + passengers[s.home.lead].name + (aboard(s, s.home.lead) ? '' : '（外勤）')}</span>
  ${button('Auto', s.home.auto ? '自动释放' : '手动 · G', '', 'teal', false, state(s.home.auto))}</div>
  ${button(!r.story ? 'Tab' : 'Lead', own ? '撤下支援' : away ? '外勤归来再任命' : !r.story ? '去读个人故事，解锁支援' : s.home.lead === null ? '任命为支援' : '接替' + passengers[s.home.lead].name + '出任支援', !r.story ? 0 : '', own ? 'wide' : 'gold wide', away && !own)}

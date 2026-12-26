@@ -11,6 +11,7 @@ const ends = [-1, 1]
 const launch = -nose / radius
 const fizzle = (n, len) => Math.max(0, 1 - n / len)
 export function bossArsenal({
+  field,
   ink,
   vapor,
   ray,
@@ -33,9 +34,11 @@ export function bossArsenal({
   Vfront,
   Vup,
 }) {
+  let glowField
   function attackRings(hit, f, t, reduced) {
     const a = 0.52 + f.warn * 0.45,
       range = 5.78 - f.warn * 2.15
+    glowField?.disk(7, hit, red, 6.82, a * 0.87, t * 0.1, f.warn)
     ink.ring(hit, range, 0.133, red, a, Vside, Vfront, 48, TAU, t * 1.42, 4)
     if (reduced) return
     ink.ring(hit, range + 0.42, 0.07, 0xff8a45, 0.93, Vside, Vfront, 56, TAU, -t * 2.7, 7)
@@ -50,6 +53,7 @@ export function bossArsenal({
       const left = f.remaining,
         side = arm.s
       const flash = sat((2.16 - left) * 2)
+      glowField?.plate(1, p, 0xff4f1c, 3.72, 3.72, flash * 0.86, f.warn, side * t * 0.23)
       flare(p, red, 1.62 + f.warn * 1.18, flash, t * 0.67)
       ink.ring(p, 2.56 - f.warn, 0.093, orange, flash, eyeR, eyeU, 20, TAU, t * 4, 4)
       if (left > 1.37) continue
@@ -74,6 +78,7 @@ export function bossArsenal({
           .normalize()
         const tail = plus(tip, dir, -1.54)
         const color = j % 2 ? red : orange
+        glowField?.glint(tip, 0xffb332, 1.76, 0.71)
         arcTrail(path, Math.max(0, u - 0.44), u, 0.168, color, light, reduced ? 7 : 16)
         if (!reduced)
           for (let i = 0; i < 6; i++) {
@@ -105,6 +110,7 @@ export function bossArsenal({
       const p = hand.localToWorld(vec(0, 0, 0.844))
       const r = 1.9 + lift
       const force = sat(1 - age * 1.841)
+      glowField?.plate(6, p, 0xff7218, r * 1.62, r * 1.62, force * lift, 0.5, t * 0.32)
       for (let j = 0; j < 2; j++) {
         ink.ring(
           p,
@@ -130,6 +136,8 @@ export function bossArsenal({
           }
       } else {
         const hit = vec(s * 11.7, 0.87, 6.13)
+        glowField?.disk(6, hit, orange, 3.24 + age * 10, force, age * 0.16)
+        glowField?.glint(hit, orange, 8.2, force)
         flare(hit, orange, 6.97, force, s * 0.08)
         ink.ring(hit, 1 + age * 12, 0.21, orange, force, Vside, Vfront, 32)
         sparksAt(hit, age, 45, 14.58, orange, 1.62, 0.73, 13, 24 + s)
@@ -173,6 +181,12 @@ export function bossArsenal({
     const tint = hard ? 0xff275e : purple
     const shine = 0.748 + charge * 0.252
     const muzzle = plus(core, d, 0.946)
+    glowField?.plate(1, muzzle, tint, 3.77 + charge, 3.77 + charge, shine, charge, t * 0.31, r, v)
+    if (firing) {
+      glowField?.glint(muzzle, tint, 8.9, 0.9)
+      glowField?.glint(final, tint, 8.1, 0.87)
+      glowField?.disk(6, final, tint, 4.78, 0.93, t * 0.19)
+    }
     flare(muzzle, tint, 2.82 + charge * 2.5, shine, 0.11 * t)
     ray(muzzle, final, 0.106, 0xff1749, 0.779, 0.042, 0xff6687, 0.688)
     for (let i = 0; i < 4; i++) {
@@ -252,6 +266,8 @@ export function bossArsenal({
     const col = [red, orange, purple][kind]
     const p = at(f.avoided ? 5.338 : 0, 0.826)
     const alpha = fizzle(age, 0.775)
+    glowField?.disk(2, p, col, 3.3 + age * 14, alpha, age * 0.55, age)
+    glowField?.glint(p, col, 7.53, alpha * 0.87)
     if (age <= 0.318) flare(p, col, (reduced ? 2 : 4.61) * alpha, alpha)
     if (kind === 1) {
       for (let s of ends)
@@ -278,7 +294,8 @@ export function bossArsenal({
     ink.ring(p, 0.948 + age * 11, 0.263, col, alpha, Vside, Vfront, 44)
     sparksAt(p, age, 44, 11.34, col, 1.672, 0.736, 11, 141)
   }
-  return (f, t, world, core, hull, reduced) => {
+  return (f, t, world, core, hull, reduced, quiet) => {
+    glowField = quiet ? null : field
     if (f.remaining) {
       attackRings(at(0, 0.347), f, t, reduced)
       const kind = f.attack % 3

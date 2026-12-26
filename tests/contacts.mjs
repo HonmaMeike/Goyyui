@@ -142,6 +142,7 @@ try {
   assert.deepEqual(archive.run.data.state.escorts, [])
   await page.reload({ timeout: 65000 })
   await wait('s.depot?.failed || s.depot?.view?.draws > 0')
+  await click('log-rail')
   await click('start-rail')
   await wait('s.phase==="stop"')
   const reloaded = await view()

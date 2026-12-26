@@ -1,4 +1,6 @@
 import { T, PI, group, vec, Batch, mix, clamp, glow } from '../scene.js'
+import { fleetModel } from './convoy.js'
+import { equipment } from './manifest.js'
 import { heads, types, combat, support } from './catalog.js'
 import { locomotive, carriage, flexMain } from './models.js'
 import { radius, nose } from './track.js'
@@ -8,18 +10,25 @@ export function engineTrain(scene, plan, onRing = false, side = 0, honor = 0) {
   const convoy = group(scene),
     cars = []
   const line = [null, ...plan.cars]
+  const kit = plan.convoy && equipment(plan.convoy)
   for (let i = 0; i < line.length; i++) {
     const car = line[i],
       root = group(convoy),
       body = group(root)
-    const def = i && [...combat, ...support].find((c) => c.id === car.id)
-    const cannon = i ? carriage(body, def, car.gun) : locomotive(body, plan.head, plan.rank)
+    const def = i && !kit && [...combat, ...support].find((c) => c.id === car.id)
+    const actual = kit ? fleetModel(body, kit, plan.convoy.cars[i], 0) : null
+    const cannon = actual
+      ? actual.main
+      : i
+        ? carriage(body, def, car.gun)
+        : locomotive(body, plan.head, plan.rank)
+    const spacing = (onRing ? nose : (line.length - 1) * 2.35) - (i ? 5.14 + (i - 1) * 4.7 : 0)
     const eye = group(body, 0, i ? 2.14 : 2.24, 0)
     if (onRing) {
-      const a = -offset[i] / radius
+      const a = -(kit ? spacing : offset[i]) / radius
       root.position.set(Math.sin(a) * radius, 0.085, Math.cos(a) * radius)
       root.rotation.y = PI + a
-    } else root.position.x = offset[i]
+    } else root.position.x = kit ? spacing : offset[i]
     const b = new Batch()
     b.shade(0, 0, i ? 2.742 : 3.586, 1.614, 0.031, 0.86)
     root.add(b.build())
@@ -34,7 +43,18 @@ export function engineTrain(scene, plan, onRing = false, side = 0, honor = 0) {
       }
     body.add(marker.build('light'))
     const glowFX = glow(body, side ? 0xff4522 : 0x78eaff, 0, 1.6, 0, 0.1, 0)
-    cars.push({ root, body, cannon, eye, glow: glowFX, tip: vec(), spot: vec(), hit: 0, recoil: 0 })
+    cars.push({
+      root,
+      body,
+      cannon,
+      towers: actual?.towers,
+      eye,
+      glow: glowFX,
+      tip: vec(),
+      spot: vec(),
+      hit: 0,
+      recoil: 0,
+    })
   }
   // Both locomotives move toward the same destination on separate tracks.
   function align() {
@@ -50,8 +70,20 @@ export function engineTrain(scene, plan, onRing = false, side = 0, honor = 0) {
       c.body.rotation.z = alive ? (soft ? 0 : c.hit * 0.053) : -0.103
       c.glow.material.opacity = c.hit * 0.78
       c.glow.scale.setScalar(c.hit * 5 + 0.01)
-      if (!turret) continue
       const tgt = focus(i)
+      if (c.towers)
+        for (const gun of c.towers.values()) {
+          const here = c.root.worldToLocal(gun.yaw.getWorldPosition(vec()))
+          const d = c.root.worldToLocal(tgt.clone()).sub(here)
+          gun.yaw.rotation.y = -Math.atan2(d.z, d.x)
+          gun.pitch.rotation.z = alive
+            ? ['rocket', 'barrage', 'swarm'].includes(gun.id)
+              ? 0.48
+              : clamp(Math.atan2(d.y - 0.5, Math.hypot(d.z, d.x)), -0.36, 0.57)
+            : -0.418
+          gun.kick.position.x = -Math.max(0, 1 - (t - gun.last) * 4.8) * (soft ? 0.052 : 0.247)
+        }
+      if (!turret) continue
       const origin = turret.yaw.getWorldPosition(vec())
       const goal = c.root.worldToLocal(tgt.clone()).sub(c.root.worldToLocal(origin))
       turret.yaw.rotation.y = -Math.atan2(goal.z, goal.x)

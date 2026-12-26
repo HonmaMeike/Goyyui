@@ -1,10 +1,8 @@
+import { chart, intercept } from './itinerary.js'
+import { beginLine, nextLeg } from './line.js'
 import { audio } from './audio.js'
-import { assist } from './fleetPilot.js'
 import { travel } from './fleetState.js'
-import { Expedition } from './fleetBattle.js'
 import { depart } from './fleetHunt.js'
-import { recommendedThreat } from './huntBattle.js'
-import { unlockedRivals, rivals } from './huntData.js'
 import {
   stations,
   explored,
@@ -13,108 +11,22 @@ import {
   accessible,
   setItinerary,
   cancelItinerary,
-  copyNetwork,
   forecastLeg,
 } from './railNetwork.js'
-
-export function intercept(s, leg) {
-  const id = leg.variant % unlockedRivals(s)
-  return { id, name: rivals[id].name, level: recommendedThreat(s, id) }
-}
-export function chart(s, id) {
-  const n = s.network,
-    p = n.plan
-  if (p)
-    return {
-      path: p.path.slice(p.index - 1),
-      crew: p.crew,
-      loop: p.loop,
-      risk: p.risk,
-      advance: s.auto,
-      edit: false,
-      step: 1,
-    }
-  // Suggest a nearby unvisited station. This never auto-starts a route.
-  const bits = explored(n.lines)
-  const paths = stations.map((_, to) => pathsBetween(n.lines, n.at, to)[0]).filter(Boolean)
-  const cost = (path) => path.length + (bits & (1 << path.at(-1)) ? 10 : 0)
-  paths.sort((a, b) => cost(a) - cost(b))
-  const eclipse = id === 'eclipse' && n.at !== 7
-  const path = eclipse ? pathsBetween(n.lines, n.at, 7)[0] : paths[0]
-  return {
-    path,
-    risk: eclipse,
-    crew: false,
-    loop: false,
-    advance: s.auto,
-    edit: false,
-    step: eclipse ? path.length - 1 : 1,
-  }
-}
-// Do a real dry run of the selected leg. This is intentionally a projection:
-// same gear and crew, no optional purchases, detours or manual shots.
-export function estimate(s, m) {
-  const { path, risk, advance, step } = m
-  const p = s.network.plan
-  const from = path[step - 1],
-    to = path[step],
-    offset = step - 1
-  const key = [
-    from,
-    to,
-    offset,
-    risk,
-    advance,
-    s.stage,
-    s.wins,
-    s.network.legs,
-    s.pilot.on,
-    s.pilot.pulse,
-    s.pilot.repair,
-    p?.pick,
-  ].join(',')
-  if (m.check?.key === key) return m.check
-  const stage =
-    advance && offset
-      ? Math.min(Number.MAX_SAFE_INTEGER, s.best + offset + Number(s.stage > s.best))
-      : s.stage
-  const sample = { ...s, stage, auto: false, network: copyNetwork(s.network) }
-  const n = sample.network
-  n.plan = null
-  n.legs += offset
-  n.at = from
-  setItinerary(sample, [from, to], risk, true)
-  if (p && step === 1 && p.pick >= 0) {
-    n.plan.pick = p.pick
-    n.plan.crew = p.crew
-  }
-  const b = new Expedition(sample)
-  b.preview = true
-  const counters = { repairs: 0, pulses: 0 }
-  for (let i = 0; i < 60 * (b.limit + 1) && !b.result; i++) {
-    assist(b, s.pilot, counters)
-    b.tick(1 / 60)
-  }
-  const leg = forecastLeg(s.network, from, to, risk, offset)
-  const readout = b.result?.win ? Math.ceil((100 * b.hp) / b.kit.hp) : 0
-  m.check = {
-    key,
-    leg,
-    stage,
-    readout,
-    won: b.result?.win,
-    dps: Math.round(b.kit.dps),
-    radar: b.kit.values.radar > 0,
-  }
-  return m.check
-}
 
 export function railMap(f, id) {
   if (f.fromStation) return f.toast('先回巡航，再调度荒原铁路')
   if (f.hunt) return
+  if (f.modal?.kind === 'route' && f.stack.at(-2)?.kind === 'netMap') return f.back()
   f.open('netMap', chart(f.s, id), f.modal?.kind === 'route')
 }
 function go(f) {
+  beginLine(f.s)
+  f.s.line.standby = false
+  if (f.stationDoor === 'network') {
+    f.savePoint()
+    return f.host.takeTrain()
+  }
   f.stopped = false
   f.battle.start()
   f.go('fight')
@@ -147,8 +59,13 @@ export function lineCommand(f, cmd, id) {
   switch (cmd) {
     case 'netMap':
       return railMap(f, id)
-    case 'netSeven':
-      return f.open('route', { stage: b.stage }, true)
+    case 'netSeven': {
+      const leg =
+        m?.kind === 'netMap' && !p && m.path.length > 1
+          ? forecastLeg(s.network, m.path[0], m.path[1], m.risk)
+          : nextLeg(s)
+      return f.open('route', { stage: m?.difficulty ?? s.stage, leg })
+    }
     case 'netBook':
       return f.open('netBook', { id: s.network.at })
     case 'netPage':
@@ -166,11 +83,20 @@ export function lineCommand(f, cmd, id) {
       if (p) return f.open('netCancel')
       return
     case 'netStop':
-      if (m?.kind !== 'netCancel' || !cancelItinerary(s)) return
-      if (m.stage) travel(s, m.stage, m.advance)
-      go(f)
-      return f.toast('行程结束 · 已保留 ' + stations[s.network.at].name + ' 的到站记录')
+      if (m?.kind !== 'netCancel' || !p) return
+      if (m.stage) {
+        if (!travel(s, m.stage, m.advance)) return
+        return go(f)
+      }
+      cancelItinerary(s)
+      s.line.standby = true
+      f.stationDoor = 'network'
+      f.battle.start()
+      f.savePoint()
+      f.close()
+      return railMap(f)
     case 'netContinue':
+      if (f.stationDoor === 'network') return f.host.takeTrain()
       f.stopped = false
       f.go('fight')
       if (b.waiting) f.open('netSignal')
@@ -182,7 +108,13 @@ export function lineCommand(f, cmd, id) {
       f.close()
       f.stopped = false
       f.savePoint()
-      if (duel) return depart(f, duel.id, duel.level, true)
+      if (duel) {
+        if (b.ride) {
+          s.line.duel = { id: duel.id, level: duel.level, state: 'active' }
+          b.ride.incoming = { id: duel.id, name: duel.name, engaged: true, left: 0 }
+        }
+        return depart(f, duel.id, duel.level, true)
+      }
       f.refresh()
       f.host.resumeClock()
       return audio.fx('ding')
@@ -252,7 +184,7 @@ export function lineCommand(f, cmd, id) {
       break
     case 'netGo':
       if (!setItinerary(s, m.path, m.risk, m.crew, m.loop)) return f.toast('请先选一条连通的线路')
-      s.auto = m.advance
+      travel(s, m.difficulty ?? s.stage, m.advance)
       s.pilot.retryIn = 0
       return go(f)
     default:

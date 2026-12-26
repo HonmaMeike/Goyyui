@@ -40,7 +40,7 @@ try {
   const s = (await state()).profile
   assert(validFleet(s))
   assert.equal(s.freight.lastTx, id)
-  assert.equal(s.format, 10)
+  assert.equal(s.format, 11)
   for (const [k, v] of Object.entries(reward)) {
     assert.equal(k === 'coins' ? s.coins : s.freight[k], (k === 'coins' ? data.coins : data.freight[k]) + v)
   }

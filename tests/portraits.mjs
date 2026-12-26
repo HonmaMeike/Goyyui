@@ -98,6 +98,7 @@ try {
     await gallery.waitFor({ state: 'hidden' })
   }
   await page.setViewportSize({ width: 568, height: 320 })
+  await ui('log-rail')
   await ui('sprint')
   await page
     .locator('#veil')
@@ -120,6 +121,7 @@ try {
   await page.setViewportSize({ width: 380, height: 460 })
   await fit('#sheet')
   await ui('resume')
+  await ui('log-rail')
   await ui('start-rail')
   await page.locator('#radioBadge').waitFor()
   for (const [i, [width, height]] of sizes.entries()) {

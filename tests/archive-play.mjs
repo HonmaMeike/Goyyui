@@ -88,7 +88,7 @@ try {
       re,
     )
   }
-  const net = '[data-ui="network"]'
+  const net = '[data-ui="network"].st-dock'
   await p.waitForFunction(() => document.querySelector('#st-world')?.width > 320)
   assert(!(await p.locator('.st-still').count()))
   await screen('station')
@@ -159,7 +159,8 @@ try {
   await p.reload()
   await text(net, /幸存者都市 · 2\/8/)
   note('Offline signal preserved after reload, rescue choice and arrival at survivor city')
-  await ui('hunt')
+  await ui('network')
+  await game('htBoard')
   await game('htTactic', 1)
   await game('htStart')
   await game('htSpeed')
@@ -171,7 +172,7 @@ try {
   await game('rigPart', 0)
   await screen('part')
   await p.reload()
-  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /1 \/ 6/)
+  assert.match(await p.locator(net).getAttribute('aria-label'), /1 \/ 6/)
   const f = await grab(),
     save = join(d, 'direct-save.json')
   await f.saveAs(save)
@@ -181,7 +182,7 @@ try {
   const before = JSON.parse(await readFile(save, 'utf8')).fleet.run.data
   assert.equal(before.network.saved, 1)
   assert.equal(before.network.at, 1)
-  assert.equal(before.format, 10)
+  assert.equal(before.format, 11)
   assert.equal(before.home.crew[0].story, 2)
   assert(before.home.crew[0].worn)
   assert(before.home.crew[0].xp > 0)
@@ -195,7 +196,7 @@ try {
   await p.context().close()
   p = await clean(390, 844)
   await p.goto(home)
-  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /0 \/ 6/)
+  assert.match(await p.locator(net).getAttribute('aria-label'), /0 \/ 6/)
   await ui('log-rail')
   const [picker] = await Promise.all([p.waitForEvent('filechooser'), ui('import-rail')])
   await picker.setFiles(save)
@@ -204,7 +205,7 @@ try {
   await ui('restore-rail')
   await p.locator('.saveStatus.confirmed').waitFor()
   await p.reload()
-  assert.match(await p.locator('[data-ui="hunt"]').getAttribute('aria-label'), /1 \/ 6/)
+  assert.match(await p.locator(net).getAttribute('aria-label'), /1 \/ 6/)
   await text(net, /幸存者都市 · 2\/8/)
   const after = JSON.parse(await readFile(await (await grab()).path(), 'utf8')).fleet.run.data
   for (const k of [
@@ -229,8 +230,7 @@ try {
   await screen('reply')
   await p.goto(home)
   const arena = (id) => ck('[data-ar="' + id + '"]')
-  await ui('arena')
-  await arena('mode:boss')
+  await ui('boss')
   await arena('start')
   await arena('engage')
   await p.waitForFunction(() => parseInt(document.querySelector('#ar-timer')?.textContent) < 58, null, {
@@ -241,9 +241,11 @@ try {
   await arena('home')
   await p.locator('[data-ui="arena"]').waitFor({ state: 'visible' })
   await p.reload()
-  assert.match(await p.locator('[data-ui="arena"]').innerText(), /续战/)
-  await ui('arena')
-  assert(await p.locator('[data-ar="arrange"]').isDisabled())
+  assert.match(await p.locator('[data-ui="boss"]').innerText(), /续战/)
+  await ui('boss')
+  const lockedGarage = p.locator('[data-ar="garage:engine"]')
+  assert((await lockedGarage.count()) > 0)
+  for (const entry of await lockedGarage.all()) assert(await entry.isDisabled())
   await arena('start')
   await text('[data-ar="engage"]', /继续战斗/)
   await screen('resuming')

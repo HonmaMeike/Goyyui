@@ -54,7 +54,7 @@ function details() {
     action = btn('update-download', app ? '下载更新 · ' + mb(size) : '下载离线包 · ' + mb(size), 'exportFile')
     tip = app
       ? '下载后会核对文件、包名、版本和签名。安装前还需你确认。'
-      : '请先导出主线与巡航进度。解压新版后打开 Rail.html，必要时导入存档。'
+      : '请先从车站存档页导出完整备份。解压新版后打开 Rail.html，必要时导入存档。'
   } else if (state === 'ready') {
     action = permission
       ? btn('update-install', '安装更新', 'check')

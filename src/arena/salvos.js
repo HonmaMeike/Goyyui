@@ -887,6 +887,7 @@ export function salvos(view) {
     redirect = rivals && !rivals.hp[id] ? goal(unit.focus) : null
     const dir = q.clone().sub(p).normalize(),
       [R, U] = framePlane(dir)
+    if (!soft) view.ordnance.field?.cannon(shot, g, p, q, R, U, heroCenter, allies)
     muzzleEffects(p, q, g, k, age, dir, R, U)
     if (time >= 0) visualShots[k](p, q, time, g, dir, R, U)
   }
@@ -918,9 +919,10 @@ export function salvos(view) {
         ink.stroke(p, add(p, 4.74 + 0.439 * i, 0.3, 1.733), 0.069, 0x72efff, 0.932, 0.171, 0)
       }
     }
-    arsenal(f, t, world, core, hull, reducedFX)
+    arsenal(f, t, world, core, hull, reducedFX, soft)
   }
   const arsenal = bossArsenal({
+    field: view.ordnance.field,
     ink,
     vapor,
     ray,

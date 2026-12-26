@@ -1,3 +1,7 @@
+import { quickCommand } from './quickUpgradeUI.js'
+import { beginLine, carryMemories } from './line.js'
+import { rideSummary } from './lineBattle.js'
+import { rideCommand, updateRadio, rideEvent } from './lineHud.js'
 import { dormCommand, dormDialog, DecorDrag, showDesign } from './dormEditor.js'
 import { attachJournal, journalCommand, journalKey } from './companionDesk.js'
 import { updateSupport, castFlash } from './supportUI.js'
@@ -7,7 +11,7 @@ import { networkPin } from './networkUI.js'
 import { stations, weatherTypes, clockAt } from './railNetwork.js'
 import { weatherAt, signalTitle } from './roadEvents.js'
 import { changeDetail } from './graphics.js'
-import { huntCommand, leaveHunt } from './fleetHunt.js'
+import { huntCommand, leaveHunt, pursueOrder } from './fleetHunt.js'
 import { cockpit, instruments } from './huntUI.js'
 import { RewardSession, adState, hasLedger, resumePendingClock } from './gameRewards.js'
 import { stock, useFuel, useRepair, supplyText, policy } from './fleetSupply.js'
@@ -157,6 +161,11 @@ export class Fleet {
     this.fromStation = host.fromStation
     if (this.fromStation) this.page = 'garage'
     const { gap, report } = settleAbsence(this.s)
+    if (!this.fromStation && !slot.message) carryMemories(this.s, host.archive)
+    if (host.departure && !slot.message) {
+      this.s.line.standby = false
+      beginLine(this.s)
+    }
     this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
     this.world = new FleetWorld(this.battle, host.camera)
     if (!this.fromStation) audio.prepare(['gun-burst', 'wind' + this.s.arena.owned.head, 'hurt'])
@@ -195,7 +204,7 @@ export class Fleet {
     })
     this.rewards = new RewardSession(this)
     this.render()
-    if (gap && !slot.message) this.savePoint()
+    if ((gap || host.departure) && !slot.message) this.savePoint()
     if (slot.message) this.open('settings')
     else if (this.fromStation) {
       if (report) this.toast(`值守完成 ${report.wins} 胜 · 巡航收益可随时领取`)
@@ -211,6 +220,8 @@ export class Fleet {
       !!this.stationDoor ||
       this.fromStation ||
       this.stopped ||
+      !!this.suspended ||
+      (!!this.battle.ride && (this.page !== 'fight' || !!this.modal)) ||
       this.battle.waiting ||
       (this.battle.leg && !this.battle.leg.crew && (this.page !== 'fight' || !!this.modal)) ||
       this.stack.some((m) => m.kind === 'dmEdit' || m.kind.startsWith('net') || m.kind.startsWith('cm')) ||
@@ -309,16 +320,18 @@ export class Fleet {
     const back = $('.fHome')
     const label =
       page === 'fight'
-        ? '主菜单'
+        ? '回车站'
         : page === 'range' && this.stationDoor !== 'range'
           ? '回车库'
           : this.stationDoor
-            ? '回车站'
+            ? this.stationDoor === 'arena'
+              ? '回备战'
+              : '回车站'
             : this.fromStation
-              ? '回主线'
+              ? '回旧线'
               : '回巡航'
     back.dataset.f = page === 'fight' ? 'home' : 'returnBattle'
-    back.setAttribute('aria-label', page === 'fight' ? '返回主菜单' : label)
+    back.setAttribute('aria-label', page === 'fight' ? '返回车站' : label)
     setHTML(back, icon(page === 'fight' ? 'home' : 'back', 19) + `<span>${label}</span>`)
     this.hud
       .querySelectorAll('.fNav button')
@@ -326,7 +339,7 @@ export class Fleet {
         n.setAttribute('aria-pressed', String((page === 'range' ? 'garage' : page) === n.dataset.id)),
       )
     if (page === 'hunt') el.innerHTML = cockpit(this.hunt)
-    else if (page === 'fight') el.innerHTML = arena(s, this.showDuty, this.host.storyStage)
+    else if (page === 'fight') el.innerHTML = arena(s, this.showDuty)
     else if (page === 'garage')
       el.innerHTML = garage(s, this.car, this.look, canUndoFit(s, this.fitChange), this.fromStation)
     else if (page === 'range') el.innerHTML = rangePage(this.rangeGun, this.rangeMod, this.slowMo)
@@ -385,6 +398,11 @@ export class Fleet {
     this.host.camera.release()
     this.host.camera.free = false
     if (page === 'fight') {
+      if (!this.battle.ride && !this.fromStation && !this.slot.message) {
+        beginLine(this.s)
+        this.battle.start()
+        this.savePoint()
+      }
       this.fromStation = false
       this.stationDoor = ''
     }
@@ -396,6 +414,7 @@ export class Fleet {
   returnToBattle() {
     if (this.hunt) return this.hunt.pause(true)
     if (this.page === 'range' && this.stationDoor !== 'range') return this.go('garage')
+    if (this.stationDoor === 'arena') return this.host.returnGarage()
     if (this.stationDoor) return this.host.menu()
     if (!this.fromStation) return this.go('fight')
     this.close()
@@ -461,6 +480,7 @@ export class Fleet {
   back() {
     if (this.rewards?.locked) return
     if (this.modal?.kind === 'htEnd') return leaveHunt(this)
+    if (this.stationDoor === 'network' && this.stack.length === 1) return this.host.menu()
     if (this.stack.length > 1) {
       this.stack.pop()
       this.drawModal()
@@ -560,6 +580,9 @@ export class Fleet {
     audio.unlock()
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
     if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
+    if (f === 'rapid') return quickCommand(this, button)
+    if (f === 'ride') return rideCommand(this, id)
+    if (f === 'close' && this.stationDoor === 'network') return host.menu()
     if (f.startsWith('dm')) return dormCommand(this, f, id)
     if (f.startsWith('cm')) return journalCommand(this, f, id)
     if (f === 'callCrew') {
@@ -613,9 +636,9 @@ export class Fleet {
         this.close()
         return host.menu()
       case 'story':
+        if (this.fromStation) return this.returnToBattle()
         this.close()
-        this.savePoint()
-        return host.story()
+        return this.go('fight')
       case 'sprint':
         this.close()
         this.savePoint()
@@ -697,7 +720,7 @@ export class Fleet {
         return this.toast('已导入远征存档')
       }
       case 'routes':
-        if (id === undefined && s.network.plan) return railMap(this)
+        if (id === undefined) return railMap(this)
         return this.open('route', { stage: b.stage })
       case 'fitNext':
         this.car =
@@ -710,7 +733,15 @@ export class Fleet {
       case 'travel': {
         const push = f === 'pioneer'
         if (s.network.plan) return this.open('netCancel', { stage: push ? s.best + 1 : n, advance: push })
+        const plan = this.stack.at(-2)
+        if (plan?.kind === 'netMap') {
+          plan.difficulty = push ? s.best + 1 : n
+          plan.advance = push
+          return this.back()
+        }
         if (b.jump(push ? s.best + 1 : n, push)) {
+          beginLine(s)
+          b.start()
           this.stopped = false
           this.close()
           this.savePoint()
@@ -742,7 +773,7 @@ export class Fleet {
         s.pilot.retryIn = 0
         this.savePoint()
         this.refresh()
-        return this.toast(s.auto ? '胜利后自动挑战新关卡' : '留在本关巡航')
+        return this.toast(s.auto ? '胜利后逐步增难' : '保持难度继续行驶')
       case 'pause':
         if (b.waiting) return this.open('netSignal')
         this.stopped = !this.stopped
@@ -1113,6 +1144,7 @@ export class Fleet {
     }
     if (/^Digit[1-6]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
     if (this.page === 'fight') {
+      if (code === 'KeyF') return rideCommand(this, 'tow')
       if (code === 'KeyC') return this.toggleDuty()
       if (code === 'KeyG' && !this.paused) {
         if (!callSupport(this.battle) && this.s.home.lead !== null && !this.battle.usedSupport)
@@ -1122,10 +1154,12 @@ export class Fleet {
       const button = {
         KeyP: '[data-f="pause"]',
         KeyQ: '[data-id="pulse"]',
+        Space: '[data-id="pulse"]',
         KeyE: '[data-id="repair"]',
         KeyR: '[data-f="routes"]',
         KeyT: '[data-f="tactics"]',
-        KeyA: '#pilotPin',
+        KeyA: '[data-id="auto"]',
+        KeyI: '#pilotPin',
       }[code]
       if (button) {
         e.preventDefault()
@@ -1135,8 +1169,9 @@ export class Fleet {
   }
   event(key, data) {
     this.world.event(key, data)
+    rideEvent(this, key, data)
     if (key === 'support' && this.page === 'fight' && !this.modal)
-      castFlash(this.view, data, this.world.still)
+      castFlash(this.view, data, this.world.still, this.world.cars, this.s.cars)
     if (key === 'signal') {
       this.release()
       this.host.camera.release()
@@ -1148,9 +1183,10 @@ export class Fleet {
     if (key === 'responded') {
       this.savePoint()
       this.poll = 0
-      if (data.crew && this.page === 'fight' && !this.modal) this.toast('电台托管 · ' + signalTitle(data))
+      if (data.crew && !this.battle.ride && this.page === 'fight' && !this.modal)
+        this.toast('电台托管 · ' + signalTitle(data))
     }
-    if (key === 'charged' && this.page === 'fight' && !this.modal) this.toast('雷暴蓄能 · 脉冲已就绪')
+    if (key === 'charged' && this.page === 'fight' && !this.modal) this.toast('雷暴蓄能 · 主炮已就绪')
     if (key === 'eclipse' && this.page === 'fight' && !this.modal) this.toast('日轮过载 · 重击加速')
     if (key === 'result') {
       accrue(this.s, Date.now(), this.battle.kit.perMin)
@@ -1272,6 +1308,15 @@ export class Fleet {
     const leg = b.leg,
       sky = leg && weatherTypes[leg.sky]
     updateSupport(b, this.paused)
+    const auto = $('[data-f="ride"][data-id="auto"]'),
+      park = $('[data-f="ride"][data-id="park"]')
+    const control = s.line.auto
+    setAttr(auto, 'aria-pressed', String(control))
+    setHTML(auto, icon('pilot', 18) + (control ? '自动' : '手动'))
+    setAttr(park, 'aria-pressed', String(s.line.standby))
+    setAttr(park, 'aria-label', s.line.standby ? '恢复连续行驶' : '到站停车')
+    setHTML(park, icon(s.line.standby ? 'play' : 'train', 18) + (s.line.standby ? '连续开' : '到站停'))
+    updateRadio(this)
     const network = $('#nwEntry')
     network.dataset.f = b.waiting ? 'netSignal' : 'netMap'
     network.classList.toggle('nwCall', b.waiting)
@@ -1297,9 +1342,12 @@ export class Fleet {
     text('#fCount', b.defeated + '/' + b.wave.length)
     text(
       '#fLocation',
-      leg ? `${b.stage} · ${stations[leg.to].name}` : `巡航 ${b.stage} · ${stageName(b.stage)}`,
+      leg ? `第${leg.serial + 1}程 · ${stations[leg.to].short}` : `巡航 ${b.stage} · ${stageName(b.stage)}`,
     )
-    $('.fArea').classList.toggle('fBoss', isBoss(b.stage))
+    $('.fArea').classList.toggle(
+      'fBoss',
+      b.wave.some((e) => e.kind === 'queen'),
+    )
     $('.fHealth').classList.toggle('fLow', b.hp / b.kit.hp < 0.35)
     meter('#fHPbar', b.hp / b.kit.hp)
     meter('#fShield', b.shield / b.kit.hp)
@@ -1314,7 +1362,7 @@ export class Fleet {
             ? b.result.win
               ? '胜利'
               : '整备中'
-            : '剩余 ' + Math.ceil(b.limit - b.time) + ' 秒',
+            : '剩余 ' + Math.max(0, Math.ceil(b.limit - b.time)) + ' 秒',
     )
     text('#fTip', currentTip(s, b))
     text('#fBank', activeHint(s))
@@ -1357,6 +1405,7 @@ export class Fleet {
     const b = this.battle
     if (this.modal?.task) activityTick(this, dt)
     if (!this.paused) {
+      if (b.time >= 0.6 && pursueOrder(this)) return
       const live = this.s.pilot.on && !this.modal && this.page === 'fight'
       // Avoid rearranging posts, spending or sending people away under a
       // player's fingers in a management screen or confirmation dialog.
@@ -1385,8 +1434,11 @@ export class Fleet {
         if (this.s.pilot.on) assist(b)
         b.tick(dt)
         if (b.waiting) break
+        if (b.ride && b.result && b.breakTime <= 0 && this.s.line.standby) return this.host.menu()
+        if (b.ride?.incoming?.left === 0 && !b.result) return rideCommand(this, 'engage')
       }
     }
+    if (b.ride && !this.paused) updateRadio(this)
     this.poll -= dt
     if (this.poll <= 0) {
       accrue(this.s, Date.now(), b.kit.perMin)
@@ -1424,8 +1476,11 @@ export class Fleet {
     const live = !inUpdates && !this.paused && (!this.modal || this.modal.kind === 'idle')
     const { gap, report } = settleAbsence(this.s, Date.now(), live)
     if (report) {
-      if (report.wins || report.losses) this.battle.start()
-      else this.battle.refit()
+      if (report.wins || report.losses) {
+        if (this.s.line.active && !this.s.line.standby && this.page === 'fight' && !this.stationDoor)
+          beginLine(this.s)
+        this.battle.start()
+      } else this.battle.refit()
       this.render(true, !!(report.swaps || report.upgrades))
     } else this.refresh()
     if (gap) this.savePoint()
@@ -1443,6 +1498,7 @@ export class Fleet {
       dialog: this.modal?.kind || '',
       paused: this.paused,
       profile: this.s,
+      ride: rideSummary(b),
       locomotive: this.world.cars[0]?.main?.index,
       firing: this.world.round?.k,
       activity: this.modal?.task,

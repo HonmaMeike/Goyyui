@@ -1,4 +1,5 @@
 import { Batch, group, place, PI, vec, rand } from './scene.js'
+import { titan } from './railTitan.js'
 import { machineSun } from './sunEngine.js'
 import { bug } from './railArt.js'
 import { hazards, regions, weatherHigh, barrier } from './fleetRoutes.js'
@@ -178,8 +179,20 @@ function halo(root, color, r, y) {
   return place(root, b.build('light'))
 }
 export const foeKey = (e) =>
-  e.warden ? 'sun' : e.wing ? 'wing' : e.kind === 'queen' ? 'queen-' + e.region : e.kind
+  e.special === 'titan'
+    ? 'titan'
+    : e.warden
+      ? 'sun'
+      : e.wing
+        ? 'wing'
+        : e.kind === 'queen'
+          ? 'queen-' + e.region
+          : e.kind
 export function makeFoe(parent, e) {
+  if (e.special === 'titan') {
+    const model = titan(parent)
+    return { root: model.root, torso: model.body, limbs: [], model }
+  }
   if (e.warden || e.wing) return machineSun(parent, !!e.wing)
   const boss = e.kind === 'queen',
     kind = boss ? regions[e.region].enemy : e.kind
@@ -223,7 +236,9 @@ export function animateBoss(b, e, m, still) {
   if (e.exposed > 0) return '破绽 +18%'
   if (shield)
     return ['marsh', 'hive'].includes(e.region) ? '减伤 ' + Math.round(shield * 100) + '%' : '点选破盾'
-  return regions[e.region].boss + (e.rage ? ' +' + e.rage * 30 + '%' : '')
+  return (
+    (e.special === 'hive' ? '荒原母巢' : regions[e.region].boss) + (e.rage ? ' +' + e.rage * 30 + '%' : '')
+  )
 }
 
 // Keep weather away from the train silhouette. The heavy effects disappear

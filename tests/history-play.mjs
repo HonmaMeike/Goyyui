@@ -6,7 +6,8 @@ import { play } from './play.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { gearDefaults, gearTickets } from '../src/fleetGear.js'
-import { validFleet } from '../src/fleetSave.js'
+import { beginLine } from '../src/line.js'
+import { migrateFleet, validFleet } from '../src/fleetSave.js'
 const root = 'http://127.0.0.1/?inspect'
 function contains(live, old, k = '') {
   if (old && !Array.isArray(old) && typeof old === 'object') {
@@ -24,6 +25,7 @@ function diff(live, old) {
   }
 }
 const history = [
+  ['1.1.0', 'cc5c2c3e8373844b4352f8157374a697e1fe9c3f99e8654e228a613bb677abcd'],
   ['0.9.0', '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372'],
   ['0.8.0', '2c4571689ce45db07c867b1cf793e69d336ce17041ee8414c3a5e70b272a0761'],
   ['0.6', 'e5baee6cbb69621f24b6022a65f4b30ee505bc181380c59872516779c99d193c'],
@@ -35,7 +37,7 @@ const history = [
 for (const [version, expected] of history) {
   const tag = version === '0.6' ? 'v0.6.0' : version === '0.7.3' ? 'v0.7.3-adtest.1' : 'v' + version
   const previous = execFileSync('git', ['show', 'refs/tags/' + tag + ':dist/Rail.html'], {
-    maxBuffer: 24 * 1024 * 1024,
+    maxBuffer: 48 * 1024 * 1024,
   })
   assert.equal(createHash('sha256').update(previous).digest('hex'), expected, tag)
   const { browser, p, errors, select, ui, state, wait, dir } = await play({ actionTimeout: 22000 })
@@ -44,7 +46,9 @@ for (const [version, expected] of history) {
       select('[data-f="' + name + '"]' + (id === undefined ? '' : '[data-id="' + id + '"]'))
     const before = (r) => r.fulfill({ body: previous, contentType: 'text/html; charset=utf-8' })
     await p.route(root, before)
-    const blob = readFileSync('tests/fixtures/rail-fleet-' + version + '.json')
+    const blob = readFileSync(
+      'tests/fixtures/rail-fleet-' + (version === '1.1.0' ? '0.9.0' : version) + '.json',
+    )
     const s = JSON.parse(blob).run.data
     await p.clock.setFixedTime(new Date(s.lastAt))
     await p.goto(root)
@@ -62,7 +66,7 @@ for (const [version, expected] of history) {
     })
     await wait('!s.dialog && s.paused', 25000)
     const old = (await state()).profile
-    assert.equal(old.format, s.format)
+    assert.equal(old.format, version === '1.1.0' ? 10 : s.format)
     diff(old, s)
     await cmd('home')
     await p.unroute(root, before)
@@ -76,9 +80,11 @@ for (const [version, expected] of history) {
     })
     await wait('s.fleet && s.paused', 25000)
     const live = (await state()).profile
-    assert.equal(live.format, 10)
+    assert.equal(live.format, 11)
     assert(validFleet(live))
-    diff(live, old)
+    const departed = migrateFleet(structuredClone(old))
+    beginLine(departed)
+    diff(live, departed)
     if (!s.gear) assert.deepEqual(live.gear, gearDefaults())
     if (!s.freight) {
       assert.equal(live.freight.alloy, 0)

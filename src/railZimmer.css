@@ -105,6 +105,29 @@
   z-index: -1;
   border-block: 2px solid var(--beam);
 }
+.cmCut:not(.simple)::before {
+  background:
+    linear-gradient(101deg, transparent 38%, #051326a1 47%, #051326 76%, transparent 98%),
+    repeating-linear-gradient(114deg, transparent 0 9px, #0c2344ce 10px 15px, transparent 16px 32px),
+    radial-gradient(ellipse at 27% 64%, var(--beam) 10%, #1f3965 52%, #06152dd9 75%);
+}
+.cmCut:not(.simple) .fArt {
+  background: radial-gradient(circle at 50% 51%, #fffcf4 0, var(--beam) 69%, transparent 70%);
+}
+.cmCut:not(.simple) small::after {
+  content: '';
+  display: block;
+  margin-top: 0.18em;
+  width: 118%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--beam), #fff, transparent);
+  box-shadow: -10px 3px 8px -2px var(--beam);
+}
+.cmCut:not(.simple) b {
+  text-shadow:
+    0 0 8px color-mix(in srgb, var(--beam) 44%, transparent),
+    0 2px 4px #010917;
+}
 .cmCut::after {
   background: linear-gradient(100deg, transparent 36%, #ffffff66, transparent 64%) 100% 0/250% 100%;
   z-index: 1;

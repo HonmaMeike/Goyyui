@@ -1,5 +1,7 @@
+import { upgradeLink } from './quickUpgradeUI.js'
 import { recordOf, levelOf } from './companions.js'
 import { supportButton } from './supportUI.js'
+import { lineRadio } from './lineHud.js'
 import { arrivalRibbon, travelTip } from './networkUI.js'
 import { rigAt, routeNames, partUsed, partLimit } from './fleetArsenal.js'
 import { stock, alloyDiscount } from './fleetSupply.js'
@@ -109,7 +111,7 @@ export const navItems = [
 export function shell() {
   return `<div class="fShell">
  <header class="fTop">
- <button class="fHome" data-f="home" aria-label="返回主菜单"></button>
+ <button class="fHome" data-f="home" aria-label="返回车站"></button>
  <button class="fWallet" data-f="wallet" aria-label="查看货币和获取方式">${Object.keys(units)
    .map((k) => currency(k))
    .join('')}</button>
@@ -152,17 +154,17 @@ function dutyBoard(s, visible) {
   </div>`
 }
 
-export function arena(s, showDuty, storyStage) {
+export function arena(s, showDuty) {
   return `<div class="fArena">
   <div class="fBattleTop">
    <div class="fHealth fGlass"><span class="fLoc">${icon('train', 22)}</span><span class="fGauge"><span><strong id="fLv"></strong><small id="fHP"></small></span><span class="fBar"><i id="fHPbar"></i><i id="fShield"></i></span></span></div>
-   <button class="fArea fGlass" data-f="routes" id="vWeatherPin" aria-label="巡航地图与选关">
+   <button class="fArea fGlass" data-f="routes" id="vWeatherPin" aria-label="铁路地图与行程">
      <span id="fWeather"></span><span class="fGauge"><span><strong id="fLocation"></strong><small id="fCount"></small></span><span class="fBar"><i id="fProgress"></i></span></span>${icon('arrow', 16)}
    </button>
    <div class="fToggles vWayTools">
-     <button class="fGlass storyJump" data-f="story">${icon('route', 17)}主线 · 第${storyStage}程</button>
+     <button class="fGlass storyJump" data-f="ride" data-id="auto" title="列车长自动使用主炮和抢修 · A"></button>
      <button data-f="tactics" class="fGlass" aria-label="战术、编组与值班">${icon('formation', 18)}战术</button>
-     <button class="fGlass" id="pilotPin" data-f="pilot" title="智能值守 · A">${icon('pilot', 18)}值守<i></i></button>
+     <button class="fGlass" id="pilotPin" data-f="pilot" title="挂机值守 · I">${icon('timer', 18)}挂机<i></i></button>
      <button data-f="speed" class="fGlass" aria-label="切换战斗速度"></button>
      <button class="fGlass" data-f="pause" aria-label="暂停战斗"></button>
    </div>
@@ -174,9 +176,10 @@ export function arena(s, showDuty, storyStage) {
       <button class="fGlass" data-f="netMap" id="nwEntry" aria-label="荒原铁路"></button>
       <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
     </div>
-    <button class="fGlass htEntry" data-f="htBoard" aria-label="钢铁追猎">${icon('shot', 19)}追猎</button>
+    <button class="fGlass htEntry" data-f="ride" data-id="park" aria-label="到站停车"></button>
     ${cameraTools()}
   </div>
+  ${lineRadio()}
   ${dutyBoard(s, showDuty)}
   <div id="fResult" hidden></div>
   <div class="fBattleBar">
@@ -191,7 +194,7 @@ export function resultRibbon(b) {
   if (b.result.arrival) return arrivalRibbon(b)
   const { win, first, reward, stage, timeout } = b.result
   return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${first ? 5 : 1}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
- <span>${win ? money(reward) + (b.result.duty?.people ? ` · ${b.result.duty.levels.length ? b.result.duty.levels.length + ' 人升级' : '值班经验 +' + b.result.duty.earned}` : '') : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '转至第 ' + b.s.stage + ' 关巡航'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
+ <span>${win ? money(reward) + (b.result.duty?.people ? ` · ${b.result.duty.levels.length ? b.result.duty.levels.length + ' 人升级' : '值班经验 +' + b.result.duty.earned}` : '') : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '难度降至 ' + b.s.stage} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
 }
 export function liveRow(t, ability) {
   if (ability) {
@@ -213,7 +216,7 @@ export function currentTip(s, b) {
       ? '车库有空炮位 · 可免费装炮'
       : '去车库把车头升至 Lv.3，加装第二炮'
   if (b.region !== 'rust' && weatherHigh(b.time)) return regionAt(b.stage).weather + '生效中 · 点地图看对策'
-  return s.auto ? '胜利后自动前进' : '留在本关重复作战'
+  return s.auto ? '胜利后提升难度' : '保持难度继续行驶'
 }
 export function activeHint(s) {
   if (s.idleMs >= capacity) return '已满'
@@ -341,7 +344,7 @@ export function slotPanel(s, id, index, batch = false) {
   }
   const rig = rigAt(s, id, index)
   return `<div class="geSlot"><span>${index + 1} 号炮位 <b>Lv.${compact(level)}</b><small>伤害 +${compact((level - 1) * 7)}%</small></span>${n > 0 ? step(1) : head.lv >= ceiling(s, 'car', head.lv) ? action('engineering', '工程 ' + ranks[upgradeRank('car', level + 1)].name, 'lock', 'fSmall') : action('slotRaise', '升车头 Lv.' + (head.lv + 1), 'train', 'fSmall', info)}
-  ${batch && n > 1 ? step(n) : ''}</div>${extra}
+  ${batch && n > 1 ? step(n) : ''}${n > 1 ? upgradeLink('slot', '升满', id, index) : ''}</div>${extra}
  <button class="rigAccess" data-f="rigOpen" ${info}>${icon('tune', 16)} 武器进化 · ${routeNames[rig.route]}<span>组件 ${partUsed(rig.parts)} / ${partLimit(level)} ${icon('arrow', 15)}</span></button>`
 }
 function starControl(s, c) {
@@ -422,7 +425,8 @@ export function garage(s, id, look, undo = false, fromStation = false) {
         'fRefit ' + (c.lv >= 3 && !refit ? 'fReady' : ''),
       ),
       empty = c.mounts.findIndex((o) => !o.gun)
-    body = `<div class="fGrow">
+    body = `<div class="quTray">${upgradeLink()}${engine ? upgradeLink('engine', '车头升满') : upgradeLink('car', '本节升星', id)}${upgradeLink('rack', '本车炮位', id)}</div>
+   <div class="fGrow">
    <div class="fPowerLine">${icon('train', 17)}<b>车头 Lv.${head}</b><span>${c.lv > head ? '保留原星级 · 再升需车头 Lv.' + (c.lv + 1) : id === 'engine' ? '牵引上限 · 车厢 ★' + head + ' / 炮位 Lv.' + head : '本车可升至 ★' + cap}</span></div>
    <div class="fRow"><b>${carBonus(s, c)}</b><small>${engine ? '下级' : '下星'} ${carBonus(s, { ...c, lv: c.lv + 1 })}</small></div>
    ${engine ? '' : starControl(s, c)}
@@ -531,7 +535,7 @@ export function roster(s, f) {
   <div class="fRosterCount"><span>已招募 <b>${countCrew(s)} / 80</b></span>
    <span>在岗 ${posts(s).filter((t) => t.person !== null).length} / ${posts(s).length}</span>
    <button data-f="mail">${icon('journal', 15)} 来信 ${s.mail.length}</button>
-   <button class="cmAll" data-f="cmIndex">${icon('heart', 16)} 手记</button><span id="fShowing"></span></div>
+   ${upgradeLink('crew', '一键突破')}<button class="cmAll" data-f="cmIndex">${icon('heart', 16)} 手记</button><span id="fShowing"></span></div>
   <div class="fScroll fGrid" id="fCrewGrid"></div></div>`
 }
 export function rosterTiles(s, choices) {
@@ -632,5 +636,5 @@ export function storePage(s, tab) {
  <div class="fStation"><div><h2>${['整备补给站', '乘务专列礼包', '模拟充值体验'][tab]}</h2><p>${['用星晶换券，或用铆币攒信章定向邀请。', '免费补给每天按本机日期刷新。', '仅限本机试玩，不扣费，无真实订单。'][tab]}</p></div>${[72, 76, 74].map((id) => portrait(id)).join('')}</div>
  ${tab === 2 ? '' : `<button type="button" class="spEntry" data-f="supply" data-id="daily">${icon('chest', 26)}<span><b>每日补给箱</b><small>免费礼包 · 物资仓${activePlacement('daily') ? ' · 可选视频奖励' : ''}</small></span>${icon('arrow', 20)}</button>`}
  <div class="fOffers">${tab === 2 ? packs : offers}</div>
- ${tab === 2 ? `<p class="fNote fSim">星晶也可以通过闯关、每日礼包和任务获得。${s.orders ? `已模拟 ${s.orders} 次，最近一次获得 ${s.lastPack} 星晶。` : ''}</p>` : ''}</div>`
+ ${tab === 2 ? `<p class="fNote fSim">星晶也可以通过战斗、每日礼包和任务获得。${s.orders ? `已模拟 ${s.orders} 次，最近一次获得 ${s.lastPack} 星晶。` : ''}</p>` : ''}</div>`
 }

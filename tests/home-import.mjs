@@ -75,7 +75,7 @@ try {
   await send(raw)
   await wait('s.dialog==="import"')
   const migrated = await confirm()
-  assert.equal(migrated.format, 10)
+  assert.equal(migrated.format, 11)
   assert.deepEqual(migrated.home, homeDefaults())
   for (const key of [
     'network',

@@ -44,9 +44,8 @@ try {
   // The full 3D platform is rebuilt here. Check the mixer as soon as the
   // offline document has loaded, independent of WebGL animation frames.
   assert.deepEqual((await state()).sound.mix, { music: 56, effects: 38 })
-  await ui('arena')
+  await ui('boss')
   await playing('night')
-  await p.locator('[data-ar="mode:boss"]').click()
   await p.locator('[data-ar="start"]').click()
   await p.locator('[data-ar="engage"]').click({ timeout: 20000 })
   await playing('titan')

@@ -91,6 +91,7 @@ async function exportRun(id) {
   return data
 }
 async function exercise(id) {
+  await click('log-' + id)
   await click('start-' + id)
   await wait('s.id==="' + id + '"')
 
@@ -103,13 +104,15 @@ async function exercise(id) {
   await shot('pause-' + id)
   file = await exportRun(id)
   await click('menu')
-  assert.equal(await page.locator('[data-ui="start-' + id + '"]').textContent(), '继续主线')
+  await click('log-' + id)
+  assert.equal(await page.locator('[data-ui="start-' + id + '"]').textContent(), '继续旧线')
 }
 try {
   {
     await start(edition, true)
     await exercise(id)
     await start(edition, true)
+    await click('log-' + id)
     await click('start-' + id)
     const { run } = JSON.parse(file)
     await verify(id, run.data)
@@ -152,6 +155,7 @@ try {
     console.log('PASS file export/import, invalid file, cancel & new game ' + id)
   }
   await start(edition, false, true)
+  await click('log-' + id)
   await click('start-' + id)
   await click('pause')
   assert.match((await state()).saves[id].issue, /关闭前请导出/)

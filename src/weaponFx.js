@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { drawStrike } from './hostileFx.js'
+import { drawSupport } from './supportFx.js'
+import { Radiance } from './radiance.js'
 import { flight, blast } from './ballistics.js'
 import { weapons } from './fleetCatalog.js'
 
@@ -75,10 +78,12 @@ function arcPoint(out, s, u, hump, drift = 0) {
 }
 export class WeaponFx {
   shots = []
+  strikes = []
   serial = 0
   fired = {}
   constructor(scene, reduced = false) {
     this.reduced = reduced
+    this.field = new Radiance(scene)
     this.shard = batch(scene, new T.OctahedronGeometry(1), 512)
     this.bolt = batch(scene, new T.BoxGeometry(), 384)
     this.body = batch(scene, new T.IcosahedronGeometry(1), 256)
@@ -92,10 +97,22 @@ export class WeaponFx {
     this.batches = [this.shard, this.body, this.hoop, this.light, this.bolt]
   }
   destroy() {
+    // All five batches belong to this effect pass. Detach them before
+    // the station or inspection room disposes the rest of the scene.
+    this.clear()
+    this.field.destroy()
     this.light.material.map.dispose()
+    for (const batch of this.batches) {
+      batch.removeFromParent()
+      batch.dispose()
+      batch.geometry.dispose()
+      batch.material.dispose()
+    }
   }
   clear() {
+    this.field.clear()
     this.shots.length = 0
+    this.strikes.length = 0
     for (const m of this.batches) m.count = 0
   }
   fire(gun, start, enemies, paint, mod = 0, bonus = 0, route = 0, tier = 0, mouths) {
@@ -141,7 +158,16 @@ export class WeaponFx {
       seed: ++this.serial,
     })
   }
+  strike(kind, source, target) {
+    if (this.reduced) return
+    if (this.strikes.length >= 3) this.strikes.shift()
+    this.strikes.push({ kind, source: V().copy(source), target: V().copy(target), age: 0 })
+  }
   advance(dt) {
+    for (let j = this.strikes.length - 1; j >= 0; j--) {
+      if ((this.strikes[j].age += dt) >= 0.81) this.strikes.splice(j, 1)
+    }
+    this.field.advance(dt)
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i]
       s.age += dt
@@ -157,6 +183,11 @@ export class WeaponFx {
   info() {
     return {
       fired: { ...this.fired },
+      lightField: {
+        visible: this.field.mesh.geometry.instanceCount,
+        peak: this.field.peak,
+        overflow: this.field.lost,
+      },
       active: this.shots.map((s) => s.gun),
       instances: this.batches.map((m) => m.count),
     }
@@ -165,10 +196,16 @@ export class WeaponFx {
     this.eye = camera.quaternion
     this.busy = this.reduced || this.shots.length > 16
     for (const m of this.batches) m.count = 0
+    if (!this.reduced) {
+      this.field.support()
+      for (const event of this.field.events) drawSupport(this, event, camera)
+      for (const strike of this.strikes) drawStrike(this, strike)
+    }
     for (const s of this.shots) {
       const t = s.age / s.duration
       const fade = sat((s.age - s.duration) / s.extra)
       basis(s.a, s.b)
+      if (!this.reduced) this.field.turret(s, t, fade, this.busy)
       if (s.age < 0.1) this.glow(s.a, s.hue, (1 - 10 * s.age) * (this.busy ? 1.4 : 2.55))
       // Ejected shells follow a short ballistic arc, not the target.
       if (
@@ -240,6 +277,7 @@ export class WeaponFx {
           this.bullets(s, t, fade)
       }
     }
+    this.field.finish()
     for (const m of this.batches) {
       m.visible = !!m.count
       if (m.count) {

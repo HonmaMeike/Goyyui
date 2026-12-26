@@ -1,4 +1,6 @@
-import { rankOfHead } from './arena/league.js'
+import { startNext } from './line.js'
+import { prepareRide, watchTracks, onApproach, lineDamage, settleJourney } from './lineBattle.js'
+import { mainSalvo, advanceMain } from './mainCannon.js'
 import { autoSupport, rapidRate } from './crewSupport.js'
 import { stats, clearStage, plus, travel } from './fleetState.js'
 import { dutyExperience } from './companions.js'
@@ -35,7 +37,7 @@ export const monsters = {
   brute: { name: '重甲虫', life: 138, damage: 27, speed: 2.12, reach: 2.45, attack: 2.35, size: 1.1 },
   queen: { name: '母巢', life: 680, damage: 94, speed: 1.73, reach: 4.5, attack: 4.7, size: 1.68 },
 }
-export const operations = { pulse: '震荡脉冲', repair: '紧急抢修' }
+export const operations = { pulse: '车头主炮', repair: '紧急抢修' }
 export function difficulty(n) {
   const d = n - 1
   return 1 + 0.195 * d + 0.016 * d * d
@@ -194,6 +196,7 @@ export class Expedition {
     this.defeated = 0
     this.enemies = []
     this.inFlight = []
+    this.mainRound = null
     this.focus = -1
     this.cool = { pulse: 0, repair: 0 }
     this.cannons = new Map()
@@ -209,6 +212,7 @@ export class Expedition {
     this.result = null
     this.lastShot = null
     this.limit = isBoss(this.stage) ? 42 : 35
+    this.ride = prepareRide(this)
     this.advanceWave()
   }
   refit() {
@@ -235,11 +239,14 @@ export class Expedition {
   advanceWave() {
     while (this.cursor < this.wave.length && this.time >= this.wave[this.cursor].at) {
       const lane = this.cursor++,
-        { kind, side, wing, warden } = this.wave[lane],
+        { kind, side, wing, warden, special } = this.wave[lane],
         m = monsters[kind],
         anvil = kind === 'queen'
       const hp = Math.round(
-        (warden ? 790 : wing ? 78 : m.life) * difficulty(this.stage) * (this.leg?.risk ? 1.28 : 1),
+        (warden ? 790 : wing ? 78 : special === 'hive' ? 315 : special === 'titan' ? 555 : m.life) *
+          difficulty(this.stage) *
+          (this.leg?.risk ? 1.28 : 1) *
+          (this.ride && anvil && this.s.line.beacon ? 1.25 : 1),
       )
       const pos = (this.stage + lane * 5 + Math.floor(lane / 4)) % this.s.cars.length
       const goal = wing ? wing * 4 : anvil ? 0 : carX(this.s.cars.length, pos) + Math.sin(lane * 13.7) * 1.6
@@ -247,13 +254,23 @@ export class Expedition {
         id: ++this.index,
         kind,
         side,
-        region: this.region,
+        region: special ? 'rust' : this.region,
+        ...(special ? { special } : {}),
         ...(warden ? { warden: true, phase: 1 } : wing ? { wing } : {}),
         rage: 0,
         x: warden ? 0 : wing ? goal * 1.35 : goal * 0.7 + Math.cos(lane * 3.47) * 2.72,
         goal,
         z: side * ((side > 0 ? 6.35 : 7.25) + (lane % 4) * 0.65),
-        y: warden ? 2.45 : airborne({ kind, region: this.region }) ? 3 : anvil ? 1.66 : 0.73 * m.size,
+        y:
+          special === 'titan'
+            ? 3.04
+            : warden
+              ? 2.45
+              : airborne({ kind, region: this.region })
+                ? 3
+                : anvil
+                  ? 1.66
+                  : 0.73 * m.size,
         hp,
         max: hp,
         age: 0,
@@ -276,7 +293,7 @@ export class Expedition {
   hurt(e, value, kind) {
     if (e.hp <= 0) return 0
     const k = this.kit
-    value *= 1 + k.values.biolab
+    value *= (1 + k.values.biolab) * lineDamage(this)
     value *= this.leg ? frontierPower(this, e, kind, armored(e)) : weatherPower(this.region, kind, this.time)
     if (e.kind === 'queen') {
       value *= k.elite
@@ -314,29 +331,24 @@ export class Expedition {
     if (this.waiting || !Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
     let target
     if (key === 'pulse') {
-      if (!this.enemies.length) return false
-      const k = this.s.arena.owned.head
-      const rank = rankOfHead(this.s.arena.engines[k])
-      const damage = this.kit.pulse * (1 + 0.05 * rank)
-      target = this.enemies.find((e) => e.id === this.focus) || this.enemies[0]
-      if (k === 0)
-        for (const cannon of this.cannons.values()) cannon.reload = Math.max(0, cannon.reload - 0.3)
-      if (k === 1)
-        this.shield = Math.max(this.shield, Math.min(0.12 * this.kit.hp, this.shield + 0.06 * this.kit.hp))
-      if (k === 6) this.hp = Math.min(this.kit.hp, this.hp + 0.05 * this.kit.hp)
+      if (this.mainRound) return false
+      target = this.enemies.find((e) => e.id === this.focus && e.hp > 0) || this.enemies.find((e) => e.hp > 0)
+      if (!target) return false
+      mainSalvo(this, this.kit.pulse, target)
       for (const e of this.enemies) {
         if (e.kind === 'queen' && !e.warden && e.region === 'city') e.exposed = 3
-        const boost =
-          k === 5 && e === target ? 0.55 : k === 7 && (e.kind === 'queen' || armored(e)) ? 0.35 : 0
-        this.hurt(e, damage * (1 + boost), 'pulse')
-        if (k === 2) e.exposed = Math.max(e.exposed, 2)
-        if (k === 3) e.slow = Math.max(e.slow, 2.4)
-        if (k === 4 && e.hp > 0) e.embers.push({ time: 2, rate: damage * 0.134 })
-        e.z += e.side * 2
+        if (e.special === 'titan' && e.mark) {
+          e.exposed = 3.5
+          e.wait = 5.8
+          this.notify('rupture', e)
+        }
         e.wait = Math.max(e.wait, e.kind === 'queen' ? 3 : 1.2)
         e.mark = false
       }
-      this.cool.pulse = this.kit.pulseCd * (this.leg?.to === 3 ? 0.8 : 1)
+      this.cool.pulse =
+        this.kit.pulseCd *
+        (this.leg?.to === 3 ? 0.8 : 1) *
+        (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
     } else {
       if (this.hp >= this.kit.hp) return false
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
@@ -374,9 +386,10 @@ export class Expedition {
     e.x += (e.goal - e.x) * Math.min(1, dt * 1.14)
     const step = e.slow ? (kind === 'queen' ? 0.78 : 0.52) : 1
     const range = Math.abs(e.z)
-    if (range > m.reach) {
+    const reach = e.special === 'titan' ? 6.6 : m.reach
+    if (range > reach) {
       const gust = sky === 'snow' ? 0.75 : air && this.region === 'lake' && high ? 1.35 : 1
-      e.z = e.side * Math.max(m.reach, range - m.speed * dt * step * 0.73 * gust)
+      e.z = e.side * Math.max(reach, range - m.speed * dt * step * 0.73 * gust)
     } else {
       e.wait -=
         dt * (e.slow ? 0.8 : 1) * (sky === 'mist' ? 0.82 : air && this.region === 'wind' && high ? 1.5 : 1)
@@ -394,7 +407,8 @@ export class Expedition {
           m.damage *
           Math.sqrt(difficulty(this.stage)) *
           (1 + e.rage * 0.3) *
-          (this.leg ? frontierDamage(this) : 1)
+          (this.leg ? frontierDamage(this) : 1) *
+          (this.ride && this.s.line.forks[1] === 2 ? 0.8 : 1)
         if (kind === 'queen' && !e.warden) {
           if (e.region === 'forge') e.rage = Math.min(3, e.rage + 1)
           if (e.region === 'lake') for (const t of this.kit.turrets) this.cannons.get(t.key).reload += 0.6
@@ -422,6 +436,7 @@ export class Expedition {
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
     const duty = win && !this.preview ? dutyExperience(this.s, Math.round(this.time * 10) / 10) : null
     const arrival = win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins) : null
+    if (arrival && this.ride && !this.preview) settleJourney(this.s, arrival, reward, this.ride.pickup)
     if (!win) {
       if (this.leg) cancelItinerary(this.s)
       this.s.auto = false
@@ -445,10 +460,14 @@ export class Expedition {
   tick(dt) {
     if (this.result) {
       this.breakTime -= dt
-      if (this.breakTime <= 0) this.start()
+      if (this.breakTime <= 0) {
+        if (this.ride && this.s.line.standby) return
+        if (this.ride) startNext(this.s)
+        this.start()
+      }
       return
     }
-    if (this.waiting) return
+    if (this.waiting || this.ride?.incoming?.engaged) return
     this.time += dt
     if (this.leg) {
       readSignal(this)
@@ -460,11 +479,23 @@ export class Expedition {
       }
     }
     this.advanceWave()
+    watchTracks(this, dt)
+    advanceMain(this, dt)
     landShots(this, dt)
     this.hp = Math.min(this.kit.hp, this.hp + (this.kit.regen + (this.leg ? frontierRegen(this) : 0)) * dt)
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
     autoSupport(this)
-    const rate = this.leg ? frontierSpeed(this) : 1
+    if (this.ride && this.s.line.auto && !this.s.pilot.on) {
+      if (this.hp <= this.kit.hp * 0.48) this.use('repair')
+      const boss = this.enemies.find((e) => e.kind === 'queen')
+      if (
+        boss?.mark ||
+        (!boss && this.time > 3 && this.enemies.length >= 3) ||
+        (this.cursor === this.wave.length && this.enemies.some((e) => e.age > 1.1))
+      )
+        this.use('pulse')
+    }
+    const rate = (this.leg ? frontierSpeed(this) : 1) * (this.ride && this.s.line.forks[0] === 1 ? 1.12 : 1)
     for (const t of this.kit.turrets) {
       const cannon = this.cannons.get(t.key)
       cannon.reload = Math.max(-dt, cannon.reload - dt * rapidRate(this))
@@ -478,7 +509,8 @@ export class Expedition {
     for (const e of this.enemies) if (e.hp > 0 && this.hp > 0) this.move(e, dt)
     this.enemies = this.enemies.filter((e) => e.hp > 0)
     if (this.hp <= 0) this.finish(false)
-    else if (this.cursor === this.wave.length && !this.enemies.length) this.finish(true)
-    else if (this.time >= this.limit) this.finish(false)
+    else if (this.cursor === this.wave.length && !this.enemies.length) {
+      if (!onApproach(this)) this.finish(true)
+    } else if (this.time >= this.limit && !onApproach(this)) this.finish(false)
   }
 }

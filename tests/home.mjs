@@ -1,5 +1,6 @@
 import { freshLeague } from '../src/arena/league.js'
 import test from 'node:test'
+import { lineDefaults } from '../src/line.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { company, swapActivity, arrange } from '../src/fleetActivities.js'
@@ -69,11 +70,17 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   const { value, migrated, sourceFormat } = slot.parse(raw)
   assert(migrated && sourceFormat === 8)
   const s = value.run.data
-  assert.deepEqual(s, { ...old, format: 10, home: homeDefaults(), arena: freshLeague() })
+  assert.deepEqual(s, {
+    ...old,
+    format: 11,
+    line: lineDefaults(old.network.legs),
+    home: homeDefaults(),
+    arena: freshLeague(),
+  })
   assert.equal(migrateFleet(s), s)
   assert.deepEqual(roundTrip(s), s)
   const future = JSON.parse(raw)
-  future.run.data.format = 11
+  future.run.data.format = 12
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
   assert(!validFleet(migrateFleet({ ...old, home: s.home })))
   assert(!validFleet({ ...s, home: undefined }))

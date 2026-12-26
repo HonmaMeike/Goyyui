@@ -1,3 +1,4 @@
+import { manifest, expeditionGrowth } from './manifest.js'
 import { combos, combat, support, heads } from './catalog.js'
 import { weapons } from '../fleetCatalog.js'
 import { passengers } from '../fleetCast.js'
@@ -153,12 +154,12 @@ export function enlist(s, mode, seed, now = Date.now()) {
   )
     return null
   tickCalendar(a, now)
-  const p = mode === 'fair' ? a.plan : a.owned
-  if (!eligible(s, p, mode === 'fair')) return null
-  const scale = mode === 'fair' ? { level: 1, tier: 0, bonus: 0 } : growthOf(s, p)
+  const convoy = manifest(s)
+  const scale =
+    mode === 'fair' ? { level: 1, tier: 0, bonus: 0 } : expeditionGrowth(s, convoy, rankOfHead(convoy.count))
   const grade = mode === 'boss' ? 0 : tierAt(a[mode].score)
   a.serial++
-  a.pending = { mode, seed, ...scale, grade, tick: 0, inputs: [], auto: a.auto }
+  a.pending = { mode, seed, ...scale, grade, tick: 0, inputs: [], auto: s.line?.auto ?? a.auto, convoy }
   return a.pending
 }
 export const bossPay = (damage, level) =>

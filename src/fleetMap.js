@@ -1,18 +1,10 @@
 import { icon } from './icons.js'
+import { stations, weatherTypes } from './railNetwork.js'
+import { nextLeg } from './line.js'
+import { journeyWave, leaderTitle } from './lineBattle.js'
 import { passengers } from './fleetCast.js'
 import { monsters, wave } from './fleetBattle.js'
-import {
-  regions,
-  sectors,
-  stops,
-  circuit,
-  lastStop,
-  lapOf,
-  startOf,
-  zone,
-  isBoss,
-  forecast,
-} from './fleetRoutes.js'
+import { regions, sectors, stops, circuit, lastStop, lapOf, startOf, zone, isBoss } from './fleetRoutes.js'
 import { chassis, compact, aims, weapons } from './fleetCatalog.js'
 import { episodes, readyStory } from './fleetEpisodes.js'
 import { stagePrize } from './fleetState.js'
@@ -20,40 +12,47 @@ import { doctrines, previewPlan } from './fleetFormations.js'
 import { action, code, labelGun, money } from './fleetPanels.js'
 import { shortButton } from './fleetCards.js'
 
-const routeArcs = [
-  'M160 790 C140 641 292 602 184 440',
-  'M184 440 C183 360 341 360 364 230',
-  'M364 230 C484 285 556 142 681 240',
-  'M681 240 C752 289 706 448 850 415',
-  'M850 415 C1016 519 738 661 839 790',
-  'M839 790 C807 874 580 880 494 733',
-  'M494 733 C406 634 375 881 160 790',
-]
-function railMap(s, n, b) {
+// Highlight a range of difficulty ratings. Navigation belongs exclusively
+// to the railway map. The selected number changes the wave, never its region.
+function difficultyBoard(s, n, b) {
   const range = lapOf(n),
-    current = zone(b.stage),
     picked = zone(n)
-  const tracks = routeArcs
-    .map((path, i) => {
-      const done = s.best >= range * circuit + (i + 1) * stops
-      return `<g class="${done ? 'passed' : ''}"><path d="${path}"/><path d="${path}"/></g>`
-    })
-    .join('')
   return `<div class="vPaper">
-    <svg class="vTracks" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${tracks}</svg>
+    <div class="vDifficulty"><span>难度分段</span><small>每五级遭遇首领</small></div>
     ${sectors
       .map((key, i) => {
-        const r = regions[key],
-          start = startOf(n, key),
+        const start = startOf(n, key),
+          end = start + stops - 1,
           locked = start > lastStop(s),
-          done = s.best >= start + stops - 1,
-          here = current === key && range === lapOf(b.stage)
+          here = b.stage >= start && b.stage <= end,
+          done = Math.min(stops, Math.max(0, s.best - start + 1))
         return `<button type="button" class="vStop ${here ? 'here' : ''} ${locked ? 'locked' : ''}" data-f="station" ${code(key)}
-       style="--x:${r.x}%;--y:${r.y}%;--local:${r.ink}" aria-pressed="${key === picked}" aria-label="${r.name} · 第 ${start} 至 ${start + 4} 关${locked ? '，预览' : ''}">
-       <i>${here ? icon('train', 18) : done ? icon('check', 16) : locked ? icon('lock', 15) : i + 1}</i><span>${r.name}</span></button>`
+        aria-pressed="${key === picked}" aria-label="难度 ${start} 至 ${end}${locked ? '，预览' : ''}">
+        ${icon(here ? 'train' : locked ? 'lock' : done === stops ? 'check' : 'cannon', 17)}
+        <b>${digits(start)} – ${digits(end)}</b>
+        <i aria-hidden="true">${Array.from({ length: stops }, (_, j) => `<em class="${j < done ? 'passed' : ''}"></em>`).join('')}</i>
+        <span>${here ? '当前' : done === stops ? '已通' : locked ? '预览' : '前线'}</span></button>`
       })
       .join('')}
   </div>`
+}
+function routeIntel(s, stage, leg = nextLeg(s)) {
+  const r = regions[leg.region],
+    sky = weatherTypes[leg.sky],
+    set = wave(stage, leg.region),
+    leader = journeyWave(s, set, leg.serial - s.network.legs),
+    boss = leaderTitle(leader, leg.region),
+    advice =
+      leader?.special === 'titan' ? '等它蓄力时发射主炮，中断重击并击穿装甲。' : leader ? r.trick : r.advice
+  return {
+    r,
+    sky,
+    set,
+    boss,
+    advice,
+    destination: stations[leg.to].name,
+    rec: leader && !['lake', 'wind', 'hive'].includes(leg.region) ? 2 : r.preset,
+  }
 }
 const digits = (n) => String(n).padStart(2, '0')
 function stageList(s, n, b) {
@@ -61,22 +60,19 @@ function stageList(s, n, b) {
   return `<div class="vStopList">
   ${Array.from({ length: stops }, (_, i) => {
     const k = start + i
-    return `<button type="button" data-f="pickStop" ${code(k)} aria-pressed="${k === n}" aria-label="第 ${k} 关${isBoss(k) ? ' 首领' : ''}">${icon(k === b.stage ? 'train' : k > lastStop(s) ? 'lock' : k <= s.best ? 'check' : 'play', 14)}<span>${digits(k)}</span>${isBoss(k) ? '<i>★</i>' : ''}</button>`
+    return `<button type="button" data-f="pickStop" ${code(k)} aria-pressed="${k === n}" aria-label="难度 ${k}${isBoss(k) ? ' 首领' : ''}">${icon(k === b.stage ? 'train' : k > lastStop(s) ? 'lock' : k <= s.best ? 'check' : 'play', 14)}<span>${digits(k)}</span>${isBoss(k) ? '<i>★</i>' : ''}</button>`
   }).join('')}</div>`
 }
 export function mapView(s, m, b) {
   const n = m.stage,
     key = zone(n),
-    r = regions[key],
     chapter = sectors.indexOf(key) + 1,
     last = lastStop(s),
     open = n <= last,
-    advance = last > n,
     first = n > s.best,
     lap = lapOf(n),
     latest = lapOf(last),
-    boss = isBoss(n),
-    set = wave(n)
+    { r, sky, set, boss, advice, destination, rec } = routeIntel(s, n, m.leg)
   const pack = Object.entries(monsters)
     .filter(([id]) => set.some((e) => e.kind === id))
     .map(
@@ -87,29 +83,29 @@ export function mapView(s, m, b) {
   const stamp = readyStory(s, chapter) && !s.endings[chapter]
   return `<div class="vMap">
   <div class="vWest">
-    ${railMap(s, n, b)}
+    ${difficultyBoard(s, n, b)}
     <div class="vLineNav">${action('locate', '当前 ' + b.stage, 'train', 'fSmall')}
-    <div><button data-f="lap" data-id="-1" aria-label="上一圈" ${lap ? '' : 'disabled'}>${icon('back', 15)}</button>
-    <strong>第 ${lap + 1} 圈</strong><button data-f="lap" data-id="1" aria-label="下一圈" ${lap >= latest ? 'disabled' : ''}>${icon('arrow', 15)}</button></div>
+    <div><button data-f="lap" data-id="-1" aria-label="上一组" ${lap ? '' : 'disabled'}>${icon('back', 15)}</button>
+    <strong>第 ${lap + 1} 组</strong><button data-f="lap" data-id="1" aria-label="下一组" ${lap >= latest ? 'disabled' : ''}>${icon('arrow', 15)}</button></div>
     ${action('frontier', '前线 ' + last, 'route', 'fSmall')}</div>
-    <label class="vJump"><span>快速选关</span><input aria-label="选择已开放的关卡" id="fRoute" type="range" min="1" max="${last}" step="1" value="${Math.min(last, n)}" ${last === 1 ? 'disabled' : ''}><b>${s.best} 关已通</b></label>
+    <label class="vJump"><span>难度</span><input aria-label="选择已开放的难度" id="fRoute" type="range" min="1" max="${last}" step="1" value="${Math.min(last, n)}" ${last === 1 ? 'disabled' : ''}><b>已过 ${s.best}</b></label>
   </div>
   <div class="vEast" style="--local:${r.ink}">
-    <div class="vMapHeading">${shortButton('less', 'back', '上一关', n <= 1)}<div><small>第 ${n} 关 · ${open ? (first ? '前线' : '已通关') : '未抵达'}</small><h2>${r.name}</h2></div>${shortButton('more', 'arrow', '下一关', n >= (latest + 1) * circuit)}</div>
+    <div class="vMapHeading">${shortButton('less', 'back', '降低难度', n <= 1)}<div><small>难度 ${n} · ${open ? (first ? '前线' : '已通') : '预览'}</small><h2>${destination}</h2></div>${shortButton('more', 'arrow', '提高难度', n >= (latest + 1) * circuit)}</div>
     ${stageList(s, n, b)}
-    <div class="vWeather"><span>${icon(r.icon, 21)}<b>${r.weather}</b></span><p>${r.climate}${key !== 'rust' ? '<small>第 4 秒起，生效 4 秒、间隔 4 秒。</small>' : ''}</p></div>
+    <div class="vWeather"><span>${icon(sky[2], 21)}<b>${sky[0]}</b></span><p>${sky[1]}${sky[2] === 'sun' ? '' : '<small>第 3 至 19 秒生效。</small>'}</p></div>
     <div class="vPack">${pack}</div>
-    <div class="vBoss"><b>${icon(boss ? 'shield' : 'cannon', 16)}${boss ? '首领 · ' + r.boss : r.danger}</b><p>${boss ? r.trick : r.advice}</p></div>
+    <div class="vBoss"><b>${icon(boss ? 'shield' : 'cannon', 16)}${boss ? '首领 · ' + boss : r.danger}</b><p>${advice}</p></div>
     <div class="vTwin">
-      ${action('formations', doctrines[forecast(n)].name + ' · 演练', 'formation', 'fSmall', code(n))}
+      ${action('formations', doctrines[rec].name + ' · 演练', 'formation', 'fSmall', code(n))}
       ${action('episodeDetail', episodes[chapter].title, 'journal', 'fSmall' + (stamp ? ' fDot' : ''), code(chapter))}
     </div>
     <div class="fRow vPrizes"><b>${first ? '首通' : '巡航'}奖励</b><div class="fRewards">${money(stagePrize(s, n))}</div></div>
     <div class="vTwin">
-      ${action('travel', open ? '巡航第 ' + n + ' 关' : '先过第 ' + (n - 1) + ' 关', open ? 'reset' : 'lock', '', code(n), !open)}
-      ${action('pioneer', '挑战第 ' + last + ' 关', 'play', 'fGold')}
+      ${action('travel', open ? '固定难度 ' + n : '先通过 ' + (n - 1), open ? 'reset' : 'lock', '', code(n), !open)}
+      ${action('pioneer', '逐步增难 · ' + last, 'play', 'fGold')}
     </div>
-    <small>${advance ? '巡航将留在所选关卡。挑战从前线出发。' : '挑战胜利后自动前进，战败退一关巡航。'}</small>
+    <small>固定难度也会继续前往下一站。逐步增难从最高可选难度开始。</small>
   </div></div>`
 }
 function score(result) {
@@ -127,7 +123,7 @@ function planFacts(p) {
 }
 export function formationView(s, m) {
   const n = m.stage,
-    rec = forecast(n),
+    { rec, destination, boss, r } = routeIntel(s, n, m.leg),
     undo = previewPlan(s, -1)
   const times = m.scores
     ? [m.scores.current, ...m.scores.plans].filter((r) => r?.win).map((r) => r.seconds)
@@ -135,12 +131,12 @@ export function formationView(s, m) {
   const fastest = Math.min(...times)
   const note = !m.scores
     ? '自动搭配只用已获得的炮塔，免费填炮、选目标和调岗。点「配置」可保存当前列车。'
-    : (times.length ? '同关满耐久试打，标出最快通关的编组。' : '均未通关，试试升级车厢、增加炮位。') +
+    : (times.length ? '同路段满耐久试打，标出最快通过的编组。' : '均未通关，试试升级车厢、增加炮位。') +
       '演练不用主动技能，不发放奖励。'
   return `<div class="vFleetTrial">
   <div class="vTestTop">
-    <div><small>第 ${n} 关 · ${regions[zone(n)].name}</small>
-    <b>${isBoss(n) ? regions[zone(n)].boss : regions[zone(n)].danger}</b></div>
+    <div><small>难度 ${n} · ${destination}</small>
+    <b>${boss || r.danger}</b></div>
     ${m.scores ? `<span class="vBefore"><small>当前编组${m.scores.current.win && m.scores.current.seconds === fastest ? ' · 最快' : ''}</small>${score(m.scores.current)}</span>` : action('drill', '试打比较', 'speed', 'fSmall fMint')}
   </div>
   <div class="vPlans">${doctrines

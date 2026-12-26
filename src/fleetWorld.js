@@ -1,3 +1,7 @@
+import { recoveryTruck, scout, updateTow } from './railConvoyArt.js'
+import { warn, enemyType } from './hostileFx.js'
+import { animateTitan } from './railTitan.js'
+import { onboard } from './lineBattle.js'
 import { spinSun } from './sunEngine.js'
 import { WayStation } from './wayStation.js'
 import { FrontierScene } from './frontierScene.js'
@@ -91,7 +95,11 @@ export function drawVolley(world, { t, cluster }) {
 
 function hitNumber(world, { t, cluster }) {
   const v = world.view
-  if (world.still || v.clock - (world.lastNumber || 0) <= 0.145) return
+  // Reserve the hit marker for the cannon or passenger when the whole
+  // formation fires at the same spot. Combo damage still counts normally.
+  if (world.still || v.clock - (world.lastNumber || 0) <= (v.ordnance.busy ? 0.34 : 0.255)) return
+  if (world.round && world.round.age <= world.round.shot.impact + 0.62) return
+  if (v.ordnance.field.events.some((e) => e.age < 1.16)) return
   const landed = cluster.find((hit) => hit.combo && hit.amount > 0) || cluster.find((hit) => hit.amount > 0)
   if (!landed) return
   const { e, amount, combo } = landed
@@ -322,6 +330,24 @@ export class FleetWorld {
       )
     }
   }
+  trainCrew(dt) {
+    const b = this.battle,
+      call = b.ride?.call
+    if (call) {
+      this.tow ??= recoveryTruck(this.rail)
+      this.tow.root.visible = true
+      updateTow(this.tow, call, this, this.still ? 0 : dt)
+    } else if (this.tow) this.tow.root.visible = false
+    if (onboard(b, 1)) {
+      this.drone ??= scout(this.rail)
+      const t = this.still ? 0 : this.view.clock
+      const { root, rotors } = this.drone
+      root.visible = true
+      root.position.set(-2 + Math.sin(t * 1.4), 4.18 + Math.cos(t * 2.63) * 0.2, 1.8 + Math.cos(t) * 0.74)
+      root.rotation.z = 0.13 * Math.cos(t * 1.4)
+      for (const rotor of rotors) rotor.rotation.y = t * 27 * rotor.userData.spin
+    } else if (this.drone) this.drone.root.visible = false
+  }
   align(dt) {
     const b = this.battle,
       v = this.view
@@ -349,7 +375,7 @@ export class FleetWorld {
           el.innerHTML = '<i></i><em></em>'
           $('#marks').append(el)
           m = { ...makeFoe(this.rail, e), el, key }
-          m.root.scale.setScalar(def.size)
+          m.root.scale.setScalar(m.model ? 0.96 : def.size)
         }
         this.active.set(e.id, m)
       }
@@ -367,6 +393,32 @@ export class FleetWorld {
           : 0
         limb.rotation.y = fly ? 0 : Math.sin(e.age * 18 + j * PI) * 0.23
       })
+      if (e.special === 'titan') {
+        m.puff = (m.puff || 0) - dt
+        animateTitan(
+          {
+            model: m.model,
+            x: e.x,
+            z: e.z,
+            t: this.still ? 0 : e.age,
+            ouch: e.flash,
+            windup: e.mark ? e.wait * 2.5 : 0,
+            stun: e.exposed,
+            puff: m.puff,
+          },
+          v,
+          this.still ? 0 : dt,
+        )
+        if (m.puff <= 0) m.puff = 0.09
+      }
+      if (boss && e.mark && !this.still)
+        warn(
+          v.ordnance,
+          m.model?.core?.getWorldPosition(vec()) ?? vec(e.x, e.y, e.z),
+          vec(e.goal, 1.3, 0),
+          1 - e.wait / 1.6,
+          enemyType(e),
+        )
       const p = v.project(e.x, e.y, e.z)
       this.targetScreen.set(e.id, p)
       v.stamp(el, e.x, e.y + 1.6 * def.size, e.z)
@@ -377,15 +429,21 @@ export class FleetWorld {
       el.classList.toggle('cold', e.slow > 0)
       el.classList.toggle('hot', e.burn > 0 || e.embers.length > 0)
       const text =
-        e.warden || e.wing
-          ? spinSun(b, e, m, this.still)
-          : boss
-            ? animateBoss(b, e, m, this.still)
-            : b.focus === e.id
-              ? '集火 +22%'
-              : e.exposed > 0
-                ? '破绽 +18%'
-                : ''
+        e.special === 'titan'
+          ? e.mark
+            ? '蓄力 · 主炮打断'
+            : e.exposed
+              ? '装甲击穿 +18%'
+              : '铁脊巨兽'
+          : e.warden || e.wing
+            ? spinSun(b, e, m, this.still)
+            : boss
+              ? animateBoss(b, e, m, this.still)
+              : b.focus === e.id
+                ? '集火 +22%'
+                : e.exposed > 0
+                  ? '破绽 +18%'
+                  : ''
       if (el.lastChild.textContent !== text) el.lastChild.textContent = text
     }
     if (this.still || !dt) return
@@ -444,8 +502,91 @@ export class FleetWorld {
     return nearest
   }
 
+  // Only the simulation chooses the victim, the payload and the contact
+  // instant. Resuming a shot after inspecting a car must not replay wind-up.
+  fireMain(target, restore = false) {
+    const shot = (this.chase?.run.battle ?? this.battle).mainRound
+    if (!shot || !target || !this.cars[0]?.main) return
+    const { k, age } = shot
+    this.round = {
+      k,
+      age,
+      shot,
+      target: vec(target.x, target.y, target.z),
+      sounded: restore && age >= shot.wind,
+    }
+    if (!restore) audio.cannon('wind', k)
+    this.effects ??= salvos(this.view)
+  }
+  hitMain({ k, target, shot, struck }) {
+    const v = this.view,
+      profile = types[k]
+    const center = struck.find((p) => p.e === target)
+    if (this.round?.shot === shot) {
+      if (center) this.round.target.set(center.x, center.y, center.z)
+      this.round.age = shot.age
+      salvoAudio(this.round, profile)
+    }
+    if (!struck.length) return
+    v.kick(k === 1 || k === 7 ? 0.227 : 0.142)
+    // Secondary victims receive compact flashes. Only one floating
+    // number is necessary even if the pulse cleared an entire wave.
+    if (this.still) return
+    for (const p of struck.slice(0, 9)) {
+      if (p === center) continue
+      v.wave(p.x, p.y, p.z, profile.beam, 2.36, 0.4, 0.057)
+      v.burst(p.x, p.y, p.z, profile.beam, 5)
+    }
+    const origin = center ?? struck[0]
+    const damage = struck.reduce((sum, p) => sum + p.damage, 0)
+    if (damage > 0) {
+      v.number(
+        origin.x,
+        origin.y + 1.39,
+        origin.z,
+        profile.verb + ' ' + compact(Math.round(damage)),
+        tint(profile.light),
+        true,
+      )
+      this.lastNumber = v.clock
+    }
+  }
+  drawMain(delta) {
+    const v = this.view
+    const arm = this.cars[0]?.main
+    const shot = (this.chase?.run.battle ?? this.battle).mainRound
+    if (shot && shot !== this.round?.shot) this.fireMain(shot.target, true)
+    const round = this.round
+    if (arm && round) {
+      if (shot && shot === round.shot) {
+        round.age = shot.age
+        if (shot.target.hp > 0) round.target.copy(shot.target)
+      } else round.age += delta
+      if (delta) {
+        const launch = !round.sounded && round.age >= round.shot.wind
+        salvoAudio(round, types[round.k])
+        if (launch) v.kick(0.124)
+      }
+      showMain(arm, v.clock, round.age)
+      if (round.age >= 2.853) {
+        this.effects.single(null)
+        this.round = null
+      } else {
+        const tip = pointMain(arm, round.target)
+        const spot = this.cars[0].root.localToWorld(vec(0, 2, 0))
+        this.effects.single(
+          round,
+          tip,
+          spot,
+          round.target,
+          this.cars.slice(1, 4).map((c) => c.root.localToWorld(vec(0, 2, 0))),
+        )
+      }
+    } else if (arm && !this.still) showMain(arm, v.clock, 9)
+  }
   huntEvent(key, data) {
     if (key === 'fire') drawVolley(this, data)
+    else if (key === 'salvoHit') this.hitMain(data)
     else if (key === 'volleyHit') hitNumber(this, data)
     else this.chase?.event(key, data)
   }
@@ -453,6 +594,7 @@ export class FleetWorld {
     if (this.page !== 'fight') return
     const v = this.view
     if (key === 'fire') drawVolley(this, data)
+    if (key === 'salvoHit') this.hitMain(data)
     if (key === 'volleyHit') hitNumber(this, data)
     if (key === 'kill' && data.kind === 'queen') audio.fx('destroy')
     if (key === 'kill')
@@ -464,6 +606,16 @@ export class FleetWorld {
         data.kind === 'queen' ? 42 : 10,
         1.13,
       )
+    if (key === 'escortFire') {
+      const base = this.cars[Math.floor(this.cars.length / 2)].root.position.x
+      for (const side of [-1, 1]) v.ordnance.fire('rocket', vec(base, 3.12, side * 0.91), [data])
+      audio.fx('gun-rocket', { gap: 0.35 })
+    }
+    if (key === 'rupture') {
+      v.burst(data.x, 2.5, data.z + 1.6, 0xffba4a, 28)
+      v.wave(data.x, 2.4, data.z + 1, 0xffc845, 6, 0.55)
+      audio.fx('guard')
+    }
     if (key === 'eclipse') {
       v.wave(data.x, data.y, data.z, 0xff5535, 6, 0.79)
       v.burst(data.x, data.y, data.z, 0xff6a30, 24)
@@ -472,9 +624,9 @@ export class FleetWorld {
     if (key === 'impact') {
       const e = data.e,
         special = e.kind === 'queen'
-      if (e.warden) {
-        v.streak(vec(e.x, e.y, e.z), vec(e.goal, 1.4, 0), 0xff7834, 0.6, 0.35)
-        v.wave(e.goal, 0.54, 0, 0xff8134, 7, 0.55, 0.17)
+      if (special && !this.still) {
+        const origin = this.active.get(e.id)?.model?.core?.getWorldPosition(vec()) ?? vec(e.x, e.y, e.z)
+        v.ordnance.strike(enemyType(e), origin, vec(e.goal, 1.16, 0))
       }
       v.kick(special ? 0.27 : 0.066)
       v.streak(vec(e.x, e.y, e.z), vec(e.goal, 1.4, 0), monsters[e.kind].color || 0xff3d4d, 0.13)
@@ -498,19 +650,8 @@ export class FleetWorld {
       const pulse = key === 'pulse'
       if (!pulse) audio.fx('repair')
       else if (!data.target || !this.cars[0]?.main) audio.fx('pulse')
-      this.cars.forEach((c) =>
-        v.wave(c.root.position.x, 0.41, 0, pulse ? 0x84f7ff : 0x84ffb3, pulse ? 11 : 3, 0.57),
-      )
-      if (pulse) {
-        v.kick(0.165)
-        if (data.target && this.cars[0]?.main) {
-          const { x, y, z } = data.target
-          const k = this.cars[0].main.index
-          this.round = { k, age: 0, target: vec(x, y, z) }
-          audio.cannon('wind', k)
-          this.effects ??= salvos(v)
-        }
-      }
+      if (pulse) this.fireMain(data.target)
+      else this.cars.forEach((c) => v.wave(c.root.position.x, 0.41, 0, 0x84ffb3, 3, 0.57))
     }
     if (key === 'result') {
       if (!data.win || data.first) audio.fx(data.win ? 'level' : 'lose')
@@ -545,28 +686,9 @@ export class FleetWorld {
       }
       this.camera()
       this.frontier.update()
+      this.trainCrew(delta)
       this.align(delta)
-      const arm = this.cars[0]?.main
-      if (arm && this.round) {
-        const round = this.round
-        round.age += delta
-        if (delta) salvoAudio(round, types[round.k])
-        showMain(arm, v.clock, round.age)
-        if (round.age >= 2.853) {
-          this.effects.single(null)
-          this.round = null
-        } else {
-          const tip = pointMain(arm, round.target)
-          const spot = this.cars[0].root.localToWorld(vec(0, 2, 0))
-          this.effects.single(
-            round,
-            tip,
-            spot,
-            round.target,
-            this.cars.slice(1, 4).map((c) => c.root.localToWorld(vec(0, 2, 0))),
-          )
-        }
-      } else if (arm && !this.still) showMain(arm, v.clock, 9)
+      this.drawMain(delta)
       this.badgesUI()
       for (const tower of this.towers.values()) {
         const elapsed = v.clock - tower.last

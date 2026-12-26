@@ -1,0 +1,457 @@
+/* One preview for the station and the on-board workshop. */
+.st-drawer header .st-quick,
+button.quLink,
+#hud button.quLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #8ff4d47d;
+  border-radius: 9px;
+  background: linear-gradient(132deg, #244756, #183641);
+  color: #9bffe1;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.st-drawer {
+  /* Keep the roster and its hint inside the panel on near-square displays. */
+  grid-template-columns: minmax(0, 1fr);
+}
+.st-drawer header b {
+  white-space: nowrap;
+}
+.st-drawer header .st-quick {
+  margin-left: auto;
+}
+.st-drawer header span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 452px) and (orientation: landscape), (max-width: 375px) {
+  .st-drawer header span {
+    display: none;
+  }
+  .st-drawer header {
+    gap: 5px;
+  }
+}
+.quTray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0;
+}
+.quTray .quLink {
+  flex: 1;
+}
+#hud .quTray button.quLink:first-child {
+  background: linear-gradient(118deg, #aff4db, #72dfd6);
+  color: #103339;
+}
+.geHeading,
+.cmIndexHead,
+.geFast {
+  flex-wrap: wrap;
+}
+.geHeading .quLink {
+  margin-left: auto;
+}
+#veil[data-panel='rapid'] {
+  padding: clamp(8px, 2vh, 18px);
+}
+#veil[data-panel='rapid'] #sheet,
+#fModal[data-kind='rapid'] {
+  --qu-sp: clamp(12px, 2.3vmin, 19px);
+  width: 620px;
+  max-width: 100%;
+  padding: 0 var(--qu-sp);
+  border-radius: 18px;
+  color: #eff7ff;
+  position: relative;
+  background: linear-gradient(150deg, #1b324a, #102238 52%, #0d1a2b);
+  box-shadow: 0 25px 75px #01091780;
+}
+#fModal[data-kind='rapid'] {
+  max-width: calc(100vw - 18px);
+}
+#veil[data-panel='rapid'] #sheet > :is(.eyebrow, h2),
+#veil[data-panel='rapid'] #sheet::before {
+  display: none;
+}
+.quBody {
+  font-size: clamp(13px, 1.68vmin, 15px);
+  text-align: left;
+  letter-spacing: 0;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.quBody :is(em, b, strong) {
+  font-style: normal;
+  font-weight: 700;
+}
+.quBody em {
+  color: #97ffdc;
+}
+.quBody button,
+#hud .quBody button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #cbdfed;
+  background: #8fc5fc0c;
+  border: 1px solid #9ecaff33;
+  border-radius: 9px;
+  min-height: 35px;
+  padding: 6px 9px;
+  font-size: inherit;
+  font-weight: 650;
+  line-height: 1.16;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.quBody button[aria-pressed='true'],
+#hud .quBody button[aria-pressed='true'] {
+  color: #aaffdf;
+  background: linear-gradient(150deg, #24565a, #153b45);
+  border-color: #83f3d3;
+  box-shadow: inset 0 -2px #86ffdc47;
+}
+.quBody button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.quBody header,
+#fModal[data-kind='rapid'] .fDialogTop {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--qu-sp)) 2px;
+  padding: 9px var(--qu-sp);
+  background: #192e45fa;
+  border-bottom: 1px solid #c4dbff17;
+}
+.quBody header strong {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.quBody header button {
+  border-radius: 50%;
+  padding: 7px;
+}
+.quScope {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin: 11px 0;
+}
+.quLocal,
+.quReserve,
+.quCaption,
+.quBuy,
+.quList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quLocal {
+  color: #c6e5ff;
+  margin-bottom: 9px;
+}
+.quForecast {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 0;
+  border-radius: 12px;
+  border: 1px solid #a3deff2b;
+  background:
+    radial-gradient(ellipse at 29% 0, #42688669, transparent 80%), linear-gradient(110deg, #172841, #0f2235);
+}
+.quForecast div {
+  text-align: center;
+  min-width: 0;
+}
+.quForecast div + div {
+  border-left: 1px solid #a1dbff25;
+}
+.quForecast small,
+.quForecast b,
+.quList span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+}
+.quForecast small {
+  font-size: 13px;
+  color: #b5d6f2;
+}
+.quForecast small svg {
+  color: #ffca73;
+}
+.quForecast b {
+  font-size: clamp(13px, 2.2vmin, 18px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  margin: 6px 3px 0;
+}
+.quBody svg {
+  flex: none;
+}
+.quHelp,
+.quNote {
+  margin: 10px 0;
+  color: #bfd3e7;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.quReserve {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.quReserve span {
+  font-size: 13px;
+  margin-right: auto;
+  color: #aac6e2;
+}
+.quReserve button,
+#hud .quReserve button {
+  padding: 5px 8px;
+  font-size: 13px;
+  min-height: 31px;
+}
+.quCaption {
+  margin: 16px 0 7px;
+  justify-content: space-between;
+}
+.quCaption span {
+  font-size: 13px;
+  color: #ffcf85;
+}
+.quList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.quList li {
+  min-height: 48px;
+  gap: 10px;
+  background: #94c9ff0a;
+  border-bottom: 1px solid #a8ddff16;
+  padding: 6px 10px;
+}
+.quList li:nth-child(odd) {
+  background: #b0cfef10;
+}
+.quList li > div:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.quList span {
+  justify-content: flex-start;
+  color: #b6c7d6;
+  font-size: 0.92em;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+.quList small {
+  font-size: 0.94em;
+  color: #ffce7c;
+  text-align: right;
+  max-width: 39%;
+  overflow-wrap: anywhere;
+}
+.quList .quArt {
+  width: 56px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.quArt .ar-unit,
+.quArt .geArt {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.quArt .geArt {
+  height: auto;
+  aspect-ratio: 1.6;
+}
+.quArt .fArt {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.quNone {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  color: #bcd5ed;
+  background: #0a192686;
+  border-radius: 10px;
+}
+.quNote {
+  color: #97afca;
+  margin-bottom: 13px;
+  font-size: 12px;
+}
+.quBuy {
+  position: sticky;
+  bottom: -1px;
+  justify-content: space-between;
+  z-index: 3;
+  background: #172c42fa;
+  border-top: 1px solid #acd2e438;
+  box-shadow: 0 -9px 18px #09162559;
+  margin: 0 calc(-1 * var(--qu-sp));
+  padding: 11px var(--qu-sp) 12px;
+}
+.quBuy b,
+.quBuy small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.quBuy b {
+  color: #ffdc92;
+  font-size: 1.07em;
+}
+.quBuy small {
+  color: #c0d1e4;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.quBuy button,
+#hud .quBuy button {
+  min-width: 30%;
+  min-height: 43px;
+  padding: 9px 15px;
+  color: #382305;
+  border-color: #ffe3a6;
+  background: linear-gradient(135deg, #ffe2a4, #ffb551);
+  font-size: 16px;
+  box-shadow:
+    inset 0 2px #ffffffe8,
+    0 4px 16px #ea920d24;
+}
+.quBuy button:disabled,
+#hud .quBuy button:disabled {
+  opacity: 0.62;
+  filter: saturate(0.1);
+}
+@media (max-width: 645px), (max-height: 475px) {
+  .st-drawer header .st-quick,
+  #hud button.quLink {
+    font-size: 12px;
+    min-height: 30px;
+    padding: 5px 7px;
+    gap: 3px;
+  }
+  #hud .quTray {
+    gap: 4px;
+  }
+  .quScope {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 8px 0;
+  }
+  .quForecast {
+    padding: 10px 0;
+  }
+  .quForecast b {
+    gap: 3px;
+  }
+  .quList li {
+    padding: 7px;
+    gap: 7px;
+  }
+  .quList .quArt {
+    width: 44px;
+  }
+  .quBuy button,
+  #hud .quBuy button {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  .fRoster .fRosterCount {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .fRoster .fRosterCount button {
+    padding-inline: 6px;
+  }
+  .geHeading > div small {
+    display: none;
+  }
+}
+@media (max-height: 475px) and (min-width: 550px) {
+  .quScope {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .quForecast small,
+  .quForecast b {
+    display: inline-flex;
+    gap: 4px;
+    font-size: 13px;
+    margin: 0;
+    vertical-align: middle;
+  }
+  .quForecast small {
+    margin-right: 6px;
+  }
+  .quForecast,
+  .quBuy {
+    padding-block: 7px;
+  }
+  .quBody header,
+  #fModal[data-kind='rapid'] .fDialogTop {
+    padding-block: 5px;
+  }
+  .quBuy button,
+  #hud .quBuy button {
+    min-height: 36px;
+  }
+}
+@media (max-width: 375px), (max-height: 375px) {
+  .quReserve {
+    gap: 3px;
+  }
+  #hud .quReserve button,
+  .quReserve button {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .quBuy button svg,
+  .quTray button svg,
+  .fRosterCount .quLink svg,
+  .st-drawer header .st-quick svg {
+    display: none;
+  }
+  .quHelp,
+  .quCaption span,
+  .quForecast small,
+  .quBuy small {
+    font-size: 12px;
+  }
+  .quList .quArt {
+    width: 36px;
+  }
+  .quBody header,
+  #fModal[data-kind='rapid'] .fDialogTop {
+    position: relative;
+  }
+}

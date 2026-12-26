@@ -1,3 +1,4 @@
+import { upgradeLink } from './quickUpgradeUI.js'
 import { deploy, deployment } from './fleetDeck.js'
 import { icon } from './icons.js'
 import { chassis, weapons, compact, tint } from './fleetCatalog.js'
@@ -96,6 +97,7 @@ function evolution(f, { car, id }) {
      }</div>
      ${shortcut('rigGun', gun ? '换炮' : '装炮', 'switch')}
    </div>
+   <div class="quTray">${upgradeLink('slot', '炮位升满', car, id)}${gun ? upgradeLink('gun', '炮塔升星', gun) : ''}${upgradeLink()}</div>
    ${
      gun
        ? `<div class="rigHeading"><strong>进化路线</strong><small>${tier} / 3 阶</small>

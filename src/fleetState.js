@@ -1,3 +1,5 @@
+import { journeyComplete, lineDefaults } from './line.js'
+import { cannonScale } from './arena/catalog.js'
 import { freshLeague } from './arena/league.js'
 import { homeDefaults, fieldExperience, memberBonus, quickMind } from './companions.js'
 import { networkDefaults, visited, countBits, tracks } from './railNetwork.js'
@@ -49,7 +51,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 10,
+    format: 11,
+    line: lineDefaults(),
     arena: freshLeague(),
     home: homeDefaults(),
     network: networkDefaults(now),
@@ -368,7 +371,7 @@ export function stats(s, disabled = null) {
     dps,
     power,
     values,
-    pulse: dps * (1.55 + b.pulse),
+    pulse: dps * (1.55 + b.pulse) * cannonScale.adventure,
     pulseCd: 12 / Math.sqrt(haste * (1 + values.reactor)),
     air: 1 + values.sky + b.antiAir,
     elite: 1 + values.sky + b.elite,
@@ -587,26 +590,26 @@ export const goals = [
   {
     id: 'story',
     name: '曙光城的来信',
-    desc: '通关一次「失联车队」主线',
+    desc: '完成五程铁路护送或持有旧线通关记录',
     target: 1,
     reward: { medals: 15, tickets: 5 },
-    metric: (s, r) => r.wins || 0,
+    metric: (s, r) => r.wins || Number(journeyComplete(s)),
   },
   {
     id: 'saved',
     name: '一张旧合影',
-    desc: '获得主线重逢车票',
+    desc: '接回三位队友，获得重逢车票',
     target: 1,
     reward: { medals: 15, stars: 300 },
-    metric: (s, r) => Number(!!r.reunion),
+    metric: (s, r) => Number(!!r.reunion || !!(s.line.tickets & 32)),
   },
   {
     id: 'rush',
     name: '海岸电台',
-    desc: '成功完成一次「60 秒急援」',
+    desc: '应答红色信号弹并牵引救援，或持有旧版急援纪录',
     target: 1,
     reward: { coins: 1600, tickets: 3 },
-    metric: (s, r) => Number(r.rush > 0),
+    metric: (s, r) => Number(r.rush > 0 || s.network.saved > 0),
   },
   {
     id: 'rivals',

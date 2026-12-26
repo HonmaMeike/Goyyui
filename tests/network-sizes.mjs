@@ -120,7 +120,7 @@ try {
   await check('arrival', controls)
   await cmd('speed')
   await cmd('pause')
-  await wait('!s.leg&&!s.result', 30000)
+  await wait('s.ride?.serial===1 && s.leg?.from===3 && !s.result', 38000)
   await cmd('pause')
   await cmd('tactics')
   await cmd('push')

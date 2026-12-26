@@ -6,7 +6,7 @@ import { capacity, hour, newFleet, clearStage, install, errandPay } from '../src
 
 await journey(
   async ({ p, ui, key, cmd, touch, backup, load, send, stamp, advance, data, modal, state, wait, shot }) => {
-    const open = () => (touch ? cmd('pilot', undefined, '.vWayTools ') : key('a'))
+    const open = () => (touch ? cmd('pilot', undefined, '.vWayTools ') : key('i'))
     const close = () => cmd('close', undefined, '.fDialogTop ')
     const tab = (k) => cmd('pilotTab', k)
     const toggle = (k) => cmd('order', k)
@@ -22,7 +22,7 @@ await journey(
     let s = await data()
     for (const k of ['plans', 'visits', 'bookmarks', 'cars', 'mail']) assert.deepEqual(s[k], before[k])
     assert.equal(s.pilot.on, false)
-    assert.equal(s.format, 10)
+    assert.equal(s.format, 11)
 
     await load(newFleet(stamp))
     await open()
@@ -38,22 +38,22 @@ await journey(
     assert((await data()).pilot.on)
     assert((await state()).paused)
     await cmd('home')
-    await advance(25 * 60000)
+    await advance(50 * 60000)
     await ui('fleet')
     await wait('s.fleet&&s.dialog==="idle"', 20000)
     s = await data()
-    assert.equal(s.pilot.away.wins, 4)
+    assert.equal(s.pilot.away.wins, 9)
     assert.equal(s.pilot.away.losses, 1)
-    assert.equal(s.pilot.loss.stage, 5)
+    assert.equal(s.pilot.loss.stage, 10)
     assert.equal(s.pilot.retryIn, 3)
-    assert.equal(s.stage, 4)
+    assert.equal(s.stage, 9)
     assert.equal(s.coins, 1650 + s.pilot.away.coins)
     assert.match(await p.locator('#fModal .pLog').innerText(), /已到账/)
     await shot('away')
     await cmd('pilot', 'report', 'dialog ')
     await modal('pilot')
     await shot('loss')
-    assert.match(await p.locator('.pLoss').innerText(), /第 5 关/)
+    assert.match(await p.locator('.pLoss').innerText(), /难度 10/)
     await cmd('review')
     await modal('formations')
     assert((await p.locator('.vTrial').count()) >= 3)
@@ -77,6 +77,15 @@ await journey(
     await cmd('push')
     assert.equal((await data()).pilot.retryIn, 0)
 
+    // The duty captain now staffed the sixth post on the failed frontier.
+    // Release that worker through the actual garage before testing errands.
+    assert.equal((await data()).cars.find((c) => c.id === 'cargo').work, 3)
+    await cmd('tab', 'garage')
+    await cmd('car', 'cargo')
+    await cmd('pick', -1)
+    await cmd('rest')
+    await cmd('tab', 'fight')
+    assert((await state()).paused)
     await open()
     await tab('supply')
     await choose('priority', 1)
@@ -100,7 +109,7 @@ await journey(
     const posted = await data()
     assert.equal(posted.trips[0].id, 3)
     await cmd('home')
-    const total = 25 * 60000 + 2 * capacity
+    const total = 50 * 60000 + 2 * capacity
     await advance(total)
     const expected = structuredClone(posted)
     const report = catchUp(expected, stamp + total).report
@@ -155,14 +164,15 @@ await journey(
 
     const weak = newFleet(stamp + total + hour)
     for (const id of ['guard', 'cargo']) assert(install(weak, id, 0, null))
-    clearStage(weak)
-    clearStage(weak)
+    // A lone turret and the cab gun can still clear the third difficulty.
+    // The first boss needs the automatic switch to an equipped formation.
+    for (let i = 0; i < 4; i++) clearStage(weak)
     Object.assign(weak.pilot, { on: true, priority: 'engine' })
     await load(weak)
     assert.equal((await data()).pilot.stats.swaps, 1)
     await cmd('speed')
     await cmd('pause')
-    await wait('s.profile.pilot.stats.wins>0', 60000)
+    await wait('s.profile.pilot.stats.wins>0', 100000)
     await cmd('pause')
     const live = await data()
     assert(live.pilot.stats.pulses > 0)
@@ -171,7 +181,7 @@ await journey(
     assert(live.previous)
     await shot('live-duty')
     console.log(
-      '0.5 migration, policy controls, 25 min and 24 h absence, reload, report, failed-stage drill, live formation and spending',
+      '0.5 migration, policy controls, 50 min and 24 h absence, reload, report, failed-stage drill, live formation and spending',
     )
   },
 )

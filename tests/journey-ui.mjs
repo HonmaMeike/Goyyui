@@ -24,7 +24,7 @@ export async function journey(scenario) {
     p.screenshot({ path: dir + '/journey-' + label + '.jpg', quality: 92, animations: 'disabled' })
   async function start() {
     await ui('fleet')
-    await wait('s.fleet&&s.time>.1', 18000)
+    await wait('s.fleet&&(s.time>.1||s.dialog==="idle")', 18000)
     if ((await state()).dialog === 'idle') await cmd('close')
     if (!(await state()).paused) await cmd('pause')
   }

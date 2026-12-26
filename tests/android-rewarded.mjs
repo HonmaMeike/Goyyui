@@ -23,9 +23,18 @@ const extra = Object.freeze({
   defeat: '战后补给',
 })
 assert(
-  ['early', 'reward', 'recover', 'load', 'fresh', 'restore', 'turn', 'parallel', 'stable', ...Object.keys(extra)].includes(
-    scenario,
-  ),
+  [
+    'early',
+    'reward',
+    'recover',
+    'load',
+    'fresh',
+    'restore',
+    'turn',
+    'parallel',
+    'stable',
+    ...Object.keys(extra),
+  ].includes(scenario),
 )
 const call = promisify(execFile)
 const run = async (exe, args) =>
@@ -142,7 +151,7 @@ async function find(label, click = false, options = {}) {
       continue
     }
     if (options.cockpit && i && i % 3 === 0) {
-      const again = list.find((e) => matches(e, /^(?:出发 · )?列车巡航/) && e.clickable === 'true')
+      const again = list.find((e) => matches(e, /^出发 · /) && e.clickable === 'true')
       if (again) await tap(again)
     }
     if (options.scroll && (i === 1 || i === 3)) {
@@ -253,7 +262,7 @@ async function formMarkers() {
   })
 }
 async function enter() {
-  await find('列车巡航', true)
+  await find('出发 · ', true)
   await delay(2200)
   await find('设置与存档', true, { cockpit: true })
   await find('物资仓', true, { scroll: true })
@@ -352,7 +361,7 @@ async function extraPlacement(test) {
     await find('战后补给', true)
     await find('从本段免费重试')
   } else {
-    await find('列车巡航', true)
+    await find('出发 · ', true)
     await find('智能值守已关闭', false, { cockpit: true })
     await key('P')
     await find('继续战斗')
@@ -475,7 +484,7 @@ try {
   if (scenario === 'fresh' || extra[scenario]) {
     assert.match((await adb('install', '--no-streaming', file)).toString(), /Success/)
     await start()
-    await find('列车巡航')
+    await find('出发 · ')
     await shot('01-home')
     note('PASS clean install • ' + (await packageVersion()))
     if (extra[scenario]) {
@@ -490,7 +499,7 @@ try {
     await start()
     assert.equal(await packageVersion(), previous)
     note('PASS base install and launch ' + previous + ' • ' + (await resumed()).includes(id + '/'))
-    await find('列车巡航', true)
+    await find('出发 · ', true)
     await delay(3000)
     await find('智能值守已关闭', true, { cockpit: true })
     await find('开启值守', true)
@@ -502,7 +511,7 @@ try {
       const installed = (await shell('pm', 'list', 'packages', base)).split('\n')
       assert.deepEqual(installed.sort(), ['package:' + base, 'package:' + id])
       await start()
-      await find('列车巡航')
+      await find('出发 · ')
       assert((await resumed()).includes(id + '/'))
       await shot('01-isolated')
     } else {
@@ -510,7 +519,9 @@ try {
       await start()
       await find('值守中')
       await shot('01-upgraded')
-      note('PASS official update over ' + previous + ' retained watch setting, app ' + (await packageVersion()))
+      note(
+        'PASS official update over ' + previous + ' retained watch setting, app ' + (await packageVersion()),
+      )
     }
   }
   await enter()

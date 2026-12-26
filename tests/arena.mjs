@@ -5,6 +5,7 @@ import { newFleet } from '../src/fleetState.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { FleetSlot, migrateFleet, validFleet } from '../src/fleetSave.js'
 import { gunIds } from '../src/fleetCatalog.js'
+import { advanceMain } from '../src/mainCannon.js'
 import { combat, heads, types, support } from '../src/arena/catalog.js'
 import { Contest, actions, protection, judge } from '../src/arena/match.js'
 import { rival, series } from '../src/arena/opponent.js'
@@ -46,7 +47,7 @@ function record(s, mode, outcome, damage = 3000, when = monday) {
   return r
 }
 test('migration preserves existing equipment, passengers, homes and radio progress and yields a playable roster', () => {
-  const { arena, ...fresh } = fleet()
+  const { arena, line, ...fresh } = fleet()
   const nine = { ...fresh, format: 9 }
   for (const v of [nine, '0.4', '0.5', '0.6', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.8.0', '0.9.0']) {
     const original =
@@ -56,10 +57,10 @@ test('migration preserves existing equipment, passengers, homes and radio progre
     const before = clone(original)
     const s = migrateFleet(original)
     assert(validFleet(s))
-    assert.equal(s.format, 10)
+    assert.equal(s.format, 11)
     assert.deepEqual(s.arena, arena)
     assert.deepEqual(before, original)
-    if (original === nine) assert.deepEqual(s, { ...nine, format: 10, arena })
+    if (original === nine) assert.deepEqual(s, { ...nine, format: 11, arena, line })
     assert.deepEqual(migrateFleet(s), s)
     for (const mode of ['fair', 'peak', 'boss']) {
       const one = clone(s)
@@ -195,7 +196,8 @@ test('destroying active gun cars lowers protection, simultaneous kills resolve t
   assert.equal(protection(m.us), 70)
   m.us.hp[1] = 0
   assert.equal(protection(m.us), 35)
-  m.us.hp[3] = 0
+  assert.equal(m.us.hp.length, s.cars.length)
+  m.us.hp[2] = 0
   assert.equal(protection(m.us), 0)
   assert.equal(judge(m.us, m.them), 'loss')
   assert.equal(judge(m.them, m.us), 'win')
@@ -456,6 +458,12 @@ test('all eight owned engines power the cruise main weapon while retaining the s
     for (const cannon of b.cannons.values()) cannon.reload = 1
     assert(b.use('pulse'))
     assert(!b.use('pulse'))
+    assert.equal(e.hp, e.max)
+    const span = types[k].wind + types[k].travel
+    advanceMain(b, span - 0.001)
+    assert.equal(e.hp, e.max)
+    advanceMain(b, 0.001)
+    assert.equal(events.filter(([key]) => key === 'salvoHit').length, 1)
     assert(e.hp < e.max)
     assert.equal(events.find(([key]) => key === 'pulse')[1].target, e)
     if (k === 0) assert([...b.cannons.values()].every((c) => c.reload === 0.7))
