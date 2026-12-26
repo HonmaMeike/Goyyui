@@ -1,3 +1,4 @@
+import { fieldReport, upgradeList, autoOptions, preferenceCommands } from './cataclysm/preferences.js'
 import { icon } from './icons.js'
 import { passengers } from './fleetCast.js'
 import { portrait } from './fleetCards.js'
@@ -17,9 +18,9 @@ const reserveTitle = (v) => (typeof v === 'number' ? compact(v) : v)
 const labels = ['关闭', '均衡', '车头', '铁壁', '炮位']
 const choices = { repair: repairLevels, priority: priorities, reserve: reserves, jobs: [0, 1, 2, 3] }
 
-export function pilotSummary(o) {
+export function pilotSummary(o, order = []) {
   if (!o.on) return '智能值守已关闭'
-  return `值守已开 · 离线作战${o.offline ? '开' : '关'} · 升级${labels[priorities.indexOf(o.priority)]}${o.priority === 'off' ? '' : '（留 ' + reserveTitle(o.reserve) + ' 铆币）'} · 自动外勤${o.jobs ? o.jobs + '人' : '关闭'}`
+  return `值守已开 · 离线作战${o.offline ? '开' : '关'} · 升级${order.length ? '自定义' : labels[priorities.indexOf(o.priority)]}${!order.length && o.priority === 'off' ? '' : '（留 ' + reserveTitle(o.reserve) + ' 铆币）'} · 自动外勤${o.jobs ? o.jobs + '人' : '关闭'}`
 }
 const light = (o, k, title, symbol, body) =>
   `<button type="button" class="pSwitch" data-f="order" ${code(k)} aria-pressed="${o[k]}">
@@ -48,20 +49,24 @@ function supply(s) {
   const o = s.pilot,
     buy = nextPurchase(s)
   const required = buy && requiredBalance(o.reserve, buy.price)
-  const budget = buy && s.coins >= required
+  const budget = buy && (buy.parts || s.coins >= required)
+  const custom = !!s.tempest.order.length
   const target = buy && purchaseTitle(buy)
-  return `${selectRow(o, 'priority', '自动升级', labels, '每胜一场最多升 1 级')}
+  return `${selectRow(custom ? { ...o, priority: '' } : o, 'priority', '自动升级', labels, '每胜一场最多升级一次')}
+ ${upgradeList(s)}
  ${selectRow(o, 'reserve', '保留铆币', reserves.map(reserveTitle), '持有 ' + compact(s.coins))}
  <div class="pBudget">${
    buy
-     ? `<b>${budget ? (buy.traction ? '先补动力' : '下次升级') : '暂缓升级'} · ${target}</b> ${currency('coins', buy.price)}
- <small>${budget ? '预计剩余 ' + compact(s.coins - buy.price) + ' 铆币' : '再获得 ' + compact(required - s.coins) + ' 铆币后可升级'}</small>`
-     : o.priority === 'off'
-       ? '关闭时不会自动花费铆币。'
-       : '当前目标已达上限。提升工程阶段或更换升级策略。'
+     ? `<b>${budget ? (buy.traction ? '先补动力' : '下次升级') : '暂缓升级'} · ${target}</b> ${buy.parts ? buy.parts + ' 张同名卡' : currency('coins', buy.price)}
+ <small>${buy.parts ? '只消耗已持有的装备同名卡' : budget ? '预计剩余 ' + compact(s.coins - buy.price) + ' 铆币' : '再获得 ' + compact(required - s.coins) + ' 铆币后可升级'}</small>`
+     : custom
+       ? '当前没有符合条件的目标。炮位受车头等级限制，升星需要同名卡。'
+       : o.priority === 'off'
+         ? '关闭时不会自动花费铆币。'
+         : '当前目标已达上限。提升工程阶段或更换升级策略。'
  }
  </div>
- <p class="pNote">${o.priority === 'guard' ? '只升铁壁战车上已装炮的炮位，动力不足先升车头。' : o.priority === 'even' ? '均衡升级车头和已装炮的炮位。' : o.priority === 'engine' ? '只升级车头，提高全列伤害、车厢星级与炮位等级上限。' : o.priority === 'gun' ? '优先强化全列已装炮的炮位，动力不足先升车头。' : '自动升级只花铆币，不会抽卡或升星。'}${typeof o.reserve === 'string' ? '每次结算以升级前余额为准，至少留下 ' + o.reserve + '。' : '不会花掉保留的铆币。'}同名卡留给你手动升星。</p>
+ <p class="pNote">${custom ? '只执行已选项目，不抽卡。' : o.priority === 'guard' ? '只升铁壁战车上已装炮的炮位，动力不足先升车头。' : o.priority === 'even' ? '均衡升级车头和已装炮的炮位。' : o.priority === 'engine' ? '只升级车头，提高全列伤害、车厢星级与炮位等级上限。' : o.priority === 'gun' ? '优先强化全列已装炮的炮位，动力不足先升车头。' : '自动升级只花铆币，不会抽卡或升星。'}${typeof o.reserve === 'string' ? '每次结算以升级前余额为准，至少留下 ' + o.reserve + '。' : '不会花掉保留的铆币。'}${s.tempest.order.includes('star') ? '你已允许消耗同名卡，请留意顺序。' : '同名卡留给你手动升星。'}</p>
  ${selectRow(o, 'jobs', '自动外勤', ['关闭', '1 人', '2 人', '3 人'], '在途 ' + s.trips.length + ' / 3')}
  <p class="pNote">自动接站，优先派还没写过信的待命乘客。跳过在岗、做客、已存编组与撤回编组的成员。减少人数不会召回在途乘客。</p>
  ${light(o, 'eco', '省电模式', 'lamp', '远征画面最高 30 帧，降低渲染分辨率和阴影。独立生效，不改变战斗速度。')}`
@@ -121,9 +126,12 @@ function analysis(l) {
 function buttonsForLoss() {
   return `<div class="pLinks">${action('supply', '战后补给', 'chest', 'fSmall', code('defeat'))}</div>`
 }
-function report(o, freight) {
+function report(s) {
+  const o = s.pilot,
+    freight = s.freight
   const r = o.stats
   return `${o.away ? awayCard(o.away) : '<p class="pNote">还没有离线战报。开启值守与离线作战后，离开远征 5 分钟再回来看看。</p>'}
+ ${fieldReport(s)}
  ${analysis(o.loss)}
  ${o.loss && freight.defeat && !freight.story ? buttonsForLoss() : ''}
  <section class="pTotals"><b>累计值守记录</b>${counters(r)}
@@ -148,7 +156,7 @@ export function pilotPanel(s, m) {
  ${action('order', o.on ? '关闭值守' : '开启值守', o.on ? 'pause' : 'play', o.on ? '' : 'fGold', code('on') + ` aria-pressed="${o.on}"`)}
  </div>
  <div class="pTabs" role="group" aria-label="值守面板">${tabs.map(([id, text, sym]) => `<button data-f="pilotTab" ${code(id)} aria-pressed="${m.tab === id}">${icon(sym, 18)}${text}</button>`).join('')}</div>
- ${m.tab === 'report' ? report(o, s.freight) : `<p class="pHint">${o.on ? pilotSummary(o) : '以下设置会保留，开启值守后生效。'}</p>` + (m.tab === 'supply' ? supply(s) : tactics(o))}
+ ${m.tab === 'report' ? report(s) : `<p class="pHint">${o.on ? pilotSummary(o, s.tempest.order) : '以下设置会保留，开启值守后生效。'}</p>` + (m.tab === 'supply' ? supply(s) : autoOptions(s) + tactics(o))}
  <p class="pFoot">${m.tab === 'report' ? '演练不消耗资源，按不使用主动技能的结果比较。' : '设置自动保存。换队、升级和派遣仅在战场无弹窗或离线作战时执行。'}</p>
  <div class="pLinks">${action(m.dispatcher ? 'back' : 'close', m.dispatcher ? '返回铁路图' : '完成', 'check', 'fGold')}</div></div>`
 }
@@ -163,6 +171,7 @@ function save(f) {
   f.drawModal(true)
 }
 export const pilotCommands = {
+  ...preferenceCommands,
   pilot: (f, key) =>
     f.open('pilot', {
       dispatcher: f.modal?.kind === 'netMap',
@@ -184,6 +193,7 @@ export const pilotCommands = {
     if (f.modal?.kind !== 'pilot') return
     const [key, i] = id.split('-')
     if (!Object.hasOwn(choices, key) || !choices[key].includes(choices[key][i])) return
+    if (key === 'priority') f.s.tempest.order = []
     f.s.pilot[key] = choices[key][i]
     save(f)
   },

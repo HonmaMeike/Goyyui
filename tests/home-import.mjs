@@ -75,7 +75,7 @@ try {
   await send(raw)
   await wait('s.dialog==="import"')
   const migrated = await confirm()
-  assert.equal(migrated.format, 11)
+  assert.equal(migrated.format, 12)
   assert.deepEqual(migrated.home, homeDefaults())
   // Importing into an active train starts its next free leg. All old rail
   // records, the previous station, and the seed must remain unchanged.

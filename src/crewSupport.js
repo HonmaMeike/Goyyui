@@ -1,3 +1,4 @@
+import { fireLine } from './cataclysm/catalog.js'
 import { leadOf } from './companions.js'
 import { memories } from './personalLines.js'
 
@@ -90,7 +91,7 @@ export function callSupport(b) {
   if (style === 1 && b.shield >= b.kit.hp * 0.12) return false
   if (style === 2 && (b.hull ? !b.hull.some((c) => c.hp && (c.hp < c.max || c.freeze)) : b.hp >= b.kit.hp))
     return false
-  const list = b.enemies.filter((e) => e.hp > 0 && e.section !== 'cargo')
+  const list = fireLine(b).filter((e) => e.hp > 0 && e.section !== 'cargo')
   if (!list.length && style !== 2) return false
   list.sort((a, c) => priority(b, c) - priority(b, a) || c.hp - a.hp)
   const count = [3, 0, 0, list.length, 6, 0, 1, list.length][style]

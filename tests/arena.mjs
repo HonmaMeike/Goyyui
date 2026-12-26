@@ -47,7 +47,7 @@ function record(s, mode, outcome, damage = 3000, when = monday) {
   return r
 }
 test('migration preserves existing equipment, passengers, homes and radio progress and yields a playable roster', () => {
-  const { arena, line, ...fresh } = fleet()
+  const { arena, line, tempest, ...fresh } = fleet()
   const nine = { ...fresh, format: 9 }
   for (const v of [nine, '0.4', '0.5', '0.6', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.8.0', '0.9.0']) {
     const original =
@@ -57,10 +57,10 @@ test('migration preserves existing equipment, passengers, homes and radio progre
     const before = clone(original)
     const s = migrateFleet(original)
     assert(validFleet(s))
-    assert.equal(s.format, 11)
+    assert.equal(s.format, 12)
     assert.deepEqual(s.arena, arena)
     assert.deepEqual(before, original)
-    if (original === nine) assert.deepEqual(s, { ...nine, format: 11, arena, line })
+    if (original === nine) assert.deepEqual(s, { ...nine, format: 12, arena, line, tempest })
     assert.deepEqual(migrateFleet(s), s)
     for (const mode of ['fair', 'peak', 'boss']) {
       const one = clone(s)
@@ -476,4 +476,97 @@ test('all eight owned engines power the cruise main weapon while retaining the s
     assert.deepEqual(s.cars, before)
     assert(validFleet(s))
   }
+})
+
+test('ring drive is exclusive to new boss runs, with no change in pre-1.3 replays or ranked action masks', () => {
+  for (const mode of ['fair', 'peak', 'boss']) {
+    const s = fleet(),
+      m = enter(s, mode)
+    if (mode === 'boss') {
+      assert(m.drive)
+      delete m.ticket.drive
+    } else assert(!m.drive)
+    const old = new Contest(m.ticket, s.arena.owned)
+    assert.equal(old.drive, null)
+    assert(!old.command(actions.awaken))
+    old.update(27)
+    assert(validFleet(s))
+    const restored = new Contest(clone(old.ticket), s.arena.owned)
+    assert.equal(restored.drive, null)
+    old.update(61)
+    restored.update(61)
+    assert.deepEqual(old.end, restored.end)
+    if (mode === 'boss') {
+      assert(old.us.damage > 0)
+      assert.deepEqual(old.ticket.inputs, [])
+    }
+  }
+})
+test('manual ring awakening shares a tick with a boost and survives an exact silent replay on all eight engines', () => {
+  for (let i = 0; i < 8; i++) {
+    const s = fleet()
+    if (i) {
+      s.arena.serial = s.arena.played = s.arena.grants = 1
+      s.arena.engines[i] = 1
+      s.arena.owned.head = i
+    }
+    s.tempest.auto = 0
+    const m = enter(s, 'boss')
+    assert.equal(m.ticket.drive, 0)
+    assert(!m.command(actions.awaken))
+    m.update(19)
+    assert.equal(m.drive.charge, 100)
+    assert.equal(m.drive.ultimates, 0)
+    assert(m.command(actions.awaken))
+    assert(m.command(actions.boost))
+    assert.equal(m.ticket.inputs.at(-1)[1], actions.awaken | actions.boost)
+    assert(validFleet(s), 'boss ticket ' + i)
+    m.update(0.86)
+    assert.equal(m.drive.cast.k, i)
+    assert(!m.command(actions.awaken))
+    const emitted = []
+    const r = new Contest(clone(m.ticket), s.arena.owned, (k) => emitted.push(k))
+    assert.deepEqual(emitted, [])
+    assert.deepEqual(r.drive, m.drive)
+    assert.deepEqual(r.us.hp, m.us.hp)
+    m.update(43)
+    r.update(43)
+    assert(m.drive.bonus > 0)
+    assert.deepEqual(r.drive, m.drive)
+    assert.deepEqual(r.end, m.end)
+    assert.equal(m.drive.ultimates, 1)
+    assert.equal(m.end.elapsed, 60)
+  }
+})
+test('automatic ring awakenings use their ticket setting and cannot add targeting bits to boss orders', () => {
+  const s = fleet()
+  const m = enter(s, 'boss')
+  assert.equal(m.ticket.drive, 1)
+  const blasts = []
+  m.send = (name) => {
+    if (name === 'awaken') blasts.push(m.forge.open)
+  }
+  m.update(53)
+  assert(blasts.length >= 2 && blasts.every((n) => n > 0))
+  const a = m.ticket
+  assert(validFleet(s))
+  for (const field of [-1, null, 3, '1', false]) {
+    a.drive = field
+    assert(!validFleet(s))
+  }
+  a.drive = 1
+  for (const mode of ['fair', 'peak']) {
+    a.mode = mode
+    assert(!validFleet(s))
+  }
+  a.mode = 'boss'
+  for (const mask of [4096 | 1, 4096 | 256, 4096 | 96, 8192]) {
+    a.inputs = [[0, mask]]
+    assert(!validFleet(s))
+  }
+  a.inputs = [[2, actions.awaken]]
+  assert(validFleet(s))
+  const attempt = new Contest(clone(a), s.arena.owned)
+  assert.deepEqual(attempt.drive, m.drive)
+  assert.equal(attempt.us.damage, m.us.damage)
 })

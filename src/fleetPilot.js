@@ -1,4 +1,6 @@
 import { startNext } from './line.js'
+import { siegeOutcome } from './cataclysm/siege.js'
+import { afterAction } from './cataclysm/records.js'
 import { settleJourney } from './lineBattle.js'
 import { dutyExperience, leadOf, levelOf } from './companions.js'
 import { copyNetwork, currentLeg, cancelItinerary } from './railNetwork.js'
@@ -20,10 +22,12 @@ import {
   units,
   errands,
 } from './fleetState.js'
-import { chassis } from './fleetCatalog.js'
+import { customPurchase, customBuy } from './cataclysm/duty.js'
+import { passengers } from './fleetCast.js'
+import { chassis, weapons } from './fleetCatalog.js'
 import { Expedition } from './fleetBattle.js'
 import { isBoss } from './fleetRoutes.js'
-import { doctrines, previewPlan, layout } from './fleetFormations.js'
+import { doctrines, previewPlan, outfit } from './fleetFormations.js'
 import { dutyInterval, totals, requiredBalance } from './fleetOrders.js'
 import { carLimit } from './fleetProgress.js'
 
@@ -70,10 +74,11 @@ function diagnosis(b) {
     damage: b.result.taken,
   }
 }
-export function rehearsal(s, cars = s.cars) {
+export function rehearsal(s, cars = s.cars, head = s.arena.owned.head) {
   // Only counters and currencies on this disposable profile may be changed.
   const b = new Expedition({
     ...s,
+    arena: { ...s.arena, owned: { ...s.arena.owned, head } },
     cars,
     auto: false,
     line: { ...s.line, forks: s.line.forks.slice() },
@@ -92,6 +97,11 @@ export function rehearsal(s, cars = s.cars) {
     hits: b.incoming.hits,
     taken: b.result.taken,
     kills: b.defeated,
+    bosses: b.drive.bosses,
+    dodges: b.drive.dodges,
+    ultimates: b.drive.ultimates,
+    storm: siegeOutcome(b),
+    switches: b.ride?.storm ? b.s.line.forks.slice() : null,
     loss: b.result.win ? null : diagnosis(b),
   }
 }
@@ -103,11 +113,12 @@ export function recommend(s) {
   if (current.win || !s.pilot.team) return { index: -1, fight: current }
   let index = -1,
     fight = current,
+    head = s.arena.owned.head,
     cars
   for (const i of doctrines.keys()) {
     const p = previewPlan(s, i)
     if (!p.changed || p.locked.length || p.pending.length) continue
-    const alt = rehearsal(s, p.cars)
+    const alt = rehearsal(s, p.cars, p.head)
     if (
       alt.win &&
       (!fight.win ||
@@ -117,22 +128,23 @@ export function recommend(s) {
       index = i
       fight = alt
       cars = p.cars
+      head = p.head
     }
   }
-  return { index, fight, cars }
+  return { index, fight, cars, head }
 }
 export function autoTeam(s, plan) {
   if (!s.pilot.on || !s.pilot.team) return -1
   const pick = plan || recommend(s)
   if (pick.index < 0) return -1
-  s.previous = layout(s)
-  s.cars = pick.cars
+  outfit(s, pick)
   s.pilot.used = pick.index
   count(s.pilot, 'swaps')
   return pick.index
 }
 
 export function nextPurchase(s) {
+  if (s.tempest.order.length) return customPurchase(s)
   const pref = s.pilot.priority
   if (pref === 'off') return null
   const engine = s.cars[0]
@@ -155,14 +167,23 @@ export function nextPurchase(s) {
   return targets.sort((a, b) => a.lv - b.lv || a.price - b.price)[0] || null
 }
 export function purchaseTitle(buy) {
+  if (buy.kind === 'member') return passengers[buy.id].name + ' · 突破'
+  if (buy.parts) return (buy.kind === 'car' ? chassis : weapons)[buy.id].name + ' · 升星'
   return chassis[buy.car].name + (buy.slot === undefined ? '' : ' · ' + (buy.slot + 1) + ' 号炮位')
 }
 export function provision(s) {
   const o = s.pilot
   if (!o.on) return null
   const buy = nextPurchase(s)
-  if (!buy || s.coins < requiredBalance(o.reserve, buy.price)) return null
-  if (!(buy.slot === undefined ? upgrade(s, buy.car) : upgradeSlot(s, buy.car, buy.slot))) return null
+  if (!buy || (buy.price && s.coins < requiredBalance(o.reserve, buy.price))) return null
+  if (
+    !(buy.kind
+      ? customBuy(s, buy)
+      : buy.slot === undefined
+        ? upgrade(s, buy.car)
+        : upgradeSlot(s, buy.car, buy.slot))
+  )
+    return null
   count(o, 'upgrades')
   count(o, 'spent', buy.price)
   return buy
@@ -256,6 +277,7 @@ export function catchUp(s, now = Date.now(), allow = true) {
     accrue(s, now)
     return { gap, report: null }
   }
+  const detail = afterAction()
   const start = { ...o.stats },
     from = s.best
   const wallet = Object.fromEntries(Object.keys(units).map((k) => [k, s[k]]))
@@ -264,7 +286,11 @@ export function catchUp(s, now = Date.now(), allow = true) {
   const stamp = () =>
     JSON.stringify([
       s.network.plan ? s.network.legs : null,
-      s.home.crew.map((r) => (r ? levelOf(r) : 1)),
+      s.home.crew.map((r) => (r ? [levelOf(r), r.tier] : 1)),
+      s.arena.owned.head,
+      s.tempest.socket,
+      s.tempest.quarry,
+      s.tempest.scar,
       leadOf(s),
       s.stage,
       s.cars,
@@ -286,6 +312,7 @@ export function catchUp(s, now = Date.now(), allow = true) {
     }
     const f = cache.fight,
       advancing = s.auto
+    for (const k of ['kills', 'bosses', 'dodges', 'ultimates']) detail[k] += f[k]
     s.kills = plus(s.kills, f.kills)
     count(o, 'pulses', f.pulses)
     count(o, 'repairs', f.repairs)
@@ -296,9 +323,13 @@ export function catchUp(s, now = Date.now(), allow = true) {
       if (s.network.plan) {
         const p = s.network.plan
         if (p.pick < 0) p.pick = 0
+        if (f.switches) s.line.forks = f.switches.slice()
         const arrival = settleLeg(s, currentLeg(s), stage, reward.coins)
-        if (arrival && s.line.active)
-          settleJourney(s, arrival, reward, s.line.escort ? 1 << (s.line.escort - 1) : 0)
+        if (arrival && s.line.active) {
+          settleJourney(s, arrival, reward, s.line.escort ? 1 << (s.line.escort - 1) : 0, f.storm)
+          if (arrival.story?.storm?.final) detail.giants++
+          if (arrival.story?.storm?.loot) detail.relics++
+        }
       }
     } else {
       cancelItinerary(s)
@@ -315,6 +346,7 @@ export function catchUp(s, now = Date.now(), allow = true) {
   if (!diff.wins && !diff.losses && !diff.returned) return { gap, report: null }
   const report = { ...diff, from, to: s.best, elapsed: Math.min(gap, capacity) }
   for (const k in units) report[k] = s[k] - wallet[k] + (k === 'coins' ? diff.spent : 0)
+  s.tempest.report = detail
   o.away = report
   return { gap, report }
 }

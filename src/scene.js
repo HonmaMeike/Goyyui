@@ -428,11 +428,12 @@ export class View {
     return screenRay.ray.intersectPlane(plane, vec())
   }
   number(x, y, z, label, c, big = false) {
+    if (this.preferences?.numbers === false) return
     const p = this.project(x, y, z)
     if (p.visible) floatText(p.x + rand(-12, 12), p.y, label, c, big)
   }
   kick(power) {
-    if (!this.ordnance.reduced) this.shake = Math.max(this.shake, power)
+    if (this.preferences?.shake !== false && !this.ordnance.reduced) this.shake = Math.max(this.shake, power)
   }
   streak(a, b, c, width = 0.09, duration = 0.115) {
     const mesh = new T.Mesh(
@@ -450,7 +451,7 @@ export class View {
     this.fx.push({ mesh, duration: d, life: d, r, alpha })
   }
   particle(x, y, z, vx, vy, vz, c, size, life, gravity = 0, smoke = false) {
-    if (this.particles.length > 820) return
+    if (this.preferences?.sparks === false || this.particles.length > 820) return
     this.particles.push({ x, y, z, vx, vy, vz, c, size, life, d: life, gravity, smoke })
   }
   burst(x, y, z, c, count = 14, power = 1) {

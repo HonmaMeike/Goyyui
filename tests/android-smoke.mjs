@@ -261,7 +261,9 @@ try {
     notify('Booting previous APK before the upgrade')
     waitingForLegacy = true
     await start()
-    await find('列车巡航', { tap: true })
+    // The unified station in 1.2.0 labels its legacy cruise entry 出发.
+    const unified = /Last-Train-1\.(?:[2-9]|\d\d+)\./.test(previous)
+    await find(unified ? '出发 · ' : '列车巡航', { tap: true })
     await delay(3000)
     await pauseForTree()
     await find('智能值守已关闭', { tap: true, cockpit: true })
@@ -307,6 +309,32 @@ try {
   await find('出发 · ')
   console.log('WebView loaded the offline home screen')
   shot('01-home')
+  const tempest = process.env.RAIL_TEMPEST_TRIAL
+  if (tempest) {
+    const press = (label) => find(label, { tap: true, attempts: 14 })
+    await press('机械天灾')
+    await find('裂地重装者')
+    await find('支撑腿')
+    shot('102-dispatch')
+    await press('联动')
+    await find('应急牵引')
+    shot('103-links')
+    await press('传奇')
+    await find('凤凰反应炉')
+    shot('104-relics')
+    await press('追踪')
+    await find('追踪这只巨兽')
+    await press('追踪这只巨兽')
+    await find('裂地重装者')
+    await find('出发 · ')
+    sh('am', 'force-stop', pkg)
+    await start()
+    await find('裂地重装者')
+    await find('出发 · ')
+    if (previous) await find('值守中')
+    shot('105-tracked')
+    notify('PASS giant selection, linked cars, six relics, tracked target after process restart')
+  }
   if (process.env.RAIL_INSPECTION_TRIAL === '1') {
     const press = (label) => find(label, { tap: true, attempts: 12 })
     await press('编组与升级')
@@ -319,6 +347,11 @@ try {
     await press('试射主炮')
     await delay(445)
     shot('91-fire')
+    if (tempest) {
+      await press('群星贯穿')
+      await delay(640)
+      shot('106-awaken')
+    }
     await press('下一款')
     await find('壁垒震荡炮')
     notify('PASS offline inspection, horn bank ready, main gun and switching locomotives')
@@ -349,6 +382,23 @@ try {
     sh('cmd', 'window', 'user-rotation', 'lock', '0')
     await delay(2200)
     await find('荒原掠夺号')
+    if (tempest) {
+      await press('巨兽')
+      await find('巨兽鸣吼')
+      await find('断桥重炮')
+      await press('断桥重炮')
+      await delay(900)
+      shot('107-strider')
+      await press('部件破坏')
+      await delay(970)
+      shot('108-sever')
+      await press('上一款')
+      await find('天基裁决')
+      await press('天基裁决')
+      await delay(1050)
+      shot('109-arbiter')
+      notify('PASS inspected awakening, bridge battery, severed parts and orbital attack in WebView')
+    }
     sh('input', 'keyevent', 'KEYCODE_BACK')
     await find('列车编组')
     await press('完成')
@@ -411,6 +461,28 @@ try {
     shot('101-upgraded')
     await press('完成')
     notify('PASS reserved budget, balanced engine + mounts upgrade and persistence after restart')
+    if (tempest === 'journey') {
+      // Continue the existing second leg after the real stop and restart.
+      // Use only WebView accessibility nodes, never inject a save or time.
+      await find('裂地重装者')
+      await press('出发 · ')
+      await find('暂停战斗', { attempts: 32 })
+      await find('支撑腿', { attempts: 88 })
+      shot('110-bridge')
+      await find('核心', { attempts: 138 })
+      shot('111-rematch')
+      await find('永动弹链', { attempts: 45 })
+      shot('112-first-drop')
+      sh('am', 'force-stop', pkg)
+      await start()
+      await press('机械天灾')
+      await press('传奇')
+      await find('使用中')
+      shot('113-first-equipped')
+      await press('关闭')
+      await find('出发 · ')
+      notify('PASS five legs, bridge target, rematch, first drop and equipped relic after restart')
+    }
     if (!process.env.RAIL_ARENA_TRIAL) process.exit(0)
   }
   if (process.env.RAIL_ARENA_TRIAL) {

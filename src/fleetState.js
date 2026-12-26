@@ -1,3 +1,5 @@
+import { activeLinks, linkPower } from './cataclysm/links.js'
+import { stormDefaults } from './cataclysm/records.js'
 import { journeyComplete, lineDefaults } from './line.js'
 import { cannonScale } from './arena/catalog.js'
 import { freshLeague } from './arena/league.js'
@@ -51,7 +53,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
   return {
-    format: 11,
+    format: 12,
+    tempest: stormDefaults(),
     line: lineDefaults(),
     arena: freshLeague(),
     home: homeDefaults(),
@@ -285,6 +288,8 @@ export const carPower = (lv) => 1 + 0.13 * (lv - 1)
 export const gunPower = (lv) => 1 + 0.11 * (lv - 1)
 export function stats(s, disabled = null) {
   const b = pairBonus(s, disabled)
+  const links = linkPower(activeLinks(s.cars, disabled))
+  const freight = links.freight ? 1.18 : 1
   const values = Object.fromEntries(carIds.map((id) => [id, 0]))
   let hp = 90
   for (const c of s.cars) {
@@ -363,6 +368,7 @@ export function stats(s, disabled = null) {
   const dps = turrets.reduce((v, t) => v + t.hit / t.cd, 0)
   return {
     turrets,
+    links,
     hp: Math.round((hp + values.guard) * (1 + b.armor)),
     cover,
     armorField: Math.round(cover.length * values.aegis),
@@ -377,8 +383,8 @@ export function stats(s, disabled = null) {
     elite: 1 + values.sky + b.elite,
     heavy: 1 + b.heavy,
     shatter: 1 + values.frost + b.shatter,
-    prize: (1 + b.prize) * (1 + values.hauler),
-    perMin: Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate) * (1 + values.hauler)),
+    prize: (1 + b.prize) * (1 + values.hauler) * freight,
+    perMin: Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate) * (1 + values.hauler) * freight),
   }
 }
 

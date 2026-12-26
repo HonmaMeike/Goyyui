@@ -1,3 +1,4 @@
+import { stormDefaults } from '../src/cataclysm/records.js'
 import { freshLeague } from '../src/arena/league.js'
 import test from 'node:test'
 import { lineDefaults } from '../src/line.js'
@@ -72,7 +73,8 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   const s = value.run.data
   assert.deepEqual(s, {
     ...old,
-    format: 11,
+    format: 12,
+    tempest: stormDefaults(),
     line: lineDefaults(old.network.legs),
     home: homeDefaults(),
     arena: freshLeague(),
@@ -80,7 +82,7 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   assert.equal(migrateFleet(s), s)
   assert.deepEqual(roundTrip(s), s)
   const future = JSON.parse(raw)
-  future.run.data.format = 12
+  future.run.data.format = 13
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
   assert(!validFleet(migrateFleet({ ...old, home: s.home })))
   assert(!validFleet({ ...s, home: undefined }))

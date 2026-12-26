@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib'
 import { heads, combat, support } from '../src/arena/catalog.js'
 import { gunIds, carIds } from '../src/fleetCatalog.js'
 import { rivals, targetTypes } from '../src/huntData.js'
+import { giants } from '../src/cataclysm/catalog.js'
 import { tracks } from '../src/soundtrack.js'
 import { rosterCsv } from './roster.mjs'
 
@@ -38,6 +39,7 @@ async function rollingStock() {
     head: heads.map((_, i) => i),
     car: new Set([...carIds.filter((id) => id !== 'engine'), ...[...combat, ...support].map((x) => x.id)]),
     gun: gunIds,
+    giant: giants.map((g) => g.id),
     enemy: [...rivals.map((r) => r.id), ...Object.keys(targetTypes).filter((t) => t !== 'drive')],
   }
   const archive = {}

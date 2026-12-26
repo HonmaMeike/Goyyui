@@ -3,7 +3,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +20,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { heads, combat, support, types } from '../src/arena/catalog.js'
 import { weapons, gunIds } from '../src/fleetCatalog.js'
 import { rivals, targetTypes } from '../src/huntData.js'
+import { giants, relics, awakenings } from '../src/cataclysm/catalog.js'
 import cues from '../assets/effects/cues.json' with { type: 'json' }
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -31,6 +40,7 @@ const catalogue = [
   ]),
   ...support.map((c) => ['car-' + c.id, '辅助车厢', c.name, c.module]),
   ...gunIds.map((id) => ['gun-' + id, '炮塔', weapons[id].name, weapons[id].text]),
+  ...giants.map((g) => ['giant-' + g.id, '机械巨兽', g.name, g.skills.join(' / ')]),
   ...rivals.map((r) => ['enemy-' + r.id, '敌车', r.name, r.counter]),
   ...Object.entries(targetTypes)
     .filter(([id]) => id !== 'drive')
@@ -41,6 +51,9 @@ const catalogue = [
       hint,
     ]),
 ]
+const hasRelics = existsSync(join(original, 'Studio', 'relic-chain.blend'))
+if (hasRelics)
+  for (const [name, text, key] of relics) catalogue.push(['relic-' + key, '传奇组件', name, text])
 const labels = {
   rail: '车轮与铁轨循环',
   air: '行驶气流循环',
@@ -81,8 +94,15 @@ const labels = {
   storm: '风暴',
   thunder: '雷声',
   win: '胜利',
+  dodge: '变速闪避',
+  revive: '凤凰反应炉 · 复苏',
+}
+for (const [i, g] of giants.entries()) {
+  labels['roar' + i] = g.name + ' · 登场'
+  for (const [j, skill] of g.skills.entries()) labels['siege' + i + j] = g.name + ' · ' + skill
 }
 for (const [i, t] of types.entries()) {
+  labels['surge' + i] = heads[i].name + ' · ' + awakenings[i][0]
   const title = heads[i].name + ' · ' + t.name
   labels['wind' + i] = title + ' · 蓄力'
   labels['launch' + i] = title + ' · 释放'
@@ -170,8 +190,9 @@ try {
 
 建议从 Studio/head-0.blend 开始。用 Blender 4.3.2 打开，空格播放，F12 渲染。拖到第 37 帧看炮管后坐。深色物体在渲染视图下可看见灯光与烤漆。动件可单独选中，修改前建议另存副本。
 
-- Models.csv 收录 ${models.length - 1} 个模型。Studio 的同名 GLB 是静态交换文件，保留节点和 COLOR_0 顶点色。查看器需要启用顶点色。灯光、机械动画、相机和材质保存在 Blender 工程中。
-- Audio.csv 收录 ${sounds.length - 1} 条原创音效。Sounds 为 44.1 kHz、16 位立体声 WAV。先听 horn、rail 和 brake，再依次听 wind2、launch2、strike2，可听到雷霆号从蓄力到命中的三个阶段。星火号命中使用 impact 系列。
+- 本版新增六台机械巨兽。打开 Studio/giant-strider.blend 可看交替迈步，giant-drake.blend 可看双翼和尾椎，giant-arbiter.blend 可看第二相。四秒动作取自游戏关节，每个工程都标出了两次攻击。
+${hasRelics ? '- 另附六件传奇组件的造型原件。打开 Studio/relic-clock.blend，可单独查看时间晶体的外环和刻度。游戏内的小图由同一组几何体渲染。\n' : ''}- Models.csv 收录 ${models.length - 1} 个模型。Studio 的同名 GLB 是静态交换文件，保留节点和 COLOR_0 顶点色。查看器需要启用顶点色。灯光、机械动画、相机和材质保存在 Blender 工程中。
+- Audio.csv 收录 ${sounds.length - 1} 条原创音效。Sounds 为 44.1 kHz、16 位立体声 WAV。roar0 到 roar5 是六台巨兽的登场声，siege 的两位数字对应巨兽和攻击，surge0 到 surge7 是车头觉醒。先听 horn、rail 和 brake，再依次听 wind2、launch2、strike2，可听到雷霆号从蓄力到命中的三个阶段。星火号命中使用 impact 系列。
 - SHA256SUMS.txt 记录本压缩包内各文件的指纹。无需把此包拷进游戏。直接打开正式版的「编组 → 检阅」即可对照查看。
 - 制作脚本、原始代码与实测说明见 https://github.com/HonmaMeike/Goyyui/blob/v${version}/docs/FOUNDRY.md
 

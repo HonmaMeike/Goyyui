@@ -483,7 +483,8 @@ function ui(action) {
       audio.preview = ''
       modal(gameId, 'HonmaMeike Studio', '列车检阅', inspectionMarkup(), '', 'inspection')
       const head = (current?.s || depot?.s)?.arena?.owned?.head
-      inspection = new Inspection($('.in-room'), returnToMix ? null : depot?.car?.id, head)
+      const beast = /^giant[0-5]$/.test(id) ? Number(id.at(-1)) : null
+      inspection = new Inspection($('.in-room'), returnToMix ? null : depot?.car?.id, head, beast)
       $('.in-room [data-ui="unview"]').focus({ preventScroll: true })
       break
     }
@@ -1082,7 +1083,13 @@ function frame(t) {
       themeFor(current),
       !!silence || !!inspection,
       arena && current.phase === 'run' ? arena.t : null,
-      !!(arena?.forge?.remaining || panel === 'choice'),
+      !!(
+        arena?.forge?.remaining ||
+        arena?.drive?.cast ||
+        panel === 'choice' ||
+        current?.battle?.drive?.cast ||
+        current?.hunt?.battle?.drive?.cast
+      ),
     )
   }
   if (active && !current.suspended && !(document.hidden && current.fleet)) {

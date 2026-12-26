@@ -1,4 +1,5 @@
-import { T, View, PI, TAU, vec, clamp, mix } from '../scene.js'
+import { celestial } from '../cataclysm/fireworks.js'
+import { T, View, PI, vec, clamp, mix } from '../scene.js'
 import { engineTrain } from './formation.js'
 import { framing, radius, parallelFrame } from './track.js'
 import { caldera } from './caldera.js'
@@ -31,6 +32,21 @@ export class ArenaStage {
     view.scene.add(this.flash)
     this.origin = vec()
     this.bounds = { top: 0, bottom: 0 }
+    if (match.drive)
+      view.ordnance.extraFx = (g) => {
+        const cast = match.drive.cast,
+          origin = this.deck[0].cars[0]
+        if (cast)
+          celestial(
+            g,
+            cast.k,
+            cast.age,
+            origin.tip,
+            this.core,
+            origin.spot,
+            g.reduced || view.preferences?.sparks === false,
+          )
+      }
     this.ships(0)
   }
   reset() {
@@ -78,7 +94,16 @@ export class ArenaStage {
     const unit = m.sides[x.side],
       cars = deck[x.side]?.cars
     const tone = unit && types[unit.p.head].beam
-    if (name === 'launch') {
+    if (name === 'overload') {
+      if (!x.index) {
+        const c = types[x.k].beam
+        this.flash.color.setHex(c)
+        this.flash.position.copy(this.core)
+        this.flash.intensity = 73
+        effects.addEvent('blast', this.core, c, 1.47, m.t, x.k)
+        view.kick(0.249)
+      }
+    } else if (name === 'launch') {
       const muzzle = cars[0].tip
       this.flash.color.setHex(tone)
       this.flash.position.copy(muzzle)

@@ -12,6 +12,7 @@ import numpy as np
 import sound as f
 from armoury import signature, threat, turret
 from field import combat, interface
+from colossus import pack_storm
 from scipy.io import wavfile
 
 root = Path(__file__).resolve().parents[2]
@@ -129,5 +130,6 @@ for pair in range(4):
             if k or phase != "impact":
                 bank[phase + str(k) if phase != "impact" else "strike" + str(k)] = x
     pack("main" + str(pair), bank)
+pack_storm(pack)
 print(len(index), "effects")
 (args.out / "cues.json").write_text(json.dumps({"rate": f.SR, "timings": index}, separators=(",", ":")) + "\n")

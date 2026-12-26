@@ -1,3 +1,4 @@
+import { stormDefaults, validStorm } from './cataclysm/records.js'
 import { validArena } from './arena/validation.js'
 import { heads } from './arena/catalog.js'
 import { lineDefaults, validLine } from './line.js'
@@ -24,7 +25,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v10 = keys.filter((k) => k !== 'line')
+const v11 = keys.filter((k) => k !== 'tempest')
+const v10 = v11.filter((k) => k !== 'line')
 const v9 = v10.filter((k) => k !== 'arena')
 const v8 = v9.filter((k) => k !== 'home')
 const v7 = v8.filter((k) => k !== 'network')
@@ -117,12 +119,13 @@ export function migrateFleet(s) {
   if (s?.format === 8 && exact(s, v8)) s = { ...s, format: 9, home: homeDefaults() }
   if (s?.format === 9 && exact(s, v9)) s = { ...s, format: 10, arena: freshLeague() }
   if (s?.format === 10 && exact(s, v10) && whole(s.network?.legs))
-    return { ...s, format: 11, line: { ...lineDefaults(s.network.legs), auto: s.arena?.auto ?? true } }
+    s = { ...s, format: 11, line: { ...lineDefaults(s.network.legs), auto: s.arena?.auto ?? true } }
+  if (s?.format === 11 && exact(s, v11)) return { ...s, format: 12, tempest: stormDefaults() }
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 11 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  if (!exact(s, keys) || s.format !== 12 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
     return false
   if (
     ![
@@ -258,6 +261,7 @@ export function validFleet(s) {
     validHunt(s, exact, whole) &&
     validNetwork(s, exact, whole) &&
     validLine(s, exact, whole) &&
+    validStorm(s, exact, whole) &&
     validProgress(s, exact) &&
     validGear(s, exact, whole) &&
     validFreight(s, exact, whole) &&
@@ -299,13 +303,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 11
+      result.migrated = run.data.format < 12
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 11) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 12) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

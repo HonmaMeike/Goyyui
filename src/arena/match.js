@@ -1,3 +1,4 @@
+import { awakenOrder, canAwaken, ringDrive, raiseEnergy, fireUltimate, stepUltimate } from './awaken.js'
 import { dispatchPlan } from './manifest.js'
 import { cruise, sprint } from './track.js'
 import { types, cannonScale } from './catalog.js'
@@ -8,11 +9,19 @@ import { flight } from '../ballistics.js'
 const step = 1 / hz
 const time = (t) => Math.round(t * hz)
 const decrement = (n, by = step) => Math.max(0, n - by)
-export const actions = { release: 5, fire: 8, boost: 16, auto: 32, manual: 64, repair: 128 }
+export const actions = {
+  release: 5,
+  fire: 8,
+  boost: 16,
+  auto: 32,
+  manual: 64,
+  repair: 128,
+  awaken: awakenOrder,
+}
 // Slots 1–4 use the original three-bit protocol. Additional target
 // positions use the high nibble without colliding with timed actions.
 export const focusOrder = (i) => (i < 4 ? i + 1 : (i - 3) << 8)
-const targetOf = (cmd) => (cmd >= 256 ? (cmd >> 8) + 3 : (cmd & 7) - 1)
+const targetOf = (cmd) => (cmd & 0xf00 ? ((cmd & 0xf00) >> 8) + 3 : (cmd & 7) - 1)
 export const bossWeapons = ['追踪弹雨', '重锤震荡', '熔炉射线']
 export const boostWindow = 1.38
 export const coreBonus = 1.85
@@ -107,6 +116,7 @@ export class Contest {
     this.ticket = ticket
     const ring = ticket.mode === 'boss'
     this.ring = ring
+    this.drive = ringDrive(ticket)
     const [power, health] = strength(ticket)
     this.us = buildSide(
       ticket.convoy ? dispatchPlan(ticket.convoy, ticket.mode === 'fair') : plan,
@@ -172,7 +182,8 @@ export class Contest {
   command(cmd) {
     if (this.end) return false
     if (!Number.isSafeInteger(cmd) || cmd < 1) return false
-    const targeting = cmd <= 4 || cmd >= 256
+    if (cmd === awakenOrder && !canAwaken(this)) return false
+    const targeting = cmd <= 4 || (cmd >= 256 && cmd !== awakenOrder)
     if (targeting) {
       const i = targetOf(cmd)
       if (this.ring || cmd !== focusOrder(i) || !this.them.hp[i]) return false
@@ -218,6 +229,7 @@ export class Contest {
     if (bits & actions.repair && !this.us.service && !this.forge.stunned) {
       this.service(this.us)
     }
+    if (bits & awakenOrder) fireUltimate(this)
     this.fireNow = !!(bits & 8)
   }
   update(dt) {
@@ -236,6 +248,7 @@ export class Contest {
     }
     this.tick++
     if (this.ring) this.foundry()
+    if (this.drive) stepUltimate(this)
     // Both sides decide before *either* side's impacts. Shells already in
     // flight finish the same tick even in a mutual knockout.
     for (const u of this.sides) this.actor(u)
@@ -306,6 +319,7 @@ export class Contest {
       u.cd = Math.max(0.02, u.cd - 0.92)
       u.delay = Math.max(0.02, u.delay - 0.92)
       f.miss++
+      raiseEnergy(this, 12)
       this.send('dodge', { kind })
       return
     }
@@ -464,6 +478,7 @@ export class Contest {
       }
     }
     if (type === 'main') {
+      raiseEnergy(this, 9)
       this.send('impact', { side: u.slot, id, k: part })
       if (part === 0) u.haste = 2.43
       if (part === 1 && !this.ring) {

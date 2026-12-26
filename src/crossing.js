@@ -3,6 +3,24 @@ import { clearCrossing } from './lineBattle.js'
 // Hand off the same crew and equipment without recharging them. The roadway
 // uses a shared pool, whereas the parallel track resolves hits per vehicle.
 function exchange(from, to) {
+  // Energy and the single-use emergency reactor follow the train.
+  // Target references and projectiles belong only to their own battle.
+  if (from.drive && to.drive) {
+    for (const k of [
+      'revive',
+      'charge',
+      'rapid',
+      'mirror',
+      'dodges',
+      'ultimates',
+      'interrupts',
+      'shots',
+      'kills',
+      'bosses',
+      'linked',
+    ])
+      to.drive[k] = from.drive[k]
+  }
   to.usedSupport = from.usedSupport
   to.hasteUntil = to.time + Math.max(0, from.hasteUntil - from.time)
   to.shield = from.shield

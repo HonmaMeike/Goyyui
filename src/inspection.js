@@ -4,6 +4,7 @@ import { art } from './fleetGearUI.js'
 import { chassis, weapons, gunIds } from './fleetCatalog.js'
 import { heads, combat, support, types } from './arena/catalog.js'
 import { rivals, targetTypes } from './huntData.js'
+import { awakenings, giants } from './cataclysm/catalog.js'
 import { Showroom } from './showroom.js'
 
 const number = (n) => String(n).padStart(2, '0')
@@ -64,8 +65,18 @@ const catalog = [
         gun: id === 'battery' ? 'flak' : id === 'railgun' ? 'gauss' : null,
       })),
   ].map((x, i) => ({ ...x, kind: 'enemy', key: 'enemy-' + x.id, index: i })),
+  giants.map((g, k) => ({
+    id: g.id,
+    k,
+    name: g.name,
+    kind: 'giant',
+    key: 'giant-' + g.id,
+    color: g.color,
+    label: g.class,
+    detail: g.parts[0] + ' · ' + g.effect[0] + '。' + g.parts[1] + ' · ' + g.effect[1] + '。',
+  })),
 ]
-const tabs = ['车头', '车厢', '炮塔', '敌车']
+const tabs = ['车头', '车厢', '炮塔', '敌车', '巨兽']
 const effects = {
   head: [
     ['salvo', '试射主炮', 'cannon'],
@@ -93,11 +104,17 @@ const effects = {
   ],
 }
 function options(item) {
+  if (item.kind === 'giant')
+    return [
+      ...giants[item.k].skills.map((skill, i) => ['warning' + i, skill, ['shot', 'orbit', 'flame'][i]]),
+      ['destroy', '部件破坏', 'gear'],
+    ]
   if (item.kind === 'enemy' && item.gun) return [effects.gun[0], ...effects.enemy.slice(1)]
   if (item.kind === 'car' && item.gun) return [effects.gun[0], ...effects.car.slice(0, 3)]
   return effects[item.kind]
 }
 function image(i) {
+  if (i.kind === 'giant') return '<i class="ct-beast ct-' + i.id + '"></i>'
   if (i.kind === 'enemy')
     return `<i class="in-threat" style="background-position:${(i.index % 5) * 25}% ${(Math.floor(i.index / 5) * 100) / 3}%"></i>`
   if (i.kind === 'gun') return art('gun', i.id)
@@ -114,6 +131,7 @@ export function inspectionMarkup() {
   <section class="in-display" aria-label="模型展示区">
     <span class="in-serial"></span>
     <canvas aria-label="拖动旋转，滚轮或双指缩放"></canvas>
+    <button class="in-emergency" data-look="cueawaken" data-sample="awaken" hidden></button>
     <div class="in-move">${tool('prev', '上一款', 'back')}${tool('next', '下一款', 'arrow')}</div>
     <div class="in-tip">拖动旋转　·　双指或滚轮缩放</div>
     <div class="in-tools">${tool('out', '缩小', 'minus')}${tool('reset', '回正', 'reset')}${tool('in', '放大', 'plus')}</div>
@@ -131,7 +149,7 @@ export function inspectionMarkup() {
   </div>`
 }
 export class Inspection {
-  constructor(el, car, head) {
+  constructor(el, car, head, beast = null) {
     this.root = el
     this.list = el.querySelector('.in-list')
     this.canvas = el.querySelector('canvas')
@@ -146,10 +164,10 @@ export class Inspection {
     }
     this.draws = 0
     this.refresh()
-    this.positions = [head || 0, 0, 0, 0]
+    this.positions = [head || 0, 0, 0, 0, beast ?? 0]
     const index = catalog[1].findIndex((x) => x.id === car)
     if (index >= 0) this.positions[1] = index
-    this.category(index < 0 ? 0 : 1)
+    this.category(beast !== null ? 4 : index < 0 ? 0 : 1)
     el.onclick = (e) => {
       const button = e.target.closest('[data-look]')
       if (!button) return
@@ -201,6 +219,19 @@ export class Inspection {
     this.index = (index + list.length) % list.length
     this.positions[this.tab] = this.index
     const item = (this.item = list[this.index])
+    const cast = this.root.querySelector('.in-emergency')
+    cast.hidden = item.kind !== 'head' && item.kind !== 'giant'
+    if (item.kind === 'giant') {
+      cast.dataset.sample = 'roar'
+      cast.dataset.look = 'cueroar'
+      cast.innerHTML = icon('sound', 16) + '巨兽鸣吼'
+      cast.title = '试听' + item.name + '的出场声'
+    } else if (!cast.hidden) {
+      cast.dataset.sample = 'awaken'
+      cast.dataset.look = 'cueawaken'
+      cast.innerHTML = icon('star', 16) + awakenings[item.k][0]
+      cast.title = '试放觉醒 · ' + awakenings[item.k][1]
+    }
     this.root.style.setProperty('--lamp', tint(item.color))
     this.root.querySelector('.in-serial').textContent = number(this.index + 1) + '  /  ' + number(list.length)
     this.root.querySelector('.in-copy').innerHTML =
@@ -240,9 +271,20 @@ export class Inspection {
     if (stop) return
     const gen = this.generation,
       k = this.item.k
-    const key = action === 'shot' ? 'gun-' + this.item.gun : action === 'motion' ? 'rail' : action
+    const key =
+      action === 'roar'
+        ? 'roar' + k
+        : action === 'shot'
+          ? 'gun-' + this.item.gun
+          : action === 'motion'
+            ? 'rail'
+            : action
     const names =
-      action === 'salvo' ? ['wind' + k, k ? 'strike' + k : 'impact0'] : [key === 'impact' ? 'impact0' : key]
+      action === 'awaken' || action === 'salvo'
+        ? ['wind' + k, k ? 'strike' + k : 'impact0']
+        : [key === 'impact' ? 'impact0' : key]
+    if (action === 'awaken') names.push('surge' + k)
+    if (this.item.kind === 'giant' && action.startsWith('warning')) names.push('siege' + k + action.at(-1))
     const button = this.root.querySelector('[data-sample="' + action + '"]')
     this.playing = action
     this.waiting = true
@@ -256,7 +298,10 @@ export class Inspection {
     if (loaded.some((data) => !data)) this.note.textContent = '音频解码失败'
     else if (audio.audible()) this.note.textContent = '再点一次停止'
     this.view?.animate(action)
-    if (action === 'salvo') audio.cannon('wind', k, { audition: true })
+    if (action === 'awaken') {
+      audio.fx('surge' + k, { audition: true })
+      audio.cannon('wind', k, { audition: true, pitch: 0.74 })
+    } else if (action === 'salvo') audio.cannon('wind', k, { audition: true })
     else if (action === 'motion') audio.motion(12)
     else if (action !== 'shot' || !this.view?.muzzle) audio.fx(key, { audition: true })
   }
@@ -265,6 +310,19 @@ export class Inspection {
     if (this.playing && !this.waiting) {
       this.clock += dt
       if (this.playing === 'motion') audio.motion(12)
+      if (this.playing === 'awaken') {
+        if (this.clock >= 0.45 && this.clock - dt < 0.45)
+          audio.cannon('launch', this.item.k, { audition: true, pitch: 0.88 })
+        if (this.clock >= 0.86 && this.clock - dt < 0.86)
+          audio.cannon('impact', this.item.k, { audition: true })
+      }
+      if (
+        this.item.kind === 'giant' &&
+        this.playing.startsWith('warning') &&
+        this.clock >= 1 &&
+        this.clock - dt < 1
+      )
+        audio.fx('siege' + this.item.k + this.playing.at(-1), { audition: true })
       if (this.playing === 'salvo' && !this.view) {
         const p = types[this.item.k]
         if (this.clock >= p.wind && this.clock - dt < p.wind) audio.cannon('launch', this.item.k)
@@ -299,6 +357,9 @@ export class Inspection {
     return {
       key: this.item.key,
       shot: this.playing,
+      elapsed: this.clock,
+      waiting: this.waiting,
+      lights: v?.ordnance.info().lightField,
       draws: this.draws,
       turn: v?.turn,
       tilt: v?.tilt,

@@ -435,6 +435,7 @@ export class HuntScene {
         if (q.life <= 0 || q.m.position.y < 0) q.m.visible = false
       }
     this.world.drawMain(delta)
+    this.world.stormFx.draw(this.run.battle, delta)
     v.odometer = this.clock * (this.track.index === 0 ? 21 : 17) * (this.still ? 0.27 : 1)
     v.update(delta, 0)
     this.aim()

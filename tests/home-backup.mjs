@@ -1,3 +1,4 @@
+import { stormDefaults } from '../src/cataclysm/records.js'
 import { freshLeague } from '../src/arena/league.js'
 // Let the previous official HTML write the actual complete backup file.
 // Hand that download to a new, empty profile through the file picker.
@@ -9,16 +10,19 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { homeDefaults } from '../src/companions.js'
 
-const station = process.argv.includes('--station')
-const version = station ? '1.0.1' : '0.9.0'
+const tempest = process.argv.includes('--tempest')
+const station = tempest || process.argv.includes('--station')
+const version = tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
 const previous = execFileSync('git', ['show', `refs/tags/v${version}:dist/Rail.html`], {
   maxBuffer: 48 * 1024 * 1024,
 })
 assert.equal(
   createHash('sha256').update(previous).digest('hex'),
-  station
-    ? 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477'
-    : '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
+  tempest
+    ? 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827'
+    : station
+      ? 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477'
+      : '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
 )
 const story = await readFile(new URL('./fixtures/rail-0.2-final.json', import.meta.url), 'utf8')
 const rail = await readFile(new URL('./fixtures/rail-fleet-0.9.0.json', import.meta.url), 'utf8')
@@ -61,7 +65,7 @@ try {
   assert.deepEqual(file.story.run, JSON.parse(story).run)
   if (station) {
     const data = file.fleet.run.data
-    assert.equal(data.format, 10)
+    assert.equal(data.format, tempest ? 11 : 10)
     assert.equal(data.cars[0].lv, 2)
     assert.deepEqual(
       data.cars.map((c) => c.id),
@@ -129,14 +133,16 @@ try {
       ...original.fleet.run,
       data: {
         ...original.fleet.run.data,
-        format: 11,
-        line: lineDefaults(original.fleet.run.data.network.legs),
+        format: 12,
+        tempest: stormDefaults(),
+        line: tempest ? original.fleet.run.data.line : lineDefaults(original.fleet.run.data.network.legs),
       },
     })
   else
     assert.deepEqual(rebuilt.fleet.run.data, {
       ...original.fleet.run.data,
-      format: 11,
+      format: 12,
+      tempest: stormDefaults(),
       line: lineDefaults(original.fleet.run.data.network.legs),
       home: homeDefaults(),
       arena: freshLeague(),

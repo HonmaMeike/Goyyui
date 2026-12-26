@@ -48,7 +48,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const gun = (key) => key.startsWith('gun-')
 const main = (key) => /^(wind|launch|strike)\d$/.test(key)
 const warning = (key) => key.startsWith('warning')
-const heavy = (key) => /^(launch|counter|strike|destroy|boom)/.test(key)
+const heavy = (key) => /^(launch|counter|strike|destroy|boom|surge|roar|siege|dodge|revive)/.test(key)
 const priority = (key) =>
   warning(key)
     ? 6
@@ -60,6 +60,9 @@ const priority = (key) =>
           ? 0
           : 2
 function dbFor(key) {
+  if (key.startsWith('roar')) return -1.25
+  if (key.startsWith('siege')) return -1.83
+  if (key.startsWith('surge')) return -3.22
   if (key.startsWith('launch')) return 1.39
   if (key.startsWith('wind')) return -2.6
   if (key.startsWith('strike') || key.startsWith('impact')) return -1.97

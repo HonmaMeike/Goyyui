@@ -1,3 +1,5 @@
+import { heads } from './arena/catalog.js'
+import { activeLinks } from './cataclysm/links.js'
 import { icon } from './icons.js'
 import { stations, weatherTypes } from './railNetwork.js'
 import { nextLeg } from './line.js'
@@ -15,8 +17,7 @@ import { shortButton } from './fleetCards.js'
 // Highlight a range of difficulty ratings. Navigation belongs exclusively
 // to the railway map. The selected number changes the wave, never its region.
 function difficultyBoard(s, n, b) {
-  const range = lapOf(n),
-    picked = zone(n)
+  const picked = zone(n)
   return `<div class="vPaper">
     <div class="vDifficulty"><span>难度分段</span><small>每五级遭遇首领</small></div>
     ${sectors
@@ -117,7 +118,7 @@ function planFacts(p) {
   const guns = new Map()
   for (const c of p.cars) for (const m of c.mounts) if (m.gun) guns.set(m.gun, (guns.get(m.gun) || 0) + 1)
   return `<div class="vLoadout">${Array.from(guns, ([g, count]) => `<span>${labelGun(g)} ×${count}</span>`).join('')}</div>
-    <div class="vStaff">${p.guns} 炮位 · ${p.staff} 人在岗</div>
+    <div class="vStaff">${heads[p.head].name} · ${activeLinks(p.cars).length} 联动 · ${p.guns} 炮位 · ${p.staff} 人在岗</div>
     ${p.pending.length ? `<span class="vDanger">${p.pending.map((id) => passengers[id].name).join('、')}外勤中</span>` : ''}
     ${p.extra ? `<small>保留 ${p.extra} 个新炮位</small>` : ''}`
 }
@@ -130,7 +131,7 @@ export function formationView(s, m) {
     : []
   const fastest = Math.min(...times)
   const note = !m.scores
-    ? '自动搭配只用已获得的炮塔，免费填炮、选目标和调岗。点「配置」可保存当前列车。'
+    ? '自动搭配只用已获得的炮塔，免费填炮、选目标和调岗。点「配置」保存车头、车序、炮塔和乘客。'
     : (times.length ? '同路段满耐久试打，标出最快通过的编组。' : '均未通关，试试升级车厢、增加炮位。') +
       '演练不用主动技能，不发放奖励。'
   return `<div class="vFleetTrial">
@@ -169,7 +170,7 @@ export function formationView(s, m) {
 export function detailPlan(s, i) {
   const p = previewPlan(s, i),
     d = doctrines[i]
-  return `<p class="fNote">${d ? d.tip : '撤回只还原炮塔、乘客与索敌。等级、研究和新炮位保留。'}</p>
+  return `<p class="fNote">${d ? d.tip : '撤回还原车头、车序、炮塔、乘客与索敌。等级、研究和新炮位保留。'}</p>
     ${planFacts(p)}
     <div class="vPlansDetail">${
       p.cars

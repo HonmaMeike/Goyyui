@@ -1,0 +1,103 @@
+// A real late-run warning with a live weak point, damage numbers, power,
+// view controls and the drift button present at once. No DOM modifications.
+import assert from 'node:assert/strict'
+
+export async function stormSizes(p, shot, state) {
+  const start = p.viewportSize()
+  const sizes = [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [380, 460],
+    [460, 320],
+    [568, 320],
+    [615, 350],
+    [616, 350],
+    [667, 375],
+    [720, 600],
+    [768, 1024],
+    [780, 520],
+    [844, 390],
+    [896, 414],
+    [960, 540],
+    [1024, 768],
+    [1080, 660],
+    [1366, 768],
+    [1440, 900],
+    [320, 320],
+    [405, 395],
+    [430, 551],
+    [390, 310],
+    [600, 600],
+    [790, 775],
+    [712, 879],
+    [912, 1200],
+    [1000, 500],
+  ]
+  const errors = []
+  const blocked = []
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height })
+    await p.clock.fastForward(19)
+    const s = await state()
+    assert(s.siege?.locked && s.siege.canDrift)
+    const { issues, parts } = await p.evaluate((nodes) => {
+      const issues = [],
+        parts = []
+      const check = (el, id) => {
+        const r = el.getBoundingClientRect()
+        if (!r.width || !r.height) {
+          issues.push([id, 'hidden'])
+          return
+        }
+        const x = r.x + r.width / 2,
+          y = r.y + r.height / 2
+        if (r.x < -0.8 || r.y < -0.8 || r.right > innerWidth + 0.8 || r.bottom > innerHeight + 0.8)
+          issues.push([id, 'clipped', r.x, r.y, r.width, r.height])
+        const other = document.elementFromPoint(x, y)
+        if (!el.disabled && !el.contains(other))
+          issues.push([id, 'covered', other?.className || other?.tagName])
+        if (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2)
+          issues.push([id, 'overflow', el.scrollWidth, el.clientWidth, el.scrollHeight, el.clientHeight])
+        if (r.height < 30 || r.width < 30) issues.push([id, 'small', r.width, r.height])
+      }
+      const selectors = [
+        '.ct-drift',
+        '.ct-power',
+        '.ct-grid button',
+        '[data-f="skill"][data-id="pulse"]',
+        '[data-f="skill"][data-id="repair"]',
+        '[data-f="tactics"]',
+      ]
+      for (const query of selectors) {
+        const group = document.querySelectorAll('.fArena ' + query)
+        if (!group.length) issues.push([query, 'missing'])
+        for (const el of group) check(el, el.dataset.id || query)
+      }
+      const targets = [
+        ...document.querySelectorAll(
+          '.fTop button,.fBattleTop,.fFieldTools button,.ct-aim,.ct-drift,.fBattleBar,.fNav',
+        ),
+      ].filter((el) => !el.hidden && el.offsetWidth)
+      for (const [i, { x, y }] of nodes.entries()) {
+        if (document.querySelector('.ct-grid [data-id="' + i + '"]')?.disabled) continue
+        const over = targets.find((el) => {
+          const r = el.getBoundingClientRect()
+          return r.left <= x && r.right >= x && r.top <= y && r.bottom >= y
+        })
+        if (over || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight)
+          parts.push([i, Math.round(x), Math.round(y), over?.className || 'off screen'])
+      }
+      return { issues, parts }
+    }, s.beast)
+    if (issues.length) errors.push([width, height, issues])
+    if (parts.length) blocked.push([width, height, parts])
+    if (issues.length || parts.length || process.env.STORM_SHOTS) await shot('size-' + width + 'x' + height)
+  }
+  await p.setViewportSize(start)
+  await p.clock.fastForward(19)
+  console.log('Giant target occlusions', JSON.stringify(blocked))
+  console.log('Control layout issues', JSON.stringify(errors))
+  assert.deepEqual(errors, [])
+  console.log('PASS', sizes.length, 'live drift and targeting layouts')
+}

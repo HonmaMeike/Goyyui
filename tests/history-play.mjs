@@ -25,6 +25,7 @@ function diff(live, old) {
   }
 }
 const history = [
+  ['1.2.0', 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827'],
   ['1.1.0', 'cc5c2c3e8373844b4352f8157374a697e1fe9c3f99e8654e228a613bb677abcd'],
   ['0.9.0', '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372'],
   ['0.8.0', '2c4571689ce45db07c867b1cf793e69d336ce17041ee8414c3a5e70b272a0761'],
@@ -47,7 +48,7 @@ for (const [version, expected] of history) {
     const before = (r) => r.fulfill({ body: previous, contentType: 'text/html; charset=utf-8' })
     await p.route(root, before)
     const blob = readFileSync(
-      'tests/fixtures/rail-fleet-' + (version === '1.1.0' ? '0.9.0' : version) + '.json',
+      'tests/fixtures/rail-fleet-' + (version.startsWith('1.') ? '0.9.0' : version) + '.json',
     )
     const s = JSON.parse(blob).run.data
     await p.clock.setFixedTime(new Date(s.lastAt))
@@ -66,7 +67,7 @@ for (const [version, expected] of history) {
     })
     await wait('!s.dialog && s.paused', 25000)
     const old = (await state()).profile
-    assert.equal(old.format, version === '1.1.0' ? 10 : s.format)
+    assert.equal(old.format, version === '1.2.0' ? 11 : version === '1.1.0' ? 10 : s.format)
     diff(old, s)
     await cmd('home')
     await p.unroute(root, before)
@@ -80,7 +81,7 @@ for (const [version, expected] of history) {
     })
     await wait('s.fleet && s.paused', 25000)
     const live = (await state()).profile
-    assert.equal(live.format, 11)
+    assert.equal(live.format, 12)
     assert(validFleet(live))
     const departed = migrateFleet(structuredClone(old))
     beginLine(departed)

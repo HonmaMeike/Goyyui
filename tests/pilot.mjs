@@ -332,7 +332,8 @@ test('offline accounting matches a sequence of live battles at each assignment a
     accrue(clone, clone.lastAt + dutyInterval)
     dispatch(clone)
     autoTeam(clone)
-    run(clone)
+    const { drive } = run(clone)
+    for (const key of ['kills', 'bosses', 'dodges', 'ultimates']) clone.tempest.report[key] += drive[key]
   }
   assert.deepEqual(s, { ...clone, pilot: { ...clone.pilot, away: report } })
   assert.equal(s.coins, 1650 + report.coins - report.spent)
@@ -400,7 +401,12 @@ test('offline simulation preserves the cost of each level, reports and patrol or
   assert(one.coins >= 1000)
   assert(one.best > 5)
   assert.equal(report.wins + report.losses, 144)
-  for (let time = stamp + hour; time <= end; time += hour) catchUp(many, time)
+  const combined = { ...many.tempest.report }
+  for (let time = stamp + hour; time <= end; time += hour) {
+    catchUp(many, time)
+    for (const k of Object.keys(combined)) combined[k] += many.tempest.report[k]
+  }
+  many.tempest.report = combined
   assert.deepEqual(one, { ...many, pilot: { ...many.pilot, away: report } })
   const patrol = active(3)
   assert(travel(patrol, 1))
@@ -477,7 +483,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 12
+  newer.run.data.format = 13
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

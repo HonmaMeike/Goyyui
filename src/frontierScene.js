@@ -236,14 +236,15 @@ export class FrontierScene {
   update() {
     const { view: v, battle: b, cars, still, biome } = this.world
     const time = b.time
-    const hour = clockAt(b.departWins, time)
+    const squall = b.ride?.storm?.id === 0 && [2, 4].includes(b.ride.chapter)
+    const hour = squall ? 22.8 : clockAt(b.departWins, time)
     const daylight = smooth(4.5, 7.5, hour) * (1 - smooth(16.5, 19.5, hour))
     const dusk = 1 - Math.abs(2 * daylight - 1)
     const night = 1 - daylight
-    const sky = b.leg?.sky || 'clear'
+    const sky = squall ? 'storm' : b.leg?.sky || 'clear'
     const strength = sky === 'clear' ? 0 : smooth(1.1, 3.8, time) * (1 - smooth(17, 21, time))
     const [fog, skyColor, extraHaze] = dyes[sky]
-    const base = routes[biome]
+    const base = routes[biome === 'storm' ? 'wind' : biome]
     const strike =
       sky !== 'storm' || still || v.powerSave
         ? -1
@@ -288,6 +289,15 @@ export class FrontierScene {
     v.ambient.intensity = mix(1.2, base.ambient, daylight) + flash * 0.43
     const theta = (hour / 24) * TAU
     v.key.position.set(-19 * Math.sin(theta), 13 + 12 * Math.abs(Math.cos(theta)), -15)
+    if (b.ride?.storm && [2, 4].includes(b.ride.chapter)) {
+      // Keep the warm armor readable against the cold sky, even on
+      // low-power phones without dynamic lights or real-time shadows.
+      v.key.position.z = 14
+      v.key.intensity += 0.82 * night
+      v.key.color.lerp(tmp.set(0xffe6c8), 0.36 * night)
+      v.ambient.intensity += night * 0.66
+      v.ambient.groundColor.lerp(tmp.set(0x9583a4), night * 0.46)
+    }
     const { dome, stars } = this.sky
     const sk = dome.material.uniforms
     sk.uLow.value.copy(haze)

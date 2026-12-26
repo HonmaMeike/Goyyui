@@ -9,6 +9,7 @@ import { carIds, gunIds } from '../src/fleetCatalog.js'
 import { rivals, targetTypes } from '../src/huntData.js'
 import cues from '../assets/effects/cues.json' with { type: 'json' }
 
+import { giants } from '../src/cataclysm/catalog.js'
 const assets = new URL('../assets/', import.meta.url)
 const cars = new Set([...carIds.filter((k) => k !== 'engine'), ...[...combat, ...support].map((c) => c.id)])
 const enemies = [...rivals.map((r) => r.id), ...Object.keys(targetTypes).filter((id) => id !== 'drive')]
@@ -16,6 +17,7 @@ const keys = [
   ...heads.map((_, i) => 'head-' + i),
   ...[...cars].map((c) => 'car-' + c),
   ...gunIds.map((g) => 'gun-' + g),
+  ...giants.map((g) => 'giant-' + g.id),
   ...enemies.map((e) => 'enemy-' + e),
 ]
 const tiers = ['far', 'near']
@@ -26,7 +28,7 @@ const manifest = (buffer) => {
 }
 
 test('Both detail tiers cover every catalogue entry and use the same physical sockets', async () => {
-  assert.equal(new Set(keys).size, 59)
+  assert.equal(new Set(keys).size, 65)
   const files = await readdir(new URL('foundry/', assets))
   assert.deepEqual(
     files.filter((k) => k.endsWith('.gz')).sort(),
@@ -58,6 +60,9 @@ test('Both detail tiers cover every catalogue entry and use the same physical so
       for (const joint of ['Traverse', 'Elevation', 'Slide', 'Muzzle'])
         assert(far.pivots.has(joint), key + '/' + joint)
     }
+    if (key.startsWith('giant-'))
+      for (const name of ['Heart', 'NodeA', 'NodeB', 'SightA', 'SightB', 'Eye'])
+        assert(far.pivots.has(name), key + '/' + name)
     if (key === 'car-carrier' || key === 'car-silo') assert(far.pivots.has('Aux'))
   }
 })
@@ -142,7 +147,7 @@ test('Isolated, padded takes cover all main and auxiliary weapons, motion and bo
     assert(Number.isInteger(length) && length > 0.025 * rate && length < 12 * rate, name)
     banks.set(bank, offset + length)
   }
-  assert.equal(Object.keys(timings).length, 87)
+  assert.equal(Object.keys(timings).length, 121)
   assert.deepEqual(
     (await readdir(new URL('effects/', assets))).filter((n) => n.endsWith('.mp3')).sort(),
     [...banks.keys()].map((n) => n + '.mp3').sort(),
@@ -154,6 +159,10 @@ test('Isolated, padded takes cover all main and auxiliary weapons, motion and bo
     'air',
     'horn',
     'brake',
+    'dodge',
+    'revive',
+    ...giants.flatMap((giant, i) => ['roar' + i, ...giant.skills.map((_, k) => 'siege' + i + k)]),
+    ...heads.map((_, i) => 'surge' + i),
     'boost',
     ...gunIds.map((id) => 'gun-' + id),
     ...heads.flatMap((_, i) => ['wind' + i, 'launch' + i, i ? 'strike' + i : 'impact0']),

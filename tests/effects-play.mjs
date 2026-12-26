@@ -1,4 +1,4 @@
-// Decode the same 10 MP3s embedded in the offline release. Render real Web Audio
+// Decode the same 14 MP3s embedded in the offline release. Render real Web Audio
 // nodes, including the master compressor, at two common phone output rates.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -10,7 +10,7 @@ import { fxLevel } from '../src/soundtrack.js'
 const url = 'http://127.0.0.1/?inspect'
 const src = await readFile(process.env.RAIL_HTML || new URL('../dist/Rail.html', import.meta.url), 'utf8')
 const data = src.match(/<script id="fx-[^"]+"[^>]*>[^<]+<\/script>/g)
-assert.equal(data?.length, 10)
+assert.equal(data?.length, 14)
 const bundle = await build({
   entryPoints: ['src/effectDeck.js'],
   bundle: true,
@@ -25,6 +25,7 @@ try {
     await p.addScriptTag({ content: bundle.outputFiles[0].text })
     const report = await p.evaluate(
       async ({ rate, cues, level }) => {
+        const { Bus } = window
         const times = Object.entries(cues.timings)
         const length = times.reduce((t, [, [, , len]]) => t + len / cues.rate + 0.088, 5)
         const ctx = new OfflineAudioContext(2, Math.ceil(rate * length), rate)
@@ -151,8 +152,8 @@ try {
       )
       assert(gap < 0.0001, key + ' bleed ' + gap)
     }
-    assert.equal(takes.length, 87)
-    assert.equal(ready.ready.length, 10)
+    assert.equal(takes.length, 121)
+    assert.equal(ready.ready.length, 14)
     assert.equal(alerts, 9)
     assert(peakChannels <= 16 && peakGuns <= 5)
     assert(battle.peak > 0.1 && battle.peak < 1 && battle.diff > 1)

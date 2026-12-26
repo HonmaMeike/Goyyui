@@ -109,7 +109,8 @@ try {
   await snap('paused')
   assert.equal((await state()).hunt.time, at)
   await cmd('close', undefined, '.htPlayRow ')
-  await ht('Assist')
+  // Keep the conductor off until all four camera inputs have landed.
+  // A strong automatic volley can settle this battle while re-centering.
   for (let i = 1; i <= 4; i++) {
     if (touch) await ht('Camera')
     else await key('c')
@@ -120,6 +121,7 @@ try {
   await wait('s.camera.free')
   await ui('recenter')
   await wait('!s.camera.free')
+  await ht('Assist')
   if (touch) await p.setViewportSize({ width: 390, height: 844 })
   await ht('Speed')
   await wait('s.hunt.speed===2')

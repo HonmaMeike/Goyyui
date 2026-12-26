@@ -1,3 +1,5 @@
+import { giantCamera, puppet, impactPoint } from './cataclysm/puppet.js'
+import { StormFx } from './cataclysm/effects.js'
 import { recoveryTruck, scout, updateTow } from './railConvoyArt.js'
 import { warn, enemyType } from './hostileFx.js'
 import { animateTitan } from './railTitan.js'
@@ -65,7 +67,7 @@ export function drawVolley(world, { t, cluster }) {
   const v = world.view,
     m = world.towers?.get(t.key)
   if (!m || m.id !== t.gun) return
-  const to = cluster[0].e,
+  const to = impactPoint(world, cluster[0].e),
     src = m.yaw.getWorldPosition(vec())
   m.yaw.rotation.y = Math.atan2(src.z - to.z, to.x - src.x)
   m.pitch.rotation.z = ['rocket', 'barrage', 'swarm'].includes(t.gun)
@@ -83,7 +85,7 @@ export function drawVolley(world, { t, cluster }) {
   v.ordnance.fire(
     t.gun,
     a,
-    cluster.map(({ e }) => e),
+    cluster.map(({ e }) => impactPoint(world, e)),
     undefined,
     t.mod,
     t.bonus,
@@ -121,6 +123,8 @@ export class FleetWorld {
     this.view = new View()
     this.battle = battle
     this.state = battle.s
+    this.view.preferences = this.state.tempest.fx
+    this.stormFx = new StormFx(this)
     this.rail = group(this.view.scene)
     this.frontier = new FrontierScene(this)
     this.station = new WayStation(this.rail)
@@ -148,12 +152,14 @@ export class FleetWorld {
       ? 'room' + this.cabin.room
       : this.page === 'garage' || this.page === 'range'
         ? 'garage'
-        : this.battle.region
+        : this.battle.ride?.storm?.id === 0 && [2, 4].includes(this.battle.ride.chapter)
+          ? 'storm'
+          : this.battle.region
     if (this.lighting === key) return
     this.lighting = key
     const v = this.view,
       workshop = key === 'garage',
-      data = this.cabin?.light || (workshop ? garageLight : routes[key])
+      data = this.cabin?.light || (workshop ? garageLight : routes[key === 'storm' ? 'wind' : key])
     if (!workshop && !this.cabin && this.biome !== key) {
       this.tiles?.forEach(removeScenery)
       this.biome = key
@@ -193,6 +199,7 @@ export class FleetWorld {
     $('#numbers').hidden = !arena && !run
     if (switched) {
       this.round = null
+      this.stormFx.clear()
       this.effects?.single(null)
       this.view.update(4)
       $('#numbers').replaceChildren()
@@ -328,6 +335,7 @@ export class FleetWorld {
         Math.sin(pitch) * dist,
         Math.cos(a) * Math.cos(pitch) * dist,
       )
+      giantCamera(this, b, r, f)
     }
   }
   trainCrew(dt) {
@@ -360,7 +368,9 @@ export class FleetWorld {
         this.active.delete(id)
       }
     this.targetScreen.clear()
+    puppet(this, b, dt)
     for (const e of b.enemies) {
+      if (e.giant !== undefined) continue
       const def = monsters[e.kind],
         fly = airborne(e),
         boss = e.kind === 'queen'
@@ -512,7 +522,7 @@ export class FleetWorld {
       k,
       age,
       shot,
-      target: vec(target.x, target.y, target.z),
+      target: vec().copy(impactPoint(this, target)),
       sounded: restore && age >= shot.wind,
     }
     if (!restore) audio.cannon('wind', k)
@@ -560,7 +570,7 @@ export class FleetWorld {
     if (arm && round) {
       if (shot && shot === round.shot) {
         round.age = shot.age
-        if (shot.target.hp > 0) round.target.copy(shot.target)
+        if (shot.target.hp > 0) round.target.copy(impactPoint(this, shot.target))
       } else round.age += delta
       if (delta) {
         const launch = !round.sounded && round.age >= round.shot.wind
@@ -585,6 +595,7 @@ export class FleetWorld {
     } else if (arm && !this.still) showMain(arm, v.clock, 9)
   }
   huntEvent(key, data) {
+    this.stormFx.event(key, data, this.chase?.run.battle)
     if (key === 'fire') drawVolley(this, data)
     else if (key === 'salvoHit') this.hitMain(data)
     else if (key === 'volleyHit') hitNumber(this, data)
@@ -592,6 +603,7 @@ export class FleetWorld {
   }
   event(key, data) {
     if (this.page !== 'fight') return
+    this.stormFx.event(key, data, this.battle)
     const v = this.view
     if (key === 'fire') drawVolley(this, data)
     if (key === 'salvoHit') this.hitMain(data)
@@ -620,6 +632,13 @@ export class FleetWorld {
       v.wave(data.x, data.y, data.z, 0xff5535, 6, 0.79)
       v.burst(data.x, data.y, data.z, 0xff6a30, 24)
       audio.fx('storm')
+    }
+    if (key === 'impact' && (data.e.giant !== undefined || data.e.id === -3)) {
+      if (data.source !== 'toxin') {
+        v.number(0, 2.84, 0, data.value > 0 ? '−' + compact(Math.round(data.value)) : '抵挡', '#ffcb87', true)
+        if (this.state.tempest.fx.shake && !this.still && data.value > 0) harm()
+      }
+      return
     }
     if (key === 'impact') {
       const e = data.e,
@@ -670,14 +689,17 @@ export class FleetWorld {
     const v = this.view
     if (this.page === 'fight') {
       this.theme()
-      const delta = paused ? 0 : dt * this.state.speed
-      this.velocity = this.still ? 3.5 : 10
+      const delta = paused ? 0 : dt * this.state.speed * (this.impact ? 0.37 : 1)
+      this.velocity = this.still
+        ? 3.5
+        : 10 + Math.max(0, 1 - (this.battle.time - this.battle.dashAt) / 0.87) * 19
       const meters = this.station.approach(this.battle, delta, this.velocity, this.still)
       this.rolling = dt ? Math.round((10 * meters) / dt) / 10 : 0
       this.scroll += meters
       v.odometer = this.scroll
       const len = TILE * this.tiles.length
       this.tiles.forEach((tile, i) => {
+        if (tile.userData.beacon) tile.userData.beacon.rotation.y = this.battle.time * 1.24
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
       })
       if (delta && !this.still) {
@@ -689,6 +711,7 @@ export class FleetWorld {
       this.trainCrew(delta)
       this.align(delta)
       this.drawMain(delta)
+      this.stormFx.draw(this.battle, delta)
       this.badgesUI()
       for (const tower of this.towers.values()) {
         const elapsed = v.clock - tower.last
@@ -708,6 +731,8 @@ export class FleetWorld {
   }
   destroy() {
     this.chase?.destroy()
+    this.stormFx.clear()
+    this.giant?.dispose()
     this.cabin?.destroy()
     this.station.dispose()
     this.view.destroy()

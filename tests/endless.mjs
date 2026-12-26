@@ -377,8 +377,9 @@ test('version 10 saves keep the exact route, radio answer, crew, selected engine
   old.arena.auto = false
   old.format = 10
   delete old.line
+  delete old.tempest
   const v = migrateFleet(old)
-  assert.equal(v.format, 11)
+  assert.equal(v.format, 12)
   assert.equal(v.line.origin, old.network.legs)
   assert.equal(v.line.auto, false)
   assert.equal(chapterAt(v), 0)
@@ -530,6 +531,7 @@ test('a legacy four-car input recording has the original sides and outcome after
   const old = structuredClone(s)
   old.format = 10
   delete old.line
+  delete old.tempest
   const resumed = check(migrateFleet(old))
   const continued = new Contest(resumed.arena.pending, resumed.arena.plan)
   assert.equal(continued.us.hp.length, 4)

@@ -1,3 +1,4 @@
+import { fireLine } from './cataclysm/catalog.js'
 import { audio } from './audio.js'
 import { vec } from './scene.js'
 import { portrait } from './fleetCards.js'
@@ -29,7 +30,7 @@ export function updateSupport(b, disabled = false) {
         ? '待修'
         : style === 1 && b.shield >= b.kit.hp * 0.12
           ? '满盾'
-          : style !== 2 && !b.enemies.some((e) => e.hp > 0 && e.section !== 'cargo')
+          : style !== 2 && !fireLine(b).some((e) => e.hp > 0 && e.section !== 'cargo')
             ? '待敌'
             : '支援'
   const label = m.name + ' · ' + m.call + ' · ' + (b.s.home.auto ? '自动' : '手动') + ' · ' + status + ' (G)'

@@ -198,6 +198,35 @@ def frame_model(scene, cam):
     scene.frame_set(1)
 
 
+def giant_motion(scene, key):
+    """Convert the game's Y-up local transforms to Blender Z-up keys."""
+    from pathlib import Path
+    import subprocess
+    from mathutils import Quaternion
+
+    poses = Path(__file__).with_name("motion.mjs")
+    objects = {p.obj.name: p.obj for p in bones}
+    rest = {name: (o.location.x, o.location.z, -o.location.y) for name, o in objects.items()}
+    raw = subprocess.check_output(["node", str(poses), key], input=json.dumps(rest).encode())
+    tracks = json.loads(raw)
+    for name, frames in tracks.items():
+        ob = objects[name]
+        ob.rotation_mode = "QUATERNION"
+        last = None
+        for frame, (x, y, z, a, b, c, d, scale) in enumerate(frames, 1):
+            q = Quaternion((d, a, -c, b))
+            if last is not None and last.dot(q) < 0:
+                q.negate()
+            last = q
+            ob.rotation_quaternion = q
+            ob.location = xyz((x, y, z))
+            ob.scale = (scale,) * 3
+            for channel in ("rotation_quaternion", "location", "scale"):
+                ob.keyframe_insert(channel, frame=frame)
+    for name, frame in (("Wind up", 7), ("Recoil", 37), ("Second attack", 67), ("Second impact", 97)):
+        scene.timeline_markers.new(name, frame=frame)
+
+
 def studio(dst, key):
     """Optional GLB and editable master with lit workbench preview and native motion."""
     dst.mkdir(parents=True, exist_ok=True)
@@ -228,6 +257,13 @@ def studio(dst, key):
     cam = attach(bpy.data.objects.new("Cab portrait", bpy.data.cameras.new("Lens")), pos=(11.63, 5.87, 12.94))
     aim = (0.34, 0.88, 0) if gun else (0.29, 2.24 if head else 1.61, 0)
     cam.location = (cam.location - xyz(aim)) * (0.479 if gun else 1 if head else 0.825) + xyz(aim)
+    if key.startswith("relic-"):
+        aim = (0, 0, 0)
+        cam.location = xyz((-3.12, 2.05, 6.63))
+    if key.startswith("giant-"):
+        aim = (0, 0, 0)
+        cam.location = xyz((8.3, 6.7, 20))
+        giant_motion(scene, key)
     cam.rotation_euler = (xyz(aim) - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = 55
     scene.camera = cam

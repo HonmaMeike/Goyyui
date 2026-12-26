@@ -155,11 +155,18 @@ export class Arena {
       )
       return
     }
+    this.stage.view.preferences = this.s.tempest.fx
     this.base.innerHTML = cockpit(this)
     this.dashboard = new Dashboard(this.base)
     this.clear()
     this.phase = 'run'
-    audio.prepare(['gun-burst', 'destroy', 'warning0', ...this.m.sides.map((u) => 'wind' + u.p.head)])
+    audio.prepare([
+      'gun-burst',
+      'destroy',
+      'warning0',
+      ...(this.m.drive ? ['surge' + this.m.us.p.head] : []),
+      ...this.m.sides.map((u) => 'wind' + u.p.head),
+    ])
     this.resize()
     this.draw(0)
     this.host.resumeClock()
@@ -169,6 +176,12 @@ export class Arena {
       d = this.dashboard
     this.stage?.handle(name, x)
     if (!d) return
+    if (name === 'charged') audio.fx('latched', { pitch: 1.27 })
+    if (name === 'awaken') {
+      audio.cannon('wind', x.k, { pitch: 0.74 })
+      audio.fx('surge' + x.k)
+    }
+    if (name === 'overload' && !x.index) audio.cannon('impact', x.k, { pitch: 0.84 })
     if (audio.on && !audio.held) {
       const k = voiceKey(tones[name] || name, m.sides[x.side || 0].p.head, x.absorbed, x.gun, x.kind)
       if (k) {
@@ -186,8 +199,9 @@ export class Arena {
         else audio.fx(voice, opt)
       }
     }
+    if (!this.s.tempest.fx.numbers && ['hit', 'heal', 'hurt'].includes(name)) return
     if (name === 'hit') {
-      const heavy = x.type === 'main'
+      const heavy = x.type === 'main' || x.type === 'awaken'
       if ((heavy || x.chain || !this.view.ordnance.reduced) && x.damage)
         d.number(
           m,
@@ -264,6 +278,7 @@ export class Arena {
     if (action === actions.auto || action === actions.manual) {
       d.signal(m, action === actions.auto ? '主炮自动开火' : '手动开火 · 点主炮发射')
     } else if (action === actions.release) d.signal(m, '解除锁定 · 车长自动选敌')
+    else if (action === actions.awaken) d.signal(m, '车头觉醒！')
     else if (action <= 4 || action >= 256)
       d.signal(
         m,
@@ -272,7 +287,7 @@ export class Arena {
   }
   act(value) {
     if (this.suspended) return
-    const [key, id, choice] = value.split(':')
+    const [key, id] = value.split(':')
     const { a, m, stage } = this
     if (key === 'home') return this.host.menu()
     if (key === 'close') return this.back()
@@ -301,6 +316,8 @@ export class Arena {
           return this.command(actions.repair)
         case 'fire':
           return this.command(actions.fire)
+        case 'awaken':
+          return this.command(actions.awaken)
         case 'boost':
           return this.command(actions.boost)
       }
@@ -484,6 +501,7 @@ export class Arena {
       KeyW: 'boost',
       KeyQ: 'fire',
       KeyE: 'repair',
+      KeyS: 'awaken',
       KeyC: 'view',
       Space: 'fire',
       KeyA: 'auto',
@@ -531,6 +549,7 @@ export class Arena {
             auto: m.auto,
             us: combatant(m.us),
             boss: m.ring ? m.forge : null,
+            drive: m.drive,
             enemy: m.them ? combatant(m.them) : null,
             bot: m.bot,
             end: m.end,

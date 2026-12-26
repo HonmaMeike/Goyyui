@@ -160,6 +160,9 @@ export function enlist(s, mode, seed, now = Date.now()) {
   const grade = mode === 'boss' ? 0 : tierAt(a[mode].score)
   a.serial++
   a.pending = { mode, seed, ...scale, grade, tick: 0, inputs: [], auto: s.line?.auto ?? a.auto, convoy }
+  // Only new ring tickets opt in. 1.1/1.2 resumptions and both ranked
+  // ladders retain their original input layout and damage rules.
+  if (mode === 'boss' && s.tempest) a.pending.drive = s.tempest.auto
   return a.pending
 }
 export const bossPay = (damage, level) =>

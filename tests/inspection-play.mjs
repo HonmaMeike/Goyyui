@@ -74,6 +74,9 @@ try {
   await wait('s.sound.effects.recent.includes("launch0")', 14000)
   await shot('fire')
   await wait('s.sound.effects.recent.some(k=>k.startsWith("impact"))')
+  await look('cueawaken')
+  await wait("s.inspection?.shot==='awaken'")
+  await shot('unstoppable')
   await look('cuemotion')
   await wait('s.sound.effects.loops===2&&s.inspection.distance>1')
   await look('cuemotion')
@@ -97,12 +100,19 @@ try {
   await look('pick5')
   await shot('ark')
   await sizes()
+  await look('tab4')
+  await look('pick5')
+  assert.equal((await stats()).key, 'giant-arbiter')
+  await look('cuewarning0')
+  await wait("s.inspection?.shot==='warning0'")
+  await shot('arbiter')
+  await sizes()
   if (!touch || process.argv.includes('--all')) {
     // Deliberately change models while clips and other banks are loading.
     const keys = await p.evaluate(async () => {
       const results = []
       const oneFrame = () => new Promise((ok) => requestAnimationFrame(ok))
-      for (const tab of [0, 1, 2, 3]) {
+      for (const tab of [0, 1, 2, 3, 4]) {
         document.querySelector('[data-look="tab' + tab + '"]').click()
         const list = [...document.querySelectorAll('.in-list button')]
         for (const b of list) {
@@ -115,7 +125,7 @@ try {
       }
       return results
     })
-    assert.equal(new Set(keys.map(([k]) => k)).size, 59)
+    assert.equal(new Set(keys.map(([k]) => k)).size, 65)
     assert(
       keys.every(([, close, n]) => close && n > 1000),
       JSON.stringify(keys),

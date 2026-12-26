@@ -1,4 +1,15 @@
 import { cannonScale } from './arena/catalog.js'
+import { linkHeal } from './cataclysm/links.js'
+import {
+  startDrive,
+  awaken,
+  stepDrive,
+  extraRate,
+  damaged,
+  phoenix,
+  mirror,
+  parry,
+} from './cataclysm/overdrive.js'
 import { mainSalvo, advanceMain } from './mainCannon.js'
 import { autoSupport, rapidRate } from './crewSupport.js'
 import { dutyExperience } from './companions.js'
@@ -219,6 +230,7 @@ export class Pursuit {
     this.volley = 0
     this.mileage = 0
     this.result = null
+    startDrive(this)
     this.newShield()
   }
   get hp() {
@@ -271,6 +283,7 @@ export class Pursuit {
       )[0]
   }
   use(kind) {
+    if (kind === 'awaken') return awaken(this)
     if (this.result || this.cool[kind] !== 0 || !this.hull[0].hp) return false
     if (kind === 'repair') {
       const car = this.hull[this.repairTarget] || this.worst()
@@ -284,6 +297,7 @@ export class Pursuit {
       }
       this.repairTarget = -1
       this.cool.repair = 12
+      linkHeal(this, true)
       this.notify('mend', car)
       return true
     }
@@ -320,6 +334,7 @@ export class Pursuit {
     e.mark = false
     e.wait = e.section === 'railgun' ? 11 : 7
     this.interrupts++
+    parry(this)
     this.notify('interrupt', e)
   }
   refit() {
@@ -328,6 +343,12 @@ export class Pursuit {
   }
   targetFor(t) {
     if (this.lock) return this.lock
+    if ((t?.aux && t.car === 'carrier' && this.kit.links.scan) || this.drive?.relic === 'hunt') {
+      const mark =
+        this.danger ||
+        this.enemies.find((e) => live(e) && e.section !== 'cargo' && (e.kind === 'queen' || e.exposed > 0))
+      if (mark) return mark
+    }
     const order = priority[this.s.hunt.tactic]
     const danger = this.danger
     let best = null,
@@ -358,7 +379,7 @@ export class Pursuit {
     for (const t of this.kit.turrets) {
       const c = this.cannons.get(t.key)
       const car = this.hull.find((v) => v.id === t.car)
-      c.reload -= dt * rapidRate(this) * (car.freeze > 0 ? 0.23 : 1)
+      c.reload -= dt * rapidRate(this) * extraRate(this) * (car.freeze > 0 ? 0.23 : 1)
       if (c.reload > 0) continue
       const e = this.targetFor(t)
       if (!e) break
@@ -420,10 +441,17 @@ export class Pursuit {
         this.notify('breach', e)
       }
     }
+    // One burst must not skip the Ark's intermediate shield phases.
+    // Preserve the surviving hull at each phase boundary until transition().
+    if (this.rival.id === 'ark' && !extra && e.section !== 'cargo' && this.phase < 3 && this.drive.cast) {
+      const threshold = this.max * (this.phase === 1 ? 0.7 : 0.33)
+      amount = Math.min(amount, Math.max(0, this.enemyHp - Math.floor(threshold)))
+    }
     credit += Math.min(e.hp, amount)
     e.hp = Math.max(0, e.hp - amount)
     e.flash = 0.135
     this.dealt += credit
+    damaged(this, e, credit)
     if (t) this.damage.set(t.key, (this.damage.get(t.key) || 0) + credit)
     if (!e.hp) this.destroy(e)
     return credit
@@ -458,6 +486,8 @@ export class Pursuit {
     this.taken += damage
     c.hitAt = this.time
     c.flash = 0.23
+    phoenix(this, c)
+    if (this.enemies.includes(source)) mirror(this, source, raw)
     this.notify('impact', { car: c, source, damage })
     if (!c.hp) {
       this.lost++
@@ -664,6 +694,7 @@ export class Pursuit {
     this.brace = Math.max(0, this.brace - dt)
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
     this.recover(dt)
+    stepDrive(this, dt)
     advanceMain(this, dt)
     landShots(this, dt)
     if (this.enemyHp <= 0) return this.finish(true)
@@ -674,7 +705,7 @@ export class Pursuit {
     if (this.enemyHp <= 0) return this.finish(true)
     this.transition()
     this.shoot(dt)
-    this.move(dt)
+    if (!this.drive.freeze) this.move(dt)
     if (!this.hull[0].hp) this.finish(false)
     else if (this.enemyHp <= 0) this.finish(true)
     else if (this.time >= this.limit) this.finish(false)

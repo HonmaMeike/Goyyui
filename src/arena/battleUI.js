@@ -1,3 +1,6 @@
+import { canAwaken } from './awaken.js'
+import { awakenings } from '../cataclysm/catalog.js'
+import { showCast, updatePower, castBanner, powerKey } from '../cataclysm/hud.js'
 import { icon } from '../icons.js'
 import { portrait } from '../fleetCards.js'
 import { passengers } from '../fleetCast.js'
@@ -36,6 +39,7 @@ export function cockpit({ m }) {
  ${tool('view', '俯瞰视角', 'orbit')}
  </header>
  ${ring ? '' : `<nav class="ar-aim" style="--positions:${m.them.hp.length}" aria-label="指定攻击目标">${labels(m)}</nav>`}
+ ${m.drive ? castBanner() : ''}
  <div class="ar-glass" data-swipe></div>
  <div class="ar-impact" aria-hidden="true"></div>
  ${ring ? '' : '<i class="ar-lock" hidden></i>'}
@@ -54,6 +58,7 @@ export function cockpit({ m }) {
      ? `<button class="ar-boost" data-ar="boost" aria-label="加速闪避"><i></i>${icon('speed', 24)}<b></b></button>`
      : btn('release', '转火', 'formation', 'aria-label="交回集火指挥"')
  }
+ ${m.drive ? powerKey(u.p.head, 'ring') : ''}
  <button class="ar-cannon" data-ar="fire" aria-label="手动发射主炮"><i></i>${icon('cannon', 26)}<span>${types[u.p.head].name}<b></b></span></button>
  </div></footer>
  </div>`
@@ -116,7 +121,7 @@ export class Dashboard {
     const dx = ((this.floaters.filter((f) => f.id === id && f.side === side).length % 3) - 1) * 32
     this.floaters.push({ node, id, side, birth: m.t, dx })
   }
-  refresh({ m, a, stage }) {
+  refresh({ m, a, stage, s }) {
     const { ring, us: u, them: v, forge: f } = m
     const { boost, release, fire, auto, view } = this.controller
     field(this.timer, Math.ceil(m.left) + '″')
@@ -127,6 +132,10 @@ export class Dashboard {
     let info = this.until > m.t ? this.note : '',
       style = ''
     if (ring) {
+      if (m.drive) {
+        updatePower(this.el, u.p.head, m.drive.charge, canAwaken(m), !!m.drive.cast)
+        showCast(this.el, u.p.head, m.drive.cast, u.p.captain ?? 0, s.tempest.fx.cinema && !m.end)
+      }
       const gain = Math.max(0, bossPay(u.damage, m.ticket.level) - a.paid)
       field(this.daily, `${count(f.miss)} 次闪避 · 预计 +${count(gain)} 铆币`)
       const danger = f.remaining > 0 && f.remaining <= boostWindow
@@ -209,6 +218,9 @@ export function briefing({ m, mode }) {
     ? [
         ['speed', '红区亮起后，看到「现在加速」就点加速。'],
         ['flame', '每轮攻击结束，打中炉心造成 1.85 倍伤害。'],
+        ...(m.drive
+          ? [['star', awakenings[player.p.head][0] + ' · 闪避和主炮命中充能，点觉醒或按 S。']]
+          : []),
       ]
     : [
         ['shot', '选中敌车集火。击毁武装车厢，降低车头减伤。'],

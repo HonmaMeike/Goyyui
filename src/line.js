@@ -10,6 +10,7 @@ import {
   currentLeg,
   forecastLeg,
 } from './railNetwork.js'
+import { currentGiant, legTitles } from './cataclysm/catalog.js'
 import { specialists } from './railRescue.js'
 import { designs } from './mementos.js'
 import { eligible, unlockedRivals } from './huntData.js'
@@ -36,6 +37,13 @@ export const branches = [
     ['荆棘沼泽', 'herb', '苔甲 · 行驶中减伤 20%', '守桥人送来一卷苔甲，正好护住最后的车厢。'],
   ],
 ]
+// The same two junctions carry extra supplies during a giant pursuit.
+// The chosen rail still stamps its normal passenger ticket.
+const pursuitBranches = [
+  ['冰封湖', 'ice', '装填 +12% · 遇巨兽加盾 20%'],
+  ['赤焰熔炉', 'flame', '火力 +12% · 部件伤害 +20%'],
+]
+export const branchOptions = (ride) => (ride.storm && ride.turn === 0 ? pursuitBranches : branches[ride.turn])
 export const legCount = (s) => s.network.legs - s.line.origin
 export const chapterAt = (s, offset = 0) => (legCount(s) + offset) % 5
 export const journeyComplete = (s) => legCount(s) >= 5
@@ -140,6 +148,7 @@ export function nextCaption(s, offset = 0) {
   const chapter = chapterAt(s, offset)
   const person = specialists.findIndex((p, i) => p.stage === chapter && !signalCrew(s, i))
   if (!offset && (s.line.duel?.state === 'trail' || s.line.duel?.state === 'active')) return '并轨 · 追踪敌车'
+  if (currentGiant(s) && chapterAt(s) + offset < 5) return legTitles[chapter]
   if (person >= 0) return '救援 · ' + specialists[person].name
   if (chapter === 2 && (!s.line.duel || offset)) return '并轨预警'
   if (chapter === 4) return '护送火种'
@@ -153,7 +162,7 @@ export function arrivalLabel(s) {
 export function lineRival(s) {
   if (s.line.duel)
     return s.line.duel.state === 'trail' || s.line.duel.state === 'active' ? s.line.duel.id : -1
-  if (chapterAt(s) !== 2) return -1
+  if (currentGiant(s) || chapterAt(s) !== 2) return -1
   const n = unlockedRivals(s)
   return n === 6 ? Math.floor(legCount(s) / 5) % 6 : n - 1
 }

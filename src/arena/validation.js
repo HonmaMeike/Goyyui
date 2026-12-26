@@ -65,6 +65,8 @@ export function validArena(s, exact, whole) {
   // A pending 1.1.0 match has no convoy. Keep its original lockstep rules
   // until it has settled, including its old seed and command bit layout.
   const current = Object.hasOwn(p, 'convoy')
+  const powered = Object.hasOwn(p, 'drive')
+  if (powered && (!current || p.mode !== 'boss' || !uint(p.drive, 2))) return false
   if (
     current &&
     (!validManifest(s, p.convoy, exact, whole) ||
@@ -88,6 +90,7 @@ export function validArena(s, exact, whole) {
       'inputs',
       'auto',
       ...(current ? ['convoy'] : []),
+      ...(powered ? ['drive'] : []),
     ]) ||
     !isMode(p.mode) ||
     !uint(p.seed, 4294967295) ||
@@ -110,10 +113,10 @@ export function validArena(s, exact, whole) {
       !uint(q[0], p.tick) ||
       q[0] <= last ||
       !whole(q[1], 1) ||
-      q[1] > (current ? 0xbdf : 95) ||
+      q[1] > (powered ? 0x10d8 : current ? 0xbdf : 95) ||
       (q[1] & 96) === 96 ||
-      (q[1] >> 8 > 0 &&
-        (!current || p.mode === 'boss' || q[1] & 7 || (q[1] >> 8) + 3 >= p.convoy.cars.length)) ||
+      ((q[1] & 0xf00) > 0 &&
+        (!current || p.mode === 'boss' || q[1] & 7 || ((q[1] & 0xf00) >> 8) + 3 >= p.convoy.cars.length)) ||
       (current && (q[1] & 7) === 4 && p.convoy.cars.length < 4) ||
       (q[1] & 7) > 5 ||
       (p.mode === 'boss' ? q[1] & 7 : q[1] & 16)

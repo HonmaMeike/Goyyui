@@ -1,3 +1,25 @@
+import { fireLine } from './cataclysm/catalog.js'
+import { linkedShot, linkHeal } from './cataclysm/links.js'
+import {
+  startDrive,
+  stepDrive,
+  turboShot,
+  extraRate,
+  damaged,
+  phoenix,
+  mirror,
+  parry,
+  awaken,
+} from './cataclysm/overdrive.js'
+import {
+  deployGiant,
+  hitGiant,
+  stepGiant,
+  stormStep,
+  siegeOutcome,
+  interruptGiant,
+  sidestep,
+} from './cataclysm/siege.js'
 import { startNext } from './line.js'
 import { prepareRide, watchTracks, onApproach, lineDamage, settleJourney } from './lineBattle.js'
 import { mainSalvo, advanceMain } from './mainCannon.js'
@@ -100,13 +122,17 @@ export function fireVolley(battle, t, target, c) {
   const hit = (e, mult) => {
     const precise = t.mod === 2 && (battle.focus === e.id || e.kind === 'queen' || e.kind === 'titan')
     const base = t.hit * mult * (mods?.factor || 1)
-    const power = base * armorFactor(t, e) * (precise ? 1.35 : 1)
+    const power =
+      base *
+      (battle.drive?.relic === 'hunt' && (e.kind === 'queen' || e.exposed > 0) ? 1.24 : 1) *
+      armorFactor(t, e) *
+      (precise ? 1.35 : 1)
     cluster.push({ e, amount: 0, power, base })
   }
   c.streak = target.id === c.last ? Math.min(5, c.streak + 1) : 0
   c.last = target.id
   // Cargo can take splash damage, but it is never a secondary direct target.
-  const secondary = battle.hull ? battle.enemies.filter((e) => e.section !== 'cargo') : battle.enemies
+  const secondary = battle.hull ? battle.enemies.filter((e) => e.section !== 'cargo') : fireLine(battle)
   if (type === 'swarm' || type === 'saw') {
     const sky = type === 'swarm'
     const spread = sky ? 18 : 6.5 + bonus
@@ -170,6 +196,12 @@ export function fireVolley(battle, t, target, c) {
   battle.lastShot = t
   launch(battle, t, cluster)
   battle.notify('fire', { t, cluster, talents: mods?.ids })
+  if (linkedShot(battle, t, target)) {
+    const extra = [{ e: target, amount: 0, base: t.hit, power: t.hit * armorFactor(t, target) }]
+    launch(battle, t, extra)
+    battle.notify('fire', { t, cluster: extra })
+  }
+  turboShot(battle, t, target)
   return mods?.reload || 1
 }
 
@@ -212,6 +244,10 @@ export class Expedition {
     this.result = null
     this.lastShot = null
     this.limit = isBoss(this.stage) ? 42 : 35
+    this.siege = null
+    this.ambush = null
+    this.dashAt = -100
+    startDrive(this)
     this.ride = prepareRide(this)
     this.advanceWave()
   }
@@ -239,7 +275,7 @@ export class Expedition {
   advanceWave() {
     while (this.cursor < this.wave.length && this.time >= this.wave[this.cursor].at) {
       const lane = this.cursor++,
-        { kind, side, wing, warden, special } = this.wave[lane],
+        { kind, side, wing, warden, special, giant } = this.wave[lane],
         m = monsters[kind],
         anvil = kind === 'queen'
       const hp = Math.round(
@@ -283,6 +319,7 @@ export class Expedition {
         embers: [],
         exposed: 0,
       })
+      if (giant !== undefined) deployGiant(this, this.enemies.at(-1), giant, difficulty(this.stage))
     }
   }
   target(id) {
@@ -304,8 +341,12 @@ export class Expedition {
     if (e.slow > 0) value *= k.shatter
     if (e.exposed > 0) value *= 1.18
     if (e.id === this.focus) value *= 1.22
-    this.dealt += Math.min(e.hp, value)
+    if (e.giant !== undefined) value = hitGiant(this, value, kind)
+    if (value <= 0) return 0
+    const actual = Math.min(e.hp, value)
+    this.dealt += actual
     e.hp -= value
+    damaged(this, e, actual)
     e.flash = 0.095
     if (e.warden && e.phase === 1 && e.hp > 0 && e.hp <= e.max * 0.5) {
       e.phase = 2
@@ -328,14 +369,19 @@ export class Expedition {
     return respond(this, id)
   }
   use(key) {
+    if (key === 'awaken') return awaken(this)
+    if (key === 'drift') return sidestep(this)
     if (this.waiting || !Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
     let target
     if (key === 'pulse') {
-      if (this.mainRound) return false
+      if (this.mainRound || (this.siege?.intro > 0 && this.focus === this.siege.e.id)) return false
       target = this.enemies.find((e) => e.id === this.focus && e.hp > 0) || this.enemies.find((e) => e.hp > 0)
       if (!target) return false
+      const interrupted = this.enemies.some((e) => e.hp > 0 && e.mark)
       mainSalvo(this, this.kit.pulse, target)
+      if (interrupted) interruptGiant(this)
       for (const e of this.enemies) {
+        if (e.giant !== undefined) continue
         if (e.kind === 'queen' && !e.warden && e.region === 'city') e.exposed = 3
         if (e.special === 'titan' && e.mark) {
           e.exposed = 3.5
@@ -349,9 +395,11 @@ export class Expedition {
         this.kit.pulseCd *
         (this.leg?.to === 3 ? 0.8 : 1) *
         (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
+      if (interrupted) parry(this)
     } else {
       if (this.hp >= this.kit.hp) return false
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
+      linkHeal(this, true)
       this.cool.repair = weatherAt(this.leg, this.time) === 'mist' ? 12 : 16
     }
     this.notify(key, target ? { target } : {})
@@ -377,6 +425,8 @@ export class Expedition {
       e.burn = Math.max(0, e.burn - dt)
       if (e.hp <= 0) return
     }
+    if (e.giant !== undefined) return stepGiant(this, e, dt)
+    if (this.drive.freeze > 0) return
     const air = airborne(e),
       high = !this.leg && weatherHigh(this.time),
       sky = weatherAt(this.leg, this.time)
@@ -403,31 +453,42 @@ export class Expedition {
             ? 3
             : m.attack
         e.mark = false
-        const raw =
-          m.damage *
-          Math.sqrt(difficulty(this.stage)) *
-          (1 + e.rage * 0.3) *
-          (this.leg ? frontierDamage(this) : 1) *
-          (this.ride && this.s.line.forks[1] === 2 ? 0.8 : 1)
+        const raw = this.force(e, m.damage)
         if (kind === 'queen' && !e.warden) {
           if (e.region === 'forge') e.rage = Math.min(3, e.rage + 1)
           if (e.region === 'lake') for (const t of this.kit.turrets) this.cannons.get(t.key).reload += 0.6
         }
-        const blocked = Math.min(raw, this.shield),
-          guarded = Math.min(this.field, raw - blocked),
-          value = raw - blocked - guarded
-        this.field -= guarded
-        this.shield -= blocked
-        const damage = Math.min(this.hp, value)
-        this.taken += damage
-        if (damage > 0) this.incoming.hits++
-        if (kind === 'queen') this.incoming.boss += damage
-        else if (air) this.incoming.air += damage
-        else if (armored(e)) this.incoming.heavy += damage
-        this.hp = Math.max(0, this.hp - value)
-        this.notify('impact', { e, value, blocked })
+        this.suffer(e, raw)
       }
     }
+  }
+  force(e, power) {
+    return (
+      power *
+      Math.sqrt(difficulty(this.stage)) *
+      (1 + (e.rage || 0) * 0.3) *
+      (this.leg ? frontierDamage(this) : 1) *
+      (this.ride && this.s.line.forks[1] === 2 ? 0.8 : 1)
+    )
+  }
+  suffer(e, raw, source = 'hit') {
+    const kind = e.kind,
+      air = airborne(e)
+    const blocked = Math.min(raw, this.shield),
+      guarded = Math.min(this.field, raw - blocked),
+      value = raw - blocked - guarded
+    this.field -= guarded
+    this.shield -= blocked
+    const damage = Math.min(this.hp, value)
+    this.taken += damage
+    if (damage > 0) this.incoming.hits++
+    if (kind === 'queen') this.incoming.boss += damage
+    else if (air) this.incoming.air += damage
+    else if (armored(e)) this.incoming.heavy += damage
+    this.hp = Math.max(0, this.hp - value)
+    phoenix(this)
+    if (source === 'hit' && this.enemies.includes(e)) mirror(this, e, raw)
+    this.notify('impact', { e, value, blocked, source })
   }
   finish(win) {
     if (this.result || this.waiting) return
@@ -436,7 +497,8 @@ export class Expedition {
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
     const duty = win && !this.preview ? dutyExperience(this.s, Math.round(this.time * 10) / 10) : null
     const arrival = win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins) : null
-    if (arrival && this.ride && !this.preview) settleJourney(this.s, arrival, reward, this.ride.pickup)
+    if (arrival && this.ride && !this.preview)
+      settleJourney(this.s, arrival, reward, this.ride.pickup, siegeOutcome(this))
     if (!win) {
       if (this.leg) cancelItinerary(this.s)
       this.s.auto = false
@@ -480,6 +542,9 @@ export class Expedition {
     }
     this.advanceWave()
     watchTracks(this, dt)
+    stormStep(this, dt)
+    if (this.hp <= 0) return this.finish(false)
+    stepDrive(this, dt)
     advanceMain(this, dt)
     landShots(this, dt)
     this.hp = Math.min(this.kit.hp, this.hp + (this.kit.regen + (this.leg ? frontierRegen(this) : 0)) * dt)
@@ -495,14 +560,20 @@ export class Expedition {
       )
         this.use('pulse')
     }
+    const firing = fireLine(this)
     const rate = (this.leg ? frontierSpeed(this) : 1) * (this.ride && this.s.line.forks[0] === 1 ? 1.12 : 1)
     for (const t of this.kit.turrets) {
       const cannon = this.cannons.get(t.key)
-      cannon.reload = Math.max(-dt, cannon.reload - dt * rapidRate(this))
+      cannon.reload = Math.max(-dt, cannon.reload - dt * rapidRate(this) * extraRate(this))
       if (cannon.reload > 0) continue
       // Let newcomers enter the frame before the crew acquires them. A manual
       // focus overrides the delay, even on a very high-level train.
-      const target = lock(this.enemies, t.aim, this.focus, 0.55 - Math.min(0.5, this.kit.values.radar))
+      const smart =
+        (this.drive.relic === 'hunt' || (t.aux && t.car === 'carrier' && this.kit.links.scan)) &&
+        this.focus === -1
+          ? firing.find((e) => e.hp > 0 && (e.kind === 'queen' || e.exposed > 0))?.id
+          : undefined
+      const target = lock(firing, t.aim, smart ?? this.focus, 0.55 - Math.min(0.5, this.kit.values.radar))
       if (!target) continue
       cannon.reload += (t.cd * this.fire(t, target, cannon)) / rate
     }

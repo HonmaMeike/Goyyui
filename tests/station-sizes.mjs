@@ -51,6 +51,47 @@ const sizes = [
 ]
 const failures = []
 const url = 'http://127.0.0.1/?inspect'
+// Commands in the scroller must be reachable even below the fold.
+async function panelCheck(name, profile) {
+  await ui('st-' + name)
+  const buttons = p.locator('.ct-sheet button[data-ui]')
+  assert((await buttons.count()) > 5)
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height })
+    const faults = await p.evaluate(() => {
+      const root = document.querySelector('.ct-sheet')
+      const body = root.querySelector('.ct-body')
+      const issues = []
+      for (const el of [root, body, ...root.querySelectorAll('.ct-nav, .ct-body>div, button[data-ui]')]) {
+        if (!el.getClientRects().length) continue
+        const id = el.dataset.ui || el.className
+        if (el.clientWidth + 2 < el.scrollWidth) issues.push([id, 'overflow', el.clientWidth, el.scrollWidth])
+        if (el.disabled || !el.matches('button')) continue
+        el.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const r = el.getBoundingClientRect()
+        if (
+          r.left < -0.9 ||
+          r.right > innerWidth + 0.9 ||
+          r.top < -0.9 ||
+          r.bottom > innerHeight + 0.9 ||
+          r.height < 26
+        )
+          issues.push([id, 'placement', r.toJSON()])
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        if (!el.contains(hit)) issues.push([id, 'behind', hit?.className])
+      }
+      body.scrollTop = 0
+      return issues
+    })
+    if (faults.length) {
+      const key = profile + '-' + name + '-' + width + 'x' + height
+      failures.push([key, ...faults])
+      console.log(key, JSON.stringify(faults).slice(0, 340))
+      if (failures.length <= 9) await p.screenshot({ path: dir + '/st-size-' + key + '.jpg', quality: 89 })
+    }
+  }
+  console.log('checked', profile, name, sizes.length)
+}
 async function check(name, profile) {
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height })
@@ -138,6 +179,14 @@ try {
     await ui('st-choose1')
     await check('car', profile)
     await ui('st-close')
+    await ui('st-haul')
+    await panelCheck('storm', profile)
+    assert(!(await p.locator('.st-note').isVisible()))
+    await ui('st-aim1')
+    assert((await p.locator('.st-note').boundingBox()).height < 64)
+    await panelCheck('links', profile)
+    await panelCheck('vault', profile)
+    await ui('st-close')
     await ui('log-rail')
     await wait("s.panel==='log'")
     if (profile === 'veteran') assert(await p.locator('[data-ui="backup"]').isVisible())
@@ -145,7 +194,7 @@ try {
   }
   assert.deepEqual(errors, [])
   assert.equal(failures.length, 0)
-  console.log('PASS', sizes.length * 10, 'station layouts including a mature fleet without WebGL')
+  console.log('PASS', sizes.length * 16, 'station layouts including a mature fleet without WebGL')
 } finally {
   await browser.close()
 }

@@ -1,6 +1,8 @@
 import { upgradeMarkup, upgradeLink } from './quickUpgradeUI.js'
 import { pictureSettings } from './graphics.js'
 import { rigDialog } from './fleetRigUI.js'
+import { fieldAdvice, couplerGuide } from './cataclysm/briefing.js'
+import { autoOptions, effectOptions } from './cataclysm/preferences.js'
 import { settingsEntry, supplyDialog } from './fleetSupplyUI.js'
 import { activePlacement } from './gameRewards.js'
 import { offerFor } from './fleetSupply.js'
@@ -124,6 +126,7 @@ function engineering(s) {
 }
 function comboCards(s, car) {
   return (
+    couplerGuide(s, car) +
     notice(
       '车头 6 级或车厢 6 星后，同车两门炮各有炮手就能联动。到 10 级或 10 星可同时搭配两组。同组效果不叠加。',
     ) +
@@ -499,6 +502,7 @@ function settings(s, slot, issue, view) {
  <div>${action('help', '玩法说明', 'help')}${action('sound', audio.on ? '声音开' : '声音关', audio.on ? 'sound' : 'mute')}${document.fullscreenEnabled ? action('full', '全屏切换', 'full') : ''}</div>
  <div><button class="fBtn" data-ui="mix">${icon('note', 18)} 列车电台与音量</button></div>
  ${pictureSettings(view)}
+ ${effectOptions(s)}
  ${titleRow('列车巡航 · 本机存档', slot.protected || slot.localOnly || slot.status === 'conflict' ? '仅暂存' : '自动保存')}
  <div class="fNumbers">${infoRow('已通关', s.best)}${infoRow('累计胜场', s.wins)}${infoRow('乘客', countCrew(s) + '/80')}</div>
  ${warn ? `<p class="fWarn">${warn}</p>` : notice('这里导出列车和行程。换设备时可从车站的行车日志导出完整备份，包含旧版回忆。')}
@@ -617,6 +621,8 @@ function tactics(f) {
   const command = (name, symbol, label, detail) =>
     `<button data-f="${name}">${icon(symbol, 22)}<span><b>${label}</b><small>${detail}</small></span>${icon('arrow', 16)}</button>`
   return `<p class="fNote">难度 ${battle.stage} · 调整战术时战斗暂停</p>
+   ${fieldAdvice(battle)}
+   ${autoOptions(s)}
    <div class="battleCommands">
     ${command('formations', 'formation', '编组与演练', '切换整列装备，试打当前路程')}
     ${command('duty', 'people', showDuty ? '隐藏值班牌' : '显示值班牌', '点值班牌可直接改装对应车厢')}
@@ -751,7 +757,7 @@ function board(f, m) {
       return [
         '导入列车存档？',
         `${notice(m.migrated && m.sourceFormat >= 9 ? `这是旧版列车存档。导入后将沿用原列车、乘客、武器和车站进度，覆盖本机当前列车。出发、世界首领与竞技场共用这列车。请先备份本机进度。` : m.sourceFormat === 8 ? '这是 0.9.0 荒原新生存档。导入会替换当前巡航，铁路路线、车队、物资和追猎战绩都会保留。手记从已有来信与小聚开始，宿舍恢复默认布置。请先备份本机进度。' : m.sourceFormat === 7 ? '这是 0.8.0 钢铁追猎存档。导入会替换当前巡航，保留车序、炮位、追猎战绩与物资，从中央车站开始探索铁路。请保留旧文件。' : m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前列车进度、手记、宿舍和自动设置。旧线回忆与急援分数保留。')}
-   ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot))}
+   ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot, m.data.tempest?.order))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}
    ${titleRow('乘客来信', m.data.mail.length + ' 封 · 外勤 ' + m.data.trips.length + ' 人')}

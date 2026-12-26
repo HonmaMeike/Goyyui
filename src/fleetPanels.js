@@ -1,6 +1,7 @@
 import { upgradeLink } from './quickUpgradeUI.js'
 import { recordOf, levelOf } from './companions.js'
 import { supportButton } from './supportUI.js'
+import { powerKey, partHud, hazardHud, pursuitTip } from './cataclysm/hud.js'
 import { lineRadio } from './lineHud.js'
 import { arrivalRibbon, travelTip } from './networkUI.js'
 import { rigAt, routeNames, partUsed, partLimit } from './fleetArsenal.js'
@@ -172,6 +173,7 @@ export function arena(s, showDuty) {
   <div class="fFocus" aria-hidden="true"></div>
   <div class="fSceneInput" data-f="aimEnemy"></div>
   <div class="fFieldTools">
+    ${partHud()}
     <div class="fDestinations">
       <button class="fGlass" data-f="netMap" id="nwEntry" aria-label="荒原铁路"></button>
       <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
@@ -180,12 +182,13 @@ export function arena(s, showDuty) {
     ${cameraTools()}
   </div>
   ${lineRadio()}
+  ${hazardHud()}
   ${dutyBoard(s, showDuty)}
   <div id="fResult" hidden></div>
   <div class="fBattleBar">
     <div class="fLive fGlass"></div>
     <div class="fSpeedTip"><span id="fClock"></span><small id="fTip"></small></div>
-    <div class="fSkills">${supportButton()}${skill('pulse', 'Q', 'pulse', '主炮')}${skill('repair', 'E', 'shield', '抢修')}</div>
+    <div class="fSkills">${supportButton()}${powerKey(s.arena.owned.head)}${skill('pulse', 'Q', 'pulse', '主炮')}${skill('repair', 'E', 'shield', '抢修')}</div>
     <button class="fReceive fGlass" data-f="idle">${icon('chest', 26)}<span><small>巡航收益</small><strong id="fBank"></strong></span></button>
   </div>
  </div>`
@@ -206,6 +209,7 @@ export function liveRow(t, ability) {
 }
 export function currentTip(s, b) {
   if (b.result) return b.result.win ? '全列整备中' : '提高火力，准备再战'
+  if (b.ride?.storm) return pursuitTip(b)
   if (b.enemies.some((e) => e.mark)) return '首领蓄力 · 按主炮打断'
   if (b.leg) return travelTip(b)
   if (b.focus !== -1) return '集火中 · 伤害 +22%'

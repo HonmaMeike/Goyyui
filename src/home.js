@@ -18,6 +18,10 @@ export const info = {
         '点车身看装备，点「编组」升级或调换车厢。点「出发」沿铁路连续行驶，列车长会选路、接应和开火。想回站改装就点「到站停」。',
       ],
       [
+        '追踪机械巨兽',
+        '想打巨兽，就在车站点「机械天灾」。点模型能试放招式，选中巨兽后点追踪，回站点「出发」。不追踪也能照常巡航。',
+      ],
+      [
         '沿途救援',
         '每五程护送一轮。第 1、2、4 程接应失联小队。绿区亮起时点接应或按 F，托管时列车长也会帮忙。乔禾带回铆币，程野补盾，白榆提供双联火箭。',
       ],
@@ -26,12 +30,24 @@ export const info = {
         '第 2、4 程选一条支线，效果持续至本轮结束。第 5 程可点亮火种，首领更强，铆币奖励更高。到站后去行车日志看新车票。',
       ],
       [
+        '两次交锋',
+        '第 3 程点一处弱点集中火力，第 5 程它会带伤再来。红色「变速」变绿时点一下或按 D，可免伤并为觉醒充能。第 5 程可直接打核心。',
+      ],
+      [
+        '深渊挑战',
+        '击败一只巨兽后，再追它到第 5 程，点「深渊」可挑战更高层数。遇到装甲封锁，等它蓄力时发射主炮，或完美闪避，趁失衡打核心。失利可再战，托管不会擅自选择。',
+      ],
+      [
+        '车头觉醒',
+        '攻击、击破部件和完美闪避都会充能。满格后点「觉醒」或按 S。想亲手选时机，进战术选「手动释放」。世界 BOSS 也能用。',
+      ],
+      [
         '铁路与难度',
         '站台点「铁路」选目的地，开车后按 N 看行程。手动应答可决定如何处理沿途事件。高风险线能遇到特殊敌车和隐藏首领。调低难度可以边开车边积累物资。',
       ],
       [
         '钢铁追猎',
-        '第 3 程会有敌车靠近，可迎击或避让。先拆动力车，留住物资车。打完继续赶路。也可在铁路图里点「追踪敌车」选择目标与威胁。',
+        '普通巡航第 3 程有敌车靠近时，可迎击或避让。先拆动力车，留住物资车。打完继续赶路。也可在铁路图里点「追踪敌车」选择目标与威胁。',
       ],
       [
         '战斗操作',
@@ -42,12 +58,16 @@ export const info = {
         '先升车头再升车厢，3 级可扩炮位。招募里抽乘客、车厢和炮塔。换炮不丢炮位等级。击败 1、3、6 种敌车后，对应星级的炮塔可进化。',
       ],
       [
+        '联动与传奇',
+        '把铁壁战车和拾荒货仓排在一起，变速时能回血。点「机械天灾」里的「联动」预览编组。首胜必得一件全列通用的传奇组件，可在「传奇」里换装。',
+      ],
+      [
         '同乘手记',
         '乘务里给乘客安排工作岗或炮位。车厢中可赠礼、读故事、解锁专属装备。选一人支援，每程点头像或按 G 发动一次，并轨时沿用。',
       ],
       [
         '挂机值守',
-        '行驶中点「挂机」可开启自动编组、整备和离线作战。离线战斗只执行已授权的免费托管路线。应答、定向追猎或已选到站停车时不会自行出发。',
+        '点「挂机」可安排值守，自选升级顺序和预留铆币。离线仅自动走已授权的免费路线。等待应答、定向拦截敌车或到站停车时会暂停。',
       ],
       [
         '世界 BOSS 与竞技场',
@@ -117,8 +137,7 @@ export function inspectMark(id, n) {
   hint.textContent = open ? designs[id][n][3] : hint.dataset.hint
 }
 export function logPage(id, slot, notice = '', hasTrain = false, stamps = []) {
-  const entry = info[id],
-    { value } = slot
+  const { value } = slot
   const win = value.lastWin
   const latest = win
     ? `<div class="winline">${icon('award', 18)}<b>${escapeText(win.title)}</b><span>共通关 ${value.wins} 次</span></div>${statsRow(win.stats)}`
@@ -145,7 +164,11 @@ export function startText(slot) {
   return slot.value.run ? '继续旧线' : slot.value.lastWin ? '重走旧线' : info[slot.game].opening
 }
 export function home(slot, best, fleetSlot, onStart) {
-  return new Depot(fleetSlot, best, startText(slot), faceLinks(false), onStart)
+  return new Depot(fleetSlot, best, startText(slot), faceLinks(false), onStart, {
+    wins: slot.value.wins,
+    reunion: slot.value.marks.includes('reunion'),
+    rush: best,
+  })
 }
 
 function faceLinks(caption) {

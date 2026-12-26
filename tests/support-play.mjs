@@ -85,7 +85,15 @@ async function activate(mode) {
       await key('p')
       await wait('!s.paused')
     }
-    await (touch ? select(ready) : key('g'))
+    // The last target can die between a visible prompt and a real key
+    // event. Wait for the next wave if that happened. An enabled but
+    // unresponsive button must still fail the test on the first try.
+    for (let i = 0; i < 4; i++) {
+      await wait('!!document.querySelector("' + ready + '")', 55000)
+      await (touch ? select(ready) : key('g'))
+      if ((await state())[mode].assistCast) break
+      assert.equal(await p.locator('#hud .cmAssist strong').textContent(), '待敌')
+    }
   }
   await wait('s.' + mode + '.assistCast?.id===0', 60000)
   const first = (await state())[mode].assistCast

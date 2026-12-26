@@ -1,3 +1,4 @@
+import { pulseBonus } from './cataclysm/overdrive.js'
 import { rankOfHead } from './arena/league.js'
 import { types } from './arena/catalog.js'
 import { armored } from './fleetRoutes.js'
@@ -7,7 +8,7 @@ import { armored } from './fleetRoutes.js'
 // A pursuit has separate hulls. A disabled car still needs a repair crew.
 export function mainSalvo(b, base, target) {
   const k = b.s.arena.owned.head
-  const damage = base * (1 + 0.05 * rankOfHead(b.s.arena.engines[k]))
+  const damage = base * pulseBonus(b, target) * (1 + 0.05 * rankOfHead(b.s.arena.engines[k]))
   const hp = b.maxHp ?? b.kit.hp
   if (k === 0) {
     for (const mount of b.cannons.values()) mount.reload = Math.max(0, mount.reload - 0.3)
@@ -48,7 +49,7 @@ export function advanceMain(b, dt) {
     if (k === 2) e.exposed = Math.max(e.exposed, 2)
     if (k === 3) e.slow = Math.max(e.slow, 2.4)
     if (k === 4 && e.hp > 0) e.embers.push({ time: 2, rate: damage * 0.134 })
-    if (!b.hull) e.z += e.side * 2
+    if (!b.hull && e.giant === undefined) e.z += e.side * 2
     struck.push({ e, x, y, z, damage: before - e.hp })
   }
   b.notify('salvoHit', { k, target, struck, shot })

@@ -1,7 +1,11 @@
+import { offeredDepth, premium } from './cataclysm/abyss.js'
+import { currentGiant, giants } from './cataclysm/catalog.js'
+import { settleStorm } from './cataclysm/records.js'
+import { receiveSupplies } from './fleetSupply.js'
 import { advanceCall, latch, specialists, startCall, callSnapshot } from './railRescue.js'
 import { regions } from './fleetRoutes.js'
 import {
-  branches,
+  branchOptions,
   chapterAt,
   legCount,
   settleLine,
@@ -19,12 +23,17 @@ export function journeyWave(s, wave, offset = 0) {
   const chapter = chapterAt(s, offset),
     first = legCount(s) + offset < 5
   let leader = wave.find((e) => e.kind === 'queen')
-  if (chapter === 4 || (first && chapter === 2)) {
+  const storm = currentGiant(s) && chapterAt(s) + offset < 5 && (chapter === 4 || chapter === 2)
+  if (storm || chapter === 4 || (first && chapter === 2)) {
     if (!leader) {
       leader = { kind: 'queen', side: -1, at: 8 }
       wave.push(leader)
     }
-    if (first) {
+    if (storm) {
+      leader.at = chapter === 2 ? 5.2 : 7.4
+      leader.giant = s.tempest.quarry
+      leader.special = 'colossus'
+    } else if (first) {
       leader.at = chapter === 4 ? 7.4 : 10.2
       leader.special = chapter === 4 ? 'titan' : 'hive'
     }
@@ -35,6 +44,7 @@ export function journeyWave(s, wave, offset = 0) {
 
 export function leaderTitle(leader, region) {
   if (!leader) return ''
+  if (leader.giant !== undefined) return giants[leader.giant].name
   return leader.special === 'titan'
     ? '铁脊巨兽'
     : leader.special === 'hive'
@@ -54,11 +64,14 @@ export function prepareRide(b) {
   const turn = switchAt(s)
   const ride = {
     chapter,
+    storm: currentGiant(s) ? { id: s.tempest.quarry, scar: s.tempest.scar } : null,
     first,
     serial: leg.serial,
     member,
     turn,
     call: null,
+    safeUntil: 0,
+    depth: 0,
     started: false,
     timedOut: false,
     autoWait: 0,
@@ -72,6 +85,13 @@ export function prepareRide(b) {
     danger: false,
   }
   if (journeyWave(s, b.wave)) b.limit = Math.max(42, b.limit)
+  if (ride.storm) {
+    if (chapter === 0) {
+      ride.message = currentGiant(s).trace
+      ride.until = 5
+    }
+    if (chapter === 2 || chapter === 4) b.limit += 12
+  }
   if (l.joins & 2 || ride.pickup === 2)
     b.shield = Math.max(b.shield, Math.min(b.kit.hp * 0.12, 24 + b.stage * 1.6))
   return ride
@@ -79,13 +99,20 @@ export function prepareRide(b) {
 export function updateOrder(b, choice) {
   const { s, ride } = b
   if (!ride || b.result || b.waiting || ride.incoming?.engaged) return false
-  if (choice === 'beacon') {
+  if (ride.depth) return false
+  if (choice === 'abyss') {
+    const tier = offeredDepth(b)
+    if (!tier) return false
+    ride.depth = tier
+    b.limit += 14
+    voice(b, '深渊 ' + tier + ' 层 · 迎击或完美闪避，解除封锁', 3)
+  } else if (choice === 'beacon') {
     if (ride.chapter !== 4 || s.line.beacon || b.time >= 6.5) return false
     s.line.beacon = true
     voice(b, '火种已点亮 · 强敌锁定了列车')
   } else {
     if (b.time >= 5.1 || !setSwitch(s, choice)) return false
-    const [place, , effect] = branches[ride.turn][choice - 1]
+    const [place, , effect] = branchOptions(ride)[choice - 1]
     voice(b, place + ' · ' + effect)
   }
   b.notify('switch', choice)
@@ -104,7 +131,10 @@ function callEvent(b, key) {
     if (!b.preview) b.s.line.escort = r.member + 1
   }
   if (key === 'lost') r.timedOut = true
-  if (key === 'done') r.call = null
+  if (key === 'done') {
+    r.call = null
+    if (r.storm && r.chapter === 3) r.safeUntil = b.time + 0.9 * b.s.speed
+  }
   b.notify('cable', key)
 }
 export function grip(b) {
@@ -118,6 +148,7 @@ export function rideSummary(b) {
   const r = b.ride
   return {
     chapter: r.chapter,
+    depth: r.depth,
     serial: r.serial,
     member: r.member,
     call: callSnapshot(r.call),
@@ -156,9 +187,11 @@ export function watchTracks(b, dt) {
   if (r.turn >= 0 && time >= 5.1 && !s.line.forks[r.turn]) {
     const pair = (s.line.tickets >> (2 * r.turn)) & 3
     const side = pair === 1 ? 2 : 1
+    // Rehearsals have their own detached copy. The conductor can commit
+    // this choice with the simulated arrival without mutating the preview.
+    setSwitch(s, side)
     if (!b.preview) {
-      setSwitch(s, side)
-      voice(b, '列车长选路 · ' + branches[r.turn][side - 1][0], 1.4)
+      voice(b, '列车长选路 · ' + branchOptions(r)[side - 1][0], 1.4)
       b.notify('switch', side)
     }
   }
@@ -191,6 +224,7 @@ export function watchTracks(b, dt) {
   )
     return
   const order = s.line.duel
+  if (r.storm && !order && [2, 3, 4].includes(r.chapter)) return
   if (order?.state === 'trail') return
   if (leg.event === 6 && !leg.crew && !order) return
   const auto = leg.event === 6 && leg.crew && !order
@@ -228,14 +262,29 @@ export function crossing(b, level, evade = false) {
 // No loot is granted until the same combat simulation reports arrival.
 export function onApproach(b) {
   const r = b.ride
+  if (r?.storm && r.chapter === 3 && (!b.ambush || b.ambush.active)) return true
   return !!(r && !b.preview && (r.call || r.incoming || (!r.started && r.member >= 0 && !r.pickup)))
 }
 
 // Called only after the real network advances. This transaction is shared
 // by the online train and the explicitly enabled offline duty officer.
-export function settleJourney(s, arrival, reward, pickup) {
+export function settleJourney(s, arrival, reward, pickup, outcome = null) {
   const story = settleLine(s, pickup)
   arrival.story = story
+  const seed = (s.network.seed ^ Math.imul(s.network.legs, 0x9e3779b1)) >>> 0
+  const storm = settleStorm(s, outcome, seed)
+  if (storm) {
+    story.storm = storm
+    const salvage = storm.final ? { alloy: storm.loot?.duplicate ? 8 : 3, stars: 10 } : { alloy: 1 }
+    if (storm.depth) {
+      const extra = premium(storm.depth)
+      salvage.stars += extra.stars
+      salvage.alloy += extra.alloy
+    }
+    earn(s, salvage)
+    receiveSupplies(s, salvage)
+    for (const [k, n] of Object.entries(salvage)) arrival.loot[k] = plus(arrival.loot[k] || 0, n)
+  }
   const recovered = signalCrew(s, 0) ? Math.ceil(reward.coins * 0.12) : 0
   const beacon = story.light ? Math.ceil(reward.coins * 0.5) : 0
   const coins = recovered + beacon

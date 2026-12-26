@@ -146,6 +146,7 @@ try {
   assert.equal(done.pulls, 1)
   if (touch) {
     assert.equal(end.outcome, 'time')
+    assert(done.contest.drive.ultimates > 0 && done.contest.drive.bonus > 0)
     assert.equal(end.elapsed, 60)
     assert.equal(done.standing.best, end.damage)
     assert.equal(done.coins - startCoins, bossPay(end.damage, locked.standing.pending.level))

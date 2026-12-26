@@ -1,6 +1,9 @@
 import { quickCommand } from './quickUpgradeUI.js'
 import { beginLine, carryMemories } from './line.js'
 import { rideSummary } from './lineBattle.js'
+import { battleInstruments } from './cataclysm/hud.js'
+import { aimAt as targetGiant, siegeInfo } from './cataclysm/siege.js'
+import { driveInfo } from './cataclysm/overdrive.js'
 import { rideCommand, updateRadio, rideEvent } from './lineHud.js'
 import { dormCommand, dormDialog, DecorDrag, showDesign } from './dormEditor.js'
 import { attachJournal, journalCommand, journalKey } from './companionDesk.js'
@@ -54,7 +57,7 @@ import {
   slotPrice,
   upgradeSlot,
 } from './fleetState.js'
-import { Expedition, isBoss } from './fleetBattle.js'
+import { Expedition } from './fleetBattle.js'
 import { afterBattle, assist, autoTeam, settleAbsence, dispatch, purchaseTitle } from './fleetPilot.js'
 import { pilotCommands } from './fleetPilotUI.js'
 import { doctrines, quickFit, undoFit, canUndoFit, fitPair } from './fleetFormations.js'
@@ -168,7 +171,14 @@ export class Fleet {
     }
     this.battle = new Expedition(this.s, (key, data) => this.event(key, data))
     this.world = new FleetWorld(this.battle, host.camera)
-    if (!this.fromStation) audio.prepare(['gun-burst', 'wind' + this.s.arena.owned.head, 'hurt'])
+    if (!this.fromStation)
+      audio.prepare([
+        'gun-burst',
+        'wind' + this.s.arena.owned.head,
+        'hurt',
+        'dodge',
+        'roar' + this.s.tempest.quarry,
+      ])
     this.view = this.world.view
     this.hud = $('#hud')
     this.hud.innerHTML = shell()
@@ -581,6 +591,10 @@ export class Fleet {
     if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
     if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
     if (f === 'rapid') return quickCommand(this, button)
+    if (f === 'giant' && !this.paused && this.page === 'fight') {
+      if (targetGiant(b, n)) battleInstruments(this)
+      return
+    }
     if (f === 'ride') return rideCommand(this, id)
     if (f === 'close' && this.stationDoor === 'network') return host.menu()
     if (f.startsWith('dm')) return dormCommand(this, f, id)
@@ -1097,7 +1111,8 @@ export class Fleet {
   }
   focusEnemy(x, y) {
     if (this.hunt) return this.hunt.pick(x, y)
-    if (!this.paused && this.battle.target(this.world.pick(x, y))) audio.fx('inRange')
+    if (!this.paused && (this.world.giant?.aim(x, y) || this.battle.target(this.world.pick(x, y))))
+      audio.fx('inRange')
   }
   toggleDuty() {
     this.showDuty = !this.showDuty
@@ -1154,6 +1169,11 @@ export class Fleet {
       const button = {
         KeyP: '[data-f="pause"]',
         KeyQ: '[data-id="pulse"]',
+        KeyS: '[data-id="awaken"]',
+        KeyD: '[data-id="drift"]',
+        Digit7: '[data-f="giant"][data-id="0"]',
+        Digit8: '[data-f="giant"][data-id="1"]',
+        Digit9: '[data-f="giant"][data-id="2"]',
         Space: '[data-id="pulse"]',
         KeyE: '[data-id="repair"]',
         KeyR: '[data-f="routes"]',
@@ -1169,6 +1189,10 @@ export class Fleet {
   }
   event(key, data) {
     this.world.event(key, data)
+    if (this.page === 'fight' && this.s.tempest.fx.cinema && !this.world.still && !this.s.pilot.eco) {
+      if (key === 'kill' && data.giant !== undefined && this.battle.siege?.final) this.hitStop = 0.48
+      if (key === 'overload' && !data.index) this.hitStop = 0.18
+    }
     rideEvent(this, key, data)
     if (key === 'support' && this.page === 'fight' && !this.modal)
       castFlash(this.view, data, this.world.still, this.world.cars, this.s.cars)
@@ -1207,7 +1231,9 @@ export class Fleet {
       if (purchase) {
         this.render(true, true)
         const title = purchaseTitle(purchase)
-        this.toast(`值守升级 · ${title} −${compact(purchase.price)} 铆币`)
+        this.toast(
+          `值守升级 · ${title} −${purchase.parts ? purchase.parts + ' 同名卡' : compact(purchase.price) + ' 铆币'}`,
+        )
       }
       this.poll = 0
       if (
@@ -1317,6 +1343,7 @@ export class Fleet {
     setAttr(park, 'aria-label', s.line.standby ? '恢复连续行驶' : '到站停车')
     setHTML(park, icon(s.line.standby ? 'play' : 'train', 18) + (s.line.standby ? '连续开' : '到站停'))
     updateRadio(this)
+    battleInstruments(this)
     const network = $('#nwEntry')
     network.dataset.f = b.waiting ? 'netSignal' : 'netMap'
     network.classList.toggle('nwCall', b.waiting)
@@ -1392,6 +1419,7 @@ export class Fleet {
           b.waiting ||
           t > 0 ||
           !!b.result ||
+          (skill === 'pulse' && b.siege?.intro > 0 && b.focus === b.siege.e.id) ||
           (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length),
       )
       el.querySelector('i').style.transform = 'scaleY(' + t / (skill === 'repair' ? 16 : b.kit.pulseCd) + ')'
@@ -1419,8 +1447,12 @@ export class Fleet {
           if (previous < this.s.mail.length) this.toast('外勤归来 · 收到新的乘客来信')
         }
       }
+      const impact = this.hitStop > 0 && this.page === 'fight'
+      if (impact) this.hitStop -= dt
+      const step = impact ? dt * 0.37 : dt
+      this.world.impact = impact
       for (let i = 0; i < this.s.speed; i++) {
-        if (this.page === 'fight') this.view.ordnance.advance(dt)
+        if (this.page === 'fight') this.view.ordnance.advance(step)
         if (live && b.time === 0 && !b.result && this.s.pilot.team) {
           accrue(this.s, Date.now(), b.kit.perMin)
           const index = autoTeam(this.s)
@@ -1432,13 +1464,16 @@ export class Fleet {
           }
         }
         if (this.s.pilot.on) assist(b)
-        b.tick(dt)
+        b.tick(step)
         if (b.waiting) break
         if (b.ride && b.result && b.breakTime <= 0 && this.s.line.standby) return this.host.menu()
         if (b.ride?.incoming?.left === 0 && !b.result) return rideCommand(this, 'engage')
       }
     }
-    if (b.ride && !this.paused) updateRadio(this)
+    if (b.ride && !this.paused) {
+      updateRadio(this)
+      if (b.siege || b.ambush || b.drive?.cast) battleInstruments(this)
+    }
     this.poll -= dt
     if (this.poll <= 0) {
       accrue(this.s, Date.now(), b.kit.perMin)
@@ -1499,6 +1534,9 @@ export class Fleet {
       paused: this.paused,
       profile: this.s,
       ride: rideSummary(b),
+      siege: siegeInfo(b),
+      drive: driveInfo(b),
+      beast: this.world.giant?.projected.map(({ x, y }) => ({ x, y })) || [],
       locomotive: this.world.cars[0]?.main?.index,
       firing: this.world.round?.k,
       activity: this.modal?.task,

@@ -1,3 +1,4 @@
+import { routes, recommendedOrder, activeLinks } from './cataclysm/links.js'
 import { autoStaff, posts, tripOf, carOf, install, efficiency, specialty } from './fleetState.js'
 import { combinations, readyPair } from './fleetCombos.js'
 import { previewLeg } from './line.js'
@@ -191,6 +192,7 @@ export function suggest(s, i) {
 export function keepPlan(s, i, clear = false) {
   if (!Number.isInteger(i) || !doctrines[i]) return false
   s.plans[i] = clear ? null : layout(s)
+  s.tempest.heads[i] = clear ? -1 : s.arena.owned.head
   return true
 }
 // Rules for a partial restore:
@@ -202,6 +204,8 @@ export function previewPlan(s, i) {
   const key = i === -1 ? s.previous : s.plans[i]
   if (!Number.isInteger(i) || (!key && !doctrines[i])) return null
   const wanted = key || suggest(s, i)
+  const recorded = key ? s.tempest.heads[i < 0 ? 3 : i] : -1
+  const head = recorded < 0 ? s.arena.owned.head : recorded
   const reserved = new Set()
   const pending = [],
     locked = []
@@ -247,7 +251,8 @@ export function previewPlan(s, i) {
     locked,
     pending,
     extra,
-    changed: signature(s) !== signature({ cars }),
+    head,
+    changed: head !== s.arena.owned.head || signature(s) !== signature({ cars }),
     guns: list.filter((t) => t.gun).length,
     staff: list.filter((t) => t.person !== null).length,
   }
@@ -255,8 +260,35 @@ export function previewPlan(s, i) {
 export function applyPlan(s, i, allowAway = false) {
   const plan = previewPlan(s, i)
   if (!plan?.changed || plan.locked.length || (plan.pending.length && !allowAway)) return false
+  outfit(s, plan)
+  return true
+}
+export function outfit(s, plan) {
   s.previous = layout(s)
+  s.tempest.heads[3] = s.arena.owned.head
   s.cars = plan.cars
+  if (plan.head !== undefined && s.arena.engines[plan.head]) s.arena.owned.head = plan.head
+}
+export function linkPlan(s, index) {
+  const order = recommendedOrder(s.cars, index)
+  if (!order) return null
+  const route = routes[index]
+  const head = route.head.find((i) => s.arena.engines[i]) ?? s.arena.owned.head
+  const fill = quickFitPlan(s, order[1])
+  const cars = order.map((id) => fill.cars.find((c) => c.id === id))
+  for (const c of cars) for (const m of c.mounts) if (m.gun) m.aim = route.aim
+  return {
+    ...fill,
+    cars,
+    head,
+    links: activeLinks(cars),
+    changed: head !== s.arena.owned.head || signature(s) !== signature({ cars }),
+  }
+}
+export function applyLinks(s, index) {
+  const plan = linkPlan(s, index)
+  if (!plan?.changed) return false
+  outfit(s, plan)
   return true
 }
 // Use the actual battle step on a detached profile. No currency, awards,
@@ -285,16 +317,17 @@ export function trial(s, stage, cars = s.cars, leg = null) {
 }
 export function comparePlans(s, stage, leg = null) {
   const memo = new Map()
-  const sample = (cars) => {
-    const key = signature({ cars })
-    if (!memo.has(key)) memo.set(key, trial(s, stage, cars, leg))
+  const sample = (cars, head = s.arena.owned.head) => {
+    const key = head + signature({ cars })
+    const selected = { ...s, arena: { ...s.arena, owned: { ...s.arena.owned, head } } }
+    if (!memo.has(key)) memo.set(key, trial(selected, stage, cars, leg))
     return memo.get(key)
   }
   return {
     current: sample(s.cars),
     plans: doctrines.map((d, i) => {
       const p = previewPlan(s, i)
-      return p.cars ? sample(p.cars) : null
+      return p.cars ? sample(p.cars, p.head) : null
     }),
   }
 }

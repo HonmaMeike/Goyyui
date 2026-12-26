@@ -1,3 +1,4 @@
+import { atDesk, desk, stationPins, syncPins, crewAwakening, linkBadge } from '../cataclysm/desk.js'
 import { icon } from '../icons.js'
 import { audio } from '../audio.js'
 import { stations, visited } from '../railNetwork.js'
@@ -46,6 +47,7 @@ function layout(s, best, story, faces) {
  <canvas id="st-world" aria-label="站台列车，可拖动旋转，点选车厢管理"></canvas>
  <div class="st-film"></div>
  <div class="st-ui">
+ ${stationPins()}
  <button class="st-badge" data-ui="st-work" aria-label="列车总览与编组">${badge(s)}</button>
  <div class="st-name">${icon('route', 17)} <span>${station}</span></div>
  <nav class="st-port" aria-label="车站服务">
@@ -115,6 +117,7 @@ function workCard(s, c) {
         .map((t) => weapons[t.gun].name)
         .join('、') || '尚未装备炮塔'
   return `<header><b>列车编组</b><span>${s.cars.length > 3 ? '拖车换位 · 滑名称浏览' : s.cars.length + ' 节 · ' + count(s) + ' 门炮'}</span>${action('rapid', '一键升级', icon('power', 16) + '一键升级', 'st-ice st-quick')}${command('close', '完成', 'check')}</header>
+ <div class="ct-inline">${command('links', '联动编组', 'formation')}${linkBadge(s, c)}${command('vault', '传奇组件', 'hex')}</div>
  <div class="st-order">${rows}</div>
  <div class="st-pair"><b>${heading(c, s)} ${grade(c)}</b><span>${post} · ${mounted}</span></div>
  <div class="st-pair"><small>${message}</small>
@@ -137,10 +140,12 @@ function headsCard(s) {
    )
    .join('')}</div>
  <div class="st-pair"><b>${types[motor(s)].name}</b><span title="${cruiseTips[motor(s)]}">${locked ? '对局进行中，暂时锁定' : cruiseTips[motor(s)]}</span></div>
+ ${crewAwakening(s)}
  <div class="st-row">${command('work', '返回编组', 'back')}${action('hangar', a.pending ? '继续竞技场对局' : '打开竞技场车头库', a.pending ? icon('play', 18) + '继续对局' : icon('ticket', 19) + '图纸抽取 · ' + freeRolls(a), 'st-ice')}</div>`
 }
 export class Depot {
-  constructor(slot, best, story, faces, onStart) {
+  constructor(slot, best, story, faces, onStart, records = {}) {
+    this.records = records
     this.slot = slot
     this.s = slot.snapshot()
     this.focus = 0
@@ -189,11 +194,25 @@ export class Depot {
     start.querySelector('small').textContent = '第 ' + (s.network.legs + 1) + ' 程'
     start.title = departure(s)
     start.setAttribute('aria-label', start.title)
+    this.caption = nextCaption(s)
+    syncPins(this)
     this.foot.hidden = !!this.sheet
     this.drawer.hidden = !this.sheet
     this.el.classList.toggle('st-manage', !!this.sheet)
+    const switched = this.openPanel !== this.sheet
+    if (switched && !this.slot.message) this.notice.hidden = true
+    this.openPanel = this.sheet
+    const panel = desk(this)
+    this.el.classList.toggle('ct-full', !!panel)
+    this.drawer.classList.toggle('ct-sheet', !!panel)
     if (this.sheet) {
-      this.drawer.innerHTML = this.sheet === 'heads' ? headsCard(s) : workCard(s, c)
+      const offset = switched ? 0 : this.drawer.querySelector('.ct-body')?.scrollTop || 0
+      this.drawer.innerHTML = panel || (this.sheet === 'heads' ? headsCard(s) : workCard(s, c))
+      if (panel) {
+        this.drawer.querySelector('.ct-body').scrollTop = offset
+        this.invalidate()
+        return
+      }
       if (lesson && this.sheet === 'work') {
         const arrow = this.drawer.querySelector(ready ? '[data-ui="st-close"]' : '[data-ui="st-upgrade"]')
         arrow.classList.add('st-next')
@@ -307,6 +326,7 @@ export class Depot {
     if (this.leaving) return id === 'skip' && this.finish()
     const { s } = this
     if (this.photo && id !== 'camera' && id !== 'reset') return
+    if (atDesk(this, id)) return
     if (/^choose\d+$/.test(id)) return this.choose(Number(id.slice(6)))
     if (/^head\d+$/.test(id)) {
       const k = Number(id.slice(4))
@@ -389,7 +409,7 @@ export class Depot {
       this.refresh()
     }
     this.initialize()
-    audio.prepare(['wind' + motor(this.s), 'gun-burst', 'hurt'])
+    audio.prepare(['wind' + motor(this.s), 'gun-burst', 'hurt', 'dodge', 'roar' + this.s.tempest.quarry])
     audio.fx('depart')
     if (!this.world || this.world.soft) return this.go()
     this.leaving = true
@@ -413,6 +433,7 @@ export class Depot {
       failed: !!this.failed,
       order: this.s.cars.map((c) => c.id),
       level: this.s.cars[0].lv,
+      tempest: this.s.tempest,
       coins: this.s.coins,
       head: motor(this.s),
       guide: this.el.dataset.guide,

@@ -1,3 +1,4 @@
+import { driveInfo } from './cataclysm/overdrive.js'
 import { beginLine } from './line.js'
 import { boardParallel, rejoin } from './crossing.js'
 import { castFlash } from './supportUI.js'
@@ -204,7 +205,7 @@ export class HuntRun {
     this.labels = new Map(nodes('[data-label]').map((el) => [el.dataset.label, el]))
     this.chips = nodes('[data-f="htTarget"]')
     this.cars = nodes('[data-f="htCar"]')
-    this.skills = nodes('[data-f="htSkill"]')
+    this.skills = nodes('[data-f="htSkill"]:not(.ct-power)')
     instruments(this)
   }
   tell(msg, seconds = 2.3) {
@@ -342,13 +343,14 @@ export class HuntRun {
       if (this.rolling) this.f.s.line.auto = this.battle.assist
     }
     if (/^Digit[1-9]$/.test(code)) this.target(Number(code.at(-1)))
-    const skill = { KeyQ: 'pulse', Space: 'pulse', KeyE: 'repair', KeyW: 'brace' }[code]
+    const skill = { KeyS: 'awaken', KeyQ: 'pulse', Space: 'pulse', KeyE: 'repair', KeyW: 'brace' }[code]
     if (skill) this.skill(skill)
     instruments(this)
   }
   snapshot() {
     return {
       ...this.battle.snapshot(),
+      drive: driveInfo(this.battle),
       assistCast: this.battle.usedSupport,
       camera: this.camera,
       intercept: !!this.intercept,

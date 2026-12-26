@@ -1,3 +1,4 @@
+import { stormLoot } from './cataclysm/hud.js'
 import { nextCaption, suggestion } from './line.js'
 import { specialists } from './railRescue.js'
 import { icon } from './icons.js'
@@ -352,7 +353,7 @@ export function arrivalRibbon(b) {
               ? '首次抵达'
               : '抵达'
     const next = b.s.line.standby ? '到站停车' : stations[suggestion(b.s)].short + ' · ' + nextCaption(b.s)
-    return `<strong>${note} · ${stations[row.to].short}</strong><span>${lootText(sum)}</span>
+    return `${story.storm ? stormLoot(story.storm) : `<strong>${note} · ${stations[row.to].short}</strong>`}<span>${lootText(sum)}</span>
       <button data-f="netMap">${icon('route', 15)}${next}${arrow}</button>`
   }
   return `<strong>${row.first ? '首达' : '抵达'}${stations[row.to].name} · ${p ? '下一站 ' + stations[p.path[p.index]].short : '行程完成'}</strong>

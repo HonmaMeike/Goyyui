@@ -277,6 +277,7 @@ export class WeaponFx {
           this.bullets(s, t, fade)
       }
     }
+    this.extraFx?.(this, camera)
     this.field.finish()
     for (const m of this.batches) {
       m.visible = !!m.count

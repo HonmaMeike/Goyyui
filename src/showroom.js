@@ -1,5 +1,6 @@
 // A self-contained display stand. Inspection never constructs a battle,
 // applies rewards, changes the player's consist or writes to the save slot.
+import { displayPose, exhibitFX } from './cataclysm/showcase.js'
 import * as T from 'three'
 import { fitStock, detachStock, updateStock, releaseStock } from './foundry.js'
 import { salvos } from './arena/salvos.js'
@@ -112,6 +113,7 @@ export class Showroom {
     this.support = platform(this.scene)
     this.shadow = shadow(this.scene)
     this.ordnance = new WeaponFx(this.scene, this.soft)
+    this.ordnance.extraFx = (g) => exhibitFX(this, g)
     this.quality = 1
     this.effects = salvos(this)
     this.time = 0
@@ -166,7 +168,7 @@ export class Showroom {
   }
   reset() {
     this.dirty = true
-    this.turn = 0.69
+    this.turn = this.item?.kind === 'giant' ? 0.35 : 0.69
     this.tilt = 0.264
     this.zoom = 1
   }
@@ -179,8 +181,8 @@ export class Showroom {
   select(item) {
     this.stop()
     this.removeModel()
-    this.reset()
     this.item = item
+    this.reset()
     if (item.mount) {
       const car = trainModel(
         this.scene,
@@ -200,8 +202,9 @@ export class Showroom {
     if (pivot) pivot.rotation.z = 0.055
     const isGun = item.kind === 'gun'
     const isHead = item.kind === 'head'
+    const giant = item.kind === 'giant'
     const fly = item.id === 'drone' || item.id === 'bug'
-    this.support.rails.visible = !isGun && !fly
+    this.support.rails.visible = !isGun && !fly && !giant
     const r = isGun ? 0.48 : fly ? 0.53 : isHead ? 1.09 : 0.982
     this.support.base.scale.set(r, 1, r)
     this.support.rails.scale.set(1 / r, 1, 1 / r)
@@ -213,11 +216,20 @@ export class Showroom {
     updateStock(this.scene, this.camera, 16384, 0, 0, 'sharp')
     // Estimate the envelope of the displayed mesh. The same fit works for
     // a field gun, an unfolding crane, the Ark's large ring and a tall coil.
+    if (giant) {
+      displayPose(this)
+      const initial = new T.Box3().setFromObject(this.model, true)
+      rig.frame.position.y = (item.k === 1 || item.k === 5 ? 0.58 : 0.06) - initial.min.y
+    }
     this.model.updateMatrixWorld(true)
     const size = new T.Box3().setFromObject(this.model, true)
     this.aim = vec(isHead ? 0.31 : isGun ? (size.min.x + size.max.x) * 0.48 : 0, size.max.y * 0.469, 0)
     this.span = Math.max(size.max.x - size.min.x, (size.max.z - size.min.z) * 1.08)
     this.height = size.max.y
+    if (giant) {
+      this.span *= 1.05
+      this.height *= 1.07
+    }
     this.draw(0)
   }
   stop() {
@@ -236,7 +248,8 @@ export class Showroom {
   animate(action) {
     this.stop()
     this.event = action
-    if (action === 'salvo') {
+    if (action === 'awaken') this.target = vec(8.6, 3.35, 1.32)
+    else if (action === 'salvo') {
       this.round = { k: this.item.k, age: 0 }
       this.target = vec(9.86, 3.64, 1.24)
     } else if (action === 'shot' && this.muzzle) {
@@ -248,11 +261,20 @@ export class Showroom {
   // Pull out for a whole trajectory, then return to the precise inspection angle.
   // A holographic test target catches the hit without adding another scene or render pass.
   testRange(focus, dist, aspect, fov) {
-    const main = this.event === 'salvo'
+    if (this.item.kind === 'giant' && this.event?.startsWith('warning') && !this.soft) {
+      const t =
+        T.MathUtils.smoothstep(this.time, 0, 0.65) * (1 - T.MathUtils.smoothstep(this.time, 2.1, 2.94))
+      focus.z += t * 1.32
+      return dist * (1 + 0.23 * t)
+    }
+    const awaken = this.event === 'awaken'
+    const main = this.event === 'salvo' || awaken
     if (this.soft || !(main || this.event === 'shot') || !this.muzzle) return dist
-    const impact = main
-      ? types[this.item.k].wind + types[this.item.k].travel
-      : sightTime + flight[this.item.gun]
+    const impact = awaken
+      ? 1.36
+      : main
+        ? types[this.item.k].wind + types[this.item.k].travel
+        : sightTime + flight[this.item.gun]
     const smooth = T.MathUtils.smoothstep
     const t = this.time
     const track =
@@ -281,6 +303,11 @@ export class Showroom {
   renderAction() {
     const t = this.time,
       rig = this.weapon
+    if (this.item.kind === 'giant') displayPose(this)
+    if (this.event === 'awaken') {
+      rig.pressure = clamp(Math.min(t * 3, (2.3 - t) * 2.1), 0, 1)
+      if (this.slide) this.slide.position.x = t < 0.62 ? 0 : -0.58 * clamp(1 - (t - 0.62) / 0.36, 0, 1)
+    }
     if (this.event === 'salvo') {
       const shot = this.round,
         type = types[shot.k]
@@ -325,9 +352,10 @@ export class Showroom {
     if (!this.dirty && !resized && !this.event) {
       const animated =
         !this.soft &&
-        [this.rig, this.weapon].some((rig) =>
-          rig.motion.some(({ act }) => act[0] === 'turn' || act[0] === 'rock'),
-        )
+        (this.item.kind === 'giant' ||
+          [this.rig, this.weapon].some((rig) =>
+            rig.motion.some(({ act }) => act[0] === 'turn' || act[0] === 'rock'),
+          ))
       if (!animated || this.idle < 1 / 24) return
     }
     this.dirty = false

@@ -1,5 +1,6 @@
+import { offeredDepth, premium } from './cataclysm/abyss.js'
 import { icon } from './icons.js'
-import { branches } from './line.js'
+import { branchOptions } from './line.js'
 import { grip, updateOrder, crossing } from './lineBattle.js'
 import { depart } from './fleetHunt.js'
 import { recommendedThreat } from './huntBattle.js'
@@ -82,21 +83,38 @@ export function updateRadio(f) {
   } else if (!f.showDuty && r.message && b.time < r.until) {
     paint(
       el,
-      'voice-' + r.until,
-      () => icon('radio', 23) + label(r.message, '前往' + stations[b.leg.to].name),
+      'voice-' + r.until + '-' + r.chapter,
+      () =>
+        icon('radio', 23) +
+        (r.storm && !r.chapter
+          ? label('追踪信号 · 乔禾', r.message)
+          : label(r.message, '前往' + stations[b.leg.to].name)),
     )
   } else if (r.turn >= 0 && !l.forks[r.turn] && b.time < 5.1) {
-    const opts = branches[r.turn]
+    const opts = branchOptions(r)
     paint(
       el,
-      'turn-' + r.turn,
+      'turn-' + r.turn + '-' + !!r.storm,
       () =>
         `<span class="lr-fork">${icon('route', 18)}岔道</span>` +
         opts.map(([name, , effect], i) => button(i + 1, label(name, effect.split(' · ').at(-1)))).join('') +
         '<i class="lr-deadline"></i>',
     )
     el.querySelector('.lr-deadline').style.transform = 'scaleX(' + Math.max(0, 1 - b.time / 5.1) + ')'
-  } else if (r.chapter === 4 && b.time < 6.5 && !l.beacon) {
+  } else if (offeredDepth(b)) {
+    const layer = offeredDepth(b)
+    const bonus = premium(layer)
+    paint(
+      el,
+      'abyss-' + layer,
+      () =>
+        label('自选挑战 · 第 ' + layer + ' 层', '双重封锁 · 额外 ' + bonus.stars + ' 星晶') +
+        button('beacon', '火种') +
+        button('abyss', '深渊', 'lr-abyss') +
+        '<i class="lr-deadline"></i>',
+    )
+    el.querySelector('.lr-deadline').style.transform = 'scaleX(' + Math.max(0, 1 - b.time / 6.5) + ')'
+  } else if (r.chapter === 4 && b.time < 6.5 && !l.beacon && !r.depth) {
     paint(
       el,
       'beacon',
@@ -132,7 +150,7 @@ export function rideCommand(f, id) {
     if (!crossing(b, level, id === 'evade')) return
     f.savePoint()
     if (id === 'engage') return depart(f, a.id, level, true)
-  } else if (!updateOrder(b, id === 'beacon' ? id : Number(id))) return
+  } else if (!updateOrder(b, id === 'beacon' || id === 'abyss' ? id : Number(id))) return
   f.savePoint()
   updateRadio(f)
   f.refresh()

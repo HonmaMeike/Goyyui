@@ -1,5 +1,6 @@
 import { stations } from './railNetwork.js'
 import { heads, types } from './arena/catalog.js'
+import { powerKey, castBanner, updateDrive } from './cataclysm/hud.js'
 import { supportButton, updateSupport } from './supportUI.js'
 import { pictureSettings } from './graphics.js'
 import { rivals, beaten, eligible, tactics, targetTypes, threatLimit, recovered } from './huntData.js'
@@ -236,7 +237,7 @@ export function cockpit(run) {
     head = b.s.arena.owned.head,
     leg = run.f.battle.leg
   return `<div class="htStage" style="${paint(b.index)}">
-    <div class="htSpace"></div><div class="htRejoin" hidden role="status"></div>
+    ${castBanner()}<div class="htSpace"></div><div class="htRejoin" hidden role="status"></div>
     <div class="fSceneInput" data-f="htAim"></div>
     <div class="htMarks">${b.parts.map((p) => meter(p, false)).join('')}${b.hull.map((p) => meter(p, true)).join('')}</div>
     <div class="htTop">
@@ -266,7 +267,7 @@ export function cockpit(run) {
         ${huntButton('Assist', 'pilot', '自动')}
       </div>
       <div class="htTargetBar"><div class="htTargets">${b.parts.map(quickTarget).join('')}</div>
-        <div class="htSkills" title="${types[head].name} · ${types[head].tip}">${supportButton()}${skill('pulse', 'pulse', '主炮', 'Q')}${skill('brace', 'shield', '屏障', 'W')}${skill('repair', 'gear', '抢修', 'E')}</div>
+        <div class="htSkills" title="${types[head].name} · ${types[head].tip}">${supportButton()}${powerKey(head, 'htSkill')}${skill('pulse', 'pulse', '主炮', 'Q')}${skill('brace', 'shield', '屏障', 'W')}${skill('repair', 'gear', '抢修', 'E')}</div>
       </div>
     </div>
     <div class="htIntro" ${run.intro ? '' : 'hidden'}>
@@ -314,6 +315,7 @@ export function instruments(run) {
     root = run.f.main
   const get = (sel) => root.querySelector(sel)
   if (!get('.htStage')) return
+  updateDrive(root, b, run.intro > 0 || !!run.f.modal)
   const mode = b.lock || b.enemies.find((p) => p.id === b.autoTarget && p.hp)
   health(root, 'Ally', b.hp, b.maxHp, b.shield + b.hull.reduce((n, c) => n + c.shield, 0))
   health(root, 'Rival', b.enemyHp, b.max, b.barrier)

@@ -89,6 +89,7 @@ export function landShots(battle, dt, settle = turretImpact) {
   queue.length = keep
 }
 
+import { linkHit } from './cataclysm/links.js'
 function turretImpact(battle, volley) {
   const { t, cluster } = volley
   // Blast areas are evaluated at detonation, including enemies which
@@ -133,6 +134,7 @@ function turretImpact(battle, volley) {
     const reaction = respond(t, e, battle.time)
     if (reaction) hit.combo = reaction.name
     hit.amount = battle.hurt(e, power * (reaction ? 1 + reaction.boost / 100 : 1), t.gun, t)
+    linkHit(battle, t, e)
   }
   battle.notify('volleyHit', volley)
 }

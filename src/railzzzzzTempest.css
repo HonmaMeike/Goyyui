@@ -1,0 +1,2163 @@
+/* Dispatch • images are tiny transparent renders of the playable rigs. */
+.ct-beast {
+  display: block;
+  width: 100%;
+  height: 100%;
+  flex: none;
+  pointer-events: none;
+  background: center/contain no-repeat;
+  filter: drop-shadow(0 4px 3px #04091d82);
+}
+.ct-strider {
+  background-image: url('asset:giant-strider.webp');
+}
+.ct-drake {
+  background-image: url('asset:giant-drake.webp');
+}
+.ct-maw {
+  background-image: url('asset:giant-maw.webp');
+}
+.ct-weaver {
+  background-image: url('asset:giant-weaver.webp');
+}
+.ct-citadel {
+  background-image: url('asset:giant-citadel.webp');
+}
+.ct-arbiter {
+  background-image: url('asset:giant-arbiter.webp');
+}
+.st-depot .ct-signal,
+.st-depot .ct-haul {
+  position: absolute;
+  top: calc(var(--st-t) + var(--st-face) + 16px);
+  right: var(--st-x);
+  gap: 6px;
+  border-radius: 13px;
+  padding: 4px 9px;
+  border: 1px solid #ffb97cbb;
+  box-shadow: var(--st-shadow);
+  background:
+    radial-gradient(ellipse at left, #a44035d9, transparent 70%), linear-gradient(112deg, #38213c, #291d32e8);
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  color: #fff8e0;
+  font-size: 14px;
+}
+.st-depot .ct-signal.engaged {
+  border-color: #65ffe5ab;
+  background: linear-gradient(108deg, #135459, #18253a);
+  color: #cbfff6;
+}
+.ct-signal .ct-beast {
+  width: 61px;
+  height: 41px;
+  margin: -3px 0 -3px -4px;
+}
+.ct-signal span {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+}
+.ct-signal small {
+  color: #ffe3bc;
+  font-size: 11px;
+}
+.st-depot .ct-haul {
+  right: auto;
+  left: var(--st-x);
+  border-color: #8090ad96;
+  background: var(--st-night);
+  padding: 4px 12px;
+  min-height: 38px;
+}
+.st-depot .ct-haul.ready {
+  border-color: #ffd997a8;
+  color: #ffe697;
+}
+.ct-haul em {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  padding: 1px 3px;
+  font-size: 11px;
+  font-weight: 900;
+  font-style: normal;
+  background: #df4a33;
+  color: white;
+  text-shadow: none;
+  border-radius: 9px;
+}
+.st-manage :is(.ct-signal, .ct-haul) {
+  display: none;
+}
+.st-depot.ct-full .st-ui,
+#library:has(.ct-full) .mast {
+  visibility: hidden;
+}
+.ct-full .st-film:after {
+  opacity: 1;
+  background: #050b19bd;
+}
+.st-depot .ct-sheet {
+  --primary: #ffcd78;
+  --accent: #86eedf;
+  --ink: #bfd4e6;
+  --edge: #96bee82e;
+  --gap: clamp(7px, 1.08vh, 12px);
+  --pad: clamp(11px, 2.58vmin, 20px);
+  width: min(634px, calc(100% - 2 * var(--st-x)));
+  max-height: calc(100% - var(--st-b) - var(--st-t));
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  background: linear-gradient(126deg, #1b3550, #121e34 67%);
+  box-shadow: 0 21px 56px #04071bb3;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 21px;
+  color: #eef6ff;
+  font-size: clamp(13px, 2.28vmin, 16px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+}
+.st-depot.ct-full .st-note {
+  width: max-content;
+  max-width: 90%;
+  height: fit-content;
+  z-index: 10;
+  top: var(--st-t);
+  bottom: auto;
+  pointer-events: none;
+  text-align: center;
+}
+.ct-body {
+  display: grid;
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ct-body > div {
+  display: grid;
+  gap: var(--gap);
+  padding: var(--pad);
+  padding-top: 12px;
+  min-width: 0;
+}
+.ct-sheet :is(button, p, h2, dl, dt, dd, ol) {
+  margin: 0;
+}
+.ct-sheet :is(p, button, span, div) {
+  min-width: 0;
+}
+.ct-sheet small,
+.ct-helper {
+  font-size: 0.83em;
+  color: var(--ink);
+  line-height: 1.45;
+  font-weight: 550;
+}
+.st-depot :is(.ct-picks button, .ct-btn, .ct-chip, .ct-collection button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  background: linear-gradient(#2c4966, #203650);
+  color: #e4f3ff;
+  margin: 0;
+  min-height: 40px;
+  padding: 6px 9px;
+  line-height: 1.2;
+  gap: 5px;
+  font-weight: 760;
+  font-size: 0.94em;
+}
+.st-depot .ct-btn.ct-gold {
+  color: #462312;
+  background: linear-gradient(#ffe296, #ffaf48);
+  border-color: #ffe6b2;
+  box-shadow:
+    inset 0 2px 4px #fffece9e,
+    0 3px 0 #9b552b;
+  text-shadow: none;
+  font-weight: 900;
+  font-size: 1.04em;
+}
+.ct-sheet svg {
+  flex: none;
+}
+.st-depot .ct-sheet button[aria-pressed='true'] {
+  background: linear-gradient(137deg, #245464, #15374b);
+  box-shadow: inset 0 0 14px #5af7eb16;
+  color: #bcfff8;
+  border-color: #8df7da;
+}
+.st-depot .ct-sheet button:disabled {
+  opacity: 0.62;
+  filter: saturate(0.58);
+  box-shadow: none;
+}
+.ct-sheet .ct-nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 5px;
+  padding: 10px var(--pad);
+  border-bottom: 1px solid var(--edge);
+  background: #142235;
+}
+.st-depot .ct-nav .ct-btn {
+  background: none;
+  border-color: transparent;
+  font-size: 1.05em;
+  min-height: 40px;
+}
+.st-depot .ct-nav .ct-exit {
+  font-size: 0.86em;
+  color: #cbdcee;
+}
+.ct-hero {
+  isolation: isolate;
+  min-height: clamp(144px, 23vh, 213px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-shadow: inset 0 0 55px #0309188a;
+  border: 1px solid #96a7b73d;
+  border-radius: 15px;
+  overflow: hidden;
+  background:
+    linear-gradient(87deg, #101a30 1%, #111f32d6 43%, #12173000 70%),
+    repeating-linear-gradient(130deg, #fcffd309 0 3px, transparent 3px 16px),
+    radial-gradient(ellipse at 76% 68%, #396485 0, #223e61 30%, #0a1429 70%);
+}
+.ct-emblem {
+  position: absolute;
+  top: 50%;
+  left: 74%;
+  height: 121%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--mark);
+  outline: 1px dashed var(--mark);
+  outline-offset: 7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--mark), transparent 65%);
+  opacity: 0.45;
+  z-index: -1;
+}
+.ct-emblem:before,
+.ct-emblem:after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 1px solid var(--mark);
+  border-radius: 50%;
+}
+.ct-emblem:after {
+  inset: 15%;
+  border: 8px dotted var(--mark);
+}
+.ct-hero .ct-beast {
+  position: absolute;
+  right: 0.2%;
+  width: 54%;
+  height: 97%;
+  top: 1.5%;
+  z-index: -1;
+  filter: drop-shadow(0 12px 10px #02051896);
+}
+.ct-hero section {
+  width: 48%;
+  padding: 11px 0 11px 5%;
+  text-shadow: 0 2px 7px #031129;
+}
+.ct-hero h2 {
+  font-size: 1.87em;
+  line-height: 1.3;
+  font-weight: 1000;
+  letter-spacing: 0.025em;
+  margin: 5px 0;
+}
+.ct-hero small {
+  font-size: 0.82em;
+  color: var(--mark);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+.ct-hero section > b {
+  display: block;
+  color: #ffecce;
+  font-size: 0.91em;
+}
+.ct-hero p {
+  font-size: 0.86em;
+  line-height: 1.5;
+  margin-top: 9px;
+  color: #b8cbdf;
+}
+.ct-choose,
+.ct-stages,
+.ct-picks,
+.ct-actions,
+.ct-collection,
+.ct-metrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.st-depot .ct-sheet .ct-chip {
+  position: relative;
+  min-height: 38px;
+  height: clamp(45px, 8.6vh, 70px);
+  padding: 3px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom, #315779, #122135);
+}
+.st-depot .ct-sheet .ct-chip[aria-pressed='true'] {
+  background: linear-gradient(159deg, #14233c, #314361);
+  box-shadow: inset 0 -2px var(--mark);
+  border-color: var(--mark);
+}
+.ct-chip svg,
+.ct-chip b {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  background: #071529c4;
+  border-radius: 3px;
+  padding: 1px;
+}
+.ct-chip b {
+  top: 3px;
+  bottom: auto;
+  left: 3px;
+  right: auto;
+  font-size: 10px;
+  color: #ffe7bf;
+}
+.ct-stages {
+  list-style: none;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0.2em 0.12em;
+  color: #a7c3d5;
+  font-size: 0.8em;
+}
+.ct-stages li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  position: relative;
+  white-space: nowrap;
+}
+.ct-stages li:not(:last-child):after {
+  position: absolute;
+  left: 98%;
+  content: '';
+  background: #6687a7;
+  height: 2px;
+  width: 14%;
+}
+.ct-stages b {
+  border-radius: 50%;
+  width: 1.61em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #2c4761;
+}
+.ct-stages .here {
+  color: #ffda8d;
+}
+.ct-stages .here b {
+  background: #ffcb76;
+  color: #622a06;
+}
+.ct-stages .past {
+  color: #73ebda;
+}
+.ct-title,
+.ct-options,
+.ct-casket,
+.ct-main,
+.ct-inline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.ct-title {
+  border-top: 1px solid var(--edge);
+  padding-top: var(--gap);
+}
+.ct-title > b {
+  font-size: 1em;
+  color: #fbdfb0;
+  white-space: nowrap;
+}
+.ct-title small,
+.ct-options small {
+  text-align: right;
+}
+.ct-picks {
+  grid-template-columns: 1fr 1fr;
+}
+.st-depot .ct-sheet .ct-picks button {
+  min-height: 54px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px 9px;
+  gap: 11px;
+  white-space: normal;
+}
+.ct-picks span {
+  display: grid;
+  gap: 3px;
+}
+.ct-picks small {
+  font-size: 0.9em;
+}
+.ct-actions {
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+.st-depot .ct-actions button {
+  min-height: 46px;
+}
+.st-depot .ct-options button {
+  font-size: 0.87em;
+  min-height: 35px;
+}
+.ct-secret {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.ct-secret svg {
+  color: #ffc95c;
+}
+.ct-warn {
+  color: #ffaf98;
+  font-size: 0.86em;
+}
+.ct-inline {
+  gap: 4px;
+}
+.st-depot .ct-inline button {
+  flex: 1;
+  font-size: 0.86em;
+  min-height: 32px;
+  padding: 3px 5px;
+}
+.ct-inline .ct-tags {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.ct-tags i {
+  font-size: 0.82em;
+  white-space: nowrap;
+  font-style: normal;
+  color: var(--mark);
+  padding: 0 5px;
+}
+.ct-main {
+  font-size: 0.92em;
+}
+.ct-main b {
+  color: #ffdc88;
+  white-space: nowrap;
+}
+.ct-main span {
+  font-size: 0.94em;
+  color: #b8d5ee;
+  line-height: 1.36;
+}
+.st-depot .ct-main .ct-btn {
+  min-height: 34px;
+}
+.ct-builds {
+  grid-template-columns: repeat(4, 1fr);
+}
+.ct-builds button {
+  flex-flow: column;
+}
+.ct-consist {
+  display: flex;
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  border-radius: 11px;
+  background: #0c1c30;
+  padding: 8px;
+  gap: 7px;
+}
+.ct-car {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  flex: none;
+  width: 87px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--mark);
+}
+.ct-car b {
+  color: #f2f6ff;
+}
+.ct-car :is(.geArt, .ar-unit) {
+  display: block;
+  width: 78px;
+  height: 52px;
+}
+.ct-car:not(:first-child):before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 35%;
+  width: 17px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 3px;
+}
+.ct-car.live:before {
+  box-shadow: 0 0 8px currentColor;
+}
+.ct-metrics {
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.ct-metrics div {
+  background: #14263a;
+  padding: 8px 4px;
+  border-radius: 8px;
+}
+.ct-metrics b {
+  color: var(--accent);
+}
+.ct-metrics dt {
+  font-size: 0.84em;
+  color: var(--ink);
+  font-weight: 660;
+}
+.ct-metrics dd {
+  font-size: 0.92em;
+  line-height: 1.6;
+}
+.ct-links > div {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  border-left: 3px solid var(--mark);
+  padding: 5px 8px;
+  margin-top: 4px;
+  background: #122237;
+  border-radius: 5px;
+}
+.ct-links b {
+  color: var(--mark);
+  font-size: 0.94em;
+}
+.ct-links span {
+  display: grid;
+  font-size: 0.92em;
+  gap: 2px;
+}
+.ct-casket {
+  background: linear-gradient(134deg, #502e35, #18233a);
+  border: 1px solid #ffc7718c;
+  padding: 12px;
+  border-radius: 12px;
+}
+.ct-casket span {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+.ct-casket b {
+  font-size: 1.14em;
+  color: #ffd578;
+}
+.ct-collection {
+  grid-template-columns: repeat(3, 1fr);
+}
+.st-depot .ct-collection button {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #2e354a, #192035);
+}
+.ct-perk {
+  line-height: 1.45;
+  color: #d6fbff;
+  font-size: 0.95em;
+}
+
+@media (orientation: portrait) {
+  .st-depot .ct-signal {
+    top: calc(var(--st-t) + var(--st-face) + 46px);
+    right: 0;
+    left: 0;
+    width: max-content;
+    margin-inline: auto;
+    white-space: nowrap;
+  }
+  .st-depot .ct-haul {
+    left: auto;
+    right: var(--st-x);
+    top: calc(var(--st-t) + var(--st-face) + 8px);
+    padding: 2px 8px;
+    gap: 4px;
+    min-height: 35px;
+  }
+  .st-depot .ct-haul b {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 608px),
+  (orientation: landscape) and (max-width: 899px),
+  (orientation: portrait) and (max-height: 638px) {
+  .st-depot .ct-signal,
+  .st-depot .ct-haul {
+    top: calc(var(--st-t) + var(--st-face) + 9px);
+    min-height: 34px;
+    padding: 2px 7px;
+    font-size: 12px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .st-depot .ct-signal {
+    right: calc(var(--st-x) + var(--st-side) + 9px);
+    left: auto;
+    margin-inline: 0;
+    transform: none;
+  }
+  .st-depot .ct-signal small {
+    font-size: 10px;
+  }
+  .st-depot .ct-haul {
+    left: calc(var(--st-x) + var(--st-side) + 9px);
+    right: auto;
+  }
+  .st-depot .ct-signal .ct-beast {
+    width: 48px;
+    height: 33px;
+  }
+  .st-depot .ct-signal > svg {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 638px) {
+  .st-depot .ct-signal,
+  .st-depot .ct-haul {
+    top: calc(var(--st-t) + var(--st-face) + 42px);
+  }
+}
+@media (max-height: 440px), (max-width: 400px) {
+  .st-depot .ct-sheet {
+    border-radius: 15px;
+    --pad: 10px;
+  }
+  .st-depot .ct-nav {
+    padding: 6px 8px;
+    gap: 2px;
+  }
+  .st-depot .ct-nav .ct-btn {
+    padding: 6px 4px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .ct-hero h2 {
+    font-size: 1.53em;
+  }
+  .ct-hero section {
+    padding-left: 4%;
+  }
+  .ct-hero p {
+    font-size: 0.91em;
+    line-height: 1.35;
+  }
+  .ct-choose,
+  .ct-picks,
+  .ct-stages {
+    gap: 4px;
+  }
+  .st-depot .ct-sheet .ct-picks button {
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  .ct-actions {
+    grid-template-columns: 1fr 1.4fr;
+  }
+  .ct-collection .ct-gem {
+    width: 44px;
+    height: 44px;
+  }
+  .ct-collection b,
+  .ct-stages {
+    font-size: 11px;
+  }
+  .ct-stages li:not(:last-child):after {
+    display: none;
+  }
+  .ct-options small {
+    flex: 1;
+  }
+  .ct-links > div {
+    display: grid;
+    gap: 2px;
+  }
+  .ct-consist {
+    padding-left: 4px;
+  }
+  .ct-car {
+    width: 74px;
+  }
+  .ct-main span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 530px) {
+  .st-depot .ct-haul b {
+    display: none;
+  }
+  .ct-hero p {
+    font-size: 12px;
+  }
+}
+@media (max-width: 354px) {
+  .ct-nav .ct-btn svg,
+  .ct-picks svg,
+  .ct-stages b,
+  .ct-casket .ct-btn svg,
+  .ct-actions button > svg {
+    display: none;
+  }
+  .st-depot .ct-options button,
+  .st-depot .ct-builds button {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .ct-sheet .ct-title small,
+  .ct-sheet .ct-options small {
+    font-size: 11px;
+  }
+  .ct-inline .ct-tags {
+    display: none;
+  }
+  .st-depot .ct-signal .ct-beast {
+    width: 32px;
+  }
+  .st-depot .ct-signal {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .st-depot .ct-signal > svg {
+    display: none;
+  }
+  .st-depot .ct-haul {
+    padding: 2px 4px;
+  }
+  .st-depot .ct-nav .ct-btn {
+    font-size: 12px;
+  }
+}
+@media (max-height: 420px) {
+  .ct-inline,
+  .ct-main {
+    display: none;
+  }
+  .st-depot .ct-signal,
+  .st-depot .ct-haul {
+    top: calc(var(--st-t) + var(--st-face) + 7px);
+  }
+}
+@media (max-height: 420px) and (orientation: portrait) {
+  .st-depot:not(.st-manage) .st-name {
+    visibility: hidden;
+  }
+}
+@media (max-width: 370px) and (max-height: 640px) {
+  .st-depot .ct-signal .ct-beast,
+  .st-depot .ct-haul em {
+    display: none;
+  }
+}
+
+/* On the road. The aiming strip takes the radio row. The emergency
+   button and dialogue share the last free line above the controls. */
+.fArena.ct-combat .fDestinations {
+  flex: 1;
+}
+.fArena.ct-combat .fFieldTools {
+  position: relative;
+}
+.ct-aim {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(44%, 466px);
+  background: linear-gradient(120deg, #0e152aee, #2f1728e3);
+  box-shadow: 0 6px 20px #050d1e3d;
+  padding: 6px 7px;
+  border: 1px solid #ffd9b24a;
+  border-radius: 12px;
+  color: #fff1de;
+  line-height: 1.14;
+  pointer-events: none;
+}
+.ct-hitpoint,
+.ct-grid button {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  min-width: 0;
+}
+.ct-hitpoint {
+  gap: 11px;
+  font-size: 14px;
+  padding: 1px 5px 7px;
+}
+.ct-hitpoint span,
+.ct-hitpoint em {
+  font-style: normal;
+  font-size: 0.86em;
+  font-weight: 800;
+}
+.ct-hitpoint span {
+  color: #ffd29e;
+}
+.ct-hitpoint em {
+  margin-left: auto;
+}
+.ct-hitpoint i,
+.ct-grid i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  transform-origin: left;
+  background: linear-gradient(90deg, #ff434e, #ffb261);
+  z-index: -1;
+  border-radius: 2px;
+}
+.ct-grid {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#game .ct-grid button {
+  flex: 1;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 3px 6px;
+  border-radius: 8px;
+  min-height: 36px;
+  background: #385069;
+  color: #eafaff;
+  border: 1px solid #b0d2f15a;
+  font-size: clamp(12px, 1.08vw, 16px);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#game .ct-grid button[aria-pressed='true'] {
+  background: #723724;
+  color: #ffe09d;
+  border-color: #ffc05d;
+  box-shadow: inset 0 0 16px #ffcb5a33;
+}
+#game .ct-grid b {
+  font-size: 0.9em;
+  color: #c0e2f5;
+}
+#game .ct-grid button[aria-pressed='true'] b {
+  color: #fff5d7;
+}
+#game .ct-grid i {
+  height: 3px;
+  background: var(--mark);
+}
+#game .ct-grid button:disabled {
+  background: #111e34;
+  opacity: 0.74;
+}
+#game .ct-drift,
+.ct-transmit {
+  display: flex;
+  align-items: center;
+  position: relative;
+  grid-area: 2/1;
+  justify-self: center;
+  align-self: end;
+  z-index: 4;
+  gap: 9px;
+  margin-bottom: 15px;
+  background: linear-gradient(127deg, #172645f5, #13243cf0);
+  box-shadow: 0 3px 13px #03112e47;
+  font-size: clamp(14px, 1.31vw, 18px);
+  line-height: 1.35;
+  border-radius: 14px;
+  border: 1px solid #bee7fd77;
+  color: #edf7ff;
+  padding: 6px 12px 6px 6px;
+  max-width: min(92%, 430px);
+  pointer-events: none;
+}
+.ct-transmit .fArt {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+.ct-transmit > span:last-child {
+  min-width: 0;
+  text-align: left;
+}
+.ct-transmit .fArt,
+.ct-cut .fArt {
+  --crop: 25%;
+}
+#game .ct-drift {
+  cursor: pointer;
+  gap: 11px;
+  isolation: isolate;
+  pointer-events: auto;
+  padding: 7px 12px 10px;
+  background: linear-gradient(100deg, #601828ed, #812418);
+  border-color: #ffb06e;
+  min-height: 58px;
+  overflow: hidden;
+}
+#game .ct-drift span {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+#game .ct-drift svg {
+  color: #ffe8b6;
+}
+#game .ct-drift b {
+  color: #fff0c1;
+}
+#game .ct-drift i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #ffb956;
+  transform-origin: left;
+}
+#game .ct-drift small {
+  font-size: 0.8em;
+  color: #ffebce;
+}
+#game .ct-drift.ct-now {
+  border-color: #aaffce;
+  box-shadow: 0 0 18px #86ffe896;
+  background: linear-gradient(115deg, #06312f, #137656);
+}
+#game .ct-drift.ct-now i {
+  background: #6affd0;
+}
+#game .ct-drift strong {
+  min-width: 3em;
+}
+#game .ct-drift kbd {
+  font: bold 12px system-ui;
+  color: #ffeac2;
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+#game .ct-power {
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  pointer-events: auto;
+  overflow: hidden;
+  min-width: 64px;
+  min-height: 60px;
+  border-radius: 15px;
+  line-height: 1.22;
+  color: #f7f0ff;
+  gap: 5px;
+  font-size: 14px;
+  border: 1px solid #caacff;
+  background: linear-gradient(#533c80, #301945);
+  isolation: isolate;
+  padding: 4px 9px;
+}
+#game .ct-power:disabled {
+  opacity: 0.93;
+  filter: none;
+  background: linear-gradient(#2c294aee, #131629f7);
+  border-color: #a198bd;
+}
+#game .ct-power b {
+  font-size: 0.95em;
+  color: #f6dfff;
+}
+#game .ct-power span {
+  font-weight: 850;
+}
+#game .ct-power i {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  height: auto;
+  width: auto;
+  background: linear-gradient(#e5ceff 0 1px, #926cddd9 2px, #482390);
+  transform-origin: bottom;
+  transform: scaleY(0);
+}
+#game .ct-power.primed {
+  border-color: #ffe7a8;
+  box-shadow: 0 0 10px #faab7270;
+  color: #fffff2;
+}
+#game .ct-power.primed i {
+  background: radial-gradient(ellipse at top, #dc854e, #773655 76%);
+}
+#game .ct-power.primed b {
+  color: #fff0a9;
+}
+#game .ct-power kbd {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font: 800 10px system-ui;
+  color: #dfd8f2;
+}
+.ct-cut {
+  pointer-events: none;
+  position: relative;
+  grid-area: 2/1;
+  justify-self: start;
+  align-self: center;
+  width: clamp(226px, 29vw, 396px);
+  max-width: 77%;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(105deg, #07122ef2 30%, #1b3351ea 72%, #14234700);
+  box-shadow:
+    inset 0 2px var(--shine),
+    inset 0 -1px var(--shine);
+  z-index: 5;
+  height: clamp(60px, 9vh, 92px);
+  margin-top: 10%;
+  text-shadow: 0 2px 4px #0e102c;
+  font-size: clamp(13px, 1.24vw, 18px);
+}
+.ct-cut .fArt {
+  display: block;
+  width: 37%;
+  aspect-ratio: 1;
+  clip-path: polygon(0 8%, 100% 0, 88% 93%, 0 100%);
+  flex: none;
+}
+.ct-cut b,
+.ct-cut small {
+  display: block;
+  color: #fff;
+}
+.ct-cut b {
+  font-size: 1.72em;
+  font-weight: 1000;
+  color: #fff4b6;
+  letter-spacing: 0.05em;
+  font-style: italic;
+}
+.ct-cut small {
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--shine);
+}
+.htStage .ct-cut {
+  position: absolute;
+  left: var(--inset);
+  top: 40%;
+  margin: 0;
+}
+.ct-unlock {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  color: #ffdb96;
+}
+#fResult.nwArrival:has(.ct-unlock) button {
+  grid-area: 2/2 / span 2;
+}
+@media (max-width: 1180px) {
+  #game .ct-power kbd {
+    display: none;
+  }
+  .fArena .fSpeedTip {
+    bottom: calc(78px + var(--gap));
+    left: 50%;
+    font-size: 12px;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    padding: 6px 12px;
+    width: max-content;
+  }
+  .fArena:has(.ct-transmit:not([hidden]), .ct-drift:not([hidden]), .ct-cut:not([hidden])) .fSpeedTip {
+    visibility: hidden;
+  }
+}
+@media (max-width: 910px), (max-height: 660px) {
+  #game .ct-grid button {
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .ct-aim {
+    padding: 5px;
+    gap: 4px;
+    width: 50%;
+  }
+  .ct-grid {
+    gap: 4px;
+  }
+  .ct-hitpoint {
+    font-size: 13px;
+  }
+  #game .ct-power {
+    min-width: 52px;
+    min-height: 54px;
+    border-radius: 12px;
+    padding: 4px;
+    font-size: 13px;
+    gap: 2px;
+  }
+  #game .ct-drift,
+  .ct-transmit {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .ct-transmit .fArt {
+    height: 39px;
+    width: 39px;
+  }
+}
+@media (max-width: 779px), (max-aspect-ratio: 4/5) {
+  .fArena.ct-combat .fDestinations,
+  .fArena.ct-combat .htEntry {
+    display: none;
+  }
+  .fArena.ct-combat .fFieldTools {
+    align-items: flex-start;
+  }
+  .fArena .ct-aim {
+    position: relative;
+    transform: none;
+    left: auto;
+    flex: 1;
+    padding: 4px;
+    min-width: 0;
+    max-width: none;
+  }
+  .ct-hitpoint {
+    padding: 1px 4px 6px;
+    gap: 7px;
+  }
+  #game .ct-grid button {
+    padding: 3px;
+    gap: 3px;
+  }
+  #game .ct-grid b {
+    font-size: 10px;
+  }
+  #game .ct-power {
+    width: 50px;
+    min-width: 46px;
+  }
+  #game .ct-drift {
+    min-height: 49px;
+    font-size: 14px;
+  }
+  .fArena:has(.ct-aim:not([hidden])):has(.cameraTools button[aria-expanded='true']) .ct-aim {
+    visibility: hidden;
+  }
+  #game .ct-drift kbd {
+    display: none;
+  }
+  .fArena .ct-cut {
+    max-width: 61%;
+    font-size: 12px;
+    height: 48px;
+    align-self: end;
+    margin: 0 0 41px;
+  }
+  .ct-transmit {
+    max-width: 98%;
+    font-size: 13px;
+    gap: 6px;
+    line-height: 1.3;
+  }
+  .fArena .fBattleBar:has(.cmAssist:not([hidden])) .fLive,
+  .fBattleBar .fLive > span:not(.fArt) small {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  #game .fBattleBar .fLive > span:not(.fArt, .fLoc) {
+    display: none;
+  }
+  #game .fBattleBar .fLoc {
+    display: grid;
+    place-items: center;
+    width: 40px;
+  }
+  #game .fBattleBar .fLive {
+    flex: none;
+    min-width: 0;
+    width: auto;
+    padding: 4px;
+  }
+  #game .fBattleBar:has(.cmAssist:not([hidden])) .fSkills {
+    flex: 1;
+    justify-content: center;
+  }
+  #game .fBattleBar .fLive .fArt {
+    width: 40px;
+  }
+  #game .fBattleBar .fSkills {
+    margin-inline: auto;
+  }
+  #game .fBattleBar .ct-power {
+    min-height: 56px;
+  }
+  #game .ct-grid button {
+    flex-flow: column;
+    min-height: 39px;
+    gap: 1px;
+    padding-bottom: 5px;
+  }
+}
+@media (max-width: 369px) {
+  #game .fBattleBar .ct-power {
+    width: 42px;
+    min-width: 40px;
+  }
+  #game .fBattleBar .fSkills {
+    gap: 3px;
+  }
+  #game .fBattleBar .fLive {
+    display: none;
+  }
+  #game .ct-grid button {
+    white-space: normal;
+    font-size: 11px;
+  }
+  .ct-transmit {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #game .ct-grid button {
+    min-height: 31px;
+  }
+  .ct-aim {
+    gap: 3px;
+    padding: 3px;
+  }
+  .ct-hitpoint {
+    font-size: 12px;
+  }
+  .ct-transmit,
+  #game .ct-drift {
+    margin-bottom: 5px;
+    gap: 5px;
+    min-height: 36px;
+    font-size: 12px;
+    padding: 3px 8px;
+    max-width: 88%;
+  }
+  .ct-transmit .fArt {
+    width: 29px;
+    height: 29px;
+  }
+  #game .ct-drift span {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  #game .ct-power,
+  #game .fBattleBar .ct-power {
+    font-size: 12px;
+    min-height: 43px;
+    min-width: 48px;
+    padding: 3px;
+  }
+  .fArena .fSpeedTip {
+    bottom: calc(48px + var(--gap));
+    padding: 3px 6px;
+  }
+  .fArena .ct-cut {
+    font-size: 11px;
+    width: 182px;
+    align-self: end;
+    margin: 0 0 24px;
+    height: 38px;
+  }
+}
+
+/* Preference groups are shared by the pilot and the tactics sheet. */
+.ct-tune {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  background: linear-gradient(116deg, #173149, #1f2b42);
+  border: 1px solid #adcaff34;
+  border-radius: 14px;
+  color: #ecf7ff;
+  font-size: clamp(13px, 1em, 16px);
+  margin-bottom: 6px;
+}
+.ct-tune > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ct-tune .ct-casting {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ct-tune .fBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-weight: 700;
+  line-height: 1.2;
+  min-width: 0;
+  padding: 6px 8px;
+  min-height: 38px;
+  font-size: 0.96em;
+}
+.ct-casting .fBtn {
+  justify-content: center;
+}
+.ct-tune .fBtn[aria-pressed='true'] {
+  background: linear-gradient(123deg, #1f5e60, #103d4a);
+  color: #acffdf;
+  border-color: #67ebd6;
+}
+.ct-tune .fBtn b {
+  font-size: 0.9em;
+}
+.ct-tune small,
+.ct-seq {
+  line-height: 1.4;
+  color: #c0d5e8;
+  display: block;
+}
+.ct-seq {
+  margin-top: 8px;
+}
+.ct-order.pOptions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.ct-order.pOptions button {
+  min-width: 0;
+  gap: 5px;
+  min-height: 46px;
+  flex-flow: column;
+  padding: 6px 2px;
+  font-size: 0.9em;
+}
+.ct-order b {
+  color: #ffdd90;
+}
+.ct-report > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.ct-report > div span {
+  display: grid;
+  justify-items: center;
+  font-size: 0.83em;
+  color: #b6def6;
+  gap: 6px;
+}
+.ct-report > div b {
+  font-size: 1.23em;
+  color: #ffd98c;
+}
+@media (max-width: 389px) {
+  .ct-order.pOptions button {
+    font-size: 12px;
+  }
+  .ct-tune {
+    padding: 9px;
+  }
+  .ct-tune .fBtn {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+
+.ar-ring > .ct-cut {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: 40%;
+  margin-top: 0;
+  z-index: 3;
+}
+#game .ar-helm .ct-power {
+  min-height: 0;
+  align-self: stretch;
+}
+@media (max-width: 738px) and (orientation: landscape) {
+  .ar-ring .ar-helm {
+    gap: 5px;
+  }
+  #game .ar-ring .ar-helm button {
+    min-width: 41px;
+    padding-inline: 5px;
+  }
+  #game .ar-ring .ar-helm .ar-cannon {
+    min-width: 78px;
+  }
+  #game .ar-ring .ar-helm .ar-cannon svg {
+    display: none;
+  }
+  .ar-ring .ar-dash {
+    font-size: 12px;
+    padding: 5px 7px;
+    min-width: 0;
+  }
+}
+@media (max-width: 500px) {
+  .ar-ring .ar-helm {
+    gap: 4px;
+  }
+  #game .ar-ring .ar-helm button {
+    min-width: 40px;
+    padding-inline: 3px;
+  }
+  #game .ar-ring .ar-helm .ar-cannon {
+    min-width: 91px;
+  }
+}
+@media (max-width: 339px) {
+  #game .ar-ring .ar-helm .ar-cannon {
+    min-width: 72px;
+    font-size: 12px;
+  }
+  #game .ar-ring .ar-helm .ar-cannon svg {
+    display: none;
+  }
+}
+
+.st-depot .ct-model {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 54%;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
+  padding: 0;
+  color: #ceefff;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+.st-depot .ct-model .ct-beast {
+  inset: 0;
+  width: 100%;
+  height: 95%;
+}
+.st-depot .ct-model > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  margin: 0 7px 6px 0;
+  font-size: 12px;
+  color: #ffe3b6;
+  background: #07162bcc;
+  border: 1px solid #d2e5ff52;
+  border-radius: 8px;
+}
+.in-room .in-emergency {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 13px;
+  min-height: 34px;
+  gap: 4px;
+  white-space: nowrap;
+  color: #ffedcb;
+  background: linear-gradient(118deg, #472658ef, #47212ede);
+  border: 1px solid #ffc8848f;
+  box-shadow: 0 3px 10px #0e082633;
+}
+.in-room .in-emergency[aria-pressed='true'] {
+  color: #4a2410;
+  background: linear-gradient(#ffe2a8, #ffc669);
+}
+.in-room .in-fallback .ct-beast {
+  height: 100%;
+  width: 100%;
+}
+.in-list .ct-beast {
+  min-height: 0;
+}
+@media (max-width: 710px) {
+  .in-room .in-title b {
+    display: none;
+  }
+  .in-room > header nav button {
+    min-width: 0;
+    width: auto;
+    flex: 1;
+    font-size: 13px;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  .in-room > header nav {
+    flex: 1;
+  }
+  .in-room .in-actions button {
+    white-space: nowrap;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 405px) {
+  .in-room .in-title {
+    display: none;
+  }
+  .in-room > header nav button {
+    padding-inline: 3px;
+  }
+  .in-room .in-emergency {
+    font-size: 12px;
+    min-height: 31px;
+  }
+}
+
+/* Five skills can be live together. Keep all six raider targets inside
+   their own row on small landscape screens with a crew assistant. */
+@media (min-width: 460px) and (max-width: 640px) and (max-height: 520px) {
+  .htTargetBar {
+    gap: 5px;
+  }
+  .htStage .htTargets {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(33px, 1fr);
+    gap: 3px;
+  }
+  .htTargetBar .htTargets .htChip {
+    min-width: 0;
+    padding-inline: 1px;
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  .htStage .htSkills {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(40px, 8.6vw, 48px);
+    gap: 3px;
+  }
+  #game #hud .htSkills button,
+  #game #hud .htSkills button.cmAssist,
+  #game #hud .htSkills .ct-power {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 1px;
+    font-size: 11px;
+  }
+}
+
+.ct-brief {
+  border-radius: 12px;
+  background: #0916288c;
+  border: 1px solid var(--edge);
+  padding: 5px 7px 7px;
+  display: grid;
+  gap: 4px;
+}
+.st-depot .ct-stages li button {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 3px 4px;
+  color: inherit;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  min-height: 31px;
+  white-space: nowrap;
+  width: 100%;
+}
+.ct-brief .ct-stages li:not(:last-child):after {
+  width: 5%;
+  left: 101%;
+}
+.st-depot .ct-brief .ct-stages .here button[aria-pressed='true'] {
+  border-color: #ffd87859;
+  color: #ffe0a2;
+  background: linear-gradient(#584036, #3e3234);
+  box-shadow: none;
+}
+.ct-brief p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  font-size: 0.83em;
+  line-height: 1.45;
+  color: #dae6f2;
+  padding-inline: 6px;
+}
+.ct-brief p svg {
+  color: #90efda;
+}
+.ct-field {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at right, #283e58, transparent);
+}
+.ct-field > strong {
+  color: var(--mark);
+}
+.ct-field p {
+  font-size: 0.94em;
+  line-height: 1.48;
+  margin: 0;
+  max-width: 78%;
+  color: #ffeccc;
+}
+.ct-field .ct-beast {
+  position: absolute;
+  z-index: -1;
+  width: 25%;
+  right: 0;
+  top: 0;
+  bottom: 16px;
+  height: auto;
+}
+.ct-pairs {
+  color: #d3e2ee;
+  font-size: 13px;
+  min-width: 0;
+  line-height: 1.5;
+  border: 1px solid #97bdda2e;
+  background: #07152780;
+  border-radius: 13px;
+}
+.ct-pairs summary {
+  padding: 0.71em 1em;
+  cursor: pointer;
+  color: #cce9fb;
+  font-weight: 750;
+  min-height: 36px;
+}
+.ct-pairs ul {
+  display: grid;
+  padding: 0 0.91em 0.6em;
+  list-style: none;
+  margin: 0;
+}
+.ct-pairs li {
+  padding: 0.61em 0;
+  border-top: 1px solid #97bdda33;
+  display: grid;
+  grid-template-columns: 6.6em 1fr;
+  gap: 0.66em;
+}
+.ct-pairs li span {
+  display: flex;
+  gap: 4px;
+  align-content: start;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--mark);
+}
+.ct-pairs li small {
+  display: block;
+  font-size: 0.91em;
+  color: #b8cadf;
+}
+.ct-pairs li span small {
+  width: 100%;
+  padding-left: 20px;
+}
+@media (max-height: 700px) {
+  .ct-brief {
+    padding: 1px 5px 4px;
+    gap: 2px;
+  }
+  .ct-brief .ct-stages {
+    padding: 0;
+  }
+  .st-depot .ct-stages li button {
+    min-height: 28px;
+  }
+}
+@media (max-width: 366px) {
+  .st-depot .ct-stages li button {
+    padding-inline: 0;
+  }
+  .ct-pairs {
+    font-size: 12px;
+  }
+  .ct-brief p {
+    padding-inline: 0;
+    font-size: 11px;
+  }
+}
+
+#game.fleet #lineRadio button.lr-abyss {
+  background: linear-gradient(130deg, #b863f3, #722c92);
+  color: #fff4c5;
+  border-color: #ffbefe;
+  white-space: nowrap;
+}
+.ct-aim[data-depth] {
+  background: linear-gradient(115deg, #1b142df2, #4f1833ef);
+  border-color: #d574d391;
+}
+.ct-aim[data-depth] .ct-hitpoint i {
+  background: linear-gradient(90deg, #ef4f95, #e6a6fc);
+}
+.ct-aim[data-depth] .ct-hitpoint {
+  gap: 5px;
+}
+.ct-aim[data-depth] .ct-hitpoint b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ct-aim[data-depth] .ct-hitpoint span {
+  color: #fed2fb;
+  white-space: nowrap;
+}
+.ct-aim[data-depth].locked {
+  border-color: #ffacff;
+  box-shadow: inset 0 0 12px #ca79fb80;
+}
+.ct-aim[data-depth].locked .ct-hitpoint i {
+  background: linear-gradient(90deg, #71acff, #e9ffff);
+}
+.ct-aim[data-gates='2'] .ct-hitpoint:after,
+.ct-aim:is([data-gates='1'], [data-gates='2']) .ct-hitpoint:before {
+  content: '';
+  position: absolute;
+  left: 33.3%;
+  bottom: 0;
+  width: 2px;
+  background: white;
+  height: 7px;
+  box-shadow: 0 0 3px #000;
+  z-index: 1;
+}
+.ct-aim[data-gates='2'] .ct-hitpoint:after {
+  left: 66.6%;
+}
+
+/* Keep the silhouette and sight points clear in landscape. The camera
+   gives the aim controls the left-hand third of the playable area. */
+@media (orientation: landscape) {
+  .fArena.ct-combat .fDestinations {
+    display: none;
+  }
+  .fArena.ct-combat .ct-aim {
+    left: auto;
+    position: relative;
+    transform: none;
+    flex: 0 1 auto;
+    width: clamp(218px, 37vw, 440px);
+    margin-right: auto;
+  }
+  .fArena.ct-combat .ct-hitpoint {
+    gap: 6px;
+  }
+  .ct-aim .ct-hitpoint span {
+    font-size: 0.79em;
+  }
+  .fArena.ct-combat:has(.cameraTools button[aria-expanded='true']) .ct-aim {
+    visibility: hidden;
+  }
+}
+@media (orientation: landscape) and (max-height: 525px) {
+  .fArena.ct-combat .ct-transmit,
+  #game .fArena.ct-combat .ct-drift {
+    justify-self: start;
+    margin-inline-start: 0;
+    max-width: min(44vw, 348px);
+  }
+  .fArena.ct-combat .ct-transmit {
+    font-size: 12px;
+  }
+  .fArena.ct-combat .ct-cut {
+    margin-bottom: 15px;
+  }
+  .fArena.ct-combat:has(.ct-drift:not([hidden])) .ct-cut {
+    display: none;
+  }
+  #game .fArena.ct-combat .ct-drift kbd {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 766px) {
+  #game .fArena .ct-aim .ct-grid button {
+    flex-flow: column;
+    min-height: 34px;
+    font-size: 11px;
+    gap: 0;
+    padding: 1px 2px 4px;
+  }
+  #game .fArena.ct-combat .ct-drift span {
+    display: grid;
+    gap: 0;
+  }
+  #game .fArena.ct-combat .ct-drift svg {
+    display: none;
+  }
+  .ct-aim .ct-hitpoint {
+    font-size: 11px;
+  }
+}
+
+/* Keep touch controls out of the action even in a portrait split pane. */
+@media (orientation: portrait) and (max-height: 655px) {
+  #game .fArena.ct-combat .ct-grid button {
+    min-height: 34px;
+    padding-block: 1px 4px;
+    gap: 0;
+  }
+  .fArena.ct-combat .ct-aim {
+    gap: 2px;
+    padding: 3px;
+  }
+  .fArena.ct-combat .ct-hitpoint {
+    font-size: 12px;
+  }
+  .fArena.ct-combat .ct-cut {
+    margin-bottom: 16px;
+    font-size: 11px;
+  }
+  .fArena.ct-combat:has(.ct-drift:not([hidden])) .ct-cut {
+    display: none;
+  }
+  #game .fArena.ct-combat .ct-drift,
+  .fArena.ct-combat .ct-transmit {
+    gap: 6px;
+    min-height: 39px;
+    font-size: 12px;
+    padding: 3px 9px 5px;
+    margin-bottom: 5px;
+  }
+}
+@media (orientation: portrait) and (max-height: 545px) {
+  .fArena.ct-combat .fBattleTop {
+    gap: 3px;
+  }
+  #game .fArena.ct-combat .fBattleTop :is(.fArea, .fHealth),
+  #game .fArena.ct-combat .fToggles button {
+    min-height: 33px;
+    padding-block: 3px;
+  }
+  #game .fArena.ct-combat .fFieldTools,
+  .fArena.ct-combat .vWayTools {
+    margin-top: 3px;
+  }
+  #game .fArena.ct-combat .fBattleBar button,
+  .fArena.ct-combat .fBattleBar .fLive {
+    min-height: 39px;
+    padding-block: 3px;
+    font-size: 12px;
+  }
+  #game .fArena.ct-combat .fBattleBar .fLive {
+    display: none;
+  }
+  #game .fArena.ct-combat .fBattleBar .fSkill {
+    gap: 2px;
+  }
+  #game .fArena.ct-combat .fBattleBar svg {
+    width: 17px;
+    height: 17px;
+  }
+  #game .fArena.ct-combat .ct-drift span {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .fArena.ct-combat .ct-transmit .fArt {
+    width: 29px;
+    height: 29px;
+  }
+  .fArena.ct-combat .fSpeedTip {
+    visibility: hidden;
+  }
+}
+@media (orientation: portrait) and (max-height: 438px) {
+  .fShell:has(.ct-combat) .fDock {
+    display: none;
+  }
+  .fShell:has(.ct-combat) .fTop {
+    padding-block: 2px;
+  }
+  #game .fArena.ct-combat .fFieldTools .ct-grid button {
+    min-height: 31px;
+  }
+  .fArena.ct-combat .ct-cut {
+    margin-bottom: 9px;
+    height: 33px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 403px) {
+  .fShell:has(.ct-combat) .fTop {
+    position: absolute;
+    inset: 0 0 auto;
+    padding-block: 4px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .fShell:has(.ct-combat) .fTop button {
+    pointer-events: auto;
+  }
+  .fShell:has(.ct-combat) :is(.fWallet, [data-f='goals']) {
+    display: none;
+  }
+  .fShell:has(.ct-combat) .fMain {
+    grid-area: 2/1;
+  }
+  .fArena.ct-combat .fBattleTop {
+    padding-inline: 39px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fArena.ct-combat .fBattleTop :is(#fLv, #fWeather, #fCount, .fArea > svg) {
+    display: none;
+  }
+  .fArena.ct-combat .fBattleTop .vWayTools {
+    margin-inline: -39px;
+    width: calc(100% + 78px);
+  }
+  .fArena.ct-combat .ct-transmit {
+    font-size: 11px;
+  }
+}
+
+/* Small stills, from Blender, share their silhouette with the reward. */
+.ct-gem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  isolation: isolate;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ore) 38%, transparent), transparent 68%);
+}
+.ct-gem::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--relic) center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px #0008);
+}
+.ct-gem.gem0 {
+  --relic: url('asset:relic-chain.webp');
+  --ore: #ffb95e;
+}
+.ct-gem.gem1 {
+  --relic: url('asset:relic-core.webp');
+  --ore: #5dffce;
+}
+.ct-gem.gem2 {
+  --relic: url('asset:relic-phoenix.webp');
+  --ore: #ff625b;
+}
+.ct-gem.gem3 {
+  --relic: url('asset:relic-void.webp');
+  --ore: #ff62ff;
+}
+.ct-gem.gem4 {
+  --relic: url('asset:relic-clock.webp');
+  --ore: #66d6ff;
+}
+.ct-gem.gem5 {
+  --relic: url('asset:relic-hunt.webp');
+  --ore: #ffb092;
+}
+.ct-collection .absent .ct-gem {
+  filter: saturate(0.73);
+  opacity: 0.79;
+}
+.ct-collection [aria-pressed='true'] .ct-gem,
+.ct-collection .absent:hover .ct-gem {
+  filter: none;
+  opacity: 1;
+}
+.ct-collection [aria-pressed='true'] .ct-gem:before {
+  transform: scale(1.06);
+}
+.ct-treasure {
+  --edge: #ffd276;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: min(324px, 84vw);
+  margin-bottom: 10px;
+  color: var(--edge);
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #142134ed 16%, #202240ed 84%, transparent) center bottom /
+    100% 65% no-repeat;
+  text-shadow:
+    0 2px 3px #111,
+    0 1px 3px #111;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 0 10px 10px;
+}
+.ct-treasure:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  height: calc(100% - 38px);
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(from 16deg, #ffebad5e 1deg, transparent 3deg, transparent 15deg);
+  -webkit-mask-image: radial-gradient(#fff, #fff8 41%, transparent 72%);
+  mask-image: radial-gradient(#fff, #fff8 41%, transparent 72%);
+}
+.ct-treasure .ct-gem {
+  width: 86px;
+  height: 86px;
+}
+.ct-treasure .ct-gem:after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  z-index: -1;
+  border: 1px solid var(--ore);
+  box-shadow:
+    0 0 19px var(--ore),
+    inset 0 0 18px var(--ore);
+}
+.ct-treasure b {
+  font-size: 16px;
+  letter-spacing: 0.13em;
+  margin-top: 3px;
+}
+.ct-treasure small {
+  color: white;
+  font-size: 13px;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ct-treasure .ct-gem:before {
+    animation: ct-trophy 0.58s cubic-bezier(0.16, 0.84, 0.4, 1.37) both;
+  }
+  .ct-treasure:before {
+    animation: ct-rays 12s linear infinite;
+  }
+  @keyframes ct-trophy {
+    0% {
+      transform: scale(0.26) rotate(-28deg);
+      opacity: 0;
+    }
+    62% {
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ct-rays {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+@media (max-height: 635px) {
+  .ct-treasure {
+    padding-bottom: 5px;
+    gap: 1px;
+    margin-bottom: 5px;
+  }
+  .ct-treasure .ct-gem {
+    height: 60px;
+    width: 60px;
+  }
+  .ct-treasure b {
+    font-size: 13px;
+  }
+  .ct-treasure small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 485px) {
+  .ct-treasure {
+    width: min(310px, 80vw);
+    grid-template-columns: 52px 1fr;
+    align-items: center;
+    text-align: left;
+    justify-items: start;
+    column-gap: 9px;
+    background: linear-gradient(90deg, #12213ceb, #221932ee);
+    border-radius: 10px;
+    padding: 5px 8px 5px 12px;
+  }
+  .ct-treasure .ct-gem {
+    grid-row: 1/3;
+    width: 45px;
+    height: 45px;
+  }
+  .ct-treasure:before {
+    display: none;
+  }
+  .ct-treasure b {
+    margin: 0;
+  }
+}
+@media (max-height: 370px) {
+  .ct-treasure {
+    display: none;
+  }
+}
