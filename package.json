@@ -44,6 +44,8 @@
     "audio:reel": "node scripts/effects-reel.mjs",
     "bench:foundry": "node scripts/bench-foundry.mjs",
     "pack:workshop": "node scripts/pack-workshop.mjs",
+    "art:compare": "node scripts/compare/build.mjs",
+    "test:compare": "node tests/compare-play.mjs",
     "art:catalog": "node scripts/model-catalog.mjs",
     "art:gear": "node scripts/gear-art.mjs && node scripts/gear-art.mjs --rivals",
     "apk:ads": "npm run build && node scripts/android.mjs --ads-test",

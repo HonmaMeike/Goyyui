@@ -26,6 +26,8 @@
 
 ## 先听一声汽笛
 
+[打开 3D 新旧对照](https://honmameike.github.io/trials/compare/)，拖动模型让两版在同一角度转动。选「依次试听」，可以听到同一门主炮从蓄力到命中的变化。对照页独立加载，不读写游戏进度。
+
 在车站点 **编组 → 检阅**，拖动星火号看侧面的连杆，点「行车」和「制动」听轮轨声，再试射贯星电磁炮。换上雷霆号，听听线圈蓄力和闪电落下的区别。还没抽到的装备也能检阅，试射不消耗资源。
 
 [![雷霆号在检阅台试射雷狱线圈炮](docs/preview/forge-inspection.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Engine-Room.mp3)

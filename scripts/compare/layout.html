@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <link rel="icon" href="data:," />
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:"
+    />
+    <title>末日列车 · 钢轨回响　车型与声音对照</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #e9eff8;
+        --gray: #a5b8c9;
+        --line: #294154;
+        --orange: #ffb362;
+        --bg: #0a111e;
+        --blue: #9bdefd;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      button,
+      input,
+      select {
+        font:
+          500 15px/1.45 system-ui,
+          'PingFang SC',
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse 80% 80% at 50% 20%, #142942, transparent), var(--bg);
+        min-height: 100svh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button,
+      select {
+        background: #15263a;
+        border: 1px solid #34495f;
+        border-radius: 10px;
+        cursor: pointer;
+        min-height: 42px;
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 15px;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button[aria-pressed='true'],
+      #tabs button[aria-pressed='true'] {
+        border-color: #e3a36188;
+        background: #563921;
+        color: #ffcf8c;
+      }
+      button svg {
+        width: 19px;
+        height: 19px;
+      }
+      svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+      }
+      #shell {
+        width: min(1530px, 100%);
+        margin: auto;
+        padding: clamp(16px, 2.4vh, 28px) clamp(20px, 4.5vw, 72px) max(24px, env(safe-area-inset-bottom));
+      }
+      header,
+      .row,
+      .brand,
+      #tabs,
+      .tools,
+      .selection,
+      .modes,
+      .settings,
+      .title,
+      .tag,
+      .listen,
+      footer {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      .row,
+      .tools,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid #35435799;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+      }
+      .brand {
+        gap: 13px;
+        font-weight: 820;
+        font-size: 20px;
+        letter-spacing: 2px;
+        white-space: nowrap;
+      }
+      .brand svg {
+        width: 34px;
+        height: 35px;
+        color: var(--orange);
+      }
+      .brand i {
+        background: #546679;
+        width: 1px;
+        height: 20px;
+        margin: 0 3px;
+      }
+      .brand span {
+        font-size: 15px;
+        color: var(--gray);
+        letter-spacing: 1px;
+        font-weight: 500;
+      }
+      .settings {
+        gap: 14px;
+        color: #b7c9de;
+        font-size: 14px;
+      }
+      #volume {
+        width: 94px;
+        margin: 0;
+        accent-color: var(--orange);
+      }
+      #info {
+        font-size: 14px;
+        border-radius: 24px;
+        background: #102035;
+        color: #c3d1df;
+        padding: 6px 16px;
+        min-height: 36px;
+      }
+      #tabs {
+        padding: 4px;
+        gap: 2px;
+        background: #0c1929;
+        border: 1px solid #304154;
+        border-radius: 13px;
+      }
+      #tabs button {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--gray);
+        font-size: 15px;
+        font-weight: 640;
+        gap: 8px;
+        min-height: 38px;
+      }
+      #tabs small {
+        font:
+          500 12px/1 ui-monospace,
+          monospace;
+        opacity: 0.74;
+      }
+      .selection {
+        gap: 6px;
+        min-width: 0;
+      }
+      #items {
+        width: 235px;
+        font-size: 16px;
+        padding: 0 14px;
+        background: #0d1929;
+        border-color: #374c60;
+        min-height: 45px;
+      }
+      #prev,
+      #next {
+        min-width: 43px;
+        padding: 7px;
+      }
+      #title {
+        margin: 14px 0 12px;
+        flex-flow: row wrap;
+        gap: 6px;
+        justify-content: space-between;
+      }
+      #model {
+        margin: 0;
+        letter-spacing: 0.02em;
+        font-size: clamp(23px, 2.45vw, 36px);
+        line-height: 1.4;
+        font-weight: 770;
+      }
+      #title .caption {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      #section {
+        color: #d3deeb;
+        font-weight: 500;
+        font-size: 16px;
+        border-left: 1px solid #53697e;
+        padding-left: 16px;
+      }
+      #lead {
+        color: #a3b8cc;
+        font-size: 14px;
+      }
+      #stage {
+        position: relative;
+        display: flex;
+        gap: 16px;
+        isolation: isolate;
+      }
+      #stage.mini {
+        flex-direction: column;
+        gap: 9px;
+      }
+      #stage canvas {
+        display: block;
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        touch-action: none;
+      }
+      #stage canvas:active {
+        cursor: grabbing;
+      }
+      .well {
+        flex: 1;
+        min-width: 0;
+        border-radius: 20px;
+        border: 1px solid #486178;
+        overflow: hidden;
+        position: relative;
+        background: radial-gradient(ellipse at 50% 45%, #3f617e55 1%, #172941e3 56%, #101c2c 86%), #28425a;
+      }
+      .well::before,
+      .well::after {
+        position: absolute;
+        content: '';
+        pointer-events: none;
+      }
+      .well::before {
+        inset: 0;
+        background:
+          linear-gradient(0deg, #94bfd617 1px, transparent 1px),
+          linear-gradient(90deg, #94bfd617 1px, transparent 1px);
+        background-size: 32px 32px;
+        mask-image: linear-gradient(0deg, transparent 5%, #000 85%);
+      }
+      .well::after {
+        bottom: 14%;
+        left: 12%;
+        width: 76%;
+        height: 17%;
+        background: radial-gradient(ellipse, #070d15aa 0%, transparent 71%);
+      }
+      .well:nth-child(2) {
+        border-color: #d69c636e;
+      }
+      .frame {
+        position: relative;
+        height: clamp(238px, min(34vw, 100svh - 480px), 510px);
+        margin: 39px 8px 0;
+      }
+      .tag {
+        position: absolute;
+        left: 15px;
+        top: 13px;
+        gap: 10px;
+        font-size: 14px;
+        color: #c7d7e6;
+        line-height: 1;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .tag b,
+      .tag em {
+        font:
+          700 14px/1.1 ui-monospace,
+          Menlo,
+          monospace;
+        font-style: normal;
+        color: #b9e9ff;
+      }
+      .tag b {
+        display: grid;
+        border-radius: 7px;
+        background: #2b5069;
+        width: 26px;
+        height: 26px;
+        place-items: center;
+      }
+      .well:nth-child(2) .tag b {
+        background: #663e22;
+        color: #ffd192;
+      }
+      .well:nth-child(2) .tag em {
+        color: #ffcc8b;
+      }
+      .tag span {
+        opacity: 0.9;
+      }
+      .listen {
+        position: relative;
+        z-index: 4;
+        margin: 0 auto 17px;
+        width: max-content;
+        max-width: calc(100% - 16px);
+        gap: 12px;
+        outline-offset: 2px;
+        padding: 10px 20px;
+        min-width: 152px;
+        border-radius: 13px;
+        background: #223d53;
+        border: 1px solid #47718b;
+        color: #dcf3ff;
+        font-size: 15px;
+        font-weight: 670;
+        box-shadow: 0 3px 10px #07101d55;
+      }
+      .well:nth-child(2) .listen {
+        color: #251708;
+        background: linear-gradient(#ffcd84, #f8a54f);
+        border-color: #ffcf88;
+      }
+      .listen.playing {
+        box-shadow: 0 0 0 3px #87daedb3;
+      }
+      .well:nth-child(2) .listen.playing {
+        box-shadow: 0 0 0 3px #ffc66ec9;
+      }
+      .listen .progress {
+        position: absolute;
+        height: 3px;
+        bottom: 1px;
+        left: 6%;
+        right: 6%;
+        border-radius: 4px;
+        background: currentColor;
+        transform: scaleX(var(--frac, 0));
+        transform-origin: left;
+      }
+      .tools {
+        gap: 10px;
+        margin: 12px 0;
+        flex-wrap: wrap;
+      }
+      .tools button {
+        padding: 5px 14px;
+        min-width: 44px;
+        min-height: 40px;
+        white-space: nowrap;
+      }
+      .modes {
+        gap: 6px;
+      }
+      #sequence {
+        color: var(--orange);
+      }
+      #sequence.playing {
+        background: #4e352299;
+      }
+      .toolnote {
+        font-size: 13px;
+        color: var(--gray);
+        text-align: center;
+        margin: 0;
+      }
+      #strip {
+        display: flex;
+        min-width: 0;
+        align-items: stretch;
+        gap: 7px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #3a5269 transparent;
+        padding: 0 0 12px;
+        scroll-padding-inline: 16px;
+      }
+      #strip button {
+        gap: 8px;
+        min-height: 46px;
+        background: #122036;
+        border-color: #2b4054;
+        font-size: 14px;
+        flex-shrink: 0;
+        padding: 6px 15px;
+      }
+      #strip button[aria-pressed='true'] {
+        border-color: #dca56c9c;
+        background: #402d20;
+        color: #ffd096;
+      }
+      #strip small {
+        font:
+          600 11px/1.1 ui-monospace,
+          monospace;
+        opacity: 0.72;
+      }
+      footer {
+        font-size: 12px;
+        color: #90a6bb;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      #counter {
+        font:
+          600 12px/1.3 ui-monospace,
+          monospace;
+        letter-spacing: 0.09em;
+      }
+      dialog {
+        background: #142335;
+        color: var(--ink);
+        width: min(94%, 550px);
+        padding: 22px;
+        border-radius: 18px;
+        border: 1px solid #6b8ca4;
+        line-height: 1.7;
+      }
+      dialog::backdrop {
+        background: #030a13ac;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 0;
+      }
+      pre {
+        max-height: 150px;
+        overflow: auto;
+        white-space: pre-wrap;
+        font-size: 12px;
+      }
+      details {
+        margin: 16px 0;
+        color: var(--gray);
+      }
+      summary {
+        cursor: pointer;
+      }
+      #failure {
+        position: fixed;
+        inset: 24% 10% auto;
+        color: #ffc49b;
+        background: #46291d;
+        border-radius: 18px;
+        text-align: center;
+        padding: 28px;
+        z-index: 9;
+      }
+      #phase {
+        font-size: 14px;
+        min-height: 40px;
+        padding: 5px 7px;
+      }
+      #strip button[aria-pressed='false']:hover {
+        color: #fff;
+      }
+      @media (hover: hover) {
+        button:hover {
+          border-color: #a2cae2;
+          filter: brightness(1.14);
+        }
+      }
+      @media (max-width: 1090px) {
+        .toolnote {
+          display: none;
+        }
+      }
+      @media (max-width: 1000px) {
+        #shell {
+          padding: 18px 20px;
+        }
+        #tabs button {
+          padding: 5px 12px;
+        }
+        #items {
+          width: 201px;
+        }
+        .modes button {
+          padding-inline: 12px;
+        }
+      }
+      @media (max-width: 828px) {
+        #tabs button {
+          padding: 5px 13px;
+        }
+        #tabs small,
+        #lead,
+        .tag span {
+          display: none;
+        }
+        #items {
+          width: 173px;
+        }
+        .tools button {
+          font-size: 14px;
+        }
+      }
+      @media (min-width: 701px) and (max-height: 780px) {
+        #shell {
+          padding-block: 15px;
+        }
+        header {
+          padding-bottom: 10px;
+          margin-bottom: 12px;
+        }
+        #title {
+          margin: 9px 0;
+        }
+        #model {
+          font-size: 26px;
+        }
+        .tools {
+          margin: 8px 0;
+        }
+        .frame {
+          height: clamp(180px, min(32vw, 100svh - 413px), 400px);
+        }
+        .listen {
+          margin-bottom: 13px;
+          min-height: 39px;
+          padding: 8px 18px;
+        }
+        #strip button {
+          min-height: 40px;
+        }
+      }
+      @media (max-width: 700px) {
+        .tools {
+          gap: 4px;
+        }
+        .tools button {
+          font-size: 12px;
+          padding: 4px 7px;
+          gap: 4px;
+          min-width: 36px;
+          min-height: 38px;
+        }
+        .tools svg,
+        #zoomIn,
+        #zoomOut {
+          display: none;
+        }
+        #phase {
+          min-height: 38px;
+          font-size: 12px;
+          padding: 3px 4px;
+          max-width: 80px;
+        }
+        .modes {
+          gap: 5px;
+        }
+      }
+      @media (max-width: 700px) and (orientation: portrait), (max-width: 447px) {
+        #shell {
+          padding: 10px 12px max(14px, env(safe-area-inset-bottom));
+        }
+        header {
+          margin-bottom: 10px;
+          padding-bottom: 9px;
+        }
+        .brand {
+          gap: 7px;
+          font-size: 15px;
+          letter-spacing: 1px;
+        }
+        .brand svg {
+          width: 25px;
+          height: 26px;
+        }
+        .brand span,
+        .brand i {
+          display: none;
+        }
+        #info {
+          padding: 3px 11px;
+          min-height: 32px;
+          font-size: 12px;
+        }
+        #volume {
+          width: 65px;
+        }
+        .settings {
+          gap: 8px;
+          font-size: 12px;
+        }
+        .row {
+          flex-direction: column;
+          gap: 8px;
+        }
+        #tabs {
+          width: 100%;
+          padding: 2px;
+        }
+        #tabs button {
+          flex: 1;
+          padding: 4px;
+          font-size: 14px;
+          min-height: 34px;
+          gap: 4px;
+        }
+        #tabs small {
+          display: block;
+          font-size: 11px;
+        }
+        .selection {
+          width: 100%;
+          gap: 6px;
+        }
+        #items {
+          flex: 1;
+          width: auto;
+          min-width: 0;
+          font-size: 15px;
+          text-align: center;
+          min-height: 39px;
+        }
+        #prev,
+        #next {
+          min-height: 40px;
+          min-width: 43px;
+        }
+        #title {
+          margin: 8px 2px 9px;
+        }
+        #model {
+          display: none;
+        }
+        #section {
+          padding: 0;
+          border: 0;
+          font-size: 13px;
+          color: #b7cada;
+        }
+        #lead {
+          display: inline;
+          font-size: 11px;
+        }
+        .well {
+          border-radius: 15px;
+        }
+        .frame {
+          margin: 32px 6px 1px;
+          height: clamp(124px, min(49vw, (100svh - 508px) * 0.5), 263px);
+        }
+        .tag {
+          top: 8px;
+          left: 10px;
+          gap: 6px;
+        }
+        .tag b {
+          width: 22px;
+          height: 22px;
+          font-size: 12px;
+        }
+        .tag em {
+          font-size: 12px;
+        }
+        .listen {
+          min-height: 36px;
+          min-width: 130px;
+          padding: 5px 12px;
+          margin: 0 auto 9px;
+          font-size: 13px;
+          gap: 8px;
+        }
+        .listen svg {
+          width: 17px;
+          height: 17px;
+        }
+        .well::after {
+          bottom: 18%;
+        }
+        .tools {
+          margin: 8px 0;
+        }
+        #strip {
+          padding-bottom: 8px;
+        }
+        #strip button {
+          min-height: 40px;
+          padding: 4px 10px;
+        }
+        footer {
+          font-size: 11px;
+          line-height: 1.6;
+          gap: 5px;
+        }
+        #counter {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 370px) {
+        #lead,
+        #counter {
+          display: none;
+        }
+        .settings {
+          gap: 6px;
+        }
+        #volume {
+          width: 57px;
+        }
+        .tools button {
+          padding-inline: 6px;
+          min-width: 35px;
+        }
+        .modes {
+          gap: 3px;
+        }
+        #phase {
+          width: 75px;
+        }
+        #strip button {
+          min-height: 38px;
+        }
+      }
+      @media (max-height: 690px) and (orientation: portrait),
+        (max-height: 605px) and (orientation: landscape) {
+        #shell {
+          display: flex;
+          flex-flow: column;
+        }
+        header {
+          order: 2;
+          justify-content: center;
+          margin: 10px 0 0;
+          border: 0;
+        }
+        .brand {
+          display: none;
+        }
+        .tools {
+          margin-block: 5px;
+        }
+        footer {
+          margin: 2px 0;
+          justify-content: center;
+        }
+        #counter {
+          display: none;
+        }
+      }
+      @media (max-height: 690px) and (orientation: portrait) {
+        #shell {
+          padding-top: 7px;
+        }
+        .row {
+          gap: 6px;
+        }
+        .frame {
+          height: clamp(110px, (100svh - 397px) * 0.5, 166px);
+          margin: 26px 5px 1px;
+        }
+        #title {
+          margin: 5px 2px;
+        }
+        .tag {
+          top: 5px;
+        }
+        .listen {
+          margin: 0 auto 6px;
+          min-height: 33px;
+          padding: 4px 10px;
+        }
+      }
+      @media (min-width: 448px) and (max-height: 605px) and (orientation: landscape) {
+        #shell {
+          padding: 7px 13px;
+        }
+        .row {
+          gap: 5px;
+        }
+        #tabs {
+          padding: 2px;
+        }
+        #tabs button {
+          padding: 3px 9px;
+          font-size: 13px;
+          min-height: 31px;
+        }
+        #items {
+          font-size: 14px;
+          min-height: 36px;
+          width: 178px;
+        }
+        #prev,
+        #next {
+          min-height: 36px;
+        }
+        #title {
+          margin: 4px 0;
+        }
+        #model {
+          font-size: 16px;
+        }
+        #section {
+          font-size: 13px;
+        }
+        .frame {
+          height: clamp(104px, 100svh - 241px, 300px);
+          margin: 28px 4px 0;
+        }
+        .tag {
+          top: 7px;
+          left: 9px;
+          gap: 5px;
+        }
+        .tag b {
+          width: 20px;
+          height: 20px;
+          font-size: 12px;
+        }
+        .tag em {
+          font-size: 12px;
+        }
+        .tag span {
+          display: none;
+        }
+        .listen {
+          margin: 0 auto 6px;
+          min-height: 33px;
+          padding: 4px 10px;
+          font-size: 13px;
+          min-width: 132px;
+          gap: 6px;
+        }
+        #phase,
+        .tools button {
+          min-height: 34px;
+          font-size: 13px;
+        }
+        #phase {
+          max-width: 84px;
+        }
+      }
+      @media (min-width: 448px) and (max-width: 650px) and (orientation: landscape) {
+        #shell {
+          padding-inline: 9px;
+        }
+        #tabs button {
+          padding-inline: 5px;
+          font-size: 12px;
+        }
+        #items {
+          max-width: 148px;
+          padding: 3px;
+        }
+        #prev,
+        #next {
+          min-width: 32px;
+          padding: 4px;
+        }
+        #stage {
+          gap: 8px;
+        }
+        .selection {
+          gap: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg style="display: none" aria-hidden="true">
+      <symbol id="voice" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></symbol>
+      <symbol id="dual" viewBox="0 0 24 24"><path d="m3 6 8 6-8 6zm10 0 8 6-8 6z" /></symbol>
+    </svg>
+    <div id="shell">
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M4 26l5-8m19 8-5-8M4 25h24M9 28h14M7 8l2-3q7-3 14 0l2 3v10H7zM16 5v9M8 12h16M11 15h1m8 0h1"
+            /></svg
+          >末日列车<i></i><span>钢轨回响　/　车型与声音对照</span>
+        </div>
+        <div class="settings">
+          <label for="volume">音量</label
+          ><input id="volume" type="range" min="0" max="100" value="70" /><button id="info">说明</button>
+        </div>
+      </header>
+      <div class="row">
+        <nav id="tabs" aria-label="模型分类"></nav>
+        <div class="selection">
+          <button id="prev" aria-label="上一个">
+            <svg><use href="#arrow" /></svg></button
+          ><select id="items" aria-label="型号"></select
+          ><button id="next" aria-label="下一个">
+            <svg style="transform: rotate(180deg)"><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="title" id="title">
+        <div class="caption">
+          <h1 id="model" aria-live="polite"></h1>
+          <span id="section"></span>
+        </div>
+        <span id="lead">拖动同步旋转 · 双指缩放</span>
+      </div>
+      <main id="stage" aria-label="同角度对比">
+        <div class="well">
+          <div class="tag"><b>A</b><em>1.0.1</em><span>熔炉竞技场</span></div>
+          <div class="frame"></div>
+          <button class="listen">
+            <svg><use href="#voice" /></svg><span>旧版</span><i class="progress"></i>
+          </button>
+        </div>
+        <div class="well">
+          <div class="tag"><b>B</b><em>1.1.0</em><span>钢轨回响</span></div>
+          <div class="frame"></div>
+          <button class="listen">
+            <svg><use href="#voice" /></svg><span>新版</span><i class="progress"></i>
+          </button>
+        </div>
+        <canvas aria-label="两个版本的实时三维模型。拖动可同步旋转。"></canvas>
+      </main>
+      <div class="tools">
+        <div class="modes">
+          <button id="run" aria-pressed="false">行驶</button><button id="side">侧视</button
+          ><button id="reset">复位</button>
+        </div>
+        <span class="toolnote">按 ← → 切换型号　按 A 或 B 分别试听</span>
+        <div class="modes">
+          <select id="phase" aria-label="主炮试听阶段">
+            <option value="full">完整试射</option>
+            <option value="wind">只听蓄力</option>
+            <option value="launch">只听开火</option>
+            <option value="impact">只听命中</option></select
+          ><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button
+          ><button id="sequence" aria-label="依次试听两个版本">
+            <svg><use href="#dual" /></svg><span>依次试听</span>
+          </button>
+        </div>
+      </div>
+      <div id="strip" aria-label="选择型号"></div>
+      <footer><span>© HonmaMeike Studio　·　离线对照，不读写游戏进度</span><span id="counter"></span></footer>
+    </div>
+    <dialog id="about">
+      <div class="row" style="flex-direction: row">
+        <h2>车型与声音对照</h2>
+        <button id="done">关闭</button>
+      </div>
+      <p>
+        左右两侧取自《末日列车》1.0.1 和 1.1.0
+        的模型代码，使用相同的镜头、尺寸比例和灯光。竖屏时旧版在上。共有 8 台车头、18 种车厢、16 款炮塔、17
+        个敌方单位。
+      </p>
+      <p>
+        拖动任一模型让两边同步旋转，滚轮或双指缩放。试试星火号的轮组、雷达侦察车的天线和锯刃发射器的旋转部件。展开「完整试射」可分段试听。方向键换型号，按
+        A、B 试听，按空格连续对比，按 Esc 停止。
+      </p>
+      <p>
+        对照使用原版的竞技场音效与新版的立体声素材。主炮依照各自的蓄力与飞行时间播放三段音效。战斗车使用第一种适配炮塔，辅助车播放轮轨声，敌车播放击破声。试听统一使用同一个输出音量和限幅器，不叠加配乐和其他武器声。
+      </p>
+      <details>
+        <summary>第三方许可 · Three.js 与 fflate</summary>
+        <pre><!-- license --></pre>
+      </details>
+    </dialog>
+    <noscript>请启用 JavaScript 后浏览模型。</noscript>
+    <aside id="failure" hidden role="alert">请使用支持 WebGL 2 的新版浏览器打开完整的 HTML 文件。</aside>
+    <!-- packet -->
+    <!-- code -->
+  </body>
+</html>
