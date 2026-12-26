@@ -33,12 +33,16 @@ export function giantCamera(w, b, rect, f) {
     : cast !== undefined
       ? sin(PI * sat(cast / 1.48))
       : sin(PI * sat((t + 0.24) / 2.4))
-  const yaw = (wide ? 0.34 : 0.21) + (still ? 0 : 0.11 * sin(t * 0.63)) + dramatic * 0.165
-  const pitch = (wide ? 0.49 : 0.61) - dramatic * 0.133
+  // Wheel, arrow keys, right drag and pinch change the relative pose
+  // without entering free camera. Keep it through the whole encounter.
+  const pose = w.orbit.pose
+  const yaw = (wide ? 0.34 : 0.21) + (still ? 0 : 0.11 * sin(t * 0.63)) + dramatic * 0.165 + pose.yaw
+  const pitch = clamp((wide ? 0.49 : 0.61) - dramatic * 0.133 + pose.tilt, 0.26, 1.36)
   const span = [16.8, 18, 14.9, 16.2, 16.6, 17.8][b.ride.storm.id]
-  const distance =
+  const base =
     max(17.6, (span * f) / rect.width, ((wide ? 13.2 : rect.height < 260 ? 17.7 : 14.5) * f) / rect.height) *
     (1 - dramatic * 0.074)
+  const distance = max(12.5, base * pose.zoom)
   const target = vec(wide ? 0.12 : 0, 2.84 + dramatic * 0.46, -3.8 - dramatic * 1.03)
   if (wide) {
     const shift = ((distance * rect.width) / f) * 0.117
@@ -162,7 +166,7 @@ export class Giant {
       g.intro <= 0 &&
       w.sight &&
       !w.orbit.free &&
-      !w.orbit.lens &&
+      !w.orbit.changed &&
       !w.range &&
       frameSight(v.camera, w.sight, this.points, this.projected)
     )

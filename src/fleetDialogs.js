@@ -620,7 +620,15 @@ function tactics(f) {
   const { s, battle, showDuty } = f
   const command = (name, symbol, label, detail) =>
     `<button data-f="${name}">${icon(symbol, 22)}<span><b>${label}</b><small>${detail}</small></span>${icon('arrow', 16)}</button>`
-  return `<p class="fNote">难度 ${battle.stage} · 调整战术时战斗暂停</p>
+  // The giant sight fills the quick controls on a phone. Keep the stop
+  // order reachable here throughout a warning, with no time pressure.
+  const stop = battle.ride && !f.hunt && f.page === 'fight'
+  const parked = s.line.standby
+  const route = stop
+    ? `<div class="fRow"><p class="fNote">难度 ${battle.stage} · 战斗已暂停<br>${parked ? '本程结束后回站' : '连续行驶中'}</p>
+        ${action('ride', parked ? '取消停车' : '到站停车', parked ? 'play' : 'train', '', code('park'))}</div>`
+    : `<p class="fNote">难度 ${battle.stage} · 调整战术时战斗暂停</p>`
+  return `${route}
    ${fieldAdvice(battle)}
    ${autoOptions(s)}
    <div class="battleCommands">

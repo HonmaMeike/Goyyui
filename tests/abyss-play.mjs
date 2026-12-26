@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
 import { archiveFleet } from './journey-fixture.mjs'
-import { resizeGame, stormSizes } from './storm-sizes.mjs'
+import { resizeGame, stormSizes, turnDuringWarning } from './storm-sizes.mjs'
 import { rematch } from './abyss-fixture.mjs'
 import { validFleet } from '../src/fleetSave.js'
 import { giants } from '../src/cataclysm/catalog.js'
@@ -86,16 +86,34 @@ try {
   await shot('rise')
   await advance((s) => s.siege.locked && s.siege.canDrift)
   await shot('gate')
+  await turnDuringWarning(p, touch, press, state, shot)
   if (process.argv.includes('--sizes')) {
     await advance((s) => s.siege.wait <= 1.4, 12, 92)
     await stormSizes(p, shot, state)
   }
+  if (touch) {
+    await p.keyboard.press('p')
+    await p.clock.fastForward(52)
+    assert((await state()).paused)
+  }
   await press('[data-f="tactics"]')
   await shot('advice')
   const t = (await state()).time
+  const order = 'dialog[open] [data-f="ride"][data-id="park"]'
+  assert.match(await p.locator('#vWeatherPin').getAttribute('aria-label'), /第5程/)
+  assert.equal((await p.locator(order).innerText()).trim(), '取消停车')
+  await press(order)
+  assert.equal((await p.locator(order).innerText()).trim(), '到站停车')
+  await press(order)
+  assert.equal((await p.locator(order).innerText()).trim(), '取消停车')
+  assert.equal((await state()).siege.dodged, 0)
   await p.clock.fastForward(550)
   assert.equal((await state()).time, t)
   await press('[data-f="close"]')
+  if (touch) {
+    assert((await state()).paused)
+    await press('[data-f="pause"]')
+  }
   await advance((s) => s.siege.locked && s.siege.canDrift && s.siege.wait <= 0.46, 80, 75)
   if (touch) await press('[data-f=skill][data-id=drift]')
   else await p.keyboard.press('d')

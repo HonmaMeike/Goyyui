@@ -138,3 +138,64 @@ export async function stormSizes(p, shot, state) {
   assert.deepEqual(blocked, [])
   console.log('PASS', sizes.length, 'live drift and targeting layouts')
 }
+
+// A pose stored by TrainCamera isn't enough. A second pass for a giant can
+// overwrite the render camera, leaving the same point under a changed pose.
+// Stop the clock in-game to separate actual camera movement from the rig.
+export async function turnDuringWarning(p, touch, press, state, shot) {
+  const frame = async () => {
+    await p.clock.fastForward(88)
+    return state()
+  }
+  await press('[data-f="pause"]')
+  const before = await frame()
+  assert(before.paused && before.siege.locked)
+  const delta = (after) =>
+    Math.max(...before.beast.map(({ x, y }, i) => Math.hypot(x - after.beast[i].x, y - after.beast[i].y)))
+  if (touch) {
+    const cdp = await p.context().newCDPSession(p)
+    const gesture = (type, points) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touch' + type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      })
+    try {
+      await gesture('Start', [
+        [126, 390],
+        [226, 390],
+      ])
+      for (let i = 1; i <= 5; i++)
+        await gesture('Move', [
+          [126 + 9 * i, 390 + i * 6],
+          [226 + 14 * i, 390 + i * 6],
+        ])
+      await gesture('End', [])
+    } finally {
+      await cdp.detach()
+    }
+  } else {
+    await p.mouse.move(463, 326)
+    await p.mouse.down({ button: 'right' })
+    await p.mouse.move(602, 363, { steps: 5 })
+    await p.mouse.up({ button: 'right' })
+    await p.mouse.wheel(0, -120)
+  }
+  await frame()
+  const turned = await frame()
+  const c = turned.camera
+  assert(!c.free && !c.fingers && c.tilt > 0.03 && c.yaw < -0.4 && c.zoom < 0.93, JSON.stringify(c))
+  assert(delta(turned) > 10, 'The camera changed but the projected giant did not move')
+  assert.equal(turned.time, before.time)
+  assert.equal(turned.siege.aim, before.siege.aim)
+  await shot('turn')
+  if (touch) await press('[data-ui="recenter"]')
+  else await p.keyboard.press('z')
+  const home = await frame()
+  assert.deepEqual(home.camera, before.camera)
+  assert(delta(home) < 3, 'Recenter did not restore the giant framing')
+  assert.equal(home.siege.wait, before.siege.wait)
+  assert.equal(home.siege.dodged, 0)
+  await shot('reset')
+  await press('[data-f="pause"]')
+  console.log('PASS paused camera, pose and projection moved', Math.round(delta(turned)), 'px and returned')
+}

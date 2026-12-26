@@ -134,7 +134,8 @@ export function updateRadio(f) {
 export function rideCommand(f, id) {
   const b = f.battle,
     s = f.s
-  if (f.hunt || f.page !== 'fight' || f.modal) return
+  const inTactics = f.modal?.kind === 'tactics' && id === 'park' && b.ride
+  if (f.hunt || f.page !== 'fight' || (f.modal && !inTactics)) return
   if (id === 'auto') {
     s.line.auto = !s.line.auto
     f.toast(s.line.auto ? '列车长自动使用主炮与抢修' : '手动主炮与抢修 · 炮塔继续开火')
@@ -154,6 +155,10 @@ export function rideCommand(f, id) {
   f.savePoint()
   updateRadio(f)
   f.refresh()
+  if (inTactics) {
+    f.drawModal(true)
+    f.box.querySelector('[data-id="park"]')?.focus({ preventScroll: true })
+  }
 }
 export function rideEvent(f, key, value) {
   if (key === 'cable') {

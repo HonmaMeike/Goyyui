@@ -1335,7 +1335,7 @@ export class Fleet {
       sky = leg && weatherTypes[leg.sky]
     updateSupport(b, this.paused)
     const auto = $('[data-f="ride"][data-id="auto"]'),
-      park = $('[data-f="ride"][data-id="park"]')
+      park = this.main.querySelector('[data-f="ride"][data-id="park"]')
     const control = s.line.auto
     setAttr(auto, 'aria-pressed', String(control))
     setHTML(auto, icon('pilot', 18) + (control ? '自动' : '手动'))
@@ -1367,10 +1367,11 @@ export class Fleet {
     text('#fLv', '机车 Lv.' + s.cars[0].lv)
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
     text('#fCount', b.defeated + '/' + b.wave.length)
-    text(
-      '#fLocation',
-      leg ? `第${leg.serial + 1}程 · ${stations[leg.to].short}` : `巡航 ${b.stage} · ${stageName(b.stage)}`,
-    )
+    const location = leg
+      ? `第${leg.serial + 1}程 · ${stations[leg.to].short}`
+      : `巡航 ${b.stage} · ${stageName(b.stage)}`
+    text('#fLocation', location)
+    setAttr(pin, 'aria-label', '铁路地图与行程 · ' + location + ' · ' + weather.weather)
     $('.fArea').classList.toggle(
       'fBoss',
       b.wave.some((e) => e.kind === 'queen'),
