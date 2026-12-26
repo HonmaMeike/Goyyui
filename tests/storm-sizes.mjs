@@ -28,6 +28,10 @@ export async function stormSizes(p, shot, state) {
     [405, 395],
     [430, 551],
     [390, 310],
+    [320, 308],
+    [355, 340],
+    [430, 424],
+    [486, 447],
     [600, 600],
     [790, 775],
     [712, 879],
@@ -62,6 +66,8 @@ export async function stormSizes(p, shot, state) {
         if (r.height < 30 || r.width < 30) issues.push([id, 'small', r.width, r.height])
       }
       const selectors = [
+        '.fBattleTop .fArea',
+        '.vWayTools button',
         '.ct-drift',
         '.ct-power',
         '.ct-grid button',

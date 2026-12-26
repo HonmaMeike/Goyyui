@@ -1853,6 +1853,52 @@
   }
 }
 
+/* In a landscape split pane the drum of the Arbiter sweeps close to
+   the left edge. Make room for the secondary sight and its touch area. */
+@media (orientation: landscape) and (max-width: 464px) {
+  .fArena.ct-combat .ct-aim {
+    width: 47vw;
+  }
+  .fArena.ct-combat .ct-hitpoint {
+    gap: 3px;
+    padding-inline: 1px;
+  }
+}
+@media (orientation: landscape) and (max-width: 380px) {
+  .fArena.ct-combat .fBattleTop {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 3px;
+  }
+  #game .fArena.ct-combat .fBattleTop :is(.fArea, .fHealth) {
+    padding: 3px 2px;
+    min-height: 34px;
+  }
+  .fArena.ct-combat .fBattleTop :is(#fHP, #fLocation) {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #game .fArena.ct-combat .vWayTools button {
+    flex: none;
+    font-size: 11px;
+    width: 31px;
+    min-width: 31px;
+    min-height: 34px;
+    padding: 2px;
+  }
+  .fArena.ct-combat .ct-grid {
+    gap: 3px;
+  }
+  #game .fArena.ct-combat .ct-drift {
+    padding-inline: 6px;
+    max-width: 49vw;
+    gap: 3px;
+  }
+  #game .fArena.ct-combat .ct-drift strong {
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+
 /* Keep touch controls out of the action even in a portrait split pane. */
 @media (orientation: portrait) and (max-height: 655px) {
   #game .fArena.ct-combat .ct-grid button {

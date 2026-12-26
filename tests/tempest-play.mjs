@@ -24,12 +24,13 @@ const drive = async () => {
   await wait('s.fleet && s.time>0', 65000)
   return ok()
 }
-const tap = async (el) => {
+const prepareTap = async (el) => {
   const rect = await p
     .locator(el + ':visible')
     .first()
     .boundingBox()
-  return p.touchscreen.tap(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5)
+  assert(rect, 'Expected touch target ' + el)
+  return () => p.touchscreen.tap(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5)
 }
 const phase = (n) => wait('s.ride?.chapter===' + n, 195000)
 try {
@@ -92,6 +93,10 @@ try {
   await cmd('ride', 2)
   await phase(2)
   await cmd('speed')
+  // Leave the third encounter to the player. Otherwise the conductor
+  // can dodge between reading a touch target and tapping it on slow GPUs.
+  await cmd('ride', 'auto')
+  assert.equal((await ok()).profile.line.auto, false)
   await wait('s.siege.active', 72000)
   const g = await ok()
   assert.equal(g.siege.aim, 1)
@@ -104,16 +109,18 @@ try {
   const paused = await ok()
   await shot('lock')
   assert.equal(paused.time, (await state()).time)
+  const dodge = touch ? await prepareTap('[data-id="drift"]') : () => key('d')
   await cmd('pause')
-  if (touch) await tap('[data-id="drift"]')
-  else await key('d')
-  await wait('s.siege.dodged||s.drive.dodges>0||s.drive.charge>=100', 33000)
+  await dodge()
+  await wait('s.siege.dodged||s.drive.linked>0', 33000)
   await wait('s.drive.charge===100&&s.targets.length>0', 85000)
-  if (touch) await tap('[data-id="awaken"]')
+  if (touch) await (await prepareTap('[data-id="awaken"]'))()
   else await key('s')
   await wait('s.drive.ultimates>0', 45000)
   assert(!(await state()).camera?.free)
   await shot('cast')
+  await cmd('ride', 'auto')
+  assert.equal((await ok()).profile.line.auto, true)
   await wait('s.profile.network.legs>=3', 105000)
   const third = await ok()
   assert.equal(third.profile.tempest.scar, 1)
