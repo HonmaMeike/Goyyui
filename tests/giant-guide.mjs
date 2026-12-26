@@ -84,7 +84,8 @@ async function layout() {
       const rect = el.getBoundingClientRect()
       if (rect.width <= 0) continue
       const title = el.title || el.textContent
-      if (rect.width < 32 || rect.height < 32) issues.push([title, 'small'])
+      const min = el.closest('header') ? 40 : 32
+      if (rect.width < min || rect.height < min) issues.push([title, 'small', rect.width, rect.height])
       if (rect.left < -0.3 || rect.right > innerWidth + 0.3) issues.push([title, 'outside'])
       if (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 3)
         issues.push([title, 'clipped', el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])
