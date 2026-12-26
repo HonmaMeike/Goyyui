@@ -32,7 +32,7 @@
 
 [![雷霆号在检阅台试射雷狱线圈炮](docs/preview/forge-inspection.jpg)](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Engine-Room.mp3)
 
-**[45 秒音效试听](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Engine-Room.mp3)**　·　[四页图鉴 PDF](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Field-Guide.pdf)　·　[8 种车头](docs/preview/forge-heads.jpg)　·　[18 种车厢](docs/preview/forge-cars.jpg)　·　[16 款炮塔](docs/preview/forge-guns.jpg)　·　[17 个敌方单位](docs/preview/forge-foes.jpg)　·　[Blender 工程、GLB 与无损音效](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Workshop.zip)
+**[45 秒音效试听](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Engine-Room.mp3)**　·　[四页图鉴 PDF](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Field-Guide.pdf)　·　[8 种车头](docs/preview/forge-heads.jpg)　·　[主炮开火瞬间](docs/FOUNDRY.md#八款车头与专属主炮)　·　[18 种车厢](docs/preview/forge-cars.jpg)　·　[16 款炮塔](docs/preview/forge-guns.jpg)　·　[17 个敌方单位](docs/preview/forge-foes.jpg)　·　[Blender 工程、GLB 与无损音效](https://github.com/HonmaMeike/Goyyui/releases/download/v1.1.0/Last-Train-1.1.0-Workshop.zip)
 
 本次还重制了 17 个敌方单位。近看有装甲铆钉、轮组、雷达和炮管后坐，远景会切换到轻量模型。87 条立体声音效随游戏提供，音量在「列车电台」里单独调整。制作资料包只供查看和编辑素材，游玩无需下载。
 
@@ -103,8 +103,7 @@
 
 ## 第一班车开往哪里
 
-下面是 [0.9.0「荒原新生」的铁路实录](docs/FRONTIER_TESTS.md)。在 1.1.0 里可以带上刚任命的支援乘客走同一条线。
-
+这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在 1.1.0 里可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
 
 [![游戏实录。选择线路、雨中牵引客车、穿过暴风雪，夜战归零日轮](docs/preview/frontier.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Preview.mp4)
 
@@ -127,9 +126,9 @@
 
 高风险线的敌人多 28% 耐久和 20% 攻击，到站额外获得 45% 铆币。可以按预报换装。雨天带电弧或电磁炮穿过积水，沙尘里带雷达或直接点敌人集火，暴风雪中留意炮塔射速。手动来电会暂停，重启也保留选择。[查看八类电台和六种天气的具体效果](试玩说明.md#荒原铁路)
 
-| 风雪中的冰封矿区 | 雷暴下的归零日轮 |
-| :---: | :---: |
-| [![迎着暴风雪前往冰封矿区](docs/preview/frontier-snow.jpg)](docs/preview/frontier-snow.jpg) | [![终焉之城，首领和两只翼卫](docs/preview/frontier-eye.jpg)](docs/preview/frontier-eye.jpg) |
+| 雨中驶上高架 | 风雪中的冰封矿区 | 雷暴下的归零日轮 |
+| :---: | :---: | :---: |
+| [![星火号在雨中开火](docs/preview/forge-rain.jpg)](docs/preview/forge-rain.jpg) | [![迎着暴风雪前往冰封矿区](docs/preview/forge-snow.jpg)](docs/preview/forge-snow.jpg) | [![终焉之城的首领和翼卫](docs/preview/forge-eye.jpg)](docs/preview/forge-eye.jpg) |
 
 ## 两条铁轨，六列敌车
 
@@ -152,9 +151,9 @@
 - **救哪一节**　失能的车厢会停火，乘客和支援装置也会停工。点己方车厢再点「抢修」就能让它重返战场。战后自动修复，撤退和落败都保留养成成果。
 - **提高威胁**　每列敌车有 99 档威胁，车头等级越高，起步时可选的档位越多。每档首胜给 8 工程经验，合计多一张装备补给券。跳过的档位可以回来补打。
 
-| 车头视角 · 夺回物资 | 电影镜头 · 方舟护盾 |
+| 车头视角 · 紧追掠夺号 | 满编夜战 · 终焉方舟号 |
 | :---: | :---: |
-| [![车头的机炮对准荒原掠夺号](docs/preview/driver.jpg)](docs/preview/driver.jpg) | [![城市高架上的双轨夜战](docs/preview/night.jpg)](docs/preview/night.jpg) |
+| [![车头视角下与荒原掠夺号并行](docs/preview/forge-driver.jpg)](docs/preview/forge-driver.jpg) | [![高架夜战，15 节满编列车迎战 12 节终焉方舟号](docs/preview/forge-ark.jpg)](docs/preview/forge-ark.jpg) |
 
 **打不过方舟时，试试换顺序。** 我们用同一份七节车旧档打威胁 9。选「压制」交给列车长时，车头在 36.6 秒失去动力。手动点掉两节护盾车，再打指挥车和轨道炮，31.5 秒就赢了，全列没有一节失能。[查看这组战术对照](docs/STEEL_TESTS.md#战术对照)
 
@@ -162,9 +161,9 @@
 
 在车站点 **试射**，也可以从巡航的车库进入试射场。16 种武器全部可试，没抽到也能开火。切到 0.4 倍慢放，观察黑洞的覆盖范围，再试试多管火箭巢、卫星轨道炮、无人机蜂群、等离子重炮、锯刃发射器、腐蚀毒雾炮和超大型电磁主炮。
 
-| 车厢编排与换岗 | 蜂群机炮的三条进化路线 |
+| 拖动车厢调整顺序 | 蜂群机炮的三条进化路线 |
 | :---: | :---: |
-| [![从车库编排列表拖动车厢或用箭头移动](docs/preview/convoy.jpg)](docs/preview/convoy.jpg) | [![蜂群机炮选择了爆裂路线，已安装扩容弹匣](docs/preview/evolution.jpg)](docs/preview/evolution.jpg) |
+| [![从车库编排列表拖动车厢或用箭头移动](docs/preview/forge-order.jpg)](docs/preview/forge-order.jpg) | [![蜂群机炮选择了穿甲路线，已安装扩容弹匣](docs/preview/forge-rig.jpg)](docs/preview/forge-rig.jpg) |
 
 1. **先提动力。** 车头等级决定车厢升星上限。车头达到 1、3、6、10 级，或车厢达到对应星级，分别开放一至四个炮位。满编 15 节、60 个可装配炮位、75 个岗位。
 2. **拖动车厢。** 在「编排车厢」把能量护盾车放在两节主力车之间。切到「装炮」或「换岗」拖放调整，也可点选后再点目标。导弹发射车和无人机航母车另有独立火力。战地维修车、核心反应车、生物实验车、雷达侦察车和装甲运输车各有用途。
