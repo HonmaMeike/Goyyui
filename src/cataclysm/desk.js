@@ -1,3 +1,4 @@
+import { forecast } from './abyss.js'
 import { itinerary, couplerGuide } from './briefing.js'
 import { icon } from '../icons.js'
 import { audio } from '../audio.js'
@@ -75,10 +76,23 @@ function quarry(d) {
     )
     .join('')
   const track = itinerary(d, id, chapter)
+  const depth = t.depth[id]
+  const clue = !t.wins[id]
+    ? g.trace
+    : depth >= 3
+      ? '深渊纪录 ' +
+        compact(depth) +
+        ' 层。下层首招「' +
+        forecast(g, depth + 1, active ? t.scar : 0) +
+        '」。'
+      : (depth ? '深渊纪录 ' + compact(depth) + ' 层。' : '已解锁深渊。') +
+        '第五程可挑战第 ' +
+        compact(depth + 1) +
+        ' 层。'
   return `<div class="ct-quest" style="--mark:${tone(g.color)}">
     <div class="ct-hero"><div class="ct-emblem"></div><button class="ct-model" data-ui="showroom-giant${id}" title="旋转模型、预览招式" aria-label="检阅${g.name}">${figure(id)}<span>${icon('orbit', 15)} 看招式</span></button>
       <section><small>目标 ${rankNames[id]}　${t.wins[id] ? '击破 ' + compact(t.wins[id]) + ' 次' : active ? '追踪中' : available ? '可追踪' : '未解锁'}</small>
-      <h2>${g.name}</h2><b>${g.class}</b><p>${t.wins[id] ? (t.depth[id] ? '深渊纪录 ' + compact(t.depth[id]) + ' 层。' : '已解锁深渊。') + '第五程可挑战第 ' + compact(t.depth[id] + 1) + ' 层。' : g.trace}</p></section></div>
+      <h2>${g.name}</h2><b>${g.class}</b><p>${clue}</p></section></div>
     <div class="ct-choose">${choices}</div>
     ${track}
     <div class="ct-title"><b>自动集火优先</b><small>${detail}</small></div>

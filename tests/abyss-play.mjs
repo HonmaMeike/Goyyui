@@ -10,7 +10,9 @@ import { validFleet } from '../src/fleetSave.js'
 import { giants } from '../src/cataclysm/catalog.js'
 
 const id = Number(process.env.GIANT_ID ?? 5)
-const profile = rematch(id)
+const depth = Number(process.env.ABYSS_LEVEL ?? 1)
+assert(Number.isSafeInteger(depth) && depth > 0)
+const profile = rematch(id, depth - 1)
 const { p, dir, browser, touch, state, errors } = await play({ actionTimeout: 45000 })
 const mode = touch ? 'touch' : 'pc'
 const shot = (label) =>
@@ -64,16 +66,22 @@ try {
   await press('[data-ui="st-storm"]')
   await press('[data-ui="st-step2"]')
   await press('[data-ui="st-step4"]')
+  if (depth > 3) {
+    const next = giants[id].skills[(depth - 3) % 3]
+    const clue = await p.locator('.ct-hero p').innerText()
+    assert(clue.includes('下层首招「' + next + '」'), clue)
+  }
   await shot('select')
   await press('[data-ui="st-close"]')
   await press('[data-ui="fleet"]')
   await advance((s) => s.fleet && s.time > 0.4)
   await shot('offer')
   await press('[data-f=ride][data-id=abyss]')
-  assert.equal((await state()).ride.depth, 1)
+  assert.equal((await state()).ride.depth, depth)
   await press('[data-f=ride][data-id=park]')
   const first = await advance((s) => s.siege?.active && s.siege?.intro <= 0)
-  assert.equal(first.siege.depth, 1)
+  assert.equal(first.siege.depth, depth)
+  assert.equal(first.siege.attack, depth > 3 ? (depth - 3) % 3 : 0)
   assert.equal(first.siege.plates, 2)
   await shot('rise')
   await advance((s) => s.siege.locked && s.siege.canDrift)
@@ -103,22 +111,22 @@ try {
   assert.equal(release.siege.locked, false)
   assert.equal(release.graphics.weapons.lightField.overflow, 0)
   const win = await advance((s) => s.result?.arrival?.story?.storm)
-  assert.equal(win.result.arrival.story.storm.depth, 1)
-  assert.equal(win.profile.tempest.depth[id], 1)
+  assert.equal(win.result.arrival.story.storm.depth, depth)
+  assert.equal(win.profile.tempest.depth[id], depth)
   assert(validFleet(win.profile))
   const live = await p.evaluate(() => JSON.parse(localStorage.getItem('goyyui.rail.fleet.progress')).run.data)
-  assert.equal(live.tempest.depth[id], 1)
+  assert.equal(live.tempest.depth[id], depth)
   await shot('win')
   await p.reload({ timeout: 95000 })
   const saved = await advance((s) => s.depot?.view?.draws > 0, 80)
-  assert.equal(saved.depot.tempest.depth[id], 1)
-  assert.equal(saved.depot.tempest.wins[id], 2)
+  assert.equal(saved.depot.tempest.depth[id], depth)
+  assert.equal(saved.depot.tempest.wins[id], depth + 1)
   assert.deepEqual(errors, [])
   console.log(
     'PASS',
     mode,
     giants[id].name,
-    'abyss rematch with 15 cars, both seals, dodge, interrupt, bank, reload',
+    'abyss rematch layer ' + depth + ' with 15 cars, both seals, dodge, interrupt, bank, reload',
   )
 } catch (e) {
   console.log(errors)

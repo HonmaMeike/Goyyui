@@ -40,6 +40,9 @@ import {
 import { activeLinks, routes } from '../src/cataclysm/links.js'
 import { toggleStep, readyCount, collectReady } from '../src/cataclysm/duty.js'
 
+import { depthLife, depthForce, forecast, openingStrike } from '../src/cataclysm/abyss.js'
+import { fieldAdvice } from '../src/cataclysm/briefing.js'
+
 const day = Date.parse('2026-12-21T12:00:00Z')
 const fresh = () => newFleet(day)
 const restored = (s) => {
@@ -554,5 +557,55 @@ test('a high-power train must still break two seals on each of the six abyss rem
     assert.equal(t.depth[id], 4)
     assert.equal(t.wins[id], 5)
     restored(s)
+  }
+})
+
+test('depth pressure is opt-in, keeps early layers stable and makes late hull grow faster than attack', () => {
+  assert.equal(depthLife(0), 1)
+  assert.equal(depthForce(0), 1)
+  for (const layer of [1, 2, 3]) {
+    assert.equal(depthLife(layer), 1.46 + Math.log2(layer) * 0.31)
+    assert.equal(depthForce(layer), 1.21 + Math.log2(layer) * 0.17)
+    assert.equal(openingStrike(layer), 0)
+  }
+  let prev = 3
+  for (const layer of [4, 5, 6, 12, 16, 32, 64, 128, 256, 512, 1024, 1e6, Number.MAX_SAFE_INTEGER]) {
+    assert(Number.isFinite(depthLife(layer)) && Number.isFinite(depthForce(layer)))
+    assert(depthForce(layer) > depthForce(prev))
+    assert(depthLife(layer) / depthLife(prev) > depthForce(layer) / depthForce(prev))
+    prev = layer
+  }
+})
+
+test('the deep-layer forecast matches the next live strike and skips a gun lost two stops ago', () => {
+  const base = unlocked()
+  assert(selectGiant(base, -1))
+  reach(base, 4)
+  for (const [id, def] of giants.entries()) {
+    for (const [layer, first] of [
+      [4, 1],
+      [5, 2],
+      [6, 0],
+      [8, 2],
+    ]) {
+      for (const scar of [0, 1, 2]) {
+        const s = structuredClone(base)
+        const t = s.tempest
+        for (let i = 0; i < id; i++) t.wins[i] = 1
+        t.seen = (1 << (id + 1)) - 1
+        t.wins[id] = layer
+        t.depth[id] = layer - 1
+        assert(selectGiant(s, id))
+        t.scar = scar
+        const b = road(restored(s))
+        const wanted = first < 2 && scar === 1 << first ? first + 1 : first
+        assert.equal(forecast(def, layer, scar), def.skills[wanted])
+        assert(updateOrder(b, 'abyss'))
+        assert(fieldAdvice(b).includes('首招「' + def.skills[wanted] + '」'))
+        run(b, () => !!b.siege)
+        assert.equal(b.siege.attack, wanted)
+        assert.equal(b.siege.inherited, scar)
+      }
+    }
   }
 })

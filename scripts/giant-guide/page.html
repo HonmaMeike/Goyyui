@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08121c">
+  <meta name="description" content="旋转《末日列车》六台机械巨兽，试拆炮台、动力与装甲，听攻击前兆。无需登录，不读写游戏存档。">
+  <title>机械天灾 · 巨兽拆解图鉴 | 末日列车</title>
+  <style>/* THEME */</style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="rail" viewBox="0 0 48 42">
+      <path d="M8 28V10l4-6h24l4 6v18l-8 5H16zM13 17h22l-2-7H15zM15 24h4m10 0h4M13 35l-7 5m29-5 7 5M17 38h14M24 1v3"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></symbol>
+    <symbol id="restore" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-13v7h7"/></symbol>
+    <symbol id="hold" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="center" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><path d="m8 13 4 3-4 3M12 16C1 16-1 8 10 8m5 0c7 1 8 6 1 8"/></symbol>
+    <symbol id="earth" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18m-9-9c-6 5-6 13 0 18 6-5 6-13 0-18z"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="https://honmameike.github.io/" aria-label="HonmaMeike Studio"><svg><use href="#rail"/></svg><span>HonmaMeike<small>STUDIO</small></span></a>
+    <div class="title"><span data-en="LAST TRAIN">末日列车</span><i>/</i><h1 data-en="GIANT FIELD GUIDE">巨兽拆解图鉴</h1></div>
+    <button id="language" aria-label="English"><svg><use href="#earth"/></svg><span>EN</span></button>
+    <a class="go" href="https://honmameike.github.io/play/" target="_blank" rel="noopener"><span data-en="Play">开列车</span><svg><use href="#arrow"/></svg></a>
+  </header>
+  <main>
+    <div id="targets" role="group" aria-label="选择一台巨兽" data-label="Choose a giant"></div>
+    <div id="spread">
+      <section id="viewport" aria-label="旋转模型，点部位试拆" data-label="Turn the model and choose a part">
+        <div class="dial" aria-hidden="true"></div>
+        <div class="floor" aria-hidden="true"></div>
+        <div id="scene">
+          <canvas tabindex="0" aria-label="拖动或用方向键转动，空格暂停" data-label="Drag or use arrow keys to rotate. Space pauses motion."></canvas>
+          <img id="poster" alt="" hidden>
+          <svg id="wires" aria-hidden="true"><path/><path/></svg>
+          <button class="spot" data-part="0"><i>A</i></button>
+          <button class="spot" data-part="1"><i>B</i></button>
+        </div>
+        <div id="info"><span id="leg"></span><strong id="hp"></strong><span class="gauge"></span></div>
+        <div id="tools">
+          <button id="centerView" aria-label="回正" data-label="Recenter"><svg><use href="#center"/></svg></button>
+          <button id="pauseView" aria-label="暂停动作" data-label="Pause motion"><svg><use href="#hold"/></svg></button>
+        </div>
+        <div id="prompt"><svg><use href="#orbit"/></svg><span data-en="Drag to turn · Choose A or B">拖动旋转 · 点 A 或 B 试拆</span></div>
+        <button id="roar"><svg><use href="#sound"/></svg><span data-en="Roar">听咆哮</span></button>
+      </section>
+      <section id="brief" aria-labelledby="name">
+        <div class="id"><span id="code"></span><i></i><span id="family"></span></div>
+        <h2 id="name"></h2>
+        <p id="message" role="status" aria-live="polite"></p>
+        <div id="switches">
+          <h3 data-en="Choose one part">第三程 · 二选一</h3>
+          <button id="repair" disabled><svg><use href="#restore"/></svg><span data-en="Restore">恢复装甲</span></button>
+        </div>
+        <div id="parts"></div>
+        <h3 class="attack"><span data-en="Audio cues">辨认招式</span><small data-en="Tap to listen">点招式试听</small></h3>
+        <div id="audio"></div>
+        <div id="loot">
+          <img alt="">
+          <div><div><span data-en="Relic">传奇掉落</span><b></b></div><p></p></div>
+        </div>
+      </section>
+    </div>
+    <aside>
+      <svg><use href="#cross"/></svg>
+      <span data-en="Track at the station. Break one part on leg 3. On leg 5 the giant returns with 80% hull and cannot use that attack.">在车站选「机械天灾」开启追踪。第三程拆掉一处，第五程巨兽只剩 80% 耐久，少用一招。</span>
+    </aside>
+  </main>
+  <footer>
+    <span>© HonmaMeike Studio</span>
+    <span data-en="Preview only · No saved progress">图鉴演示不读写游戏存档</span>
+    <details><summary data-en="Licences">开源许可</summary><pre><!-- RIGHTS --></pre></details>
+  </footer>
+  <noscript>请打开 JavaScript 查看图鉴。请在游戏内选择「机械天灾 → 追踪这只巨兽」。</noscript>
+  <script type="application/json" id="foundry"><!-- STOCK --></script>
+  <script type="application/json" id="library"><!-- LIBRARY --></script>
+  <script>/* VIEWER */</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { offeredDepth, premium } from './cataclysm/abyss.js'
+import { offeredDepth, premium, forecast } from './cataclysm/abyss.js'
 import { currentGiant, giants } from './cataclysm/catalog.js'
 import { settleStorm } from './cataclysm/records.js'
 import { receiveSupplies } from './fleetSupply.js'
@@ -105,7 +105,15 @@ export function updateOrder(b, choice) {
     if (!tier) return false
     ride.depth = tier
     b.limit += 14
-    voice(b, '深渊 ' + tier + ' 层 · 迎击或完美闪避，解除封锁', 3)
+    const first = forecast(giants[ride.storm.id], tier, ride.storm.scar)
+    voice(
+      b,
+      '深渊 ' +
+        tier +
+        ' 层 · ' +
+        (tier > 3 ? '首招「' + first + '」 · 留主炮破封锁' : '迎击或完美闪避，解除封锁'),
+      3,
+    )
   } else if (choice === 'beacon') {
     if (ride.chapter !== 4 || s.line.beacon || b.time >= 6.5) return false
     s.line.beacon = true

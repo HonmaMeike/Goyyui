@@ -1,3 +1,4 @@
+import { forecast } from './abyss.js'
 import { icon } from '../icons.js'
 import { chassis } from '../fleetCatalog.js'
 import { giants, legTitles, tone, wounded } from './catalog.js'
@@ -55,7 +56,15 @@ export function fieldAdvice(b) {
     note = g.final
       ? '巨兽已击破，扫清残敌即可结算。'
       : '已拆除' + def.parts[g.scar - 1] + '。第五程再见，它会少带 20% 耐久。'
-  if (r.chapter === 4 && !g && r.depth) sub = '深渊第 ' + r.depth + ' 层 · 注意两次装甲封锁，留好主炮。'
+  if (r.chapter === 4 && !g && r.depth) {
+    const first = forecast(def, r.depth, r.storm.scar)
+    sub =
+      '深渊第 ' +
+      r.depth +
+      ' 层 · ' +
+      (r.depth > 3 ? '首招「' + first + '」。' : '') +
+      '注意两次装甲封锁，留好主炮。'
+  }
   if (r.chapter === 3 && b.ambush && !b.ambush.active)
     note = '已穿过封锁。下一程直击核心，击败巨兽后有机会获得传奇组件。'
   return `<section class="ct-tune ct-field" style="--mark:${tone(def.color)}"><i class="ct-beast ct-${def.id}"></i><strong>${def.name} · 第 ${r.chapter + 1} 程</strong><p>${note}</p>${sub ? ' <small>' + sub + '</small>' : ''}</section>`

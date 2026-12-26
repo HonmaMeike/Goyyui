@@ -1,5 +1,5 @@
 import { aimStyles, giants, wounded, strikeInterval, strikeCount } from './catalog.js'
-import { checkGate, openGate, depthLife, depthForce } from './abyss.js'
+import { checkGate, openGate, depthLife, depthForce, openingStrike } from './abyss.js'
 import { gainCharge, timeCrystal } from './overdrive.js'
 
 // A giant occupies a real slot in the regional wave. Both side parts
@@ -37,7 +37,7 @@ export function deployGiant(b, enemy, id, difficulty) {
     e: enemy,
     aim: final ? (wounded(scar, focus) ? 2 : focus) : Math.min(focus, 1),
     attack: 0,
-    cursor: 0,
+    cursor: openingStrike(depth, scar),
     last: -1,
     started: false,
     hits: [],
