@@ -101,18 +101,25 @@ const gear = [
   ...carIds.slice(1).map((id) => ({ key: 'car-' + id })),
   heads[0],
 ]
-window.images = window.rivalSheet
-  ? {
-      'hunt-parts': atlas(enemies, 248, 160, 5),
-      'hunt-trains': atlas(
-        rivals.map((_, i) => ({ enemy: i + 1 })),
-        792,
-        300,
-        2,
-      ),
-    }
-  : {
-      'rail-gear': atlas(gear, 416, 260, 4),
-      ...Object.fromEntries(list.map((c, i) => ['ar-unit-' + i, atlas([c], 286, 176, 1)])),
-    }
-renderer.dispose()
+if (window.printCatalogue) {
+  window.stockPhoto = (item, w, h) => {
+    draw(item, w, h)
+    return renderer.domElement.toDataURL('image/png')
+  }
+} else {
+  window.images = window.rivalSheet
+    ? {
+        'hunt-parts': atlas(enemies, 248, 160, 5),
+        'hunt-trains': atlas(
+          rivals.map((_, i) => ({ enemy: i + 1 })),
+          792,
+          300,
+          2,
+        ),
+      }
+    : {
+        'rail-gear': atlas(gear, 416, 260, 4),
+        ...Object.fromEntries(list.map((c, i) => ['ar-unit-' + i, atlas([c], 286, 176, 1)])),
+      }
+  renderer.dispose()
+}

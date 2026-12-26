@@ -93,6 +93,24 @@ try {
   assert(!(await p.locator('.st-still').count()))
   await screen('station')
   await ck('.st-controls [data-ui="st-work"]')
+  await ui('showroom')
+  await p.locator('.in-display canvas').waitFor({ state: 'visible' })
+  await text('.in-copy h3', /星火号/)
+  await ck('[data-sample="salvo"]')
+  await p.waitForFunction(
+    () =>
+      !document.querySelector('#fx-main0').textContent.length ||
+      /解码失败/.test(document.querySelector('.in-meter span').textContent),
+  )
+  await screen('salvo')
+  const decoded = await p.evaluate(() => !document.querySelector('#fx-main0').textContent.length)
+  await ck('[data-look="tab2"]')
+  await ck('[data-look="pick13"]')
+  await text('.in-copy h3', /锯刃发射器/)
+  await ck('[data-sample="shot"]')
+  await screen('saw')
+  await ui('unview')
+  note('Station inspection and weapon cards from file in ' + engine + ' • MP3 decoded ' + decoded)
   await ui('st-heads')
   assert.equal(await p.locator('.st-order button').count(), 8)
   assert.equal(await p.locator('.st-order button:disabled').count(), 7)

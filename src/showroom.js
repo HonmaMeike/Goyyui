@@ -167,12 +167,15 @@ export class Showroom {
     this.tilt = 0.264
     this.zoom = 1
   }
+  removeModel() {
+    if (!this.model) return
+    this.model.removeFromParent()
+    detachStock(this.model)
+    this.model = this.rig = this.weapon = null
+  }
   select(item) {
     this.stop()
-    if (this.model) {
-      this.model.removeFromParent()
-      detachStock(this.model)
-    }
+    this.removeModel()
     this.reset()
     this.item = item
     if (item.mount) {
@@ -314,18 +317,22 @@ export class Showroom {
     this.renderer.render(this.scene, camera)
   }
   destroy() {
+    if (this.disposed) return
+    this.disposed = true
+    // Detach the rig once, just like switching cars. Its paint is shared
+    // by all of its meshes. Trim can share materials with the live yard.
+    this.removeModel()
+    this.pointers.clear()
     this.ordnance.destroy()
     this.shadow.material.map.dispose()
     this.scene.traverse((o) => {
-      if (o.stockRig) o.stockRig.mat.dispose()
       if (!o.isMesh && !o.isSprite) return
       if (o.isInstancedMesh) o.dispose()
-      if (!o.geometry?.userData.rollingStock) o.geometry?.dispose()
+      o.geometry?.dispose()
       o.material?.dispose()
     })
     releaseStock(this.scene)
     this.renderer.dispose()
-    this.renderer.forceContextLoss()
     this.renderer.forceContextLoss()
   }
 }

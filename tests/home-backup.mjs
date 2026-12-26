@@ -8,12 +8,16 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { homeDefaults } from '../src/companions.js'
 
-const previous = execFileSync('git', ['show', 'refs/tags/v0.9.0:dist/Rail.html'], {
-  maxBuffer: 24 * 1024 * 1024,
+const station = process.argv.includes('--station')
+const version = station ? '1.0.1' : '0.9.0'
+const previous = execFileSync('git', ['show', `refs/tags/v${version}:dist/Rail.html`], {
+  maxBuffer: 48 * 1024 * 1024,
 })
 assert.equal(
   createHash('sha256').update(previous).digest('hex'),
-  '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
+  station
+    ? 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477'
+    : '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
 )
 const story = await readFile(new URL('./fixtures/rail-0.2-final.json', import.meta.url), 'utf8')
 const rail = await readFile(new URL('./fixtures/rail-fleet-0.9.0.json', import.meta.url), 'utf8')
@@ -25,7 +29,7 @@ async function exportFile({ p, ui }) {
   assert.match(download.suggestedFilename(), /^Goyyui-rail\.backup-\d+\.json$/)
   return readFile(await download.path())
 }
-const old = await play({ actionTimeout: 20000 })
+const old = await play({ actionTimeout: 45000 })
 let exported
 try {
   await old.p.clock.setFixedTime(time)
@@ -38,19 +42,40 @@ try {
     },
     [story, rail],
   )
-  await old.p.goto(root)
+  await old.p.goto(root, { timeout: 85000 })
+  if (station) {
+    await old.wait('s.depot?.view?.draws > 0', 60000)
+    await old.select('.st-controls [data-ui="st-work"]')
+    await old.ui('st-upgrade')
+    await old.wait('s.depot.level === 2', 35000)
+    await old.ui('st-choose1')
+    await old.ui('st-later')
+    await old.wait('s.depot.order[2] === "guard"', 35000)
+    await old.ui('st-close')
+  }
   exported = await exportFile(old)
   const file = JSON.parse(exported)
   assert.equal(file.game, 'rail.backup')
   assert.equal(file.best, 717)
   assert.deepEqual(file.story.run, JSON.parse(story).run)
-  assert.deepEqual(file.fleet.run, JSON.parse(rail).run)
-  assert.equal(file.fleet.run.data.format, 8)
+  if (station) {
+    const data = file.fleet.run.data
+    assert.equal(data.format, 10)
+    assert.equal(data.cars[0].lv, 2)
+    assert.deepEqual(
+      data.cars.map((c) => c.id),
+      ['engine', 'cargo', 'guard'],
+    )
+    assert.equal(data.coins, JSON.parse(rail).run.data.coins - 120)
+  } else {
+    assert.deepEqual(file.fleet.run, JSON.parse(rail).run)
+    assert.equal(file.fleet.run.data.format, 8)
+  }
   assert.deepEqual(old.errors, [])
 } finally {
   await old.browser.close()
 }
-const now = await play({ actionTimeout: 20000 })
+const now = await play({ actionTimeout: 45000 })
 const { p, ui, wait, dir } = now
 const read = () =>
   p.evaluate(() =>
@@ -60,11 +85,11 @@ const read = () =>
   )
 async function choose(data) {
   const [file] = await Promise.all([p.waitForEvent('filechooser'), ui('import-rail')])
-  await file.setFiles({ name: 'Train-0.9.0.json', mimeType: 'application/json', buffer: data })
+  await file.setFiles({ name: `Train-${version}.json`, mimeType: 'application/json', buffer: data })
 }
 try {
   await p.clock.setFixedTime(time)
-  await p.goto(root)
+  await p.goto(root, { timeout: 85000 })
   await ui('log-rail')
   const empty = await read()
   assert(!empty['fleet.progress'] && !empty.progress)
@@ -74,7 +99,8 @@ try {
   await p.locator('#sheet [data-ui="log-rail"]').click()
   assert.deepEqual(await read(), empty)
   const broken = JSON.parse(exported)
-  broken.fleet.run.data.home = homeDefaults()
+  if (station) broken.fleet.run.data.arena.owned.head = 88
+  else broken.fleet.run.data.home = homeDefaults()
   await choose(Buffer.from(JSON.stringify(broken)))
   await p.getByText('无法读取这个文件。', { exact: false }).waitFor({ timeout: 8000 })
   assert.deepEqual(await read(), empty)
@@ -82,16 +108,33 @@ try {
   await wait('s.panel==="import"')
   await ui('restore-rail')
   await p.locator('.saveStatus.confirmed').waitFor()
-  await p.reload()
+  await p.reload({ timeout: 85000 })
+  if (station) {
+    await wait('s.depot?.view?.draws > 0 && s.depot.level === 2 && s.depot.order[2] === "guard"', 60000)
+    await now.select('.st-controls [data-ui="st-work"]')
+    await ui('showroom')
+    await wait('s.inspection?.detail && s.inspection.key === "head-0"', 60000)
+    await now.select('[data-sample="salvo"]')
+    await wait('s.sound.effects.recent.includes("launch0")', 45000)
+    await ui('unview')
+    await ui('st-close')
+  }
   const rebuilt = JSON.parse(await exportFile(now))
   const original = JSON.parse(exported)
   assert.deepEqual(rebuilt.story.run, original.story.run)
   assert.equal(rebuilt.best, 717)
-  assert.deepEqual(rebuilt.fleet.run.data, { ...original.fleet.run.data, format: 10, home: homeDefaults(), arena: freshLeague() })
+  if (station) assert.deepEqual(rebuilt.fleet.run, original.fleet.run)
+  else
+    assert.deepEqual(rebuilt.fleet.run.data, {
+      ...original.fleet.run.data,
+      format: 10,
+      home: homeDefaults(),
+      arena: freshLeague(),
+    })
   await p.screenshot({ path: dir + '/bundle-current.jpg', quality: 94 })
   assert.deepEqual(now.errors, [])
   console.log(
-    'PASS actual 0.9.0 complete backup, cancellation, damaged fleet rollback, story, best and train in the current build',
+    `PASS actual ${version} complete backup, cancellation, damaged fleet rollback, story, best and train in the current build`,
   )
 } finally {
   await now.browser.close()
