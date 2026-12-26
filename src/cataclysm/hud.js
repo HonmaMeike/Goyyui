@@ -172,7 +172,10 @@ export function battleInstruments(f) {
   const drift = root.querySelector('.ct-drift')
   const a = b.result || b.waiting ? null : warning(b)
   const visible = !!a && !a.dodge
-  if (drift.hidden === visible) drift.hidden = !visible
+  if (drift.hidden === visible) {
+    drift.hidden = !visible
+    f.world.box = null
+  }
   if (visible) {
     const t = a.e.wait
     const perfect = t <= perfectWindow(b)

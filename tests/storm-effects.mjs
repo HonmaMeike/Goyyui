@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { WeaponFx } from '../src/weaponFx.js'
 import { strikeCount, strikeInterval, giants, awakenings } from '../src/cataclysm/catalog.js'
 import { bossArt } from '../src/cataclysm/strikes.js'
+import { frameSight, sightWindow } from '../src/cataclysm/framing.js'
 import { celestial } from '../src/cataclysm/fireworks.js'
 
 const from = new T.Vector3(-1.7, 4.8, -7.44)
@@ -86,4 +87,54 @@ test('all pairings of simultaneous awakening and multi-hit volleys have finite m
       }
   }
   finish(t)
+})
+
+test('a tilted, off-center lens keeps moving 3D targets between HUD rows without moving the rig', () => {
+  const width = 380,
+    height = 460
+  const rect = { left: 10, top: 130, width: 360, height: 218 }
+  const aim = { width: 315, right: 325, bottom: 198 }
+  const drift = { width: 236, right: 308, top: 304 }
+  assert.equal(sightWindow(rect, null, drift, width, height), null)
+  const safe = sightWindow(rect, aim, drift, width, height)
+  assert(safe.top > aim.bottom && safe.bottom < drift.top)
+  const camera = new T.PerspectiveCamera(40, width / height, 0.25, 900)
+  camera.setViewOffset(width, height, width / 2 - safe.cx, height / 2 - safe.cy, width, height)
+  camera.position.set(3.5, 12, 14)
+  camera.lookAt(0, 2.84, -3.8)
+  camera.updateMatrixWorld()
+  const at = (x, y, depth) => new T.Vector3(x, y, -depth).applyMatrix4(camera.matrixWorld)
+  const project = (p) => {
+    const { x, y } = p.clone().project(camera)
+    return { x: ((1 + x) * width) / 2, y: ((1 - y) * height) / 2 }
+  }
+  const inside = [at(-1, 0.5, 21), at(2, -0.31, 23)]
+  const home = camera.matrixWorld.clone()
+  assert.equal(frameSight(camera, safe, inside, inside.map(project)), false)
+  assert(camera.matrixWorld.equals(home))
+  for (const points of [
+    [at(-3, -2.2, 20), at(1, -2.61, 17), at(2, -3.17, 23)],
+    [at(-8, 5, 21), at(7, -4, 15), at(3, 6, 28)],
+  ]) {
+    const before = points.map((p) => p.clone())
+    const dir = camera.getWorldDirection(new T.Vector3())
+    assert(frameSight(camera, safe, points, points.map(project)))
+    assert.deepEqual(points, before)
+    assert(dir.distanceTo(camera.getWorldDirection(new T.Vector3())) < 1e-9)
+    for (const { x, y } of points.map(project)) {
+      assert(x >= safe.left - 1e-7 && x <= safe.right + 1e-7)
+      assert(y >= safe.top - 1e-7 && y <= safe.bottom + 1e-7)
+    }
+  }
+})
+
+test('landscape allows a docked drift control to share the sight column', () => {
+  const focus = { left: 8, top: 97, width: 552, height: 131 }
+  const aim = { width: 218, right: 226, bottom: 171 }
+  const drift = { width: 150, right: 158, top: 186 }
+  const measure = (d) => sightWindow(focus, aim, d, 568, 320)
+  const safe = measure(drift)
+  assert(safe.left > aim.right && safe.bottom > drift.top)
+  assert.deepEqual(safe, measure(null))
+  assert(measure({ ...drift, right: 390 }).bottom < drift.top)
 })

@@ -285,10 +285,14 @@ export function stepGiant(b, e, dt) {
   const fly = g.id === 1
   e.x = Math.sin(g.step * 0.63) * (fly ? 3.5 : 1.35)
   e.z = -7.4 + Math.sin(g.step * 0.85) * 0.55
+  // Bury the segmented hull, keeping the turning drill and fin above
+  // the ballast. Dive and surface on the same clock as the warning.
+  const u = g.dive ? Math.max(0, Math.min(1, (1.85 - e.wait) / 0.41, e.wait / 0.33)) : 0
+  const sink = 1.94 * u * u * (3 - 2 * u)
   e.y =
     (fly ? 4.55 : g.id === 5 ? 4.25 : 3.3) +
     Math.cos(t * 2.6) * (fly ? 0.48 : 0.14) -
-    (g.stun > 0 ? Math.sin((Math.PI * g.stun) / g.stance) * 1.2 : g.dive > 0 ? 2 : 0)
+    (g.stun > 0 ? Math.sin((Math.PI * g.stun) / g.stance) * 1.2 : sink)
   if (g.intro > 0 || g.stun > 0 || b.drive.freeze > 0) return
   e.wait -= dt * (e.slow > 0 ? 0.76 : 1)
   if (e.wait <= 1.85) warn(b, g)

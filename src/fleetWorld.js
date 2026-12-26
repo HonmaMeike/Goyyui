@@ -1,4 +1,5 @@
 import { giantCamera, puppet, impactPoint } from './cataclysm/puppet.js'
+import { sightWindow } from './cataclysm/framing.js'
 import { StormFx } from './cataclysm/effects.js'
 import { recoveryTruck, scout, updateTow } from './railConvoyArt.js'
 import { warn, enemyType } from './hostileFx.js'
@@ -287,6 +288,10 @@ export class FleetWorld {
       const screen = $('.fFocus')?.getBoundingClientRect()
       this.box = screen?.width && screen.height ? screen : { width: v.w, height: v.h, left: 0, top: 0 }
       const r = this.box
+      const aim = $('.fArena.ct-combat .ct-aim')
+      this.sight = aim
+        ? sightWindow(r, aim.getBoundingClientRect(), $('.ct-drift')?.getBoundingClientRect(), v.w, v.h)
+        : null
       v.camera.setViewOffset(v.w, v.h, (v.w - r.width) / 2 - r.left, (v.h - r.height) / 2 - r.top, v.w, v.h)
     }
     const r = this.box,

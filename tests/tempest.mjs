@@ -196,6 +196,18 @@ for (const def of giants)
     b.kit.turrets = []
     b.mainRound = null
     b.inFlight = []
+    if (id === 2) {
+      run(b, () => !!b.siege.dive)
+      const positions = []
+      run(
+        b,
+        () => !b.siege.dive,
+        () => positions.push(e.y),
+      )
+      assert(positions[0] > 3 && positions.at(-1) > 3)
+      assert(Math.min(...positions) > 1 && Math.min(...positions) < 1.6)
+      for (let i = 1; i < positions.length; i++) assert(Math.abs(positions[i] - positions[i - 1]) < 0.18)
+    }
     run(b, () => kinds.size === 3)
     assert.equal(siegeInfo(b).id, id)
     if (id === 3) assert(b.wave.filter((w) => w.kind === 'fly').length >= 2)

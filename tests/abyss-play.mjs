@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
 import { archiveFleet } from './journey-fixture.mjs'
-import { stormSizes } from './storm-sizes.mjs'
+import { resizeGame, stormSizes } from './storm-sizes.mjs'
 import { rematch } from './abyss-fixture.mjs'
 import { validFleet } from '../src/fleetSave.js'
 import { giants } from '../src/cataclysm/catalog.js'
@@ -86,7 +86,10 @@ try {
   await shot('rise')
   await advance((s) => s.siege.locked && s.siege.canDrift)
   await shot('gate')
-  if (process.argv.includes('--sizes')) await stormSizes(p, shot, state)
+  if (process.argv.includes('--sizes')) {
+    await advance((s) => s.siege.wait <= 1.4, 12, 92)
+    await stormSizes(p, shot, state)
+  }
   await press('[data-f="tactics"]')
   await shot('advice')
   const t = (await state()).time
@@ -102,8 +105,8 @@ try {
   await advance((s) => s.siege.plates === 1)
   const second = await advance((s) => s.siege.canDrift && s.siege.locked)
   if (id === 5) assert.equal(second.siege.phase, 2)
-  if (touch) await p.setViewportSize({ width: 844, height: 390 })
-  await p.clock.fastForward(96)
+  if (touch) await resizeGame(p, { width: 844, height: 390 }, 96)
+  else await p.clock.fastForward(96)
   await shot('second')
   if (touch) await press('[data-f=skill][data-id=pulse]')
   else await p.keyboard.press('q')
@@ -117,6 +120,27 @@ try {
   const live = await p.evaluate(() => JSON.parse(localStorage.getItem('goyyui.rail.fleet.progress')).run.data)
   assert.equal(live.tempest.depth[id], depth)
   await shot('win')
+  if (touch) {
+    // Returning to portrait before parking must keep the same claim and totals.
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+    ]) {
+      await resizeGame(p, { width, height }, 135)
+      const receipt = p.locator('strong:visible').filter({ hasText: '深渊 ' + depth + ' 层 · ' })
+      const rect = await receipt.boundingBox()
+      assert(
+        rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height,
+      )
+      assert.deepEqual((await state()).result.arrival.story.storm, win.result.arrival.story.storm)
+      const after = await p.evaluate(
+        () => JSON.parse(localStorage.getItem('goyyui.rail.fleet.progress')).run.data,
+      )
+      assert.deepEqual(after.tempest, live.tempest)
+      assert.equal(after.coins, live.coins)
+      await shot('receipt-' + width)
+    }
+  }
   await p.reload({ timeout: 95000 })
   const saved = await advance((s) => s.depot?.view?.draws > 0, 80)
   assert.equal(saved.depot.tempest.depth[id], depth)

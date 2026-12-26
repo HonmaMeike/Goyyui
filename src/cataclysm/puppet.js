@@ -4,6 +4,7 @@ import { T, group, vec, clamp, PI, rand } from '../scene.js'
 import { fitStock, detachStock } from '../foundry.js'
 import { giants, wounded } from './catalog.js'
 import { poseGiant } from './motion.js'
+import { frameSight } from './framing.js'
 import { aimAt } from './siege.js'
 
 const { sin, cos, max } = Math
@@ -129,7 +130,7 @@ export class Giant {
       turn = enter * 1.44
     }
     if (this.id === 2) {
-      lift = -enter * 7.2 - 2.44 * (g?.dive ?? 0)
+      lift = -enter * 7.2
       turn = -0.21 * enter
     }
     if (this.id === 3) {
@@ -157,6 +158,15 @@ export class Giant {
       return v.project(p.x, p.y, p.z)
     })
     if (!e || e.hp <= 0) return
+    if (
+      g.intro <= 0 &&
+      w.sight &&
+      !w.orbit.free &&
+      !w.orbit.lens &&
+      !w.range &&
+      frameSight(v.camera, w.sight, this.points, this.projected)
+    )
+      this.projected = this.points.map((p) => v.project(p.x, p.y, p.z))
     w.targetScreen.set(e.id, this.projected[2])
     if (w.still || !dt || !b.s.tempest.fx.sparks || v.powerSave) return
     this.sparks -= dt
