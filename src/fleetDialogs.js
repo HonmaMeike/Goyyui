@@ -9,6 +9,7 @@ import { activePlacement } from './gameRewards.js'
 import { offerFor } from './fleetSupply.js'
 import { gearDialog } from './fleetGearUI.js'
 import { partCost, slotLevel, gearTickets, supplyXP } from './fleetGear.js'
+import { carName } from './equipmentArt.js'
 import { icon } from './icons.js'
 import {
   ranks,
@@ -79,6 +80,7 @@ import {
   money,
   pairList,
   slotPanel,
+  carIndex,
 } from './fleetPanels.js'
 const slotLabel = (t) => chassis[t.car].name + ' · ' + (t.slot < 0 ? t.name : t.slot + 1 + ' 号炮')
 function face(id) {
@@ -181,10 +183,11 @@ function refitPanel(s, { item, kind }) {
           i === 1 ? { ...w, name: '增效', desc: '本车工作效果提高 25%，不额外增加炮位。' } : w,
         )
     : designList(item).map(([name, desc], i) => ({ name, desc, icon: i === 2 ? 'shot' : weapons[item].icon }))
-  const card = car ? chassis[item] : weapons[item]
+  const title = car ? carName(s, item) : weapons[item].name
   const prefix = car && item === 'engine' ? 'Lv.' : '★'
-  return `${titleRow(card.name + ' · ' + prefix + lv, lv < 3 ? prefix + '3 可选' : '随时免费切换')}
-    ${notice(car ? '只影响本节车厢。全程生效，切换编组时保留。' : '全列同型炮塔共用一项专精。更换炮手和编组时保留。')}
+  return `<div class="rhRefit"><strong>${title} · ${prefix}${lv}</strong>
+    <b>${lv < 3 ? prefix + '3 可选' : '随时免费切换'}</b>
+    <span>${car ? '本节生效，切换编组保留改装。' : '同型炮塔共享专精，更换炮手或编组后保留。'}</span></div>
     <div class="fSpecs">${choices
       .map((choice, i) => {
         let metric = ''
@@ -668,6 +671,8 @@ function board(f, m) {
       return gearDialog(f, m)
     case 'combos':
       return ['相邻联动 · ' + chassis[m.car].name, comboCards(s, carOf(s, m.car))]
+    case 'carIndex':
+      return ['车辆一览', carIndex(s, f.car)]
     case 'engineering':
       return ['工程手册', engineering(s)]
     case 'traction':

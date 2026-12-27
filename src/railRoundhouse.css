@@ -1,0 +1,757 @@
+:root {
+  --rr-dispatch: url('asset:rail-dispatch.webp');
+  --rr-forge: url('asset:rail-forge.webp');
+  --rr-logbook: url('asset:rail-logbook.webp');
+}
+
+/* Inventory rail. Keep the jump list pinned while the vehicles scroll. */
+.rhStrip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  background: #0c1929;
+  padding-left: var(--inset);
+  border-bottom: 1px solid #edcc8733;
+}
+.rhStrip > button,
+.rhLook {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #ffe0a0;
+  font-weight: 730;
+}
+.rhStrip > button {
+  padding-right: 14px;
+  border-right: 1px solid #90b1cd40;
+  background: linear-gradient(90deg, transparent, #eba85d0c);
+}
+.rhStrip .fRailTabs {
+  gap: 2px;
+  padding: 0 var(--inset) 0 0;
+  border: none;
+  background: linear-gradient(#13253a, #101e2f);
+}
+.rhStrip .fRailTabs button {
+  gap: 5px;
+  padding: 6px clamp(9px, 1vw, 16px);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #d3e2f2;
+  box-shadow: none;
+}
+.rhStrip .fRailTabs button[aria-pressed='true'] {
+  background: linear-gradient(transparent, #f7be611c);
+  border-bottom-color: #ffcd7d;
+  color: #fff9ee;
+}
+.rhStrip button :is(.ar-unit, .geArt) {
+  width: clamp(48px, 5vw, 74px);
+  height: auto;
+  aspect-ratio: 1.58;
+  filter: drop-shadow(0 3px 4px #010d1c8a);
+}
+.rhStrip button .ar-unit,
+.rhCars .ar-unit {
+  background-size: 106%;
+}
+.rhStrip button small {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.rhStrip button:focus-visible,
+.rhCars button:focus-visible,
+.fGarage button:focus-visible {
+  outline: 2px solid #97ffe3;
+  outline-offset: -3px;
+}
+
+/* The interactive vehicles remain in WebGL. Only shade the controls
+   at the edges of the painted hangar, never the body of the vehicle. */
+.fGarage .fPreview {
+  --rail-edge: clamp(12px, 1.5vw, 24px);
+  display: block;
+  padding: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #081420bc, transparent 27% 66%, #060e1ace);
+}
+.fGarage .fPreview .fFocus {
+  position: absolute;
+  inset: 7% 5% 6%;
+  margin: 0;
+}
+.fGarage .fPreviewTitle {
+  position: absolute;
+  inset: var(--rail-edge) auto auto var(--rail-edge);
+  display: grid;
+  justify-items: start;
+  font-weight: 700;
+  gap: 3px;
+  color: white;
+  pointer-events: none;
+  text-shadow:
+    0 1px 3px #07101f,
+    0 2px 8px #061325;
+}
+.fGarage .fPreviewTitle > b {
+  color: #ffdf9f;
+  font-size: clamp(15px, 1.6vw, 23px);
+}
+.fGarage .fPreviewTitle > span {
+  font-size: clamp(11px, 1vw, 15px);
+  color: #d5f7ff;
+}
+.fGarage .fPreviewTitle > span::before {
+  background: #a7f5d9;
+}
+.fGarage .rhLook,
+.fGarage .fPreview .fRangeGo {
+  position: absolute;
+  z-index: 1;
+  inset: var(--rail-edge) var(--rail-edge) auto auto;
+  transform: none;
+  background: #0f1c2bd9;
+  border: 1px solid #ffdc9282;
+  box-shadow: 0 3px 10px #10142444;
+  color: #ffe2ac;
+  border-radius: 10px;
+  gap: 6px;
+  padding: 4px 12px;
+}
+.fGarage .rhLook[aria-pressed='true'] {
+  background: #87eddd;
+  color: #0d2438;
+  border-color: transparent;
+}
+.fGarage .fPreview .fRangeGo {
+  top: auto;
+  bottom: var(--rail-edge);
+}
+.fGarage .fOrbit {
+  position: absolute;
+  inset: auto auto var(--rail-edge) var(--rail-edge);
+  gap: 12px;
+  color: #f0f6ff;
+}
+.fGarage .fOrbit .fCircle {
+  border: 1px solid #f3e7cf6e;
+  background: #0b1f32cc;
+}
+.fGarage .fOrbit span {
+  text-shadow: 0 1px 4px #07111e;
+}
+
+/* Vehicle sheet. The pair of large buttons affects the whole convoy,
+   while the lighter controls below refer to this car. */
+.fGarage .fCarBody {
+  background: linear-gradient(152deg, #19314b 0%, #0e1f32 52%, #0b1725);
+  border: 0;
+  border-radius: 0;
+  box-shadow: -3px 0 22px #03102240;
+}
+.fGarage .fCarInner {
+  --rh-pad: clamp(14px, 1.65vw, 30px);
+  padding: 0 var(--rh-pad) 24px;
+}
+.rhIntro {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  min-height: clamp(118px, 14vh, 168px);
+  padding: 12px var(--rh-pad);
+  padding-right: 39%;
+  margin-inline: calc(0px - var(--rh-pad));
+  background:
+    linear-gradient(90deg, #0a1a2afc 0%, #0f1f32d6 38%, #0f1f3260 62%, transparent 80%),
+    linear-gradient(0deg, #0b1725d9, transparent 38%),
+    var(--rr-logbook) 83% 46% / cover;
+  text-shadow: 0 1px 4px #071320;
+}
+.rhIntro .fCarHead {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 10px;
+  row-gap: 0;
+}
+.rhIntro .fCarHead > div {
+  display: contents;
+}
+.rhIntro .fCarHead small {
+  grid-column: 1/-1;
+  color: #aceddc;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.rhIntro h2 {
+  margin-top: 2px;
+  color: #fff9e8;
+}
+.rhIntro .fCarHead h2 i {
+  white-space: nowrap;
+}
+.rhIntro .fCarHead [data-f='report'] {
+  text-shadow: 0 1px 3px #000;
+}
+.rhIntro .fEngineering {
+  position: absolute;
+  bottom: 7px;
+  right: 10px;
+  min-width: 0;
+  min-height: 37px;
+  padding: 5px 10px 7px;
+  background: #101c2ce8;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12px;
+  gap: 1px;
+}
+.rhIntro .fEngineering span {
+  gap: 3px;
+}
+.rhIntro .fEngineering small {
+  color: #cee3ea;
+  letter-spacing: 0;
+  font: 500 11px/1.2 system-ui;
+}
+.rhIntro .fEngineering i {
+  height: 2px;
+}
+.rhIntro .fCarBrief .fNote {
+  color: #e1ecf7;
+  line-height: 1.5;
+  font-size: 13px;
+}
+#game.fleet .fGarage .rhIntro .fBtn {
+  border: 0;
+  color: #ffdc98;
+  background: none;
+  padding: 0 4px;
+  gap: 3px;
+  font-size: 13px;
+  min-height: 38px;
+  margin-bottom: -3px;
+}
+.fGarage .rigDock {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.fGarage .rigDock .fBtn {
+  background: none;
+  border: 0;
+  padding-inline: 4px;
+  box-shadow: none;
+  font-weight: 600;
+}
+.fGarage .rigDock .fBtn + .fBtn {
+  background-image: linear-gradient(#8da8be42, #8da8be42);
+  background-position: 0 50%;
+  background-size: 1px 42%;
+  background-repeat: no-repeat;
+}
+.rhActions {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 7px;
+}
+#hud .rhActions .quLink,
+.rhActions .fBtn {
+  flex: 1;
+  min-height: 44px;
+  font-weight: 790;
+  font-size: clamp(14px, 1.18vw, 18px);
+  border-radius: 10px;
+  padding-inline: 6px;
+  letter-spacing: 0.03em;
+}
+#hud .rhActions .quLink {
+  background: linear-gradient(115deg, #aef4da, #6edfd3);
+  color: #0c3134;
+  border: none;
+}
+.rhActions .fBtn[data-f='undoFit'] {
+  flex: 0 0 auto;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+#hud .fGarage .quTray {
+  margin-block: 0;
+  gap: 6px;
+}
+#hud .fGarage .quTray button.quLink,
+#hud .fGarage .quTray button.quLink:first-child {
+  background: #31546b42;
+  color: #b3ece5;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13px;
+  min-height: 38px;
+}
+#hud .fGarage .quTray .quLink:only-child {
+  flex: 1;
+}
+.fGarage :is(.fGrow, .fSpec, .fPlace, .fComboLink, .fFitRow) {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid #98c5e734;
+}
+.fGarage .fCarInner .fGrow {
+  padding-inline: 0;
+  gap: 9px;
+  margin: 4px 0 6px;
+}
+.fGarage .fPowerLine {
+  border: 0;
+  padding-bottom: 0;
+}
+.fGarage .fNeeded {
+  justify-content: flex-start;
+  min-height: 24px;
+}
+.fGarage .fSpec {
+  padding-inline: 0;
+}
+.fGarage .fSwap button {
+  min-width: 0;
+}
+.fGarage .fCarInner .fPlace {
+  padding-inline: 0;
+}
+.fGarage .fPlaceHead {
+  margin-top: 13px;
+}
+.fGarage .fMount {
+  background: #192e44;
+}
+.fGarage .fPost {
+  border-color: #b4eeef3d;
+}
+.fGarage .geHardpoint {
+  background: #1e3a5257;
+}
+
+/* Grouped vehicle index */
+#fModal[data-kind='carIndex'] {
+  width: min(820px, 96vw);
+  padding: 0;
+  background: linear-gradient(#142940, #0d1d30);
+}
+#fModal[data-kind='carIndex'] .fDialogTop {
+  top: 0;
+  margin: 0;
+  padding: 10px 15px;
+  background: #101f31;
+}
+.rhLog {
+  background:
+    linear-gradient(90deg, #071526c4, transparent 68%),
+    var(--rr-logbook) 60% 40% / cover;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-height: clamp(140px, 23vh, 224px);
+  padding: 12px 5%;
+  text-shadow: 0 1px 5px #000c;
+}
+.rhLog small {
+  color: #a7eee0;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.rhLog b {
+  font-size: clamp(20px, 3.1vw, 34px);
+  color: #ffdd99;
+}
+.rhLog span {
+  font-size: 13px;
+  color: #e5f0ff;
+}
+.rhBook section {
+  padding: 0 clamp(12px, 2vw, 22px) 18px;
+}
+.rhBook h3 {
+  margin: 14px 0 9px;
+  color: #ffd993;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+.rhBook h3 small {
+  color: #c4d6e6;
+  font-size: 13px;
+  font-weight: 500;
+}
+.rhBook h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #ffde9560, transparent);
+}
+.rhCars {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.rhCars button {
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  border-radius: 8px;
+  text-align: left;
+  background: linear-gradient(105deg, #233d53b8, #21334966);
+  min-height: 62px;
+}
+.rhCars button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px #ffd589;
+  background: linear-gradient(90deg, #76513597, #29364a);
+}
+.rhCars button :is(.geArt, .ar-unit) {
+  width: 43%;
+  max-width: 95px;
+  height: auto;
+  aspect-ratio: 1.58;
+  filter: drop-shadow(0 6px 5px #05101d85);
+}
+.rhCars span {
+  font-weight: 700;
+  font-size: 14px;
+}
+.rhCars small {
+  display: block;
+  margin-top: 4px;
+  color: #aee8dc;
+  font-size: 12px;
+}
+@media (hover: hover) {
+  .rhStrip button:hover,
+  .rhCars button:hover,
+  .fGarage .rigDock button:hover,
+  .fGarage .rhLook:hover {
+    background-color: #304d64;
+    color: white;
+  }
+  .fGarage button:hover {
+    filter: brightness(1.1);
+  }
+}
+@media (max-width: 930px) {
+  .rhStrip > button {
+    font-size: 12px;
+    padding-right: 9px;
+    gap: 3px;
+  }
+  .rhStrip .fRailTabs button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .rhStrip button :is(.ar-unit, .geArt) {
+    width: 42px;
+  }
+  .fGarage .fOrbit span {
+    display: none;
+  }
+  .fGarage .fPreview .fRangeGo,
+  .fGarage .rhLook {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 710px) and (min-height: 521px),
+  (max-width: 710px) and (orientation: portrait),
+  (max-aspect-ratio: 3/4) {
+  .fGarage .fBay {
+    grid-template-rows: clamp(139px, 36%, 405px) minmax(0, 1fr);
+  }
+  .fGarage .fPreview {
+    --rail-edge: 10px;
+  }
+  .fGarage .fPreviewTitle > b {
+    font-size: 14px;
+  }
+  .fGarage .fCarBody {
+    box-shadow: 0 -5px 24px #0b17272e;
+  }
+  .fGarage .fPreview .fFocus {
+    inset: 3% 3% 5%;
+  }
+  .rhIntro {
+    padding-block: 10px;
+    min-height: 111px;
+  }
+  .rhActions {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 540px) {
+  .rhStrip > button {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 1px;
+  }
+  .rhStrip .fRailTabs button {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .rhStrip button :is(.ar-unit, .geArt) {
+    width: 38px;
+  }
+  .rhLog {
+    min-height: clamp(125px, 38vw, 182px);
+    padding: 12px 4%;
+  }
+  .rhLog span {
+    font-size: 11px;
+  }
+  .rhCars {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .rhCars button {
+    gap: 4px;
+    padding: 6px;
+    min-height: 55px;
+  }
+  .rhCars span {
+    font-size: 12px;
+  }
+  .rhCars small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px), (max-height: 520px) {
+  .fGarage .fCarInner {
+    --rh-pad: 10px;
+  }
+  .rhIntro {
+    padding-block: 7px;
+    min-height: 98px;
+    padding-right: 37%;
+  }
+  .rhIntro .fCarHead {
+    column-gap: 3px;
+  }
+  .rhIntro .fCarBrief .fNote {
+    font-size: 12px;
+  }
+  .rhIntro .fEngineering {
+    font-size: 11px;
+    min-height: 35px;
+    padding: 2px 8px 5px;
+    bottom: 4px;
+    right: 6px;
+  }
+  .rhIntro .fCarHead h2 {
+    font-size: 18px;
+  }
+  .fGarage .rigDock {
+    margin: 0;
+  }
+  .fGarage .rigDock .fBtn {
+    font-size: 12px;
+  }
+  .fGarage .fPreview {
+    --rail-edge: 6px;
+  }
+  .fGarage .fPreview .fRangeGo,
+  .fGarage .rhLook {
+    font-size: 11px;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .fGarage .fPreviewTitle > b {
+    font-size: 12px;
+  }
+  .rhActions {
+    gap: 5px;
+  }
+  #hud .rhActions .quLink,
+  .rhActions .fBtn {
+    font-size: 13px;
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .rhActions .fBtn[data-f='undoFit'] svg {
+    display: none;
+  }
+  .rhStrip .fRailTabs button {
+    padding-block: 3px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .fGarage .fBay {
+    grid-template-rows: 115px minmax(0, 1fr);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fGarage .fBay {
+    grid-template-columns: minmax(0, 1fr) clamp(49%, 283px, 62%);
+  }
+  .fGarage .fPreview .fFocus {
+    inset: 3%;
+  }
+  .fGarage .fPreviewTitle > span {
+    display: none;
+  }
+  .fGarage .fOrbit {
+    gap: 4px;
+  }
+  .rhLog {
+    min-height: 108px;
+  }
+}
+@media (max-width: 540px) and (orientation: landscape) {
+  .fGarage .fPreviewTitle > b {
+    font-size: 11px;
+  }
+  .fGarage .fPreview .fRangeGo svg,
+  .fGarage .rhLook svg {
+    display: none;
+  }
+  .fGarage .fPreview .fRangeGo {
+    padding-inline: 4px;
+  }
+}
+
+.fShell[data-page='garage'] :is(.fTop, .fDock) {
+  background: linear-gradient(155deg, #192c41, #0c1929);
+}
+@media (max-width: 390px), (max-height: 520px) {
+  .rhIntro .fBtn svg {
+    display: none;
+  }
+  .rhIntro h2 {
+    letter-spacing: 0;
+  }
+}
+@media (min-height: 1200px) and (orientation: portrait) {
+  .fGarage .fBay {
+    grid-template-rows: min(46%, 75vw) minmax(0, 1fr);
+  }
+  .fGarage .fCarInner {
+    max-width: 920px;
+  }
+}
+@media (max-width: 410px) and (orientation: landscape) {
+  .fGarage .fBay {
+    grid-template-columns: 100%;
+    grid-template-rows: 97px minmax(0, 1fr);
+  }
+  .fGarage .fPreviewTitle > b {
+    font-size: 10px;
+  }
+}
+
+/* Keep the work order and its follow-up dialogs in the same locations. */
+.rhSequence,
+.rhRefit,
+#fModal .fRankInfo {
+  min-height: clamp(116px, 20vh, 180px);
+  padding: 12px 46% 12px min(4%, 24px);
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  text-shadow: 0 2px 5px #08132a;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #f3f8ff;
+}
+.rhSequence {
+  margin-top: 10px;
+}
+.rhSequence b,
+.rhRefit strong,
+#fModal .fRankInfo strong {
+  color: #ffe09b;
+  font-weight: 760;
+  font-size: clamp(15px, 1.4vw, 20px);
+}
+.rhRefit b {
+  color: #a9ffe5;
+}
+.rhRefit,
+.rhSequence,
+#fModal .fRankInfo {
+  line-height: 1.5;
+}
+.rhRefit,
+#fModal .fRankInfo {
+  background:
+    linear-gradient(90deg, #0a192de8, #0b192ec7 35%, transparent 66%),
+    var(--rr-forge) 64% 39% / cover;
+  margin-bottom: 12px;
+}
+#fModal .fRankInfo {
+  justify-content: stretch;
+}
+.rigUnit .ar-unit {
+  height: auto;
+  aspect-ratio: 1.6;
+  background-size: 106%;
+}
+#fModal .rigUnit:not(.guarded, .landing) {
+  background: linear-gradient(110deg, #233950, #16283b80);
+  border-color: transparent;
+  border-left-color: var(--ink);
+  border-radius: 6px;
+}
+#fModal[data-kind='order'] .rgSwitch {
+  background: none;
+  padding: 0;
+  border-bottom: 1px solid #a5d5ea30;
+  border-radius: 0;
+}
+#fModal[data-kind='order'] .rgSwitch button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+}
+#fModal[data-kind='order'] .rgSwitch [aria-pressed='true'] {
+  border-color: #ffcf8f;
+  color: #ffdc9d;
+  background: linear-gradient(transparent, #ffd5811f);
+}
+#fModal[data-kind='traction'] .fPowerQuote {
+  background:
+    linear-gradient(100deg, #0d2338f5, #142139d9 62%, #0f1d3499),
+    var(--rr-forge) 72% 45% / cover;
+  border: 0;
+}
+@media (max-width: 500px), (max-height: 470px) {
+  .rhSequence,
+  .rhRefit,
+  #fModal .fRankInfo {
+    font-size: 12px;
+    padding-block: 9px;
+    min-height: 107px;
+  }
+  .rhSequence b,
+  .rhRefit strong,
+  #fModal .fRankInfo strong {
+    font-size: 14px;
+  }
+}
+@media (max-height: 450px) {
+  .rhSequence {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  .rhSequence b {
+    display: none;
+  }
+}

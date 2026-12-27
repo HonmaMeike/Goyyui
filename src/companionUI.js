@@ -69,7 +69,7 @@ const personalIndex = (s) => {
     .join('')
   return [
     '同乘手记 · ' + owned.length + ' 人',
-    `<div class="rrAlbum"><b>乘务休息车</b><small>${owned.length} 位同行 · ${owned.filter((p) => readyToTrain(s, p.id)).length} 位可突破</small></div><div class="cmIndexHead">${upgradeLink('crew', '一键突破')}<span>${icon('journal')} 珍藏 ${finishedNotes(s)} / 80</span><span>支援 · ${passengers[selected]?.name || '未指定'}</span></div><div class="cmIndex">${badges}</div>`,
+    `<div class="rrAlbum"><b>乘务休息车</b><small>${owned.length} 位同行 · ${owned.filter((p) => readyToTrain(s, p.id)).length} 位经验达标</small></div><div class="cmIndexHead">${upgradeLink('crew', '一键突破')}<span>${icon('journal')} 珍藏 ${finishedNotes(s)} / 80</span><span>支援 · ${passengers[selected]?.name || '未指定'}</span></div><div class="cmIndex">${badges}</div>`,
   ]
 }
 function together(s, m) {

@@ -2,7 +2,8 @@ import { upgradeLink } from './quickUpgradeUI.js'
 import { deploy, deployment } from './fleetDeck.js'
 import { icon } from './icons.js'
 import { chassis, weapons, compact, tint } from './fleetCatalog.js'
-import { art } from './fleetGearUI.js'
+import { art, carArt, carName } from './equipmentArt.js'
+import { types } from './arena/catalog.js'
 import { stats, carOf } from './fleetState.js'
 import { slotLevel } from './fleetGear.js'
 import { beaten, recovered } from './huntData.js'
@@ -27,18 +28,24 @@ import { reorder } from './fleetFormations.js'
 const number = (i) => String(i + 1).padStart(2, '0')
 function composition(s) {
   const { cover } = stats(s)
-  return `<p class="fNote">拖动左侧把手或点右侧箭头调整顺序。炮位、进化、组件和乘客跟车移动，车头固定在最前方。</p>
+  return `<div class="rhSequence rrDispatch"><b>车头固定 · 车厢随行</b>
+  <span>拖把手或点箭头换位，乘客和装备跟车移动。</span></div>
   <div class="rigConvoy">
   ${s.cars
     .map((c, i) => {
       const a = chassis[c.id],
         guided = cover.includes(c.id)
+      const weapon = !i
+        ? types[s.arena.owned.head].name
+        : c.mounts.length
+          ? c.mounts.filter((m) => m.gun).length + ' / ' + c.mounts.length + ' 门炮'
+          : '辅助车'
       const control = (up, disabled) =>
         `<button data-f="rigMove" data-car="${c.id}" data-id="${up ? -1 : 1}" aria-label="${a.name}向${up ? '前' : '后'}移动" ${disabled ? 'disabled' : ''}>${icon('arrow', 21)}</button>`
       return `<div data-unit="${c.id}" class="rigUnit ${guided ? 'guarded' : ''}" style="--ink:${tint(a.paint)}">
       ${i ? `<div class="rigHandle" aria-hidden="true"><b>${number(i)}</b><i></i></div>` : `<span>${icon('lock', 18)}</span>`}
-      ${art('car', c.id)}
-      <div><b>${a.name}</b>${guided ? icon('shield', 16) : ''}<small>${i ? '★' : 'Lv.'}${c.lv} · ${c.mounts.filter((m) => m.gun).length} 门炮 · ${Number(c.work !== null) + c.mounts.filter((m) => m.op !== null).length} 人</small></div>
+      ${carArt(s, c.id)}
+      <div><b>${carName(s, c.id)}</b>${guided ? icon('shield', 16) : ''}<small>${i ? '★' : 'Lv.'}${c.lv} · ${weapon} · ${Number(c.work !== null) + c.mounts.filter((m) => m.op !== null).length} 人</small></div>
       ${i ? control(true, i === 1) + control(false, i === s.cars.length - 1) : '<strong>车头</strong>'}
       </div>`
     })

@@ -846,6 +846,25 @@ export function createDepot(el, film, s, focus = 0) {
     )
     renderer.setSize(W, H, false)
   }
+  // Shift the projection, not the canvas: pointer picking continues to use
+  // the same camera and screen coordinates while the dispatcher is open.
+  let clearance = 1
+  function frameDispatch(drawer) {
+    clearance = 1
+    if (!drawer) {
+      camera.clearViewOffset()
+      return
+    }
+    const right = drawer.offsetLeft + drawer.offsetWidth
+    if (right < W * 0.58) {
+      camera.setViewOffset(W, H, -right * 0.42, 0, W, H)
+      clearance = 1.13
+    } else {
+      const overlap = H - drawer.offsetTop
+      camera.setViewOffset(W, H, 0, overlap * 0.48, W, H)
+      clearance = 1 + (overlap / H) * 0.58
+    }
+  }
   function cameraPose() {
     const a = W / H,
       narrow = a < 0.86
@@ -887,7 +906,7 @@ export function createDepot(el, film, s, focus = 0) {
       if (fly && !soft) angle -= Math.sin(PI * depart) * 0.392
     }
 
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(half / (d * zoom)))
+    camera.fov = T.MathUtils.radToDeg(2 * Math.atan((half * clearance) / (d * zoom)))
     camera.position
       .set(Math.cos(elev) * Math.cos(angle), Math.sin(elev), Math.cos(elev) * Math.sin(angle))
       .multiplyScalar(d)
@@ -1071,6 +1090,7 @@ export function createDepot(el, film, s, focus = 0) {
     low,
     soft,
     resize,
+    frameDispatch,
     reset,
     destroy,
     pick,

@@ -1,15 +1,14 @@
 import { icon } from './icons.js'
-import { chassis, weapons, compact } from './fleetCatalog.js'
+import { weapons, compact } from './fleetCatalog.js'
 import { passengers } from './fleetCast.js'
-import { classes } from './companions.js'
+import { classes, aboard, readyToTrain, recordOf, training } from './companions.js'
 import { portrait } from './fleetCards.js'
-import { art } from './equipmentArt.js'
-import { heads } from './arena/catalog.js'
+import { art, carArt, carName } from './equipmentArt.js'
 import { ceiling, ranks, rankOf } from './fleetProgress.js'
 import { quoteUpgrade, quickReserve, commitUpgrade } from './quickUpgrade.js'
 
 const groups = {
-  all: ['全列', 'formation', '先补车头动力，均衡升级已装炮位，再用同名卡升星，余款优先突破在岗乘客。'],
+  all: ['全列', 'formation', '均衡升级车头和已装炮位，用同名卡升星，余款优先突破在岗乘客。'],
   engine: ['车头', 'train', '只升机车等级。车厢和炮位的上限跟随车头，换车头会继承等级。'],
   cars: ['车厢', 'metal', '只用各车厢的同名卡升星，开出新炮位后可免费整备。'],
   guns: ['炮塔', 'cannon', '只用各炮塔的同名卡升星，同型炮塔共享星级。'],
@@ -43,17 +42,16 @@ export function upgradePage(s, scope = 'all', key = '', pos = '') {
 }
 function artFor(s, kind, id, i) {
   if (kind === 'member') return portrait(id)
-  if (id === 'engine' && kind !== 'slot') return `<i class="ar-unit" data-skin="${s.arena.owned.head}"></i>`
   if (kind === 'slot') {
     const gun = s.cars.find((c) => c.id === id)?.mounts[i]?.gun
     if (gun) return art('gun', gun)
   }
-  return art(kind === 'gun' ? 'gun' : 'car', id)
+  return kind === 'gun' ? art('gun', id) : carArt(s, id)
 }
 function nameOf(s, kind, id, i) {
   if (kind === 'member') return passengers[id].name
   if (kind === 'gun') return weapons[id].name
-  const car = id === 'engine' ? heads[s.arena.owned.head].name : chassis[id].name
+  const car = carName(s, id)
   return kind === 'slot' ? car + ' · ' + (i + 1) + ' 号位' : car
 }
 function detail(s, { kind, id, index, before, after, coins, parts }) {
@@ -68,7 +66,16 @@ function emptyReason(s, m) {
   if (scope === 'guns' || scope === 'gun') return '同名卡不足或已达工程上限。可在招募的炮塔补给里查看卡数。'
   if (scope === 'cars' || scope === 'car')
     return '车头可牵引到 ★' + exact(lv) + '。查看车厢同名卡和工程阶段，或先升级车头。'
-  if (scope === 'member' || scope === 'crew') return '乘客需要随车获得经验，在 5、15、25 级用铆币突破。'
+  if (scope === 'member' || scope === 'crew') {
+    const ready = [...s.copies.keys()].filter(
+      (i) => s.copies[i] && (scope === 'crew' || i === m.request.id) && readyToTrain(s, i),
+    )
+    if (!ready.length) return '乘客随车获得经验，在 5、15、25 级用铆币突破。'
+    const onTrain = ready.filter((i) => aboard(s, i))
+    if (!onTrain.length) return '经验达标的乘客正在外勤，归队后即可使用铆币突破。'
+    const fee = Math.min(...onTrain.map((i) => training[recordOf(s, i).tier][2]))
+    return `突破至少需 ${exact(fee)} 铆币，本次可用 ${exact(s.coins - m.order.floor)}。`
+  }
   if (['slots', 'slot', 'rack'].includes(scope))
     return '炮位可升至 Lv.' + exact(lv) + '。检查铆币和已装炮位，或先提升车头。'
   if (scope === 'engine' && lv >= ceiling(s, 'car', lv))
@@ -76,8 +83,38 @@ function emptyReason(s, m) {
   if (reserve) return '预留后的铆币不足。可以调整本次预留，或先出发赚取铆币。'
   return '暂无可升级项目。沿途赚取铆币和工程经验，重复装备可用于升星。'
 }
+function forecast(q, scope) {
+  const heading = {
+    all: '全列整备',
+    engine: '车头升级',
+    cars: '车厢升星',
+    guns: '炮塔升星',
+    slots: '炮位强化',
+    crew: '乘务突破',
+  }
+  const rows = summary.map(([name, i, j]) => {
+    const before = q.before[j],
+      after = q.after[j]
+    // Use the unrounded values for the change and for the accessible label.
+    const detail = name + ' ' + exact(before) + ' → ' + exact(after)
+    return `<div class="${after > before ? 'quGain' : ''}" title="${detail}" role="group" aria-label="${detail}">
+      <small>${icon(i, 15)}${name}</small><b>${compact(before)} ${icon('arrow', 12)} <em>${compact(after)}</em></b>
+    </div>`
+  })
+  return `<section class="quForecast" aria-label="沿途战斗预估">
+    <span>沿途战斗预估</span><strong>${heading[scope] || label[scope][0]}</strong>
+    ${rows.join('')}
+  </section>`
+}
+function funds(s, q, budget, attr) {
+  if (['car', 'cars', 'gun', 'guns'].includes(q.request.scope)) return ''
+  return `<div class="quFunds">
+    <div class="quBalance"><span>${icon('lock', 14)} 本次预留 <b>${exact(q.floor)}</b></span><span>持有 ${exact(s.coins)} 铆币</span></div>
+    <div class="quReserve" role="group" aria-label="本次预留">${budget.map((n, i) => `<button ${attr('bank' + i)} aria-pressed="${q.request.reserve === n}">${n || '不留'}</button>`).join('')}</div>
+  </div>`
+}
 export function upgradeMarkup(s, m, station = false) {
-  const { scope, reserve, id, index } = m.request
+  const { scope, id, index } = m.request
   const q = m.order,
     count = q.items.length
   const attr = (cmd) => (station ? `data-ui="rapid-${cmd}"` : `data-f="rapid" data-id="${cmd}"`)
@@ -95,15 +132,21 @@ export function upgradeMarkup(s, m, station = false) {
   <nav class="quScope" aria-label="升级范围">${Object.entries(groups)
     .map(([k, [t, i]]) => pick(k, t, i))
     .join('')}</nav>
-  ${context}
-  <div class="quForecast" aria-label="沿途战斗预估">${summary.map(([name, i, j]) => `<div><small>${icon(i, 15)}${name}</small><b>${compact(q.before[j])} ${icon('arrow', 13)} <em>${compact(q.after[j])}</em></b></div>`).join('')}</div>
-  <p class="quHelp" role="status">${note}</p>
-  ${['car', 'cars', 'gun', 'guns'].includes(scope) ? '' : `<div class="quReserve"><span>本次预留</span>${budget.map((n, i) => `<button ${attr('bank' + i)} aria-pressed="${reserve === n}">${n || '不留'}</button>`).join('')}</div>`}
-  <div class="quCaption"><strong>${count ? '升级明细 · ' + count + ' 项' : '暂时不能升级'}</strong><span>${q.sockets ? '新增 ' + q.sockets + ' 个炮位' : '持有 ' + exact(s.coins) + ' 铆币'}</span></div>
-  ${count ? `<ul class="quList">${q.items.map((item) => detail(s, item)).join('')}</ul>` : `<div class="quNone">${icon('lock', 21)}${emptyReason(s, m)}</div>`}
-  <div class="quNote">只使用列出的铆币和同名卡，保留合金、抽卡券和星晶。${s.arena.pending ? '对局中的编组保持原样。' : ''}</div>
+  <div class="quWork" role="region" tabindex="0" aria-label="升级方案">
+    <div class="quOverview">
+      ${forecast(q, scope)}
+      ${context}
+      <p class="quHelp${m.changed ? ' quChanged' : ''}" role="status">${note}</p>
+    </div>
+    <div class="quInvoice">
+      ${funds(s, q, budget, attr)}
+      <div class="quCaption"><strong>${count ? '升级明细 · ' + count + ' 项' : '暂时不能升级'}</strong>${q.sockets ? `<span>新增 ${q.sockets} 个炮位</span>` : ''}</div>
+      ${count ? `<ul class="quList">${q.items.map((item) => detail(s, item)).join('')}</ul>` : `<div class="quNone">${icon('lock', 18)}${emptyReason(s, m)}</div>`}
+      <div class="quNote">${icon('shield', 14)}<span>保留合金、抽卡券和星晶。${s.arena.pending ? '对局中的编组保持原样。' : ''}</span></div>
+    </div>
+  </div>
   <div class="quBuy">
-    <div><b>${exact(q.coins)} 铆币${q.cards ? ' · ' + exact(q.cards) + ' 张卡' : ''}</b><small>升级后剩余 ${exact(q.balance)} 铆币</small></div>
+    <div aria-live="polite"><b>消耗 ${exact(q.coins)} 铆币${q.cards ? ' <span>+ ' + exact(q.cards) + ' 张同名卡</span>' : ''}</b><small>升级后剩余 ${exact(q.balance)} 铆币</small></div>
     <button ${attr('apply')} ${count ? '' : 'disabled'}>${icon('power', 17)} ${count ? (['car', 'cars', 'guns', 'gun'].includes(scope) ? '一键升星' : ['member', 'crew'].includes(scope) ? '一键突破' : '一键升级') : '暂无可升'}</button>
   </div></div>`
 }

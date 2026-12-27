@@ -124,8 +124,8 @@ function engineer(d) {
   const undo = previewPlan(s, -1)
   const locked = s.arena.pending && s.arena.pending.mode !== 'fair'
   return `<div class="ct-engineer">
+    <div class="rrDispatch"><small>联动编组 · 仅使用已拥有装备</small><b>${routes[style].name}</b><span>${routes[style].hint}</span></div>
     <div class="ct-choose ct-builds">${routes.map((r, i) => cmd('style' + i, r.name, r.icon, '', false, 'aria-pressed="' + (style === i) + '"')).join('')}</div>
-    <div class="ct-title"><b>${routes[style].hint}</b><small>仅使用已拥有装备</small></div>
     <div class="ct-consist">${p.cars
       .map((c, i) => {
         const left = p.links.find((link) => link.from === i - 1)

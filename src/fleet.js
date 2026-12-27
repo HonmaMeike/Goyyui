@@ -799,10 +799,16 @@ export class Fleet {
       case 'skill':
         if (!this.paused) b.use(id)
         return this.refresh()
+      case 'carIndex':
+        return this.open('carIndex')
+      case 'chooseCar':
       case 'car':
+        if (m?.kind === 'carIndex') this.close()
         this.car = id
         this.look = false
-        return this.render()
+        this.render()
+        $('.fRailTabs [aria-pressed="true"]')?.focus({ preventScroll: true })
+        return
       case 'look':
         this.look = !this.look
         return this.render(true)
@@ -1577,6 +1583,7 @@ export class Fleet {
       sky: weatherAt(b.leg, b.time),
       car: this.car,
       preview: this.look ? bodyForm(carOf(this.s, this.car)?.lv || 1).next : null,
+      garageAngle: this.page === 'garage' ? this.world.angle : null,
       stage: b.stage,
       time: b.time,
       hp: b.hp,

@@ -2,12 +2,13 @@ import { bestFit, fitResult } from '../autoFit.js'
 import { canUndoFit, undoFit } from '../fleetFormations.js'
 import { trainLimit } from '../loadout.js'
 import { atDesk, desk, stationPins, syncPins, crewAwakening } from '../cataclysm/desk.js'
+import { activeLinks } from '../cataclysm/links.js'
 import { icon } from '../icons.js'
 import { audio } from '../audio.js'
 import { stations, visited } from '../railNetwork.js'
 import { arrivalLabel, nextCaption, suggestion } from '../line.js'
-import { art } from '../fleetGearUI.js'
-import { compact, chassis, weapons } from '../fleetCatalog.js'
+import { art, carArt, carName } from '../equipmentArt.js'
+import { compact, weapons } from '../fleetCatalog.js'
 import { reorder } from '../fleetFormations.js'
 import { upgrade, carPrice } from '../fleetState.js'
 import { settleAbsence } from '../fleetPilot.js'
@@ -33,13 +34,10 @@ const departure = (s) =>
   '出发 · ' + arrivalLabel(s) + ' · ' + nextCaption(s) + (s.pilot.on ? ' · 值守中' : '')
 const face = (s) => s.cars[0].work ?? 0
 const count = (s) => 1 + s.cars.reduce((n, c) => n + c.mounts.filter((m) => m.gun).length, 0)
-const heading = (c, s) => (c.id === 'engine' ? heads[motor(s)].name : chassis[c.id].name)
-const carArt = (c, s) =>
-  c.id === 'engine' ? `<i class="ar-unit" data-skin="${motor(s)}"></i>` : art('car', c.id)
 const grade = (c) => (c.id === 'engine' ? 'Lv.' + c.lv : '★ ' + c.lv)
 
 function badge(s) {
-  return `${portrait(face(s))}<span><b>${heading(s.cars[0], s)}</b><small>Lv.${s.cars[0].lv}</small></span>
+  return `${portrait(face(s))}<span><b>${carName(s, s.cars[0].id)}</b><small>Lv.${s.cars[0].lv}</small></span>
  <span class="st-numbers">${icon('formation', 18)} ${s.cars.length} 节 <i></i>${icon('shot', 17)} ${count(s)} 门</span>`
 }
 function layout(s, best, story, faces) {
@@ -87,7 +85,14 @@ function layout(s, best, story, faces) {
  <div class="st-leaving" hidden><div>${icon('speed', 22)}驶离${station}</div>${command('skip', '跳过', 'arrow')}</div>
  </section>`
 }
+function dispatch(title, info, button) {
+  return `<header class="rrDispatch">
+    <div><b>${title}</b><small>${info}</small><span></span></div>
+    ${button}${command('close', '完成', 'check')}
+  </header>`
+}
 function workCard(s, c, undo) {
+  const links = activeLinks(s.cars)
   const own = c.id === 'engine'
   const price = own ? carPrice(c) : partCost(c.lv)
   const amount = own ? s.coins : s.gear.car.parts[c.id]
@@ -107,8 +112,11 @@ function workCard(s, c, undo) {
   const message = `${pay} ${compact(amount)} / ${compact(price)}${cause ? ' · ' + cause : ''}`
   const rows = s.cars
     .map(
-      (item, i) => `<button data-ui="st-choose${i}" data-car="${i}" aria-pressed="${c === item}">
-  ${carArt(item, s)}${i && s.cars.length > 3 ? '<span class="st-grip" title="拖动车厢换位，滑动下方名称浏览"></span>' : ''}<b>${heading(item, s)}</b><small>${grade(item)}</small>
+      (
+        item,
+        i,
+      ) => `<button data-ui="st-choose${i}" data-car="${i}" class="${links.some((link) => link.from === i - 1) ? 'rrCoupled' : ''}" aria-pressed="${c === item}">
+  ${carArt(s, item.id)}${i && s.cars.length > 3 ? '<span class="st-grip" title="拖动车厢换位，滑动下方名称浏览"></span>' : ''}<b>${carName(s, item.id)}</b><small>${grade(item)}</small>
  </button>`,
     )
     .join('')
@@ -119,11 +127,16 @@ function workCard(s, c, undo) {
         .filter((x) => x.gun)
         .map((t) => weapons[t.gun].name)
         .join('、') || (c.mounts.length ? '尚未装备炮塔' : '辅助车 · 无炮位')
-  return `<header><b>列车编组</b><span>${s.cars.length}/${trainLimit} 节 · 待命 ${s.reserve.length}</span>${action('rapid', '一键升级', icon('power', 16) + '一键升级', 'st-ice st-quick')}${command('close', '完成', 'check')}</header>
+  const header = dispatch(
+    '列车编组',
+    `${s.cars.length}/${trainLimit} 节 · 待命 ${s.reserve.length} · 联动 ${links.length}`,
+    action('rapid', '一键升级', icon('power', 16) + '一键升级', 'st-ice st-quick'),
+  )
+  return `${header}
  <div class="ct-inline">${command('links', '联动编组', 'formation')}${undo ? command('undoFit', '撤销配装', 'back') : command('bestFit', '一键最佳配装', 'gear')}${command('vault', '传奇组件', 'hex')}</div>
  <div class="st-order">${rows}</div>
- <div class="st-pair"><b>${heading(c, s)} ${grade(c)}</b><span>${post} · ${mounted}</span></div>
- <div class="st-pair"><small>${message}</small>
+ <div class="st-pair rrDuty"><b>${carName(s, c.id)} ${grade(c)}</b><span>${c.work === null ? '' : portrait(c.work)}${post} · ${mounted}</span></div>
+ <div class="st-pair rrCost"><small>${message}</small>
  <div>${own ? command('heads', '车头库', 'train') : command('earlier', '前移', 'back', s.cars.indexOf(c) <= 1) + command('later', '后移', 'arrow', c === s.cars.at(-1))}</div></div>
  <div class="st-row st-manage">${action('garage', '管理炮位和乘客', icon('tune', 17) + '进车库', 'st-ice')}
  ${action('showroom', '检阅模型与试听音效', icon('orbit', 16) + '检阅', 'st-ice')}
@@ -132,7 +145,7 @@ function workCard(s, c, undo) {
 function headsCard(s) {
   const a = s.arena,
     locked = !!a.pending && a.pending.mode !== 'fair'
-  return `<header>${command('work', '编组', 'back')}<b>选择车头</b>${command('close', '完成', 'check')}</header>
+  return `${dispatch('选择车头', '使用中 · ' + heads[motor(s)].name, command('work', '编组', 'back'))}
  <div class="st-order">${heads
    .map(
      (
@@ -188,8 +201,8 @@ export class Depot {
     const hint = ready ? '点「出发」沿铁路探索' : '点「编组」升级机车'
     this.el.dataset.guide = lesson ? (ready ? 'depart' : 'work') : ''
     this.el.querySelector('.st-readout').innerHTML =
-      `<button data-ui="st-work" aria-label="管理${heading(c, s)}">
-   ${carArt(c, s)}<b>${heading(c, s)} <small>${grade(c)}</small>${lesson ? `<i>${hint}</i>` : ''}</b></button>
+      `<button data-ui="st-work" aria-label="管理${carName(s, c.id)}">
+   ${carArt(s, c.id)}<b>${carName(s, c.id)} <small>${grade(c)}</small>${lesson ? `<i>${hint}</i>` : ''}</b></button>
    ${chevron('left', '上一节')}<span>${this.focus + 1}<em> / ${s.cars.length}</em></span>${chevron('right', '下一节')}`
     this.el.querySelector('.st-badge').innerHTML = badge(s)
     this.el.querySelector('.st-name span').textContent = stations[s.network.at].name
@@ -205,6 +218,7 @@ export class Depot {
     const switched = this.openPanel !== this.sheet
     if (switched && !this.slot.message) this.notice.hidden = true
     this.openPanel = this.sheet
+    this.frameDispatch = true
     const panel = desk(this)
     this.el.classList.toggle('ct-full', !!panel)
     this.drawer.classList.toggle('ct-sheet', !!panel)
@@ -220,7 +234,7 @@ export class Depot {
       if (lesson && this.sheet === 'work') {
         const arrow = this.drawer.querySelector(ready ? '[data-ui="st-close"]' : '[data-ui="st-upgrade"]')
         arrow.classList.add('st-next')
-        this.drawer.querySelector('header span').textContent = ready ? '完成后点出发' : '先升一级车头'
+        this.drawer.querySelector('.rrDispatch span').textContent = ready ? '完成后点出发' : '先升一级车头'
       }
       this.drawer
         .querySelector('[aria-pressed="true"]')
@@ -273,6 +287,10 @@ export class Depot {
     const still = t > this.until && !this.leaving
     this.due = t + (this.leaving ? 12 : world.low ? (still ? 2500 : 150) : world.soft && still ? 1000 : 32)
     try {
+      if (this.frameDispatch) {
+        world.frameDispatch(this.sheet === 'work' || this.sheet === 'heads' ? this.drawer : null)
+        this.frameDispatch = false
+      }
       world.draw(dt)
     } catch {
       this.fallback()
@@ -281,6 +299,7 @@ export class Depot {
   }
   resize() {
     this.world?.resize()
+    this.frameDispatch = true
     this.drawer
       .querySelector('[aria-pressed="true"]')
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
@@ -391,7 +410,7 @@ export class Depot {
         const c = this.car
         if (c.id === 'engine' ? upgrade(s, c.id) : promote(s, 'car', c.id)) {
           audio.fx('reforge')
-          this.persist(heading(c, s) + ' · ' + grade(c), true)
+          this.persist(carName(s, c.id) + ' · ' + grade(c), true)
         }
         return
       }

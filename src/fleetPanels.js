@@ -1,3 +1,4 @@
+import { carArt, carName } from './equipmentArt.js'
 import { types as cannonTypes } from './arena/catalog.js'
 import { fitLabel, ownedCars, trainLimit, availableGun, capacityOf } from './loadout.js'
 import { createCar } from './fleetGear.js'
@@ -288,18 +289,16 @@ function bench(t) {
   return `<button class="fPost" data-f="pick" ${code(t.slot)} aria-label="${t.name} · ${p?.name || '分配乘客'}">${p ? portrait(p.id) : icon('plus', 17)}
  <span>${p?.name || '分配'}<small>${t.slot === -1 ? '工作岗' : '炮手'}</small></span></button>`
 }
-function fitRow(s, id, undo) {
+function fitRow(s, id) {
   const { staff, guns, changed } = quickFitPlan(s, id)
 
   const detail = [guns && '装 ' + guns + ' 炮', staff && staff + ' 人上岗'].filter(Boolean).join(' · ')
-  return `<div class="fFitRow">${action('bestFit', '一键最佳配装', 'gear', 'fGold fSmall')}
-    ${undo ? action('undoFit', '撤销', 'back', 'fSmall') : '<small>按秒伤配炮和炮手 · 免费</small>'}</div>${
-      changed
-        ? `<div class="fFitRow">
+  return changed
+    ? `<div class="fFitRow">
     <button data-f="quickFit">${icon('gear', 20)}<span>免费整备 <small>只补全列空位</small></span><b>${detail} ${icon('arrow', 15)}</b></button></div>`
-        : ''
-    }`
+    : ''
 }
+
 function comboBadge(car, cars) {
   const active = combinations.filter((p) => readyPair(car, p, cars))
   const hint = active.length ? active.map((p) => p.name).join(' · ') : '相邻搭配 · 一节达 ★6'
@@ -381,6 +380,33 @@ function starButton(s, c, n = 1, expand = false) {
     info + ' data-n="' + n + '"',
   )
 }
+function requirement(s, id) {
+  return rankOf(s) < carRank(id) ? '工程 ' + ranks[carRank(id)].name : '前往补给'
+}
+
+// A jump list, not a second inventory. Use the same order, tier and selected
+// locomotive as the model viewer, including cars waiting in reserve.
+export function carIndex(s, selected) {
+  const collected = new Set(ownedCars(s).map((c) => c.id))
+  const missing = carIds.filter((id) => !collected.has(id))
+  const group = (title, cars) =>
+    cars.length
+      ? `<section><h3>${title}<small>${cars.length} 节</small></h3><div class="rhCars">${cars
+          .map(
+            ({ id, lv }) => `<button data-f="chooseCar" ${code(id)} aria-pressed="${selected === id}"
+            style="--hue:${tint(chassis[id].paint)}">
+            ${carArt(s, id)}<span>${carName(s, id)}<small>${lv ? grade(id, lv) : requirement(s, id)}</small></span>
+          </button>`,
+          )
+          .join('')}</div></section>`
+      : ''
+  return `<div class="rhBook"><div class="rhLog"><small>已收集 ${carIds.length - missing.length} / ${carIds.length}</small>
+  <b>出战 ${s.cars.length} / ${trainLimit} 节</b><span>点选车辆查看模型和配置</span></div>
+  ${group('出战中', s.cars)}${group('待命', s.reserve)}${group(
+    '尚未获得',
+    missing.map((id) => ({ id })),
+  )}</div>`
+}
 export function garage(s, id, look, undo = false, fromStation = false) {
   const rank = rankOf(s),
     xp = experience(s),
@@ -392,7 +418,7 @@ export function garage(s, id, look, undo = false, fromStation = false) {
       const a = chassis[k],
         owned = all.find((c) => c.id === k)
       return `<button data-f="car" data-id="${k}" style="--hue:${tint(a.paint)}" aria-pressed="${id === k}">
-    ${icon(a.icon, 25)}<span>${a.name}<small>${owned ? (carOf(s, k) ? '' : '待命 ') + grade(k, owned.lv) : rank < carRank(k) ? '工程 ' + ranks[carRank(k)].name : '前往补给'}</small></span></button>`
+    ${carArt(s, k)}<span>${carName(s, k)}<small>${owned ? (carOf(s, k) ? '' : '待命 ') + grade(k, owned.lv) : requirement(s, k)}</small></span></button>`
     })
     .join('')
   const item = chassis[id],
@@ -400,10 +426,12 @@ export function garage(s, id, look, undo = false, fromStation = false) {
     d = demoCar(s, id, look),
     form = bodyForm(d.lv)
   const crew = c ? posts(s).filter((t) => t.car === id) : []
-  const top = `<div class="fCarHead"><div><small>${c ? '出战 ' + s.cars.length + '/' + trainLimit + ' · 待命 ' + s.reserve.length : parked ? '待命 ★' + parked.lv : '待抽取'} / ${item.role}</small>
- <h2>${item.name} ${c ? `<i>${grade(id, c.lv)}</i>` : ''}</h2></div>
+  const top = `<div class="rhIntro"><div class="fCarHead"><div><small>${c ? '出战 ' + s.cars.length + '/' + trainLimit + ' · 待命 ' + s.reserve.length : parked ? '待命 ★' + parked.lv : '待抽取'} · ${item.role}</small>
+ <h2>${carName(s, id)} ${c ? `<i>${grade(id, c.lv)}</i>` : ''}</h2></div>
+ ${action('report', '属性', 'pulse', 'fSmall fGhost')}</div>
+ <div class="fCarBrief"><p class="fNote">${item.text}</p></div>
  <button class="fEngineering" data-f="engineering"><span>工程 ${ranks[rank].name} ${icon('arrow', 14)}</span><small>${next ? xp + ' / ' + next.xp + ' 经验' : '全阶段解锁'}</small>
- <i style="width:${next ? (xp / next.xp) * 100 : 100}%"></i></button></div><div class="fCarBrief"><p class="fNote">${item.text}</p>${action('report', '属性', 'pulse', 'fSmall fGhost')}</div>
+ <i style="width:${next ? (xp / next.xp) * 100 : 100}%"></i></button></div>
  <div class="rigDock">${s.reserve.length && !parked ? action('car', '待命 ' + s.reserve.length, 'switch', 'fSmall', code(s.reserve[0].id)) : ''}${action('rigOrder', '编排车厢', 'formation', 'fSmall')}${
    c?.mounts.length
      ? action(
@@ -454,7 +482,8 @@ export function garage(s, id, look, undo = false, fromStation = false) {
         'fRefit ' + (c.lv >= 3 && !refit ? 'fReady' : ''),
       ),
       empty = c.mounts.findIndex((o) => !o.gun)
-    body = `<div class="quTray">${upgradeLink()}${engine ? upgradeLink('engine', '车头升满') : upgradeLink('car', '本节升星', id)}${c.mounts.length ? upgradeLink('rack', '本车炮位', id) : ''}</div>
+    body = `<div class="rhActions">${upgradeLink()}${action('bestFit', '一键最佳配装', 'gear', 'fGold')}${undo ? action('undoFit', '撤销', 'back', 'fSmall') : ''}</div>
+   <div class="quTray">${engine ? upgradeLink('engine', '车头升满') : upgradeLink('car', '本节升星', id)}${c.mounts.length ? upgradeLink('rack', '本车炮位', id) : ''}</div>
    <div class="fGrow">
    <div class="fPowerLine">${icon('train', 17)}<b>车头 Lv.${head}</b><span>${c.lv > head ? '保留原星级 · 再升需车头 Lv.' + (c.lv + 1) : id === 'engine' ? '牵引上限 · 车厢 ★' + head + ' / 炮位 Lv.' + head : '本车可升至 ★' + cap}</span></div>
    <div class="fRow"><b>${carBonus(s, c)}</b><small>${engine ? '下级' : '下星'} ${carBonus(s, { ...c, lv: c.lv + 1 })}</small></div>
@@ -475,9 +504,9 @@ export function garage(s, id, look, undo = false, fromStation = false) {
                starButton(s, c, f.next - c.lv, true)
            : `<span>${grade(id, f.next)} 切换涂装和翼片</span>`
    }
-   <button data-f="look">${look ? '查看当前' : empty >= 0 ? '预览 ' + grade(id, f.next) : '预览形态'} ${icon('switch', 16)}</button></div>
+   </div>
     ${batch >= 2 && (c.lv >= 10 || batch === 10) ? workshop : ''}</div>
-   ${fitRow(s, id, undo)}
+   ${fitRow(s, id)}
    ${c.mounts.length ? `<p class="fNote">${fitLabel(id)}</p>` + comboBadge(c, s.cars) : ''}
    <div class="fRow fPlace">
     <div><b>${item.role}</b><small>${item.trait} · 效能 ${efficiency(s, crew[0])}%</small></div>${bench(crew[0])}
@@ -502,10 +531,12 @@ export function garage(s, id, look, undo = false, fromStation = false) {
     <small>最多 1 车头 + 7 车厢，满编后新车自动待命。重复获得同名卡，用于升星。车厢星级上限由车头决定。</small></div>`
   }
   return `<div class="fGarage">
- <div class="fRailTabs">${list}</div>
+ <div class="rhStrip"><button data-f="carIndex" aria-label="车辆一览" aria-haspopup="dialog">${icon('formation', 20)}全部</button>
+ <div class="fRailTabs">${list}</div></div>
  <div class="fBay"><div class="fPreview">
- <div class="fPreviewTitle"><span>${look ? '形态预览' : '整备车库'}</span><b>${grade(id, d.lv)} · ${form.name}</b></div>
  <div class="fFocus" data-orbit></div>
+ <div class="fPreviewTitle"><span>${look ? '形态预览' : '整备车库'}</span><b>${grade(id, d.lv)} · ${form.name}</b></div>
+ ${c ? `<button class="rhLook" data-f="look" aria-pressed="${look}">${icon('switch', 16)}${look ? '查看当前' : '预览形态'}</button>` : ''}
  ${action('range', '试射场', 'shot', 'fRangeGo')}
  <div class="fOrbit">${shortButton('rotateL', 'back', '向左转')}<span>拖动旋转</span>${shortButton('rotateR', 'arrow', '向右转')}</div>
  </div>

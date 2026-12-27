@@ -1,4 +1,5 @@
 import { fits, gunCar, fitLabel } from './loadout.js'
+import { carName } from './equipmentArt.js'
 import { icon } from './icons.js'
 import { chassis, weapons, gunIds, compact, tint } from './fleetCatalog.js'
 import { passengers } from './fleetCast.js'
@@ -63,7 +64,7 @@ export function deployment(s, m, order) {
        <span>${p?.name || '空岗'}</span><small>${desc}</small><em>${efficiency(s, t)}%</em></button>`
         })
         .join('')
-      return `<div class="rgLine"><b>${i + 1} · ${a.name}</b><div>${cells || `<small>${fitLabel(c.id)}</small>`}</div></div>`
+      return `<div class="rgLine"><b>${i + 1} · ${carName(s, c.id)}</b><div>${cells || `<small>${fitLabel(c.id)}</small>`}</div></div>`
     })
     .join('')
   return `${nav}<div class="rgDeploy ${guns ? 'rgGuns' : 'rgCrew'}">

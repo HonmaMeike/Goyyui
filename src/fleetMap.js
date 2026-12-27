@@ -1,3 +1,4 @@
+import { art } from './equipmentArt.js'
 import { heads } from './arena/catalog.js'
 import { activeLinks } from './cataclysm/links.js'
 import { icon } from './icons.js'
@@ -135,7 +136,7 @@ export function formationView(s, m) {
     : (times.length ? '同路段满耐久试打，标出最快通过的编组。' : '均未通关，试试升级车厢、增加炮位。') +
       '演练不用主动技能，不发放奖励。'
   return `<div class="vFleetTrial">
-  <div class="vTestTop">
+  <div class="vTestTop rrDispatch">
     <div><small>难度 ${n} · ${destination}</small>
     <b>${boss || r.danger}</b></div>
     ${m.scores ? `<span class="vBefore"><small>当前编组${m.scores.current.win && m.scores.current.seconds === fastest ? ' · 最快' : ''}</small>${score(m.scores.current)}</span>` : action('drill', '试打比较', 'speed', 'fSmall fMint')}
@@ -177,7 +178,7 @@ export function detailPlan(s, i) {
         ?.map(
           (
             c,
-          ) => `<section><div><b>${chassis[c.id].name}</b><span>${passengers[c.work]?.name || '空岗'}</span></div>
+          ) => `<section><div class="rrPlanCar">${c.id === 'engine' ? `<i class="ar-unit" data-skin="${p.head}"></i>` : art('car', c.id)}<b>${c.id === 'engine' ? heads[p.head].name : chassis[c.id].name}</b><span>${passengers[c.work]?.name || '空岗'}</span></div>
     ${c.mounts.map((a, j) => `<div><small>${j + 1}</small>${a.gun ? `${labelGun(a.gun)}<small>${aims[a.aim]}</small><b>${passengers[a.op]?.name || '托管'}</b>` : '<small>空炮位</small>'}</div>`).join('')}</section>`,
         )
         .join('') || ''

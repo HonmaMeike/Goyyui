@@ -1,0 +1,402 @@
+/* The station, link planner and drills share the same dispatch office. */
+.rrDispatch {
+  --rr-fade: #101e31;
+  background:
+    linear-gradient(0deg, var(--rr-fade), transparent 21%),
+    linear-gradient(90deg, #081425f2, #101c32b8 36%, transparent 69%),
+    var(--rr-dispatch) 69% 41% / cover no-repeat;
+  text-shadow: 0 2px 6px #081525;
+  color: #fff9ed;
+}
+.st-depot .st-drawer:not(.ct-sheet) {
+  --rr-pad: clamp(11px, 2.1vmin, 22px);
+  --rr-gap: clamp(7px, 1.32vh, 14px);
+  width: min(578px, calc(100% - 2 * var(--st-x)));
+  background: linear-gradient(#101e31 43%, #0c1929f7);
+  padding: 0 var(--rr-pad) var(--rr-pad);
+  border: 0;
+  gap: var(--rr-gap);
+  border-radius: 20px;
+  box-shadow:
+    0 14px 44px #010714a6,
+    0 0 0 1px #9bb4d948;
+  font-size: clamp(14px, 1.95vmin, 17px);
+}
+.st-drawer header.rrDispatch {
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: var(--rr-gap);
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  padding: var(--rr-pad);
+  margin-inline: calc(-1 * var(--rr-pad));
+  min-height: clamp(130px, 21vh, 225px);
+}
+.st-drawer header.rrDispatch > div {
+  grid-column: 1 / -1;
+}
+.st-drawer .rrDispatch b,
+.vFleetTrial .rrDispatch b {
+  color: var(--rr-gold);
+  font-size: clamp(22px, min(6.8vw, 4vh), 34px);
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+.st-drawer .rrDispatch small,
+.vTestTop.rrDispatch small {
+  color: #c2ecfc;
+  font-size: max(12px, 0.88em);
+  font-weight: 650;
+}
+.st-drawer header.rrDispatch :is(small, span:not(:empty)) {
+  display: block;
+  margin-top: 4px;
+}
+.st-drawer header.rrDispatch span {
+  color: #ffdfa1;
+}
+.st-drawer header.rrDispatch .st-ice {
+  margin: 0;
+  min-width: 76px;
+  padding: 0 10px;
+  min-height: 38px;
+  background: #102033de;
+}
+.st-drawer header.rrDispatch [data-ui='st-close'] {
+  min-width: 0;
+  padding: 0 10px;
+}
+.st-drawer header.rrDispatch .st-quick {
+  background: linear-gradient(115deg, #b7f6e1, #78dfd9);
+  border: 0;
+  color: #102932;
+  box-shadow: none;
+  text-shadow: none;
+}
+.st-drawer .rrDispatch .st-quick svg {
+  color: inherit;
+}
+.st-drawer:not(.ct-sheet) .st-ice {
+  border-radius: 9px;
+  box-shadow: none;
+  min-height: 38px;
+  gap: 4px;
+}
+.st-depot .st-drawer .ct-inline {
+  display: flex;
+  gap: 5px;
+}
+.st-drawer .ct-inline .st-ice {
+  border: none;
+  padding: 0 3px;
+  font-size: max(12px, 0.91em);
+  background: none;
+  color: #dfeffe;
+}
+.st-drawer .ct-inline button:nth-child(2) {
+  flex: 1.2;
+  color: #9cf0dd;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 0 #94bac43d,
+    inset -1px 0 #94bac43d;
+}
+.st-drawer .ct-inline button:nth-child(2) svg {
+  color: inherit;
+}
+.st-drawer .st-row button:last-child {
+  background: linear-gradient(115deg, #ffe195, #ffb35c);
+  border: 0;
+  text-shadow: none;
+}
+.st-drawer .st-row {
+  padding: 0;
+}
+.st-depot .st-order {
+  gap: 10px;
+  padding-block: 3px 6px;
+  scrollbar-color: #647e96 transparent;
+  background: linear-gradient(transparent 45%, #6c8dac4a 45% 47%, transparent 47%);
+}
+.st-depot .st-order button {
+  position: relative;
+  padding: 6px 2px;
+  gap: 2px;
+  min-width: min(103px, 28%);
+  font-size: max(12px, 0.9em);
+  border-color: transparent;
+  background: linear-gradient(#14263b, #14253a);
+}
+.st-depot .st-order button[aria-pressed='true'] {
+  border-color: #ffd184;
+  background: radial-gradient(ellipse at 50% 0%, #93502b, #39333a 83%);
+}
+.st-depot .st-order button.st-hover {
+  border-color: #85ffdc;
+}
+.st-depot .st-order button.rrCoupled::before {
+  content: '';
+  position: absolute;
+  top: 44%;
+  left: -12px;
+  width: 12px;
+  height: 3px;
+  background: #86ffe2;
+  box-shadow: 0 0 7px #63ead1;
+}
+.rrDuty > b {
+  color: var(--rr-gold);
+  font-size: 1.08em;
+}
+.rrDuty > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rrDuty .fArt {
+  --crop: 26%;
+  flex: none;
+  width: 31px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fadba0;
+}
+.st-drawer .rrCost {
+  padding-block: 3px;
+  border-top: 1px solid #b7d6ed24;
+}
+.st-drawer .rrCost .st-ice {
+  font-size: max(12px, 0.91em);
+  min-height: 34px;
+  background: #19314a;
+  border: 0;
+  padding-inline: 11px;
+}
+@media (min-width: 890px) and (min-height: 561px) {
+  .st-depot .st-drawer:not(.ct-sheet) {
+    left: var(--st-x);
+    transform: none;
+    width: clamp(397px, 40vw, 590px);
+  }
+}
+@media (max-width: 380px), (max-height: 659px) {
+  .st-depot .st-drawer:not(.ct-sheet) {
+    --rr-gap: 6px;
+    --rr-pad: 10px;
+    font-size: 13px;
+  }
+  .st-depot .st-drawer .st-order :is(.geArt, .ar-unit) {
+    width: 56px;
+  }
+  .st-drawer .rrCost .st-ice {
+    padding-inline: 6px;
+  }
+  .rrDuty .fArt {
+    width: 24px;
+  }
+}
+@media (max-width: 354px) {
+  .st-drawer header.rrDispatch [data-ui='st-close'] {
+    padding: 0 7px;
+  }
+  .st-drawer .rrDuty .fArt {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .st-drawer header.rrDispatch {
+    min-height: 100px;
+    padding: 7px var(--rr-pad);
+  }
+  .st-drawer:not(.ct-sheet) .st-ice {
+    min-height: 34px;
+  }
+  .st-drawer .rrDispatch b {
+    font-size: 20px;
+  }
+  .st-drawer header.rrDispatch span:not(:empty) {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (min-width: 635px) {
+  .st-depot .st-drawer:not(.ct-sheet) {
+    width: min(886px, calc(100% - 2 * var(--st-x)));
+    grid-template-columns: 34% minmax(0, 1fr);
+    padding: 9px 10px 9px 0;
+    column-gap: 11px;
+    grid-template-rows: repeat(5, auto);
+  }
+  .st-drawer header.rrDispatch {
+    grid-area: 1/1/6/2;
+    margin: -9px 0;
+    padding: 12px;
+    gap: 8px;
+    border-radius: 20px 0 0 20px;
+    align-content: end;
+    background:
+      linear-gradient(0deg, #0d1f33, #0b192cba 34%, transparent 68%),
+      var(--rr-dispatch) 77% 43% / cover no-repeat;
+  }
+  .st-drawer header.rrDispatch span:not(:empty) {
+    display: block;
+  }
+  .st-drawer .ct-main {
+    display: flex;
+  }
+}
+/* The railcars, not the page, scroll sideways. Keep all actions on screen. */
+@media (max-height: 446px) {
+  .st-depot .st-drawer:not(.ct-sheet) {
+    --rr-gap: 4px;
+    --rr-pad: 7px;
+    font-size: 12px;
+  }
+  .st-depot .st-drawer .st-order button {
+    padding-block: 3px;
+    min-width: min(102px, 30%);
+    display: flex;
+    font-size: 11px;
+  }
+  .st-depot .st-drawer .st-order :is(.geArt, .ar-unit) {
+    width: 45px;
+  }
+  .st-drawer .st-order {
+    padding-block: 1px 3px;
+  }
+  .st-drawer .rrCost {
+    padding: 0;
+  }
+  .st-drawer .rrDuty .fArt {
+    display: none;
+  }
+  .st-drawer:not(.ct-sheet) .st-ice {
+    min-height: 32px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 446px) and (max-width: 634px) {
+  .st-drawer header.rrDispatch {
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    gap: 6px;
+    padding-block: 6px;
+    background:
+      linear-gradient(90deg, #09172acb, #101e3170 57%, transparent 72%),
+      var(--rr-dispatch) right 40% / 63% auto no-repeat;
+  }
+  .st-drawer header.rrDispatch b {
+    font-size: 15px;
+  }
+  .st-drawer header.rrDispatch .st-ice {
+    min-width: 0;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .st-drawer .rrDispatch div {
+    text-shadow: 0 2px 4px #001226;
+  }
+}
+@media (max-height: 382px) {
+  #library:has(.st-manage) .mast,
+  .st-manage .st-badge {
+    display: none;
+  }
+}
+@media (max-width: 355px) and (max-height: 446px) {
+  .st-drawer header.rrDispatch small {
+    display: none;
+  }
+  .st-drawer header.rrDispatch .st-ice {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 329px) {
+  .st-depot .st-drawer .st-order button {
+    padding-block: 0;
+    gap: 0;
+  }
+  .st-drawer .st-order small {
+    font-size: 10px;
+  }
+  .st-drawer header.rrDispatch {
+    min-height: 45px;
+  }
+}
+/* Carry the dispatcher's voice into route selection and battle drills. */
+.ct-engineer .rrDispatch,
+.vFleetTrial .rrDispatch {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  align-items: start;
+  justify-items: start;
+  min-height: clamp(116px, 21vh, 176px);
+  margin: -12px calc(-1 * var(--pad)) 0;
+  padding: 14px 39% 14px var(--pad, 14px);
+  text-align: left;
+}
+.ct-engineer .rrDispatch > span {
+  font-size: max(12px, 0.9em);
+  margin: 0;
+  white-space: normal;
+  color: #eff8ff;
+}
+.vFleetTrial .rrDispatch {
+  --rr-fade: #152537;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.vTestTop.rrDispatch b {
+  font-size: clamp(16px, 2.65vw, 25px);
+  line-height: 1.38;
+}
+.vTestTop.rrDispatch button {
+  margin-top: 3px;
+}
+.vTestTop.rrDispatch .vBefore {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.vTestTop.rrDispatch .vTrial {
+  padding: 4px 7px;
+}
+.vTestTop.rrDispatch .vTrial b {
+  font-size: 1em;
+  letter-spacing: normal;
+  color: inherit;
+  margin: 0;
+}
+.vFleetTrial .vPlan {
+  background: linear-gradient(180deg, #162c41, #102034);
+  border: 0;
+  box-shadow: inset 0 2px var(--local);
+  border-radius: 0 0 12px 12px;
+}
+.vFleetTrial .vPlan > .vLoadout > span {
+  background: none;
+  padding: 2px 0;
+}
+.vPlansDetail .rrPlanCar :is(.ar-unit, .geArt) {
+  flex: none;
+  width: 63px;
+  height: 41px;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.vPlansDetail .rrPlanCar .geArt {
+  background-size: 400% 900%;
+}
+@media (max-height: 440px) {
+  .ct-engineer .rrDispatch,
+  .vFleetTrial .rrDispatch {
+    min-height: 94px;
+  }
+}

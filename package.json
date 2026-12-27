@@ -24,6 +24,7 @@
     "test:tempest:touch": "node tests/tempest-play.mjs --touch",
     "test:endless": "node tests/railway-play.mjs",
     "test:endless:touch": "node tests/railway-play.mjs --touch",
+    "test:workshop": "node tests/workshop-play.mjs && node tests/workshop-play.mjs --touch",
     "test:lantern": "node tests/lantern-play.mjs && node tests/lantern-play.mjs --touch",
     "test:lantern:battle": "node tests/lantern-battle.mjs && node tests/lantern-battle.mjs --touch",
     "test:loadout": "node tests/loadout-play.mjs && node tests/loadout-play.mjs --touch",
@@ -121,7 +122,7 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "末日列车 · 无尽铁道 · Android 与离线网页版",
   "engines": {
     "node": ">=20.10"

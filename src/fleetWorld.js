@@ -1,3 +1,4 @@
+import { TextureLoader, SRGBColorSpace } from 'three'
 import { giantCamera, puppet, impactPoint } from './cataclysm/puppet.js'
 import { sightWindow } from './cataclysm/framing.js'
 import { StormFx } from './cataclysm/effects.js'
@@ -31,13 +32,18 @@ function turntable(parent) {
   const root = group(parent),
     b = new Batch(),
     l = new Batch()
-  b.box(0x162636, 0, -0.8, 0, 90, 0.16, 90)
+  const grid = new Batch()
+  grid.box(0x162636, 0, -0.8, 0, 90, 0.16, 90)
   for (let i = -14; i <= 14; i++) {
-    b.box(0x233d4d, i * 1.6, -0.71, 0, 0.022, 0.02, 55)
-    b.box(0x233d4d, 0, -0.71, i * 1.6, 55, 0.02, 0.022)
+    grid.box(0x233d4d, i * 1.6, -0.71, 0, 0.022, 0.02, 55)
+    grid.box(0x233d4d, 0, -0.71, i * 1.6, 55, 0.02, 0.022)
   }
+  root.userData.rangeGrid = grid.build()
+  root.add(root.userData.rangeGrid)
+  b.shade(0, 0, 6.3, 6.3, -0.714, 0.95).shade(0, 0, 5.4, 5.4, -0.712, 0.92)
   b.cyl(0x1d2b37, 0, -0.35, 0, 4.22, 4.42, 0.65, 48)
   l.cyl(0x6ab5bb, 0, -0.32, 0, 4.38, 4.38, 0.071, 48)
+  b.cyl(0xb07645, 0, -0.119, 0, 4.23, 4.31, 0.07, 48)
   b.cyl(0x566776, 0, -0.042, 0, 4.09, 4.21, 0.072, 48)
   b.cyl(0x243849, 0, 0.001, 0, 3.98, 3.98, 0.034, 48)
   for (let j = 0; j < 52; j++) {
@@ -53,6 +59,7 @@ function turntable(parent) {
     b.box(0x687785, 0, 0.12, i * 0.9, 6.83, 0.08, 0.15)
     l.box(0x79d1d1, 0, 0.086, i * 1.44, 6.21, 0.023, 0.024)
   }
+  b.shade(0, 0, 3.98, 1.94, 0.18, 0.76)
   root.add(b.build(), l.build('light'))
   return root
 }
@@ -196,6 +203,11 @@ export class FleetWorld {
     if ((arena || run) && this.needBuild) this.rebuild()
     this.rail.visible = arena
     this.pad.visible = workshop || range
+    this.pad.userData.rangeGrid.visible = range
+    if (workshop && !this.hall) {
+      this.hall = new TextureLoader().load($('#roundhouse').dataset.src)
+      this.hall.colorSpace = SRGBColorSpace
+    }
     $('#marks').hidden = !arena
     $('#numbers').hidden = !arena && !run
     if (switched) {
@@ -288,6 +300,18 @@ export class FleetWorld {
       const screen = $('.fFocus')?.getBoundingClientRect()
       this.box = screen?.width && screen.height ? screen : { width: v.w, height: v.h, left: 0, top: 0 }
       const r = this.box
+      if (workshop) {
+        // The renderer spans the whole game. Map just the visible preview
+        // rectangle onto the 3:2 painting, with a centred cover crop.
+        const bay = $('.fPreview').getBoundingClientRect()
+        const w = Math.max(bay.width, bay.height * 1.5, 1)
+        const h = w / 1.5
+        this.hall.repeat.set(v.w / w, v.h / h)
+        this.hall.offset.set(
+          0.5 - (bay.left + bay.width / 2) / w,
+          0.5 - (v.h - bay.bottom + bay.height / 2) / h,
+        )
+      }
       const aim = $('.fArena.ct-combat .ct-aim')
       this.sight = aim
         ? sightWindow(r, aim.getBoundingClientRect(), $('.ct-drift')?.getBoundingClientRect(), v.w, v.h)
@@ -300,10 +324,14 @@ export class FleetWorld {
     if (this.range) return this.range.aim(r, f)
     if (workshop) {
       const tall = [...this.model.towers.values()].some((t) => t.id === 'arc')
-      const y = (this.model.id === 'engine' ? 2.6 : 1.84) + (tall ? 0.36 : 0)
+      const engine = this.model.id === 'engine'
+      const y = (engine ? 2.23 : 1.67) + (tall ? 0.36 : 0)
       const a = this.angle + (this.still ? 0 : Math.sin(v.clock * 0.47) * 0.083)
-      const span = this.model.id === 'engine' ? 10.6 : 8.7
-      const d = Math.max(9, f * Math.max(span / r.width, (tall ? 7.46 : 6.43) / r.height))
+      // Leave room for the rotation controls even when viewing the
+      // locomotive end-on on a short phone.
+      const span = engine ? 11.35 : 9.4
+      const height = engine ? 7.78 : tall ? 7.6 : 6.96
+      const d = Math.max(9, f * Math.max(span / r.width, height / r.height))
       v.aim(0, y, 0, d * 0.912 * Math.sin(a), d * 0.41, d * 0.912 * Math.cos(a))
     } else {
       const narrow = r.width < r.height * 1.08
@@ -732,9 +760,19 @@ export class FleetWorld {
         t.yaw.rotation.y = t.angle * 0.44 + (this.still ? 0 : Math.sin(v.clock * 0.5 + t.angle) * 0.24)
       }
     }
-    v.draw(dt)
+    // Other views animate a shared Color, so the painting is bound only
+    // for this garage frame, including after a switch to the firing range.
+    if (this.page !== 'garage' || !this.hall.image) return v.draw(dt)
+    const sky = v.scene.background
+    v.scene.background = this.hall
+    try {
+      v.draw(dt)
+    } finally {
+      v.scene.background = sky
+    }
   }
   destroy() {
+    this.hall?.dispose()
     this.chase?.destroy()
     this.stormFx.clear()
     this.giant?.dispose()
