@@ -33,43 +33,43 @@ function turntable(parent) {
     b = new Batch(),
     l = new Batch()
   const grid = new Batch()
-  grid.box(0x162636, 0, -0.8, 0, 90, 0.16, 90)
+  grid.box(0xc6af9b, 0, -0.8, 0, 90, 0.16, 90)
   for (let i = -14; i <= 14; i++) {
-    grid.box(0x233d4d, i * 1.6, -0.71, 0, 0.022, 0.02, 55)
-    grid.box(0x233d4d, 0, -0.71, i * 1.6, 55, 0.02, 0.022)
+    grid.box(0xe1d0b8, i * 1.6, -0.71, 0, 0.022, 0.02, 55)
+    grid.box(0xe1d0b8, 0, -0.71, i * 1.6, 55, 0.02, 0.022)
   }
   root.userData.rangeGrid = grid.build()
   root.add(root.userData.rangeGrid)
   b.shade(0, 0, 6.3, 6.3, -0.714, 0.95).shade(0, 0, 5.4, 5.4, -0.712, 0.92)
-  b.cyl(0x1d2b37, 0, -0.35, 0, 4.22, 4.42, 0.65, 48)
-  l.cyl(0x6ab5bb, 0, -0.32, 0, 4.38, 4.38, 0.071, 48)
-  b.cyl(0xb07645, 0, -0.119, 0, 4.23, 4.31, 0.07, 48)
-  b.cyl(0x566776, 0, -0.042, 0, 4.09, 4.21, 0.072, 48)
-  b.cyl(0x243849, 0, 0.001, 0, 3.98, 3.98, 0.034, 48)
+  b.cyl(0x644942, 0, -0.35, 0, 4.22, 4.42, 0.65, 48)
+  l.cyl(0xffb55b, 0, -0.32, 0, 4.38, 4.38, 0.071, 48)
+  b.cyl(0xf7d59f, 0, -0.119, 0, 4.23, 4.31, 0.07, 48)
+  b.cyl(0xc45a36, 0, -0.042, 0, 4.09, 4.21, 0.072, 48)
+  b.cyl(0xefe4d5, 0, 0.001, 0, 3.98, 3.98, 0.034, 48)
   for (let j = 0; j < 52; j++) {
     const a = (j * PI) / 26,
       x = Math.sin(a),
       z = Math.cos(a)
     const lit = j % 13 < 3
-    ;(lit ? l : b).box(lit ? 0xffcd6e : 0x586776, x * 3.794, 0.03, z * 3.794, 0.34, 0.02, 0.083, 0, a)
-    b.cyl(0x1c2a3c, x * 3.55, 0.03, z * 3.55, 0.05, 0.05, 0.08, 6)
+    ;(lit ? l : b).box(lit ? 0xffa044 : 0xaa7550, x * 3.794, 0.03, z * 3.794, 0.34, 0.02, 0.083, 0, a)
+    b.cyl(0x76544a, x * 3.55, 0.03, z * 3.55, 0.05, 0.05, 0.08, 6)
   }
-  for (let i = -5; i <= 5; i++) b.box(0x172636, i * 0.57, 0.063, 0, 0.28, 0.09, 2.77)
+  for (let i = -5; i <= 5; i++) b.box(0x68504a, i * 0.57, 0.063, 0, 0.28, 0.09, 2.77)
   for (const i of [-1, 1]) {
-    b.box(0x687785, 0, 0.12, i * 0.9, 6.83, 0.08, 0.15)
-    l.box(0x79d1d1, 0, 0.086, i * 1.44, 6.21, 0.023, 0.024)
+    b.box(0xc79053, 0, 0.12, i * 0.9, 6.83, 0.08, 0.15)
+    l.box(0xfc904c, 0, 0.086, i * 1.44, 6.21, 0.023, 0.024)
   }
   b.shade(0, 0, 3.98, 1.94, 0.18, 0.76)
   root.add(b.build(), l.build('light'))
   return root
 }
 const garageLight = {
-  sky: 0xe9f9ff,
-  ground: 0xcfbbca,
-  light: 0xffe6c6,
-  mist: 0x132537,
-  sun: 2.26,
-  ambient: 1.75,
+  sky: 0xfff9e9,
+  ground: 0xe5c6b0,
+  light: 0xffeed7,
+  mist: 0xfff0d9,
+  sun: 2.51,
+  ambient: 1.98,
 }
 export function drawVolley(world, { t, cluster }) {
   const v = world.view,
@@ -125,6 +125,10 @@ function hitNumber(world, { t, cluster }) {
   world.lastNumber = v.clock
 }
 
+const routeLighting = [null, 'wind', 'lake', 'rust', 'marsh']
+const routeBed = [null, 'port', 'lake', 'dunes', 'marsh']
+const oldBed = ['dunes', 'wind', 'hive', 'lake', 'marsh', 'forge', 'dunes', 'city']
+
 export class FleetWorld {
   constructor(battle, orbit) {
     this.orbit = orbit
@@ -156,23 +160,39 @@ export class FleetWorld {
     this.needBuild = false
   }
   theme() {
+    const to = this.battle.leg?.to
+    const realm = Math.floor(to / 8)
+    // Weather, enemies and combat modifiers still use the actual leg.
+    const route = routeLighting[realm]
     const key = this.cabin
       ? 'room' + this.cabin.room
       : this.page === 'garage' || this.page === 'range'
         ? 'garage'
         : this.battle.ride?.storm?.id === 0 && [2, 4].includes(this.battle.ride.chapter)
           ? 'storm'
-          : this.battle.region
-    if (this.lighting === key) return
+          : route || this.battle.region
+    const ground = key === 'storm' ? key : oldBed[to] || routeBed[realm] || key
+    const skyline = to !== undefined && key !== 'storm'
+    if (
+      this.lighting === key &&
+      (this.cabin || key === 'garage' || (this.ground === ground && this.skyline === skyline))
+    )
+      return
     this.lighting = key
     const v = this.view,
       workshop = key === 'garage',
       data = this.cabin?.light || (workshop ? garageLight : routes[key === 'storm' ? 'wind' : key])
-    if (!workshop && !this.cabin && this.biome !== key) {
+    if (
+      !workshop &&
+      !this.cabin &&
+      (this.biome !== key || this.ground !== ground || this.skyline !== skyline)
+    ) {
+      this.ground = ground
+      this.skyline = skyline
       this.tiles?.forEach(removeScenery)
       this.biome = key
-      this.tiles = corridor(this.rail, key, 39017)
-      if (key === 'city')
+      this.tiles = corridor(this.rail, ground, 39017, skyline)
+      if (key === 'city' && !skyline)
         this.tiles.forEach((tile) => {
           tile.userData.windows.visible = true
         })
@@ -302,10 +322,11 @@ export class FleetWorld {
       const r = this.box
       if (workshop) {
         // The renderer spans the whole game. Map just the visible preview
-        // rectangle onto the 3:2 painting, with a centred cover crop.
+        // rectangle onto the 16:9 painting, with a centred cover crop.
         const bay = $('.fPreview').getBoundingClientRect()
-        const w = Math.max(bay.width, bay.height * 1.5, 1)
-        const h = w / 1.5
+        const ratio = 16 / 9
+        const w = Math.max(bay.width, bay.height * ratio, 1)
+        const h = w / ratio
         this.hall.repeat.set(v.w / w, v.h / h)
         this.hall.offset.set(
           0.5 - (bay.left + bay.width / 2) / w,
@@ -349,8 +370,11 @@ export class FleetWorld {
           ? 0
           : (this.still ? 1 : ease(clamp((b.time - 5.2) * 1.8, 0, 1))) *
             (this.sunDown === null ? 1 : 1 - ease(clamp((b.time - this.sunDown) * 0.9, 0, 1)))
-      const a = narrow ? 1.14 - 0.22 * scene : 0.347 - 0.19 * scene,
-        pitch = narrow ? 0.75 - 0.13 * scene : 0.61 - 0.15 * scene
+      // Keep the far edge of the route below the top controls for short
+      // trains. The giant and the hidden sun have their own full framing.
+      const vista = !b.leg || boss || b.ride?.storm || this.orbit.lens ? 0 : clamp((7 - n) / 4, 0, 1)
+      const a = narrow ? 1.14 - 0.22 * scene - 0.31 * vista : 0.347 - 0.19 * scene,
+        pitch = narrow ? 0.75 - 0.13 * scene - 0.24 * vista : 0.61 - 0.15 * scene - 0.245 * vista
       const extra = this.station.coupled || 0
       const length = n + extra
       const side = narrow ? Math.max(16.6, 10 + length * 1.72) : Math.max(25, 7 + length * 5.31)
@@ -362,7 +386,7 @@ export class FleetWorld {
         v,
         n,
         0.6 - extra * 2.26,
-        1.04 + scene * 1.04,
+        1.04 + scene * 1.04 + vista * 1.23,
         -0.35 - scene * 2.35,
         Math.sin(a) * Math.cos(pitch) * dist,
         Math.sin(pitch) * dist,
@@ -465,28 +489,36 @@ export class FleetWorld {
       const p = v.project(e.x, e.y, e.z)
       this.targetScreen.set(e.id, p)
       v.stamp(el, e.x, e.y + 1.6 * def.size, e.z)
+      // Flanking couriers can enter just outside a portrait camera. Keep
+      // the objective readable without moving its model or hit target.
+      if (e.courier && !b.voyage?.missed && !el.hidden) {
+        el.style.left = clamp(parseFloat(el.style.left), 36, v.w - 36).toFixed(1) + 'px'
+      }
       el.firstChild.style.transform = 'scaleX(' + clamp(e.hp / e.max, 0, 1) + ')'
       el.classList.toggle('chosen', b.focus === e.id)
+      el.classList.toggle('courier', e.courier && !b.voyage?.missed)
       el.classList.toggle('large', e.kind === 'queen')
       el.classList.toggle('charged', e.mark)
       el.classList.toggle('cold', e.slow > 0)
       el.classList.toggle('hot', e.burn > 0 || e.embers.length > 0)
       const text =
-        e.special === 'titan'
-          ? e.mark
-            ? '蓄力 · 主炮打断'
-            : e.exposed
-              ? '装甲击穿 +18%'
-              : '铁脊巨兽'
-          : e.warden || e.wing
-            ? spinSun(b, e, m, this.still)
-            : boss
-              ? animateBoss(b, e, m, this.still)
-              : b.focus === e.id
-                ? '集火 +22%'
-                : e.exposed > 0
-                  ? '破绽 +18%'
-                  : ''
+        e.courier && !b.voyage?.missed
+          ? '◆ 邮袋'
+          : e.special === 'titan'
+            ? e.mark
+              ? '蓄力 · 主炮打断'
+              : e.exposed
+                ? '装甲击穿 +18%'
+                : '铁脊巨兽'
+            : e.warden || e.wing
+              ? spinSun(b, e, m, this.still)
+              : boss
+                ? animateBoss(b, e, m, this.still)
+                : b.focus === e.id
+                  ? '集火 +22%'
+                  : e.exposed > 0
+                    ? '破绽 +18%'
+                    : ''
       if (el.lastChild.textContent !== text) el.lastChild.textContent = text
     }
     if (this.still || !dt) return
@@ -732,7 +764,7 @@ export class FleetWorld {
       v.odometer = this.scroll
       const len = TILE * this.tiles.length
       this.tiles.forEach((tile, i) => {
-        if (tile.userData.beacon) tile.userData.beacon.rotation.y = this.battle.time * 1.24
+        if (tile.userData.beacon && !this.still) tile.userData.beacon.rotation.y = this.battle.time * 1.24
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
       })
       if (delta && !this.still) {

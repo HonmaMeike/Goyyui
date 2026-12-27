@@ -4,6 +4,7 @@ import { play } from './play.mjs'
 import { gearTickets } from '../src/fleetGear.js'
 import { validFleet } from '../src/fleetSave.js'
 import { stats } from '../src/fleetState.js'
+import { allowedGuns } from '../src/loadout.js'
 const { browser, p, dir, errors, touch, ui, wait, select, state, key } = await play()
 const root = 'http://127.0.0.1/?inspect'
 const cmd = (name, id, from = '') =>
@@ -36,10 +37,11 @@ try {
   const before = await profile()
   await snap('board')
   for (const [mode, title] of [
-    ['gun', '点炮位装配'],
+    ['gun', '蜂群机炮 · 仅限铁壁战车'],
     ['crew', '请选择新岗位'],
   ]) {
     await select('.htAdvise summary')
+    if (mode === 'gun') assert.match(await p.locator('.htAdvise').innerText(), /已装配 · 仅限铁壁战车/)
     await ht('Suggest', mode)
     await modal('order')
     assert((await p.locator('.rgToolsHead').innerText()).includes(title))
@@ -151,7 +153,13 @@ try {
   await snap('rig')
   await cmd('rigGun')
   await modal('gun')
-  assert((await p.locator('.rigDelta').count()) >= 2)
+  const now = await profile()
+  const options = allowedGuns('guard')
+  const fitted = now.cars.find((c) => c.id === 'guard').mounts[0].gun
+  const grid = p.locator('.fGunGrid [data-pool="gun"]')
+  assert.deepEqual(await grid.evaluateAll((nodes) => nodes.map((e) => e.dataset.id)), options)
+  assert.equal(await p.locator('.fGunGrid [aria-pressed=true]').getAttribute('data-id'), fitted)
+  assert.equal(await p.locator('.rigDelta').count(), options.filter((g) => now.lab[g] && g !== fitted).length)
   await cmd('close')
   await cmd('rigOrder')
   await modal('order')

@@ -78,12 +78,14 @@ try {
     'Rail.html',
     'Crew-80.html',
     'Giants.html',
+    'Railway.pdf',
     '试玩说明.html',
     '-d',
     dir,
   ])
   for (const page of ['Rail.html', 'Crew-80.html'])
     assert((await readFile(join(dir, page))).equals(await readFile(join('dist', page))))
+  assert((await readFile(join(dir, 'Railway.pdf'))).equals(await readFile('docs/preview/meridian-rails.pdf')))
   browser = await engines[engine].launch(options)
   note(engine + ' ' + browser.version() + ' offline ZIP ' + hash)
   p = await clean(1132, 700)
@@ -100,6 +102,9 @@ try {
   assert.equal(await p.locator('.index a[href^="Giants.html#"]').count(), 6)
   assert.equal(await p.locator('.first a').count(), 3)
   const lookup = p.getByRole('searchbox', { name: '搜索手册' })
+  assert.equal(await p.locator('.cover a[href="Railway.pdf"]').count(), 1)
+  await lookup.fill('重置存档')
+  assert.match(await p.locator('#results').innerText(), /重置存档/)
   await lookup.fill('双重封锁 50%')
   assert.equal(await p.locator('#results a').first().getAttribute('href'), '#深渊复战与战利品')
   await lookup.press('Enter')
@@ -159,6 +164,7 @@ try {
   const net = '[data-ui="network"].st-dock'
   await p.waitForFunction(() => document.querySelector('#st-world')?.width > 320)
   assert(!(await p.locator('.st-still').count()))
+  await text(net, /世界地图.*中央车站 · 1\/40/)
   await screen('station')
   await ui('st-storm')
   await text('.ct-hero h2', /裂地重装者/)
@@ -227,7 +233,8 @@ try {
   await p.reload()
   await text('[data-ui="homeCar"]', /车厢生活/)
   note('Gift, reply, companion support, seat switch, dorm layout and undo/redo from disk')
-  await ui('network')
+  await ck(net)
+  await game('netRealm', 0)
   await game('netStation', 1)
   await game('netGo')
   await p.locator('[data-f=netReply][data-id="1"]').waitFor({ state: 'visible', timeout: 85000 })
@@ -239,22 +246,26 @@ try {
   await p.locator('[data-f=netReply][data-id="1"]').waitFor({ state: 'visible', timeout: 85000 })
   await game('netReply', 1)
   await game('speed')
-  await p.locator('#fResult.nwArrival').waitFor({ state: 'visible', timeout: 125000 })
+  await p.locator('#fResult.nwArrival').waitFor({ state: 'visible', timeout: 265000 })
   await screen('rescue')
   await p.reload()
-  await text(net, /幸存者都市 · 2\/8/)
+  await text(net, /世界地图.*幸存者都市 · 2\/40/)
   note('Offline signal preserved after reload, rescue choice and arrival at survivor city')
-  await ui('network')
+  await ck(net)
+  await game('netRealm', 0)
   await game('htBoard')
   await game('htTactic', 1)
   await game('htStart')
   await game('htSpeed')
   note('Started a pursuit in ' + engine)
-  await p.getByText('追猎成功', { exact: true }).waitFor({ state: 'visible', timeout: 270000 })
+  await p.getByText('追猎成功', { exact: true }).waitFor({ state: 'visible', timeout: 360000 })
   await screen('win')
   await game('htGarage')
+  await text('.rigSlots > b', /铁壁战车/)
+  assert.equal(await p.locator('.rigSlots [aria-pressed="true"]').getAttribute('data-id'), '0')
   await game('rigPath', 2)
   await game('rigPart', 0)
+  assert.equal(await p.locator('[data-f="rigPart"][data-id="0"]').getAttribute('aria-pressed'), 'true')
   await screen('part')
   await p.reload()
   assert.match(await p.locator(net).getAttribute('aria-label'), /1 \/ 6/)
@@ -281,6 +292,7 @@ try {
   await p.context().close()
   p = await clean(390, 844)
   await p.goto(home)
+  await text(net, /世界地图.*中央车站 · 1\/40/)
   assert.match(await p.locator(net).getAttribute('aria-label'), /0 \/ 6/)
   await ui('log-rail')
   const [picker] = await Promise.all([p.waitForEvent('filechooser'), ui('import-rail')])
@@ -291,7 +303,7 @@ try {
   await p.locator('.saveStatus.confirmed').waitFor()
   await p.reload()
   assert.match(await p.locator(net).getAttribute('aria-label'), /1 \/ 6/)
-  await text(net, /幸存者都市 · 2\/8/)
+  await text(net, /世界地图.*幸存者都市 · 2\/40/)
   const after = JSON.parse(await readFile(await (await grab()).path(), 'utf8')).fleet.run.data
   for (const k of [
     'network',

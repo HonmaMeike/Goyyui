@@ -421,4 +421,7 @@ export const lineIndex = (id) => Math.floor(id / 8)
 export const personBonus = (p, copies = 1) =>
   12 + p.rank * 6 + Math.round(Math.sqrt(Math.max(0, copies - 1)) * 6)
 export const affinity = 30
+export const gradeGuide =
+  grades.map((g, rank) => `${g} ${100 + personBonus({ rank })}%`).join('、') +
+  `，专长匹配再加 ${affinity} 个百分点。`
 export const exchangeCost = (p) => [12, 40, 120][p.rank]

@@ -6,7 +6,7 @@
   --st-gap: clamp(6px, 1.18vh, 15px);
   --st-night: linear-gradient(145deg, #213653ec, #121d34ee 75%);
   --st-line: #819bc680;
-  --st-shadow: inset 0 1px 4px #bddeff2c, 0 5px 18px #030b2194, 0 1px 2px #0007;
+  --st-shadow: inset 0 1px 4px rgba(var(--paint-milk-rgb), 0.173), 0 5px 18px #030b2194, 0 1px 2px #0007;
   --st-face: clamp(36px, 5.8vh, 53px);
 }
 #library .mast {
@@ -157,7 +157,7 @@
 }
 .st-numbers svg:last-child,
 .st-port .st-dock:nth-child(2) svg {
-  color: #97ebff;
+  color: var(--paint-glow);
 }
 .st-name {
   position: absolute;
@@ -230,7 +230,7 @@
 }
 .st-dock small {
   font-size: clamp(10px, 0.68vw, 13px);
-  color: #adcbe8;
+  color: var(--paint-glow);
   font-weight: 650;
 }
 .st-starboard .st-dock:first-child {
@@ -238,7 +238,7 @@
   background: linear-gradient(145deg, #a34734eb, #582633f5);
 }
 .st-starboard .st-dock:nth-child(2) svg {
-  color: #86ebd4;
+  color: var(--paint-wash);
 }
 .st-starboard .st-dock:nth-child(3) svg {
   color: #ff986c;
@@ -287,7 +287,7 @@
 .st-chevron {
   width: 41px;
   height: 40px;
-  color: #92eeff;
+  color: var(--paint-glow);
 }
 .st-controls,
 .st-row {
@@ -304,8 +304,8 @@
 }
 .st-controls .st-work {
   background: linear-gradient(175deg, #34557d, #162941 77%);
-  border-color: #9cc8f2;
-  color: #effaff;
+  border-color: var(--paint-glow);
+  color: var(--paint-paper);
 }
 .st-controls .st-depart,
 .st-row button:last-child {
@@ -400,7 +400,7 @@
 }
 .st-drawer header span,
 .st-pair span {
-  color: #c0d9ef;
+  color: var(--paint-glow);
   font-size: 0.92em;
 }
 .st-drawer header span {
@@ -449,7 +449,7 @@
   scrollbar-width: thin;
   touch-action: pan-x;
   padding: 1px 0 3px;
-  scrollbar-color: #66819e #0a182d;
+  scrollbar-color: var(--paint-hot) #0a182d;
 }
 .st-order button {
   flex: 1;
@@ -460,7 +460,7 @@
   border: 1px solid #8cabd83f;
   border-radius: 10px;
   background: #132038;
-  color: #d4e5f5;
+  color: var(--paint-milk);
   padding: 4px 5px;
   gap: 3px;
   font-size: 13px;
@@ -492,7 +492,8 @@
   left: 5px;
   width: 8px;
   height: 12px;
-  background: radial-gradient(circle at 2px 2px, #ddedffb0 1px, transparent 1.5px) 0 0/4px 4px;
+  background: radial-gradient(circle at 2px 2px, rgba(var(--paint-milk-rgb), 0.69) 1px, transparent 1.5px) 0
+    0/4px 4px;
 }
 .st-order button.st-drag {
   opacity: 0.53;
@@ -501,7 +502,7 @@
   cursor: grabbing;
 }
 .st-order button.st-hover {
-  border-color: #70ffe1;
+  border-color: var(--paint-wash);
 }
 .st-order .geArt,
 .st-order .ar-unit {
@@ -1130,7 +1131,7 @@
   font-weight: 600;
   font-style: normal;
   font-size: clamp(11px, 0.92vw, 15px);
-  color: #b8deef;
+  color: var(--paint-glow);
   padding-top: 1px;
   text-align: left;
 }
@@ -1170,15 +1171,15 @@
   position: absolute;
   right: 8px;
   top: -9px;
-  background: #145450;
-  color: #baffda;
+  background: var(--paint-action);
+  color: var(--paint-milk);
   font: 800 11px/1.35 sans-serif;
   font-style: normal;
   letter-spacing: 0.04em;
   padding: 2px 7px;
-  border: 1px solid #79fbc8;
+  border: 1px solid var(--paint-wash);
   border-radius: 10px;
-  box-shadow: 0 3px 5px #021c31a3;
+  box-shadow: 0 3px 5px rgba(var(--paint-deep-rgb), 0.639);
   text-shadow: none;
 }
 

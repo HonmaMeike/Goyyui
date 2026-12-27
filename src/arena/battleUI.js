@@ -103,9 +103,13 @@ export class Dashboard {
   size(stage) {
     const n = this.el.querySelector('.ar-aim') || this.top
     const top = n.getBoundingClientRect().bottom
+    this.lockedTarget = -1
     this.topEdge = top
     this.footEdge = this.foot.getBoundingClientRect().top
-    stage.bounds = { top, bottom: innerHeight - this.footEdge }
+    // Reserve the warning line even when the prompt is hidden,
+    // so the reticle and boss stay clear without zooming between warnings.
+    const gutter = Math.min(32, innerHeight * 0.08)
+    stage.bounds = { top: top + gutter, bottom: innerHeight - this.footEdge }
     this.danger.style.top = top + 7 + 'px'
   }
   signal(m, text) {
@@ -129,6 +133,7 @@ export class Dashboard {
     fill(this.hull, u.hp[0] / u.max[0])
     field(this.points, ring ? count(u.damage) : protection(v) + '%')
     this.el.classList.toggle('ar-urgent', m.left <= 10)
+    this.el.classList.toggle('ar-weak', u.hp[0] < u.max[0] * 0.35)
     let info = this.until > m.t ? this.note : '',
       style = ''
     if (ring) {
@@ -157,11 +162,18 @@ export class Dashboard {
     } else {
       for (const [i, button] of this.targets.entries()) {
         const left = v.hp[i]
-        pressed(button, u.focus === i)
+        pressed(button, !!left && u.focus === i)
         if (button.disabled !== !left) button.disabled = !left
         const percent = Math.ceil((left / v.max[i]) * 100)
         field(button.querySelector('small'), left ? percent + '%' + (v.ward[i] ? ' ◈' : '') : '已毁')
         fill(button.querySelector('i'), left / v.max[i])
+      }
+      // Bring a target picked on the track or by number into the visible
+      // strip once. Do not move the strip under a finger during auto fire.
+      const locked = u.locked ? u.focus : -1
+      if (locked !== this.lockedTarget) {
+        this.lockedTarget = locked
+        this.targets[locked]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       }
       for (const [j, g] of this.shield.entries()) fill(g, u.hp[j + 1] / u.max[j + 1])
       const pos = stage.project(u.focus)

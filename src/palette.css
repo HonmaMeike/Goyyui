@@ -1,0 +1,131 @@
+/* The three finishes share the same ink and surface contrast hierarchy.
+   Timing windows, rarity marks, alarms and painted scenery keep their own colours. */
+:root {
+  --paint-ink-rgb: 81, 37, 25;
+  --paint-ink: rgb(var(--paint-ink-rgb));
+  --paint-soft: #784632;
+  --paint-deep-rgb: 64, 30, 23;
+  --paint-deep: rgb(var(--paint-deep-rgb));
+  --paint-base-rgb: 100, 39, 24;
+  --paint-base: rgb(var(--paint-base-rgb));
+  --paint-dark-rgb: 169, 38, 7;
+  --paint-dark: rgb(var(--paint-dark-rgb));
+  --paint-action-rgb: 192, 51, 5;
+  --paint-action: rgb(var(--paint-action-rgb));
+  --paint-face-rgb: 217, 58, 3;
+  --paint-face: rgb(var(--paint-face-rgb));
+  --paint-light-rgb: 250, 104, 32;
+  --paint-light: rgb(var(--paint-light-rgb));
+  --paint-hot-rgb: 255, 142, 59;
+  --paint-hot: rgb(var(--paint-hot-rgb));
+  --paint-edge-rgb: 231, 161, 105;
+  --paint-edge: rgb(var(--paint-edge-rgb));
+  --paint-stripe-rgb: 255, 189, 121;
+  --paint-stripe: rgb(var(--paint-stripe-rgb));
+  --paint-wash-rgb: 255, 219, 182;
+  --paint-wash: rgb(var(--paint-wash-rgb));
+  --paint-glow-rgb: 255, 239, 217;
+  --paint-glow: rgb(var(--paint-glow-rgb));
+  --paint-milk-rgb: 255, 246, 236;
+  --paint-milk: rgb(var(--paint-milk-rgb));
+  --paint-paper-rgb: 255, 254, 250;
+  --paint-paper: rgb(var(--paint-paper-rgb));
+}
+:root[data-livery='orchid'] {
+  --paint-ink-rgb: 66, 36, 66;
+  --paint-ink: rgb(var(--paint-ink-rgb));
+  --paint-soft: #6d4674;
+  --paint-deep-rgb: 53, 30, 69;
+  --paint-deep: rgb(var(--paint-deep-rgb));
+  --paint-base-rgb: 80, 32, 98;
+  --paint-base: rgb(var(--paint-base-rgb));
+  --paint-dark-rgb: 103, 32, 133;
+  --paint-dark: rgb(var(--paint-dark-rgb));
+  --paint-action-rgb: 136, 44, 190;
+  --paint-action: rgb(var(--paint-action-rgb));
+  --paint-face-rgb: 166, 54, 214;
+  --paint-face: rgb(var(--paint-face-rgb));
+  --paint-light-rgb: 195, 94, 223;
+  --paint-light: rgb(var(--paint-light-rgb));
+  --paint-hot-rgb: 235, 140, 223;
+  --paint-hot: rgb(var(--paint-hot-rgb));
+  --paint-edge-rgb: 207, 157, 226;
+  --paint-edge: rgb(var(--paint-edge-rgb));
+  --paint-stripe-rgb: 244, 182, 240;
+  --paint-stripe: rgb(var(--paint-stripe-rgb));
+  --paint-wash-rgb: 247, 215, 247;
+  --paint-wash: rgb(var(--paint-wash-rgb));
+  --paint-glow-rgb: 244, 230, 255;
+  --paint-glow: rgb(var(--paint-glow-rgb));
+  --paint-milk-rgb: 255, 242, 255;
+  --paint-milk: rgb(var(--paint-milk-rgb));
+  --paint-paper-rgb: 255, 250, 255;
+  --paint-paper: rgb(var(--paint-paper-rgb));
+}
+:root[data-livery='carbon'] {
+  --paint-ink-rgb: 51, 44, 43;
+  --paint-ink: rgb(var(--paint-ink-rgb));
+  --paint-soft: #60534f;
+  --paint-deep-rgb: 40, 31, 32;
+  --paint-deep: rgb(var(--paint-deep-rgb));
+  --paint-base-rgb: 48, 41, 41;
+  --paint-base: rgb(var(--paint-base-rgb));
+  --paint-dark-rgb: 56, 49, 49;
+  --paint-dark: rgb(var(--paint-dark-rgb));
+  --paint-action-rgb: 65, 60, 62;
+  --paint-action: rgb(var(--paint-action-rgb));
+  --paint-face-rgb: 83, 77, 76;
+  --paint-face: rgb(var(--paint-face-rgb));
+  --paint-light-rgb: 141, 127, 123;
+  --paint-light: rgb(var(--paint-light-rgb));
+  --paint-hot-rgb: 228, 162, 96;
+  --paint-hot: rgb(var(--paint-hot-rgb));
+  --paint-edge-rgb: 188, 170, 157;
+  --paint-edge: rgb(var(--paint-edge-rgb));
+  --paint-stripe-rgb: 214, 203, 198;
+  --paint-stripe: rgb(var(--paint-stripe-rgb));
+  --paint-wash-rgb: 231, 223, 220;
+  --paint-wash: rgb(var(--paint-wash-rgb));
+  --paint-glow-rgb: 246, 241, 235;
+  --paint-glow: rgb(var(--paint-glow-rgb));
+  --paint-milk-rgb: 251, 248, 243;
+  --paint-milk: rgb(var(--paint-milk-rgb));
+  --paint-paper-rgb: 255, 253, 251;
+  --paint-paper: rgb(var(--paint-paper-rgb));
+}
+:root {
+  --grade-r: #ced7e5;
+  --grade-r-ink: #293448;
+  --grade-sr: #8042a0;
+  --grade-sr-ink: white;
+  --grade-ssr: #ffbf31;
+  --grade-ssr-ink: #4f2a06;
+  --paint-button: linear-gradient(155deg, var(--paint-face) 20%, var(--paint-action) 70%, var(--paint-dark));
+  --paint-banner: linear-gradient(
+    170deg,
+    var(--paint-light),
+    var(--paint-face) 44%,
+    var(--paint-action) 46%,
+    var(--paint-dark)
+  );
+  --paint-shine: linear-gradient(165deg, #ff8532 2%, #f64f14 43%, #d93508 46%, #ae1d05);
+  --paint-label: #ae2d0b;
+  --paint-pin: #f7a626;
+  --paint-card: linear-gradient(161deg, var(--paint-paper) 10%, var(--paint-glow));
+  --paint-hp: linear-gradient(90deg, #ff8052, #ce2511);
+  --paint-distance: linear-gradient(90deg, #ff7724, #bc3814);
+  --paint-brass: linear-gradient(150deg, #ffe6a0, #ffb942 75%, #ff9e31);
+}
+:root[data-livery='orchid'] {
+  --paint-shine: linear-gradient(165deg, #ff8dca, #cc58d8 43%, #a02cc4 45%, #702390);
+  --paint-label: #8d2477;
+  --paint-pin: #f277a1;
+  --paint-hp: linear-gradient(90deg, #ff91b9, #c41558);
+  --paint-distance: linear-gradient(90deg, #ba92ef, #7225ac);
+}
+:root[data-livery='carbon'] {
+  --paint-shine: linear-gradient(165deg, #966d5a, #59443e 43%, #3d3230 46%, #241d1e);
+  --paint-label: #78331f;
+  --paint-pin: #f89125;
+  --paint-distance: linear-gradient(90deg, #ffda66, #ec7213);
+}

@@ -1,8 +1,11 @@
 import { carArt, carName } from './equipmentArt.js'
+import { showSwitch } from './arrival.js'
 import { types as cannonTypes } from './arena/catalog.js'
 import { fitLabel, ownedCars, trainLimit, availableGun, capacityOf } from './loadout.js'
 import { createCar } from './fleetGear.js'
 import { upgradeLink } from './quickUpgradeUI.js'
+import { crewRating } from './crewPlan.js'
+import { crewPlanEntry } from './crewPlanUI.js'
 import { recordOf, levelOf } from './companions.js'
 import { supportButton } from './supportUI.js'
 import { powerKey, partHud, hazardHud, pursuitTip } from './cataclysm/hud.js'
@@ -67,20 +70,10 @@ import {
 } from './fleetProgress.js'
 import { regionAt, weatherHigh } from './fleetRoutes.js'
 
-const emblems = {
-  coins:
-    '<path fill="#d87922" d="M12 1 22 7v11l-10 5-10-5V7z"/><path fill="#ffdd70" d="m12 0 10 6v10l-10 5-10-5V6z"/><path fill="#f3a332" stroke="#fff1a8" stroke-width="1.25" d="m12 3 7 4v7l-7 4-7-4V7z"/><path fill="#ffe59a" d="m12 6 4 5-4 4-4-4z"/>',
-  stars:
-    '<path fill="#68d9fd" d="m2 9 5-6h10l5 6-10 13z"/><path fill="#b8f9ff" d="m2 9 5-6h10l-2 6z"/><path fill="#4a8ee9" d="M22 9h-7l-3 13Z"/><path fill="#eaffff" d="M7 3h10l-5 5zM2 9h6l4 13z"/><path fill="#fff" d="m19 0 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
-  tickets:
-    '<g transform="rotate(-20 12 12)"><path fill="#d5acff" stroke="#faf2ff" stroke-width="1.25" d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4z"/><path fill="#8643ca" d="m9 7 2 3 3 2-3 1-2 4-1-4-4-1 4-2zM16 6h1v3h-1zm0 5h1v2h-1zm0 4h1v3h-1z"/></g>',
-  medals:
-    '<path fill="#5ed5ca" d="M4 3h16l-2 11-6 8-6-8z"/><path fill="#c5fff3" d="m2 3 10 2 10-2-2 4-8 3-8-3z"/><path fill="#106268" d="m12 8 4 6-4 5-4-5z"/><path fill="#c5fff3" d="m12 10 2 4-2 3-2-3z"/>',
-}
 export function currency(k, n = '', size = 19) {
   if (k === 'vouchers')
-    return `<span class="fCash" data-unit="vouchers">${icon('gear', size)}补给券 ×${n}</span>`
-  return `<span class="fCash" data-unit="${k}" title="${units[k]}"><svg viewBox="0 0 24 24" width="${size}" height="${size}" role="img" aria-label="${units[k]}">${emblems[k]}</svg><b>${n === '' ? '' : compact(n)}</b></span>`
+    return `<span class="fCash" data-unit="vouchers">${icon('vouchers', size)}补给券 ×${n}</span>`
+  return `<span class="fCash" data-unit="${k}" title="${units[k]}">${icon(k, size, units[k])}<b>${n === '' ? '' : compact(n)}</b></span>`
 }
 export const rewardText = (r) =>
   Object.entries(r)
@@ -110,7 +103,7 @@ export const labelGun = (id) =>
 export const navItems = [
   ['fight', 'train', '巡航'],
   ['garage', 'gear', '车库'],
-  ['crew', 'people', '乘务'],
+  ['crew', 'cap', '乘务'],
   ['draw', 'ticket', '招募'],
   ['market', 'shop', '商城'],
   ['cabin', 'cup', '车内'],
@@ -122,10 +115,10 @@ export function shell() {
  <button class="fWallet" data-f="wallet" aria-label="查看货币和获取方式">${Object.keys(units)
    .map((k) => currency(k))
    .join('')}</button>
- <div class="fTopTools">${shortButton('goals', 'award', '远征任务')}${shortButton('settings', 'tune', '设置与存档')}</div>
+ <div class="fTopTools">${shortButton('goals', 'award', '远征任务')}${shortButton('settings', 'settings', '设置与存档')}</div>
  </header>
  <section class="fMain"></section>
- <div class="fDock"><nav class="fNav" aria-label="远征导航">${navItems.map(([id, sym, name]) => `<button data-f="tab" data-id="${id}">${icon(sym, 25)}<span>${name}</span></button>`).join('')}</nav></div>
+ <div class="fDock"><nav class="fNav" aria-label="远征导航">${navItems.map(([id, sym, name], i) => `<button data-f="tab" data-id="${id}" aria-keyshortcuts="${i + 1}">${icon(sym, 25)}<span>${name}</span><kbd aria-hidden="true">${i + 1}</kbd></button>`).join('')}</nav></div>
  <div class="fToast" role="status" hidden></div></div>
  <dialog id="fModal" class="fDialog" aria-labelledby="fTitle"></dialog>
  <input id="fImport" hidden type="file" accept=".json,application/json">`
@@ -184,10 +177,10 @@ export function arena(s, showDuty) {
       <button class="fGlass" data-f="netMap" id="nwEntry" aria-label="荒原铁路"></button>
       <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
     </div>
+    ${lineRadio()}
     <button class="fGlass htEntry" data-f="ride" data-id="park" aria-label="到站停车"></button>
     ${cameraTools()}
   </div>
-  ${lineRadio()}
   ${hazardHud()}
   ${dutyBoard(s, showDuty)}
   <div id="fResult" hidden></div>
@@ -567,6 +560,7 @@ export function rangePage(gun, mod, slow) {
 
 export function filtered(s, f) {
   const active = new Set(posts(s).map((t) => t.person))
+  const scores = f.strength && passengers.map((p) => crewRating(s, p.id).score)
   const state = (p) =>
     s.copies[p.id] ? (active.has(p.id) ? '在岗' : tripOf(s, p.id) ? '外勤' : '待命') : '未招募'
   return passengers
@@ -575,12 +569,16 @@ export function filtered(s, f) {
         matchesPerson(p, f) &&
         (!f.status || f.status === state(p) || (f.status === '已招募' && s.copies[p.id])),
     )
-    .sort((a, b) => Number(!!s.copies[b.id]) - Number(!!s.copies[a.id]))
+    .sort(
+      (a, b) =>
+        Number(!!s.copies[b.id]) - Number(!!s.copies[a.id]) || (scores ? scores[b.id] - scores[a.id] : 0),
+    )
 }
 export function roster(s, f) {
   const tiers = lineCounts(s).reduce((a, c) => a + Math.floor(c / 2), 0)
   return `<div class="fPage fRoster">
   ${blockTitle('乘务图鉴', 'people', `<div class="fInline">${action('pairs', '同乡 ' + tiers, 'people', 'fSmall')}${action('trips', '外勤', 'route', 'fSmall')}${action('staff', '补齐空岗', 'check', 'fSmall fMint')}</div>`)}
+  ${crewPlanEntry(s, f)}
   ${filters(
     f,
     `<select aria-label="按岗位状态" data-by="status">${options(['已招募', '在岗', '待命', '外勤', '未招募'], '全部状态', f.status)}</select>
@@ -617,7 +615,13 @@ export function rosterTiles(s, choices) {
         const status =
           (s.home.lead === p.id ? '⚡ ' : s.mail.includes(p.id) ? '★ ' : '') +
           (badge ? 'Lv.' + levelOf(recordOf(s, p.id)) + ' ' + badge : '')
-        return tile(p, status, 'person', s.copies[p.id] ? 'fHas' : 'fUnseen')
+        return tile(
+          p,
+          status,
+          'person',
+          s.copies[p.id] ? 'fHas' : 'fUnseen',
+          s.copies[p.id] && crewRating(s, p.id).score,
+        )
       })
       .join('') ||
     '<div class="fNothing">没有符合条件的乘客。<button data-f="resetFilter" class="fBtn fSmall">显示全部</button></div>'
@@ -644,6 +648,7 @@ export function recruitPage(s) {
   const ready = s.tickets
   return `<section class="rrRecruit fScroll">
   <div class="rrPlatform">
+   ${showSwitch()}
    <header class="rrHeading"><span>${icon('radio', 19)} 常驻招募　·　全线 80 人</span>
     <h2>下一站，<em>相遇</em></h2></header>
    <div class="rrGuests">

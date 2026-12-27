@@ -5,10 +5,14 @@
   font-display: swap;
 }
 :root {
-  color-scheme: dark;
+  --lt-paper:
+    linear-gradient(130deg, rgba(var(--paint-paper-rgb), 0.65), rgba(var(--paint-glow-rgb), 0.54)),
+    url('asset:rail-parchment.webp');
+  --lt-wood: url('asset:rail-walnut.webp');
+  color-scheme: light;
   --glass: rgba(12, 18, 23, 0.85);
   --edge: rgba(255, 255, 255, 0.2);
-  --ink: #101a20;
+  --ink: var(--paint-deep);
   --accent: #ffba63;
   --safe: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
 }
@@ -37,7 +41,7 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft Yahei', 'Noto Sans CJK SC',
     sans-serif;
-  background: #0c1318;
+  background: #62311f;
   color: white;
   user-select: none;
   touch-action: none;
@@ -159,11 +163,11 @@ h3 {
   height: 42px;
   border-radius: 50%;
   border: 1px solid #fff6;
-  background: #09131866;
+  background: rgba(var(--paint-deep-rgb), 0.4);
   backdrop-filter: blur(10px);
 }
 .tool:hover {
-  background-color: #0b1b25bb;
+  background-color: rgba(var(--paint-deep-rgb), 0.733);
   color: white;
 }
 .primary,
@@ -228,7 +232,7 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #04101991;
+  background: rgba(var(--paint-deep-rgb), 0.569);
   z-index: 10;
   backdrop-filter: blur(7px);
   padding: 16px;
@@ -272,7 +276,7 @@ h3 {
 .tiplist p,
 .option span {
   font-size: 14px;
-  color: #d4dfe0;
+  color: var(--paint-glow);
   line-height: 1.75;
 }
 .tiplist {
@@ -360,7 +364,7 @@ h3 {
 }
 .result div {
   text-align: center;
-  color: #d9e5e8;
+  color: var(--paint-milk);
   font-size: 13px;
 }
 .result b {
@@ -442,8 +446,8 @@ button.mark:not(:disabled):active {
   background: #4c3822;
 }
 .reward.rescue {
-  color: #a5fbd9;
-  border-color: #7dfbcf;
+  color: var(--paint-glow);
+  border-color: var(--paint-wash);
 }
 @keyframes float {
   50% {
@@ -468,7 +472,7 @@ button.mark:not(:disabled):active {
   transition: transform 0.15s;
 }
 .enemyhp.frost i {
-  background: #8de7ff;
+  background: var(--paint-glow);
 }
 .healthbox,
 .railRoute,
@@ -544,7 +548,7 @@ button.mark:not(:disabled):active {
   color: var(--accent);
 }
 .stores span:last-child svg {
-  color: #9ff0d6;
+  color: var(--paint-glow);
 }
 .railRoute {
   top: var(--safe);

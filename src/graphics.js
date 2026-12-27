@@ -12,7 +12,7 @@ export function deviceDetail() {
 }
 export function changeDetail(view, detail) {
   if (!Object.hasOwn(modes, detail)) return false
-  view.setDetail(detail)
+  view?.setDetail(detail)
   try {
     localStorage.setItem(key, detail)
     return true
@@ -28,7 +28,7 @@ export function pictureSettings(view) {
         sharp: '提高分辨率上限，保留弹道与粒子',
         lite: '降低分辨率，关闭阴影并减少粒子',
       }[view.detail]
-  return `<section class="rigGraphics">
+  return `<section class="rigGraphics" role="group" aria-label="画质">
   <span>画质</span>${Object.entries(modes)
     .map(
       ([v, label]) =>

@@ -1,3 +1,4 @@
+import { realms } from './meridian.js'
 import { chart, intercept } from './itinerary.js'
 import { beginLine, nextLeg } from './line.js'
 import { audio } from './audio.js'
@@ -5,6 +6,8 @@ import { travel } from './fleetState.js'
 import { depart } from './fleetHunt.js'
 import {
   stations,
+  hasBit,
+  shortestPaths,
   explored,
   pathsBetween,
   lineId,
@@ -18,7 +21,11 @@ export function railMap(f, id) {
   if (f.fromStation) return f.toast('先回巡航，再调度荒原铁路')
   if (f.hunt) return
   if (f.modal?.kind === 'route' && f.stack.at(-2)?.kind === 'netMap') return f.back()
-  f.open('netMap', chart(f.s, id), f.modal?.kind === 'route')
+  const target = { region1: 1, region2: 2, region3: 3, region4: 4 }[id]
+  const plan = chart(f.s, id)
+  const realm = target ?? stations[f.s.network.at].realm
+  if (id === 'eclipse') return f.open('netMap', { ...plan, realm: 0 }, f.modal?.kind === 'route')
+  f.open('netWorld', { realm, draft: plan }, f.modal?.kind === 'route')
 }
 function go(f) {
   beginLine(f.s)
@@ -51,6 +58,37 @@ function reroute(f, m, to) {
   }
   f.drawModal(true)
 }
+// Preserve a route draft when crossing a region boundary, and never create
+// a modal cycle between the book, atlas, and regional station picker.
+function openRegion(f, realm, to) {
+  if (!realms[realm]) return
+  const index = f.stack.findIndex((m) => m.kind === 'netMap' || m.kind === 'netWorld')
+  let m = f.stack[index]
+  if (index >= 0) f.stack.length = index + 1
+  if (m?.kind === 'netWorld') {
+    m.realm = realm
+    const next = { kind: 'netMap', ...m.draft, realm, path: m.draft.path.slice() }
+    f.stack.push(next)
+    m = next
+  } else if (m?.kind !== 'netMap') {
+    f.stack.pop()
+    m = { kind: 'netMap', ...chart(f.s), realm }
+    f.stack.push(m)
+  }
+  m.realm = realm
+  const n = f.s.network
+  // Entering another region must not leave a prominent Depart button
+  // pointing at a station invisible on the map. Never change a live plan.
+  if (!n.plan && !m.edit && to === undefined && stations[m.path.at(-1)].realm !== realm) {
+    const routes = shortestPaths(n.lines, n.at)
+    to = routes
+      .filter((path) => path.length > 1 && stations[path.at(-1)].realm === realm)
+      .sort((a, b) => a.length - b.length)[0]
+      ?.at(-1)
+  }
+  if (stations[to] && !n.plan && !m.edit && to !== n.at) return reroute(f, m, to)
+  f.drawModal()
+}
 export function lineCommand(f, cmd, id) {
   const { s, battle: b, modal: m } = f,
     p = s.network.plan,
@@ -59,6 +97,47 @@ export function lineCommand(f, cmd, id) {
   switch (cmd) {
     case 'netMap':
       return railMap(f, id)
+    case 'netWorld': {
+      if (m?.kind !== 'netMap') return
+      // Return to the world board without committing or losing any choices.
+      const old = f.stack.at(-2)
+      const draft = { ...m }
+      delete draft.kind
+      delete draft.at
+      if (old?.kind === 'netWorld') {
+        old.realm = m.realm
+        old.draft = draft
+        return f.back()
+      }
+      return f.open('netWorld', { realm: m.realm, draft }, true)
+    }
+    case 'netLand':
+      if (m?.kind === 'netWorld' && realms[i]) {
+        m.realm = i
+        f.drawModal()
+      }
+      return
+    case 'netRealm':
+      return openRegion(f, i)
+    case 'netLocate':
+      if (stations[i]) return openRegion(f, stations[i].realm, i)
+      return
+    case 'netAtlas': {
+      const draft = m?.kind === 'netWorld' ? m.draft : m
+      return f.open('netAtlas', { id: s.network.at, draft })
+    }
+    case 'netPlot':
+      if (m?.kind !== 'netAtlas') return
+      if (p || m.draft?.edit) return f.back()
+      return openRegion(f, stations[m.id].realm, m.id)
+    case 'netChapter': {
+      if (m?.kind !== 'netBook' || !realms[i]) return
+      m.realm = i
+      m.id = stations.findIndex((a, k) => a.realm === i && hasBit(explored(s.network.lines), k))
+      if (m.id === -1) m.id = 8 * i
+      f.drawModal(true)
+      return
+    }
     case 'netSeven': {
       const leg =
         m?.kind === 'netMap' && !p && m.path.length > 1
@@ -66,11 +145,20 @@ export function lineCommand(f, cmd, id) {
           : nextLeg(s)
       return f.open('route', { stage: m?.difficulty ?? s.stage, leg })
     }
-    case 'netBook':
-      return f.open('netBook', { id: s.network.at })
+    case 'netBook': {
+      const realm = m?.realm ?? stations[s.network.at].realm
+      const stop =
+        Number.isInteger(i) && stations[i]
+          ? i
+          : stations[s.network.at].realm === realm
+            ? s.network.at
+            : realm * 8
+      return f.open('netBook', { id: stop, realm: stations[stop].realm })
+    }
     case 'netPage':
-      if (m?.kind === 'netBook' && stations[i] && explored(s.network.lines) & (1 << i)) {
+      if (m?.kind === 'netBook' && stations[i]) {
         m.id = i
+        m.realm = stations[i].realm
         f.drawModal(true)
       }
       return
@@ -135,6 +223,7 @@ export function lineCommand(f, cmd, id) {
       if (m?.kind !== 'netMap' || !Number.isInteger(i)) return
       if (i >= 1 && i < m.path.length) {
         m.step = i
+        m.realm = stations[m.path[i]].realm
         f.drawModal(true)
       }
       return
@@ -145,8 +234,9 @@ export function lineCommand(f, cmd, id) {
       const step = m.path.indexOf(i)
       if (step > 0) {
         m.step = step
+        m.realm = stations[m.path[step]].realm
         f.drawModal(true)
-      } else if (explored(s.network.lines) & (1 << i)) f.open('netBook', { id: i })
+      } else if (hasBit(explored(s.network.lines), i)) f.open('netBook', { id: i })
       else f.toast('正在行驶，结束本次行程后可重新选路')
     }
     return

@@ -123,11 +123,18 @@ export class RewardSession {
     f.release()
     f.box.dataset.waiting = 'true'
     f.box.setAttribute('aria-busy', 'true')
+    for (const button of f.box.querySelectorAll('button:enabled'))
+      button.setAttribute('aria-disabled', 'true')
     const status = f.box.querySelector('.spStatus')
     if (status) {
       status.dataset.ready = 'false'
-      status.textContent =
-        kind === 'watch' ? '正在打开视频…' : kind === 'prepare' ? '正在准备视频…' : '正在确认隐私选项…'
+      status.textContent = {
+        watch: '正在打开视频…',
+        prepare: '正在准备视频…',
+        privacy: '正在查询隐私选项…',
+        authorize: '正在确认授权…',
+        revoke: '正在关闭广告…',
+      }[kind]
     }
     audio.hold(true)
     this.started = performance.now()
@@ -149,6 +156,7 @@ export class RewardSession {
     const f = this.f
     delete f.box.dataset.waiting
     f.box.removeAttribute('aria-busy')
+    for (const button of f.box.querySelectorAll('button:enabled')) button.removeAttribute('aria-disabled')
     skipAdTime(f.s, Date.now())
     audio.hold(false)
     f.host.resumeClock()
@@ -158,14 +166,15 @@ export class RewardSession {
     const f = this.f
     if (!hasLedger || f.closed || document.hidden) return
     const state = adState()
+    let message = ''
     if (this.locked) {
       if (state.hold) return
       if (state.reply !== this.seq && performance.now() - this.started < 4500) return
       this.unlock()
-      if (state.reply !== this.seq) f.toast('请求已取消，未播放广告')
+      if (state.reply !== this.seq)
+        message = f.modal?.kind === 'privacy' ? '授权请求已取消，请查看当前状态' : '请求已取消，未播放广告'
     } else if (polling || f.suspended || state.hold) return
     const pending = state.book?.pending
-    let message = ''
     // A failed native acknowledgement remains durable. Retry it only from a
     // fresh session or an explicit tap, never in a tight callback loop.
     if (pending && (retry || state.state !== 'storage')) {

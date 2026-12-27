@@ -158,7 +158,7 @@
   gap: 5px;
   line-height: 1.3;
   padding: 9px 10px;
-  border: 1px solid #9db8ce3d;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.239);
   border-radius: 10px;
   font-size: 0.95em;
 }
@@ -199,7 +199,7 @@
 }
 .vShelf .owned {
   color: var(--local);
-  background: linear-gradient(135deg, #40526a, #172c41);
+  background: linear-gradient(135deg, #40526a, var(--paint-dark));
   border-color: #ffd38f73;
 }
 .vShelf button[aria-pressed='true'] {
@@ -243,7 +243,7 @@
   border: 1px solid var(--line);
   border-radius: 11px;
   padding: 8px 11px;
-  color: #afd7ea;
+  color: var(--paint-glow);
 }
 .vGuestList input {
   font: inherit;
@@ -256,7 +256,7 @@
   background: transparent;
 }
 .vGuestList input::placeholder {
-  color: #bfd1e1;
+  color: var(--paint-glow);
 }
 .vGuestList label:focus-within {
   border-color: var(--gold);
@@ -271,7 +271,7 @@
 .vScene {
   position: relative;
   isolation: isolate;
-  border: 1px solid #afcfe744;
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.267);
   border-radius: 17px;
   overflow: hidden;
   background: #0b192b;
@@ -322,7 +322,7 @@
   margin: 3px 0 8px;
 }
 .vName small {
-  color: #c6d6e8;
+  color: var(--paint-glow);
   font-size: 14px;
   font-weight: 450;
 }
@@ -353,7 +353,8 @@
   margin: 0 0 15px;
 }
 .vEnding:before {
-  background-image: radial-gradient(ellipse at 50% 40%, #13263a66, #091524eb 80%), var(--itinerary);
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(var(--paint-base-rgb), 0.4), #091524eb 80%), var(--itinerary);
 }
 .vEnding i,
 .vSolved > svg {
@@ -406,7 +407,7 @@
   --tone: #ffda69;
 }
 [data-tone='2'] {
-  --tone: #80d2ff;
+  --tone: var(--paint-wash);
 }
 .vNotes span,
 .vLamps button {
@@ -457,10 +458,10 @@
 }
 .vSolved > svg {
   box-sizing: content-box;
-  background: #17505a;
-  border-color: #76edc8;
-  color: #94ffe5;
-  box-shadow: 0 0 36px #78fede30;
+  background: var(--paint-action);
+  border-color: var(--paint-wash);
+  color: var(--paint-glow);
+  box-shadow: 0 0 36px rgba(var(--paint-wash-rgb), 0.188);
 }
 .vPipeGame {
   margin: 18px auto;
@@ -479,7 +480,7 @@
 .vPipes:before,
 .vPipes:after {
   content: '➜';
-  color: #71ffe2;
+  color: var(--paint-wash);
   font-size: 25px;
   position: absolute;
   top: 25%;
@@ -498,18 +499,18 @@
   width: 100%;
   aspect-ratio: 1;
   place-items: center;
-  color: #5a7996;
+  color: var(--paint-hot);
   border-radius: 9px;
-  background: #142639;
+  background: var(--paint-base);
 }
 .vPipes > button {
   color: #c4c9d6;
-  background: linear-gradient(130deg, #364a63, #263b4b);
+  background: linear-gradient(130deg, #364a63, var(--paint-action));
   box-shadow: inset 0 1px 2px #fff3;
 }
 .vPipes .lit {
-  color: #76ffe0;
-  background: #144350;
+  color: var(--paint-wash);
+  background: var(--paint-action);
 }
 .vPipes button svg {
   width: 100%;
@@ -520,7 +521,7 @@
   stroke-linejoin: round;
 }
 .vPipes button circle {
-  fill: #162c3e;
+  fill: var(--paint-dark);
   stroke-width: 2;
 }
 .vAimBox {
@@ -544,8 +545,8 @@
   width: var(--size);
   inset-block: 0;
   border-radius: 6px;
-  background: repeating-linear-gradient(130deg, #3cae96 0 6px, #4cbea9 6px 12px);
-  box-shadow: 0 0 0 2px #9bfedd;
+  background: repeating-linear-gradient(130deg, var(--paint-hot) 0 6px, var(--paint-hot) 6px 12px);
+  box-shadow: 0 0 0 2px var(--paint-glow);
 }
 .vAim > i {
   position: absolute;
@@ -560,8 +561,8 @@
     0 0 13px #fa5;
 }
 .vAim.inside {
-  border-color: #6bfdda;
-  box-shadow: 0 0 23px #76ffdb73;
+  border-color: var(--paint-wash);
+  box-shadow: 0 0 23px rgba(var(--paint-wash-rgb), 0.451);
 }
 @media (max-width: 600px) {
   .vChapters {

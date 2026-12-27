@@ -86,7 +86,7 @@ test('determinism across processes, connected layouts and open path choices for 
   const run = () => execFileSync(process.execPath, ['scripts/route-check.mjs'], { encoding: 'utf8' })
   const result = run()
   assert.equal(result, run())
-  assert.equal(JSON.parse(result).sha256, 'a1e2afcfa06cd16ad84fb8f23b7d35d66806075ef5fc75d5b6e4815238d5f20d')
+  assert.equal(JSON.parse(result).sha256, '431cdac7ffb16b96a036e6c2db9ea07576dd521addcc6de29eae465887f8b18e')
   const n = networkDefaults(stamp)
   assert.deepEqual(
     Array.from({ length: 6 }, (_, i) => drawSeed(n.seed, i, 4, 0)),
@@ -371,7 +371,7 @@ test('manual radio, manual response and even the lead-in never run forward or sp
       assert.deepEqual(copy[k], before[k])
   }
 })
-test('walk all thirteen rails in a live sequence with unique exploration rewards and bounded history', () => {
+test('walk all 52 rails in a live sequence with unique exploration rewards and bounded history', () => {
   const s = ready(stamp)
   s.pilot.on = true
   const startTickets = s.tickets
@@ -384,12 +384,12 @@ test('walk all thirteen rails in a live sequence with unique exploration rewards
       const path = pathsBetween(s.network.lines, here, stop)[0]
       assert(setItinerary(s, path, false, true))
       while (s.network.plan) {
-        const { row, loot } = arrive(s).result.arrival
+        const { row, loot, mail } = arrive(s).result.arrival
         first += Number(row.first)
         opened += Number(row.opened)
         assert.equal(loot.tickets || 0, +row.first)
         assert.equal(loot.alloy || 0, +row.opened)
-        assert.equal(row.bonus, 4)
+        assert.equal(row.bonus, Math.floor(50 * (0.68 + (mail ? 0.25 : 0))))
         assert.equal(entryAt(s.network, 0).line, lineId(row.from, row.to))
         assert.deepEqual(resume(s), s)
       }
@@ -397,8 +397,8 @@ test('walk all thirteen rails in a live sequence with unique exploration rewards
   }
   assert.equal(first, stations.length - 2)
   assert.equal(opened, tracks.length - 1)
-  assert.equal(s.network.lines, (1 << tracks.length) - 1)
-  assert.equal(s.tickets, startTickets + 6)
+  assert.equal(s.network.lines, 2 ** tracks.length - 1)
+  assert.equal(s.tickets, startTickets + stations.length - 2)
   assert(
     goalState(
       s,

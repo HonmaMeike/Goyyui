@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { icon } from './icons.js'
 import { portrait } from './fleetCards.js'
 import { action, code } from './fleetPanels.js'
@@ -81,8 +82,7 @@ const statusLine = (ad) =>
 const brand = '© 2026 HonmaMeike Studio'
 export function settingsEntry() {
   const ad = adState()
-  return `<button class="spPrivacyEntry" data-f="privacy">${icon('shield', 24)}<span><b>广告与隐私</b><small>${hasRewards ? stateLabel(ad) : '离线版 · 无广告服务'}</small></span>${icon('arrow', 18)}</button>
-    <p class="spStudio">${brand} · 末日列车</p>`
+  return `<button class="spPrivacyEntry" data-f="privacy">${icon('shield', 24)}<span><b>广告与隐私</b><small>${hasRewards ? stateLabel(ad) : '离线版 · 无广告服务'}</small></span>${icon('arrow', 18)}</button>`
 }
 function privacySheet() {
   const ad = adState()
@@ -104,15 +104,16 @@ function privacySheet() {
   ${!ad.allowed ? buttons(nativeButton('privacy', ad.options ? 'Google 隐私选项' : '联网查询 Google 隐私选项', 'tune', 'fSmall')) : ''}
   </section>`
     : '<p class="spIntro">本版本未启用广告服务。免费补给、升级和离线收益都可正常使用。</p>'
-  return `<div class="spPanel">${service}
+  return `<div class="spPanel"><header class="cxHero cxSignal"><small>${icon('shield', 18)} 隐私与服务</small><strong>${enabled ? stateLabel(ad) : '离线版'}</strong><span>末日列车　v${version}</span></header>${service}
     <article class="spNote"><h3>隐私说明</h3>
     <p>列车、乘客、物资和设置保存在本机。检查更新只连接 GitHub，不上传存档。导出的文件由你选择保存位置。</p>
     ${enabled ? '<p>Google 可能处理网络地址、粗略位置、设备或应用标识、广告互动和诊断信息，用于授权、展示、防欺诈与衡量。游戏不向广告传递姓名或存档。授权和本机限额不随存档导出。</p>' : ''}
     ${buttons(action('notice', '隐私政策与许可', 'journal', 'fSmall'), close())}</article>
     <p class="spStudio">${brand}</p></div>`
 }
-function noticeSheet() {
+export function noticeSheet() {
   return `<article class="spPanel spNote">
+  <header class="cxHero cxSignal"><small>${brand}</small><strong>末日列车</strong><span>v${version}</span></header>
   <h3>本机游戏与主动联网</h3><p>无需账号。存档、设置和图鉴仅在设备上处理。商城的充值仅用于模拟。可在车站备份列车进度和旧线回忆。卸载、清除应用数据或浏览器存储会删除进度。</p>
   <p>GitHub 发行版的手动更新及你开启的启动检查会向 GitHub 发送常规连接信息，例如 IP 地址和应用版本。可在更新页关闭自动检查。</p>
   <h3>可选的 Google 服务</h3>

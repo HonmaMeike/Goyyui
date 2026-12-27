@@ -5,7 +5,7 @@ import { journeyComplete, lineDefaults } from './line.js'
 import { cannonScale } from './arena/catalog.js'
 import { freshLeague } from './arena/league.js'
 import { homeDefaults, fieldExperience, memberBonus, quickMind } from './companions.js'
-import { networkDefaults, visited, countBits, tracks } from './railNetwork.js'
+import { networkDefaults, visited, countBits, tracks, stampsFor } from './railNetwork.js'
 import { huntDefaults, beaten, recovered } from './huntData.js'
 import { tuning } from './fleetArsenal.js'
 import { freightDefaults, receiveSupplies, stock, alloyDiscount } from './fleetSupply.js'
@@ -691,18 +691,18 @@ export const goals = [
   {
     id: 'traverse',
     name: '八站重逢',
-    desc: '沿荒原铁路抵达全部车站',
+    desc: '点亮旧路腹地全部八座车站',
     target: 8,
     reward: { tickets: 3, medals: 8 },
-    metric: visited,
+    metric: (s) => countBits(stampsFor(s.network.lines, 0)),
   },
   {
     id: 'siding',
     name: '重绘时刻表',
-    desc: '走过全部主线与联络线',
-    target: tracks.length,
+    desc: '走遍旧路腹地十三条线路',
+    target: 13,
     reward: { stars: 200, coins: 900 },
-    metric: (s) => countBits(s.network.lines),
+    metric: (s) => countBits(s.network.lines % 8192),
   },
   {
     id: 'letters',
@@ -735,6 +735,30 @@ export const goals = [
     target: 80,
     reward: { stars: 1200, coins: 80000 },
     metric: countCrew,
+  },
+  ...['雾潮列港', '霜冠山脊', '赤镜荒海', '天穹林海'].map((name, i) => ({
+    id: 'region' + (i + 1),
+    name: ['潮汐如约', '雪线以北', '追日旅人', '林海之上'][i],
+    desc: '收齐' + name + '八封来信',
+    target: 8,
+    reward: { coins: 1100, medals: 5, tickets: 2 },
+    metric: (s) => countBits(stampsFor(s.network.lines, i + 1)),
+  })),
+  {
+    id: 'meridian',
+    name: '六点零一分',
+    desc: '收齐五境全部站台来信',
+    target: 40,
+    reward: { tickets: 6, stars: 500 },
+    metric: visited,
+  },
+  {
+    id: 'spectrum',
+    name: '山海相连',
+    desc: '走遍 52 条铁路与联络线',
+    target: tracks.length,
+    reward: { tickets: 5, stars: 800 },
+    metric: (s) => countBits(s.network.lines),
   },
 ]
 export function goalState(s, g, record = {}) {

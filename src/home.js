@@ -1,5 +1,7 @@
+import { stations, tracks } from './railNetwork.js'
 import { $ } from './ui.js'
 import { icon } from './icons.js'
+import { gradeGuide } from './fleetCatalog.js'
 import { designs } from './mementos.js'
 import { specialists } from './railRescue.js'
 import { Depot } from './station/depot.js'
@@ -43,7 +45,7 @@ export const info = {
       ],
       [
         '铁路与难度',
-        '站台点「铁路」选目的地，开车后按 N 看行程。手动应答可决定如何处理沿途事件。高风险线能遇到特殊敌车和隐藏首领。调低难度可以边开车边积累物资。',
+        `「世界地图」有 ${new Set(stations.map((s) => s.realm ?? 0)).size} 个大区、${stations.length} 座车站、${tracks.length} 条线路。点选车站排好行程，开车后按 N 查看。沿途支援可选「抢修」补盾回血，或「超载」令主炮就绪，18 秒内增伤 25%。`,
       ],
       [
         '钢铁追猎',
@@ -55,7 +57,7 @@ export const info = {
       ],
       [
         '改装这列车',
-        '先升车头再升车厢，3 级可扩炮位。招募里抽乘客、车厢和炮塔。换炮不丢炮位等级。击败 1、3、6 种敌车后，对应星级的炮塔可进化。',
+        '一台车头最多带七节车厢。先升车头，再给战斗车厢升星扩炮位。每种炮塔只装在适配的战斗车厢，换炮保留炮位等级。辅助车厢只装功能模块。',
       ],
       [
         '联动与传奇',
@@ -63,17 +65,28 @@ export const info = {
       ],
       [
         '同乘手记',
-        '乘务里给乘客安排工作岗或炮位。车厢中可赠礼、读故事、解锁专属装备。选一人支援，每程点头像或按 G 发动一次，并轨时沿用。',
+        '在车内赠礼、读故事、解锁专属装备。选一人支援，每程点头像或按 G 发动一次，并轨时沿用。外勤结束别忘了收信。',
       ],
       [
-        '挂机值守',
-        '点「挂机」可安排值守，自选升级顺序和预留铆币。离线仅自动走已授权的免费路线。等待应答、定向拦截敌车或到站停车时会暂停。',
+        '抽到新人，怎么上阵',
+        '在招募结果点「推荐上阵」，或在乘务点「强度推荐」。先看每个岗位的变动，再点「一键上阵」。想保留原班人马，就用「补齐空岗」。',
+      ],
+      [
+        '品阶和岗位怎么选',
+        `单张未培养时的岗位效能为 ${gradeGuide}把擅长的 R 派去当炮手，有时比不对口的 SSR 更合适。`,
+      ],
+      [
+        '智能值守',
+        '在设置里打开「智能值守」，自选升级顺序和预留铆币。离线仅自动走已授权的免费路线。等待应答、定向拦截敌车或到站停车时会暂停。',
       ],
       [
         '世界 BOSS 与竞技场',
         '都带上站台这列车。环轨限时 60 秒，红区合拢前加速，炉心打开后开主炮。竞技场对手由本机 AI 生成，公平排位统一基础数值，巅峰赛计算养成。',
       ],
-      ['行车日志', '点存档图标导出完整备份，保存列车、铁路、竞技和纪念车票。旧版故事与急援可以从日志回放。'],
+      [
+        '行车日志',
+        '从设置进入日志，导出完整备份、导入存档或回放旧线故事与急援。重置会清空全部进度，请先备份。',
+      ],
     ],
   },
 }
@@ -82,7 +95,24 @@ export function escapeText(value) {
   return String(value).replace(/[&<>"']/g, (c) => chars[c])
 }
 export function howto(id) {
-  return `<div class="tiplist" role="region" aria-label="操作说明" tabindex="0">${info[id].tips.map(([t, d], i) => `<article><i>${String(i + 1).padStart(2, '0')}</i><div><b>${t}</b><p>${d}</p></div></article>`).join('')}</div>`
+  const groups = {
+    0: ['初次发车', '发车', 'station'],
+    4: ['沿途战斗', '战斗', 'battle'],
+    10: ['整备与乘务', '整备', 'crew'],
+    16: ['挑战与记录', '挑战', 'challenge'],
+  }
+  const index = Object.entries(groups)
+    .map(
+      ([key, [title, short, picture]]) =>
+        `<button data-ui="chapter-${key}" aria-label="${title}" data-cover="${picture}">${short}</button>`,
+    )
+    .join('')
+  const entries = info[id].tips.map(([t, d], i) => {
+    const chapter = groups[i]
+    const banner = chapter ? `<h3 data-section="${i}" data-cover="${chapter[2]}">${chapter[0]}</h3>` : ''
+    return `${banner}<article><i>${String(i + 1).padStart(2, '0')}</i><div><b>${t}</b><p>${d}</p></div></article>`
+  })
+  return `<nav class="guideJump" aria-label="指南目录">${index}</nav><div class="tiplist" role="region" aria-label="操作说明" tabindex="0">${entries.join('')}</div>`
 }
 export const btn = (act, label, symbol = 'play', cls = 'primary') =>
   `<button class="${cls}" data-ui="${act}">${icon(symbol, 18)}${escapeText(label)}</button>`
@@ -146,18 +176,23 @@ export function logPage(id, slot, notice = '', hasTrain = false, stamps = []) {
   const content =
     saveStatus(slot.message) +
     saveStatus(notice, notice === '存档已导入。') +
-    savedRun(value, slot.localOnly || slot.status === 'conflict' ? '本次进度' : '本地自动存档') +
-    latest +
-    collection(id, [...new Set([...stamps, ...value.marks])]) +
-    `<p class="copy bookTip">沿线营救乘员、护送火种，集齐六张纪念车票。「完整备份」带走列车、铁路、竞技记录和旧线回忆。</p>`
+    `<div class="cxLedger">
+      <section>
+        <header class="cxHero cxSignal"><small>${icon('save', 18)} 车站档案</small><strong>行车日志</strong>
+          <span>${hasData || hasTrain ? '本机进度' : '尚无存档'}</span></header>
+        <p class="copy">完整备份包含列车、铁路、竞技记录和旧线回忆。换设备前请先导出。</p>
+        ${slot.playable ? `<div class="dialogRow">${hasData || hasTrain ? btn('backup', '完整备份', 'exportFile') : ''}${btn('import-' + id, '导入存档', 'importFile', 'secondary')}</div>` : ''}
+      </section>
+      <section>
+        ${collection(id, [...new Set([...stamps, ...value.marks])])}
+        ${savedRun(value, slot.localOnly || slot.status === 'conflict' ? '本次进度' : '本地自动存档')}
+        ${latest}
+        ${slot.playable ? `<div class="dialogRow">${btn('start-' + id, value.run ? '继续旧线' : '旧线回忆', 'journal', 'secondary')}${btn('sprint', '旧版急援', 'timer', 'secondary')}</div>` : ''}
+        ${slot.playable && hasData ? `<div class="dialogRow">${btn('export-' + id, '导出存档', 'exportFile', 'inline')}${value.run ? btn('new-' + id, '重开旧线', 'reset', 'inline') : ''}</div>` : ''}
+      </section>
+    </div>`
   const controls =
-    (!slot.playable
-      ? ''
-      : `<div class="dialogRow">${btn('start-' + id, value.run ? '继续旧线' : '旧线回忆', 'journal', 'secondary')}${btn('sprint', '旧版急援', 'timer', 'secondary')}</div>` +
-        (hasData || hasTrain ? btn('backup', '完整备份', 'exportFile', 'secondary') : '') +
-        `<div class="dialogRow">${hasData ? btn('export-' + id, '导出存档', 'exportFile', 'secondary') : ''}${btn('import-' + id, '导入存档', 'importFile', 'secondary')}</div>` +
-        (value.run ? btn('new-' + id, '重开旧线', 'reset', 'inline') : '')) +
-    btn('resume', '返回', 'back', 'inline')
+    btn('resume', '返回', 'back', 'secondary') + btn('reset-open', '重置存档', 'reset', 'inline')
   return [content, controls]
 }
 export function startText(slot) {

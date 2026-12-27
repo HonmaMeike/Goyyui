@@ -41,7 +41,7 @@ function difficultyBoard(s, n, b) {
 function routeIntel(s, stage, leg = nextLeg(s)) {
   const r = regions[leg.region],
     sky = weatherTypes[leg.sky],
-    set = wave(stage, leg.region),
+    set = wave(stage, leg.region, leg),
     leader = journeyWave(s, set, leg.serial - s.network.legs),
     boss = leaderTitle(leader, leg.region),
     advice =

@@ -22,6 +22,7 @@ const visible = async (selector) => {
   assert(await target.evaluate((e) => e.clientWidth >= e.scrollWidth - 1), selector + ' horizontal overflow')
 }
 const close = () => select('#fModal .fDialogTop [data-f="close"]')
+const finishReveal = () => p.locator('#arShow').waitFor({ state: 'detached', timeout: 30000 })
 try {
   await p.clock.setFixedTime(new Date('2026-12-27T08:00:00Z'))
   await p.goto('http://127.0.0.1/?inspect', { timeout: 90000 })
@@ -57,9 +58,12 @@ try {
   const before = (await state()).profile
   await cmd('recruit', 10)
   await wait('s.dialog==="results"')
+  await finishReveal()
   await shot('tickets')
   await cmd('reveal', 0)
+  await finishReveal()
   await cmd('revealAll')
+  await finishReveal()
   await shot('welcome')
   await close()
   const after = (await state()).profile

@@ -39,6 +39,8 @@ try {
     await p.locator('#fResult.nwArrival:not(.rrRain)').waitFor({ timeout: 13000 })
     await shot('arrival')
     await select('#fResult [data-f="netMap"]')
+    await wait('s.dialog==="netWorld"', 27000)
+    await select('[data-f="netRealm"][data-id="0"]')
     await wait('s.dialog==="netMap"', 27000)
   } else {
     await ui('boss')

@@ -1,0 +1,643 @@
+/* Rolling stock, upgrades and the test range. Keep both inspection cameras unobstructed. */
+#game .fShell:is([data-page='garage'], [data-page='range']) .fMain,
+#fModal:is(
+  [data-kind='carIndex'],
+  [data-kind='rapid'],
+  [data-kind='order'],
+  [data-kind='formations'],
+  [data-kind='engineering'],
+  [data-kind='refit'],
+  [data-kind='traction'],
+  [data-kind='rigs'],
+  [data-kind='gun']
+),
+#veil[data-panel='rapid'] #sheet {
+  /* Print the text on the left without washing over the illustrated portrait. */
+  --pg-fade: linear-gradient(
+    100deg,
+    var(--paint-paper),
+    rgba(var(--paint-milk-rgb), 0.98) 37%,
+    rgba(var(--paint-milk-rgb), 0.89) 54%,
+    transparent 73%
+  );
+  --pg-tag: linear-gradient(140deg, rgba(var(--paint-paper-rgb), 0.94), rgba(var(--paint-milk-rgb), 0.83));
+  --pg-edge: inset 0 0 0 1px #99522147, 0 1px 2px #8d411717;
+}
+#game .fShell[data-page='garage'] .fMain {
+  color: var(--post-ink);
+}
+#game .fShell[data-page='garage'] .fMain :is(.rhStrip, .fCarBody) {
+  background: var(--wf-paper);
+  border-color: var(--paint-wash);
+  color: var(--post-ink);
+  scrollbar-color: #c37543 var(--paint-glow);
+}
+#game .fShell[data-page='garage'] .fMain .rhStrip {
+  box-shadow: inset 0 -2px #ad643a;
+}
+#game .fShell[data-page='garage'] .fMain .rhStrip > button {
+  background: var(--wf-action);
+  color: var(--paint-milk);
+  border-color: var(--paint-milk);
+}
+#game .fShell[data-page='garage'] .fMain .fRailTabs {
+  background: none;
+}
+#game .fShell[data-page='garage'] .fMain .fRailTabs button {
+  background: linear-gradient(#af774459, #af774459) right center / 1px 60% no-repeat;
+  color: var(--post-ink);
+  border-color: transparent;
+}
+#game .fShell[data-page='garage'] .fMain .fRailTabs button small {
+  color: var(--post-soft);
+}
+#game .fShell[data-page='garage'] .fMain .fRailTabs button[aria-pressed='true'] {
+  background:
+    linear-gradient(
+      120deg,
+      #ffc443 4%,
+      transparent 4% 7%,
+      rgba(var(--paint-milk-rgb), 0.314) 7% 9%,
+      transparent 9%
+    ),
+    var(--wf-tomato);
+  color: var(--paint-milk);
+  border-color: var(--paint-glow);
+  box-shadow: inset 0 -3px #ffc443;
+}
+#game .fShell[data-page='garage'] .fMain .fRailTabs [aria-pressed='true'] small {
+  color: inherit;
+}
+#game .fShell[data-page='garage'] .fMain .fPreview {
+  background: linear-gradient(180deg, #5226169e, transparent 28% 70%, #43190f98);
+  color: var(--paint-paper);
+  text-shadow: 0 1px 3px #511410;
+}
+#game .fShell[data-page='garage'] .fMain .fPreview :is(.fPreviewTitle span, .fOrbit span) {
+  color: var(--paint-paper);
+  text-shadow: 0 1px 4px #4e180e;
+}
+#game .fShell[data-page='garage'] .fMain .fPreview :is(.rhLook, .fCircle, .fRangeGo) {
+  background: var(--wf-action);
+  border-color: rgba(var(--paint-wash-rgb), 0.69);
+  color: var(--paint-paper);
+  box-shadow: var(--wf-lip);
+}
+#game .fShell[data-page='garage'] .fMain .fPreview .fRangeGo {
+  background: var(--wf-tomato);
+}
+#game .fShell[data-page='garage'] .fMain .fPreview .rhLook[aria-pressed='true'] {
+  background: var(--wf-gold);
+  color: var(--paint-ink);
+}
+#game .fShell[data-page='garage'] .fMain .rhIntro {
+  background:
+    var(--pg-fade),
+    var(--rr-logbook) 83% 46% / cover;
+  text-shadow: none;
+  color: var(--paint-ink);
+}
+#game .fShell[data-page='garage'] .fMain .rhIntro :is(.fCarHead small, h2, .fCarBrief .fNote) {
+  color: var(--paint-ink);
+}
+#game .fShell[data-page='garage'] .fMain .rhIntro :is(.fBtn, h2 i) {
+  background: none;
+  color: var(--paint-dark);
+  box-shadow: none;
+  text-shadow: none;
+}
+#game .fShell[data-page='garage'] .fMain .rhIntro .fEngineering {
+  background: var(--paint-button);
+  color: var(--paint-paper);
+  box-shadow: inset 0 0 0 1px rgba(var(--paint-wash-rgb), 0.72);
+}
+#game .fShell[data-page='garage'] .fMain .rhIntro .fEngineering i {
+  background: #ffc443;
+}
+#game .fShell[data-page='garage'] .fMain .rigDock .fBtn {
+  color: var(--post-verm);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+#game .fShell[data-page='garage'] .fMain .rigDock .fBtn + .fBtn {
+  background: linear-gradient(#a45a3357, #a45a3357) 0 50% / 1px 54% no-repeat;
+}
+#game #hud .fShell[data-page='garage'] .fMain .rhActions .quLink {
+  background: var(--wf-action);
+  color: var(--paint-paper);
+  border-color: var(--paint-face);
+  box-shadow: var(--wf-lip);
+}
+#game #hud .fShell[data-page='garage'] .fMain .quTray .quLink,
+#game #fModal:is([data-kind='gun'], [data-kind='rigs']) .quLink {
+  background: rgba(var(--paint-face-rgb), 0.102);
+  color: var(--paint-dark);
+  border-color: rgba(var(--paint-face-rgb), 0.251);
+  text-shadow: none;
+}
+#game
+  .fShell[data-page='garage']
+  .fMain
+  .fCarBody
+  :is(.fGrow, .fPlace, .fPlaceHead, .fSpec, .fPowerLine, .fTrainBtns, .fRow) {
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody :is(.fGrow .fRow b, .fPlaceHead b, .fSpec b, .fMount b) {
+  color: var(--post-verm);
+}
+#game
+  .fShell[data-page='garage']
+  .fMain
+  :is(.fPowerLine b, .fPlace > b, .fPlace .fGhost, .fPlaceHead .fGhost, .fOpenRank.fGhost) {
+  color: var(--post-link);
+}
+#game
+  .fShell[data-page='garage']
+  .fMain
+  :is(.fGrow span, .fGrow small, .fNote, .fSpec span, .fPost small, .fNeeded) {
+  color: var(--post-soft);
+}
+#game
+  .fShell[data-page='garage']
+  .fMain
+  :is(.fMount, .fPost, .fComboLink, .fOpen, .fFitRow, .fFastFit, .geHardpoint, .rigAccess) {
+  background: var(--pg-tag);
+  border-color: var(--post-edge);
+  color: var(--post-ink);
+  box-shadow: var(--pg-edge);
+}
+#game
+  .fShell[data-page='garage']
+  .fMain
+  :is(.fPost b, .fMount button, .fComboLink b, .rigAccess span, .fFitRow b) {
+  color: var(--post-link);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody .fCash {
+  color: inherit;
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody .fGrow .geParts {
+  color: var(--post-verm);
+}
+/* Test bay. Only shade the perimeter of the moving model. */
+#game .fShell[data-page='range'] .fMain .fRange {
+  color: var(--paint-paper);
+  background:
+    linear-gradient(#80231696, transparent 30%, transparent 72%, #70211075),
+    linear-gradient(110deg, #e8793b3b, #ffad422b);
+}
+#game .fShell[data-page='range'] .fMain .fRangeTop {
+  background: linear-gradient(124deg, rgba(var(--paint-face-rgb), 0.902), rgba(var(--paint-dark-rgb), 0.941));
+  box-shadow: inset 0 -2px #ffcc74;
+}
+#game .fShell[data-page='range'] .fMain .fRangeTop :is(span, b) {
+  color: var(--paint-paper);
+}
+#game .fShell[data-page='range'] .fMain .fRangeTop strong {
+  color: var(--paint-paper);
+}
+#game .fShell[data-page='range'] .fMain .fRangeTop .fRangeMode {
+  background: rgba(var(--paint-base-rgb), 0.396);
+  border-color: rgba(var(--paint-glow-rgb), 0.341);
+}
+#game .fShell[data-page='range'] .fMain .fRangeTop .fBtn {
+  color: var(--paint-milk);
+  background: var(--wf-glass);
+  box-shadow: none;
+}
+#game .fShell[data-page='range'] .fMain .fRangeMode .fBtn {
+  background: none;
+  border-color: transparent;
+}
+#game .fShell[data-page='range'] .fMain .fRangeTop .fBtn[aria-pressed='true'] {
+  background: var(--wf-gold);
+  color: var(--post-ink);
+}
+#game .fShell[data-page='range'] .fMain .fRangeBottom {
+  background: var(--wf-paper);
+  color: var(--post-ink);
+  border-color: var(--paint-glow);
+  box-shadow: inset 0 2px #c78146;
+}
+#game .fShell[data-page='range'] .fMain .fRangeNote strong {
+  color: var(--post-verm);
+}
+#game .fShell[data-page='range'] .fMain .fRangeNote :is(b, span) {
+  color: var(--post-soft);
+}
+#game .fShell[data-page='range'] .fMain .fRangePick button {
+  background: var(--pg-tag);
+  color: var(--post-ink);
+  box-shadow: var(--pg-edge);
+  border-color: transparent;
+}
+#game .fShell[data-page='range'] .fMain .fRangePick button[aria-pressed='true'] {
+  background: var(--wf-tomato);
+  border-color: var(--paint-glow);
+  color: var(--paint-paper);
+  box-shadow: var(--wf-lip);
+}
+/* Open logbooks keep the original portraits at their art-directed focal points. */
+#fModal[data-kind='carIndex'] .rhLog {
+  background:
+    var(--pg-fade),
+    var(--rr-logbook) 60% 40% / cover;
+  text-shadow: none;
+}
+#fModal[data-kind='carIndex'] .rhLog :is(small, span) {
+  color: var(--paint-ink);
+}
+#fModal[data-kind='carIndex'] .rhLog b {
+  color: var(--paint-dark);
+}
+#fModal[data-kind='carIndex'] .rhBook h3 {
+  color: var(--post-verm);
+}
+#fModal[data-kind='carIndex'] .rhBook h3::after {
+  background: var(--post-edge);
+}
+#fModal[data-kind='carIndex'] .rhCars button {
+  background: var(--pg-tag);
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+}
+#fModal[data-kind='carIndex'] :is(.rhCars small, .rhBook h3 small) {
+  color: var(--post-link);
+}
+#fModal[data-kind='carIndex'] .rhCars button[aria-pressed='true'] {
+  color: var(--paint-paper);
+  background: var(--post-action);
+  border-color: #efc356;
+}
+#fModal[data-kind='carIndex'] .rhCars [aria-pressed='true'] small {
+  color: inherit;
+}
+#fModal[data-kind='order'] .rhSequence,
+#fModal[data-kind='formations'] .vTestTop.rrDispatch {
+  background:
+    var(--pg-fade),
+    var(--rr-dispatch) 69% 41% / cover;
+  color: var(--paint-ink);
+  text-shadow: none;
+}
+#fModal:is([data-kind='engineering'], [data-kind='refit']) :is(.fRankInfo, .rhRefit) {
+  background:
+    var(--pg-fade),
+    var(--rr-forge) 64% 39% / cover;
+  color: var(--paint-ink);
+  text-shadow: none;
+}
+#fModal[data-kind='order'] .rhSequence :is(b, span),
+#fModal[data-kind='formations'] .vTestTop.rrDispatch > div b,
+#fModal:is([data-kind='engineering'], [data-kind='refit']) :is(.fRankInfo, .rhRefit) strong {
+  color: var(--paint-dark);
+}
+#fModal[data-kind='traction'] .fPowerQuote {
+  background:
+    linear-gradient(
+      100deg,
+      rgba(var(--paint-dark-rgb), 0.96),
+      rgba(var(--paint-action-rgb), 0.9) 62%,
+      rgba(var(--paint-base-rgb), 0.78)
+    ),
+    var(--rr-forge) 72% 45% / cover;
+  color: var(--paint-paper);
+}
+#fModal[data-kind='order'] .rgSwitch {
+  border-color: var(--post-edge);
+}
+#fModal[data-kind='order'] .rgSwitch button {
+  color: var(--post-soft);
+}
+#fModal[data-kind='order'] .rgSwitch button[aria-pressed='true'] {
+  color: var(--post-verm);
+  background: linear-gradient(transparent, var(--paint-wash));
+  border-color: var(--paint-face);
+}
+#fModal[data-kind='order'] .rigConvoy .rigUnit {
+  background: var(--pg-tag);
+  border-color: var(--post-edge);
+  border-left-color: var(--ink);
+  color: var(--post-ink);
+}
+#fModal[data-kind='order'] .rigUnit.guarded {
+  background: var(--paint-glow);
+}
+#fModal[data-kind='order'] .rigUnit.landing {
+  background: #ffdb73;
+}
+#fModal[data-kind='order'] .rigUnit button {
+  background: var(--post-action);
+  color: var(--paint-milk);
+  border-color: var(--paint-face);
+}
+#fModal[data-kind='order'] .rigUnit :is(.rigHandle, small) {
+  color: var(--post-soft);
+}
+#fModal[data-kind='order'] .rigUnit strong {
+  color: var(--post-verm);
+}
+#fModal[data-kind='order'] .rigHandle i {
+  background: radial-gradient(circle, #9f6338 1.4px, transparent 1.7px) 0 0 / 6px 6px;
+}
+#fModal[data-kind='order'] .rigHint {
+  color: var(--post-link);
+}
+#fModal[data-kind='engineering'] .fRankPath > *,
+#fModal[data-kind='gun'] :is(.geSlot, .spAlloy, .rigAccess, .fGunNow, .fGunGrid > button),
+#fModal[data-kind='rigs'] :is(.rigSlots button, .rigGun, .rigPaths button, .rigParts button) {
+  background: var(--pg-tag);
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+  box-shadow: var(--pg-edge);
+}
+#fModal[data-kind='engineering'] .fRankPath :is(b, span, small),
+#fModal[data-kind='gun'] :is(.geSlot, .spAlloy, .rigAccess, .fGunNow, .fGunGrid) :is(span, small, .fNote),
+#fModal[data-kind='rigs']
+  :is(
+    .rigSheet small,
+    .rigTip,
+    .rigSheet em,
+    .rigGun span,
+    .rigParts span,
+    .rigParts b,
+    .rigNodes span,
+    .rigHeading small
+  ) {
+  color: var(--post-soft);
+}
+#fModal[data-kind='engineering'] .fRankPath .current,
+#fModal[data-kind='gun'] :is(.fGunGrid [aria-pressed='true'], .rigAccess),
+#fModal[data-kind='rigs'] :is(.rigGun, button[aria-pressed='true']) {
+  background: var(--paint-milk);
+  color: var(--paint-dark);
+  box-shadow: inset 0 0 0 1px var(--paint-face);
+}
+#fModal[data-kind='gun'] #fAim,
+#fModal[data-kind='rigs'] .rigSheet .rigSlots button[aria-pressed='true'] {
+  background: var(--post-action);
+  color: var(--paint-paper);
+}
+#fModal[data-kind='engineering'] .fRankPath strong,
+#fModal[data-kind='gun'] :is(.geSlot > span > b, .geGunStats b, .fColor, .fGunGrid strong),
+#fModal[data-kind='rigs'] :is(.rigSheet strong, .rigGun b, .rigSheet button em) {
+  color: var(--post-verm);
+}
+#fModal[data-kind='rigs'] .rigPaths button:nth-child(2) strong,
+#fModal[data-kind='rigs'] .rigNodes span.unlocked {
+  color: var(--post-link);
+}
+#fModal[data-kind='rigs'] .rigPaths button:first-child strong {
+  color: #875100;
+}
+/* The same work order is accessible from the platform and from a running train. */
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) {
+  --qu-ice: var(--post-link);
+  --qu-line: var(--post-edge);
+  background:
+    linear-gradient(130deg, rgba(var(--paint-paper-rgb), 0.769), rgba(var(--paint-milk-rgb), 0.302)),
+    var(--lt-paper, none) center / 420px auto,
+    var(--paint-milk);
+  color: var(--post-ink);
+  border-color: var(--paint-glow);
+}
+#veil[data-panel='rapid'] #sheet .quBody > header {
+  background: var(--post-red);
+  color: var(--paint-paper);
+}
+#veil[data-panel='rapid'] #sheet .quBody > header :is(strong, button) {
+  color: var(--paint-paper);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quScope {
+  background: var(--paint-glow);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open])
+  .quBody
+  :is(.quScope, .quLocal, .quReserve)
+  button {
+  color: var(--post-soft);
+  border-color: var(--post-edge);
+  background: transparent;
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open])
+  .quBody
+  :is(.quScope, .quLocal, .quReserve)
+  button[aria-pressed='true'] {
+  background: var(--post-action);
+  color: var(--paint-paper);
+  box-shadow: inset 0 -2px #ffce52;
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open])
+  .quScope
+  button[aria-pressed='true']::after {
+  background: #ffbf3c;
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quWork {
+  background: none;
+  scrollbar-color: #c37e4b var(--paint-milk);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quForecast {
+  background:
+    var(--pg-fade),
+    var(--rr-forge) 69% 47% / cover no-repeat;
+  text-shadow: none;
+  color: var(--paint-ink);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open])
+  .quForecast
+  :is(strong, span, small, b) {
+  color: var(--paint-ink);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quForecast .quGain :is(em, b svg) {
+  color: var(--paint-dark);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open])
+  .quBody
+  :is(.quLocal, .quHelp, .quCaption span, .quBalance, .quNote, .quList span, .quNone) {
+  color: var(--post-soft);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open])
+  .quBody
+  :is(.quList small, .quCaption, .quChanged, .quNote svg, .quBalance b) {
+  color: var(--post-verm);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quBody .quReserve {
+  background: var(--paint-glow);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quBuy {
+  background: var(--post-action);
+  color: var(--paint-milk);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quBuy b {
+  color: var(--paint-paper);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quBuy small {
+  color: var(--paint-paper);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quBuy button {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  border-color: var(--paint-milk);
+}
+:is(#veil[data-panel='rapid'] #sheet, #fModal[data-kind='rapid'][open]) .quBuy button:disabled {
+  background: var(--paint-glow);
+  color: var(--paint-soft);
+  border-color: transparent;
+}
+/* The original illustrated books set a custom backdrop above the generic dialog layer. */
+#fModal[data-kind='carIndex'] {
+  background: var(--post-paper);
+}
+#fModal:is([data-kind='carIndex'], [data-kind='rapid']) .fDialogTop {
+  background: var(--post-red);
+  color: var(--paint-paper);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody :is(.fPlace b, .fPlaceHead b, .geParts b) {
+  color: var(--post-link);
+}
+#game .fShell[data-page='garage'] .fMain .fPost .fArt {
+  background-color: #ffc443;
+}
+#game .fShell[data-page='garage'] .fMain .fBtn.fRefit {
+  background: var(--post-action);
+  color: var(--paint-paper);
+  border-color: var(--paint-action);
+}
+#fModal[data-kind='rigs'] .rigTip span,
+#fModal[data-kind='gun'] :is(.fGunNow label, .geGunStats) {
+  color: var(--post-soft);
+}
+#fModal[data-kind='engineering'] .fRankInfo > div {
+  background: var(--paint-base);
+}
+#fModal[data-kind='engineering'] .fRankInfo > div i {
+  background: var(--post-gold);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody :is(.fPlace, .fMount, .fFitRow) small {
+  color: var(--post-soft);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody .fComboLink[data-ready='true'] {
+  background: var(--post-action);
+  color: var(--paint-milk);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody .fComboLink[data-ready='true'] b {
+  color: var(--paint-paper);
+}
+#game .fShell[data-page='garage'] .fMain .fBtn.fRefit.fReady {
+  background: var(--post-red);
+}
+#fModal[data-kind='order'] .rgDeploy .rgLine,
+#fModal[data-kind='refit'] .fSpecs button,
+#fModal[data-kind='combos'] .fComboCards article,
+#fModal[data-kind='formations'] .vPlans .vPlan,
+#fModal[data-kind='inspectPlan'] .vPlansDetail section {
+  color: var(--post-ink);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--paint-paper-rgb), 0.631),
+    rgba(var(--paint-wash-rgb), 0.286)
+  );
+  border-color: var(--post-edge);
+}
+#fModal[data-kind='order'] .rgDeploy button {
+  background: var(--pg-tag);
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+}
+#fModal[data-kind='order'] .rgDeploy :is(.rgToolsHead, .rgLine b, button small),
+#fModal[data-kind='refit'] .fSpecs button :is(b, small, span),
+#fModal[data-kind='combos'] .fComboCards article :is(p, .fRow small, .fComboPlan),
+#fModal[data-kind='formations'] .vPlan :is(small, .vTrial span, .vLoadout span),
+#fModal[data-kind='inspectPlan'] .vPlansDetail section :is(span, small) {
+  color: var(--post-soft);
+}
+#fModal[data-kind='order'] .rgDeploy button em,
+#fModal[data-kind='formations'] .vFleetTrial .vPlanHead em {
+  color: var(--paint-milk);
+  background: var(--post-action);
+}
+#fModal[data-kind='order'] .rgDeploy button:is(.lifting, [aria-pressed='true'], [data-f='deckDrop'].landing),
+#fModal[data-kind='refit'] .fSpecs button[aria-pressed='true'],
+#fModal[data-kind='combos'] .fComboCards article[data-ready='true'] {
+  background: var(--paint-milk);
+  color: var(--post-link);
+  border-color: var(--paint-face);
+}
+#fModal[data-kind='order'] .rgDeploy .fArt {
+  background-color: #ffc443;
+}
+#fModal[data-kind='traction'] .fPowerQuote > div span {
+  color: var(--paint-wash);
+}
+#fModal[data-kind='refit'] .rhRefit b {
+  color: var(--paint-dark);
+}
+#fModal[data-kind='refit'] .fSpecs button b,
+#fModal[data-kind='combos'] .fComboCards article :is(.fRow > b, .fRow strong, .fColor),
+#fModal[data-kind='formations'] .vFleetTrial .vPlan :is(.vPlanHead, .vTrial b),
+#fModal[data-kind='inspectPlan'] .vPlansDetail b {
+  color: var(--post-verm);
+}
+#fModal[data-kind='formations'] .vTestTop.rrDispatch :is(small, .vBefore, .vTrial b) {
+  color: var(--paint-ink);
+}
+#fModal[data-kind='formations'] .vFleetTrial .vPlan > .vLoadout > span {
+  background: rgba(var(--paint-face-rgb), 0.063);
+  color: var(--post-link);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody .geSlot :is(span, small) {
+  color: var(--post-soft);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody :is(.geSlot > span > b, .fMount .fColor) {
+  color: var(--post-verm);
+}
+/* A slot's level is a label. Its prices must follow their own buttons, including the alloy option. */
+#game .fShell[data-page='garage'] .fMain .fCarBody [data-f='slotUpgrade'] :is(.fCash, .fCash b),
+#fModal[data-kind='gun'] [data-f='slotUpgrade'] :is(.fCash, .fCash b) {
+  color: inherit;
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody [data-f='slotUpgrade'].fMint,
+#fModal[data-kind='gun'] [data-f='slotUpgrade'].fMint {
+  background: linear-gradient(155deg, var(--paint-action) 25%, var(--paint-dark));
+  color: var(--paint-paper);
+}
+#game .fShell[data-page='garage'] .fMain .fCarBody .fPrint.radioFace {
+  background-color: #ffc443;
+}
+#game .fShell[data-page='garage'] .fMain .fGarage button:focus-visible {
+  outline-color: var(--paint-face);
+}
+#fModal[data-kind='gun'] .fGunNow .fColor {
+  color: var(--post-verm);
+}
+#fModal:is([data-kind='formations'], [data-kind='inspectPlan']) .vStaff {
+  color: var(--post-soft);
+}
+#fModal:is([data-kind='formations'], [data-kind='inspectPlan']) .vDanger {
+  color: var(--post-verm);
+}
+#fModal[data-kind='formations'] .vFleetTrial .vTestTop .vTrial {
+  background: var(--paint-glow);
+}
+#fModal[data-kind='formations'] .vFleetTrial .vTestTop .vTrial span {
+  color: var(--paint-ink);
+}
+#fModal[data-kind='formations'] .vFleetTrial .vPlan .vTrial {
+  background: rgba(var(--paint-wash-rgb), 0.612);
+}
+#fModal[data-kind='formations'] .vFleetTrial .vPlan .vTrial.good {
+  background: rgba(var(--paint-glow-rgb), 0.741);
+}
+#fModal[data-kind='formations'] .vFleetTrial .vPlan .vTrial.good b {
+  color: var(--paint-action);
+}
+#fModal[data-kind='inspectPlan'] .vLoadout > span {
+  background: rgba(var(--paint-face-rgb), 0.082);
+  color: var(--post-link);
+}
+#fModal[data-kind='inspectPlan'] .vLoadout .fColor,
+#fModal[data-kind='inspectPlan'] .vPlansDetail section .fColor {
+  color: var(--post-ink);
+}

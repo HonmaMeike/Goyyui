@@ -71,7 +71,7 @@ try {
   await choose(content)
   await wait('s.panel==="import"')
   assert.match(await p.locator('#sheet').innerText(), /追猎已击破 6 列敌车/)
-  assert.match(await p.locator('#sheet').innerText(), /幸存者都市 2\/8 站/)
+  assert.match(await p.locator('#sheet').innerText(), /幸存者都市 2\/40 站/)
   assert.match(await p.locator('#sheet').innerText(), /宿舍 焦糖日落/)
   await p.locator('#sheet [data-ui="log-rail"]').click()
   assert.deepEqual(await read(), unchanged)
@@ -106,7 +106,7 @@ try {
     assert(await p.locator('[data-ui="' + entry + '"]').isVisible())
   await p.setViewportSize({ width: 390, height: 844 })
   assert.match(await railway.getAttribute('aria-label'), /6 \/ 6/)
-  assert.match(await railway.getAttribute('aria-label'), /幸存者都市 · 2\/8/)
+  assert.match(await railway.getAttribute('aria-label'), /幸存者都市 · 2\/40/)
   const network = JSON.parse(f).run.data.network
   assert.equal(network.saved, 1)
   assert.deepEqual(network.plan.path, [1, 0, 3])

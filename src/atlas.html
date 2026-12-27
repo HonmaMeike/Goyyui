@@ -3,294 +3,539 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#111e2c" />
+    <meta name="theme-color" content="#fff7eb" />
     <title>末日列车 · 80 人乘务图鉴</title>
-    <link rel="icon" type="image/webp" href="asset:engine-icon.webp">
+    <link rel="icon" type="image/webp" href="asset:engine-icon.webp" />
     <style>
+      /*STYLE*/
       * {
         box-sizing: border-box;
         -webkit-tap-highlight-color: transparent;
       }
-      body {
+      body.fTheme {
+        --ink: #462417;
+        --soft: #724730;
+        --cocoa: #713717;
+        --red: #ac2b18;
+        --line: #a55f2b57;
+        --focus: #a53015;
+        --paper: url('asset:rail-parchment.webp') center/460px auto, #fff1cc;
+        --sunset: linear-gradient(150deg, #ff862e, #ef4d16 45%, #ca2c14);
+        --pearl: linear-gradient(160deg, #fffefa, #fff7eb 50%, #ffebce);
+        --brass: linear-gradient(175deg, #fff5a0, #ffcf49 54%, #ffa527);
+        --post: repeating-linear-gradient(-48deg,
+          #d9381e 0 9px, #fff4d7 9px 14px, #c28b20 14px 23px, #fff4d7 23px 28px);
+        --lift: inset 0 1px #fff9ca, 0 2px #813d1a, 0 4px 7px #6f2e1433;
+        --serif: 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
+        color-scheme: light;
+        color: var(--ink);
         background:
-          radial-gradient(ellipse at 70% 0%, #2e4559, transparent 85vh),
-          linear-gradient(125deg, #15283b, #0e1a29);
-        min-height: 100vh;
+          linear-gradient(110deg, #ed992f24, transparent 29% 70%, #ed992f24),
+          var(--paper);
         margin: 0;
-        font:
-          14px/1.5 system-ui,
-          'Microsoft Yahei',
-          sans-serif;
+        min-height: 100vh;
+        font-family: system-ui, 'Microsoft YaHei', sans-serif;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
       }
       button {
-        color: inherit;
         font: inherit;
+        color: inherit;
         cursor: pointer;
+        border: none;
         background: none;
         padding: 0;
-        border: none;
       }
-      i {
-        font-style: normal;
-      }
-      h1,
-      h2,
-      p {
+      h1, h2, p {
         margin: 0;
       }
+      .radioFace {
+        background-image: url('asset:crew.webp');
+      }
       main {
-        width: min(95%, 1380px);
-        margin: 0 auto;
-        padding: clamp(12px, 2vw, 32px) 2% 36px;
+        max-width: 1416px;
+        margin: auto;
+        padding: clamp(10px, 2vw, 32px) clamp(9px, 3.5vw, 48px) 36px;
       }
+      .fTheme .fBtn,
+      .fTheme .fCircle {
+        color: var(--ink);
+        border-color: #bc723c;
+        background: var(--pearl);
+        box-shadow: var(--lift);
+      }
+      .fTheme .fGold, #select .fBtn {
+        --focus: #a53015;
+        background: var(--brass);
+        color: #532910;
+        border-color: #ad5716;
+      }
+
+      /* Five clickable prints sit between the masthead and the conductor. */
       header {
-        overflow: hidden;
-        position: relative;
+        --cover: url('asset:rail-crossing.webp');
         display: grid;
-        grid-template-columns: 45% 55%;
+        grid-template-columns: 38% 38%;
         align-items: center;
-        min-height: 230px;
-        border-radius: 22px;
-        border: 1px solid #ffd99c3b;
-        isolation: isolate;
-        background: radial-gradient(ellipse at 70% 90%, #bb6f3a90, #111f30 80%), #71533d;
-        box-shadow: 0 12px 40px #0001;
+        overflow: hidden;
+        min-height: clamp(188px, 18vw, 255px);
+        border-radius: 19px;
+        border: 1px solid #a96328;
+        background:
+          var(--post) left/7px 100% no-repeat,
+          linear-gradient(105deg, #fff3cc 5%, #fff7dcf7 30%, transparent 63%),
+          var(--cover) right 36% / 75% auto no-repeat,
+          var(--paper);
+        box-shadow: inset 0 0 0 3px #fff3c6, 0 3px #93491d, 0 7px 12px #923e1b33;
       }
-      header::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: var(--grain);
-        z-index: -1;
+      article {
+        padding: 16px 0 16px clamp(22px, 3vw, 50px);
       }
-      header article {
-        padding: clamp(16px, 2.4vw, 36px);
-        position: relative;
-        z-index: 1;
-      }
-      header i {
-        color: var(--gold);
-        font: italic 900 0.85em/1.2 Arial;
-        letter-spacing: 0.16em;
+      article i {
+        display: inline-block;
+        padding: 5px 12px;
+        color: #fff;
+        background: linear-gradient(155deg, #eb5415, #b82b10 64%);
+        text-shadow: 0 1px #81290d;
+        border-radius: 5px;
+        font: italic 900 clamp(11px, 1vw, 15px)/1.2 Arial, sans-serif;
+        letter-spacing: .12em;
       }
       h1 {
-        font-size: clamp(26px, 3.8vw, 52px);
-        letter-spacing: 0.055em;
-        font-weight: 900;
-        margin: 0.16em 0;
+        font: 900 clamp(23px, 3.65vw, 54px)/1.25 var(--serif);
+        margin: .19em 0;
+        letter-spacing: .035em;
         white-space: nowrap;
+        text-shadow: 0 2px #fff;
       }
       h1 em {
-        color: var(--gold);
-        font: italic 900 1.15em/1 Arial;
-        letter-spacing: 0;
-        margin-right: 0.16em;
+        color: var(--red);
+        font: italic 900 1.17em/1 Arial, sans-serif;
+        letter-spacing: -.04em;
+        margin-right: .14em;
       }
-      header p {
-        font-size: 1em;
-        color: #dfe9f3;
+      article p {
+        color: var(--soft);
+        font-weight: 600;
+        font-size: clamp(13px, 1.1vw, 16px);
+        line-height: 1.7;
       }
       #lineup {
-        height: 100%;
         position: relative;
+        align-self: stretch;
+        margin-right: 14%;
       }
       #lineup button {
-        width: 21.5%;
-        height: auto;
-        aspect-ratio: 1/2;
         position: absolute;
-        left: calc(39.25% + var(--i) * 18.1%);
-        top: calc(8% + (var(--i) * var(--i)) * 3%);
-        transform: rotate(calc(var(--i) * 4deg));
-        border-radius: 16px;
+        width: 23%;
+        left: calc(38.5% + var(--i) * 18.5%);
+        top: calc(12% + var(--i) * var(--i) * 3%);
+        transform: rotate(calc(var(--i) * 5deg));
+        aspect-ratio: 1/2;
+        border-radius: 12px;
         overflow: hidden;
-        border: 2px solid #fff3da;
-        box-shadow: 0 0 24px #0e162866;
-        transition: transform 0.24s;
+        border: 3px solid #fff6d7;
+        box-shadow: 0 0 0 1px #b46630, 0 4px 10px #50200f59;
+        transition: transform .2s;
       }
       #lineup button:is(:hover, :focus-visible) {
-        z-index: 3;
-        transform: translateY(-5%);
+        z-index: 2;
+        transform: translateY(-6%);
       }
       #lineup .fArt {
         position: absolute;
         inset: 0;
         --crop: 0%;
       }
+
+      /* Enamel filter bar. Native inputs keep the OS keyboard and pickers. */
       #rail {
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 14px 0;
+        padding: 12px;
         position: sticky;
         top: 0;
         z-index: 5;
-        background: linear-gradient(180deg, #142438 64%, #142438e6);
-        border-bottom: 1px solid var(--line);
-        margin: 18px 0 0;
-        border-radius: 12px;
-        padding-inline: 12px;
-        box-shadow: 0 4px 16px #0e172340;
+        margin-top: 16px;
+        border-radius: 14px;
+        background: var(--sunset);
+        border: 1px solid #b64415;
+        box-shadow: inset 0 1px #ffefb5a3, 0 3px #803714, 0 5px 9px #94421533;
       }
-      #select,
-      #select .fSearch {
+      #select {
         flex: 1;
+        min-width: 0;
       }
-      #total {
-        font-weight: bold;
-        font-size: 1.04em;
-        color: var(--gold);
+      #select .fFilters {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(4, minmax(0, 115px)) 78px;
+      }
+      #select :is(.fSearch, select, option) {
+        background: #fff9f0;
+        color: var(--ink);
+        border-color: #ecc379;
+        box-shadow: inset 0 2px 3px #9e5a3026;
+      }
+      #select select {
+        width: 100%;
+        padding-inline: 8px 4px;
+      }
+      #select .fBtn {
+        height: 100%;
+        padding-inline: 4px;
         white-space: nowrap;
       }
-      section h2 {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 1.27em;
-        letter-spacing: 0.08em;
-        margin: 28px 0 13px;
+      #select input::placeholder {
+        color: var(--soft);
       }
-      section h2 i {
-        font: italic 900 0.98em/1 Arial;
-        color: #15243a;
-        background: var(--gold);
-        padding: 4px 8px;
-        border-radius: 7px;
-        letter-spacing: 0;
+      #select .fSearch:focus-within {
+        outline: 2px solid #ffc537;
       }
-      section h2 span {
-        height: 1px;
-        flex: 1;
-        background: repeating-linear-gradient(90deg, #d9eaff40 0 5px, transparent 5px 10px);
+      #total {
+        font-weight: 800;
+        color: #fff;
+        text-shadow: 0 1px #842d0a;
+        white-space: nowrap;
       }
-      #pages .fGrid {
-        grid-template-columns: repeat(8, minmax(0, 1fr));
+      .fNothing {
+        color: var(--soft);
+        font-weight: 600;
+        padding: 24px 10px;
+        background: linear-gradient(115deg, #fffce9, #ffebbc);
+        border: 1px dashed #b8783e;
+        border-radius: 12px;
+      }
+      .fNothing button {
+        margin: 6px 8px;
       }
       footer {
         margin-top: 30px;
         text-align: center;
       }
-      .radioFace {
-        background-image: url(asset:crew.webp);
+
+      /* Region dividers and enamel rarity badges. */
+      section h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 900 clamp(19px, 1.6vw, 25px)/1.3 var(--serif);
+        letter-spacing: .08em;
+        margin: 27px 0 13px;
       }
+      section h2 i {
+        font: italic 900 .9em/1 Arial;
+        color: #fff9d8;
+        background: linear-gradient(#f35d31, #b42d18);
+        padding: 5px 9px;
+        border-radius: 7px;
+        letter-spacing: 0;
+        box-shadow: inset 0 0 0 1px #ffb147, 0 2px #92391c;
+      }
+      section h2 span {
+        height: 5px;
+        flex: 1;
+        border-block: 1px solid #bd824b88;
+      }
+      #pages h2 small {
+        font: 700 13px/1 system-ui, sans-serif;
+        letter-spacing: 0;
+        color: var(--cocoa);
+      }
+      #pages .fGrid {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
+      .fTheme [data-rank='0'] {
+        --rarity: #49566a;
+        --badge: #ced7e5;
+        --letter: #293448;
+      }
+      .fTheme [data-rank='1'] {
+        --rarity: #7d3c91;
+        --badge: #8042a0;
+        --letter: #fff;
+      }
+      .fTheme [data-rank='2'] {
+        --rarity: #84510a;
+        --badge: #ffbf31;
+        --letter: #4f2a06;
+      }
+      .fTile[data-rank] {
+        color: var(--ink);
+        border-color: var(--rarity);
+        background: #ffefb9;
+        box-shadow: 0 2px #ab603a87, 0 4px 8px #97391921;
+      }
+      .fArt {
+        background-color: #ffde91;
+      }
+      .fTile .fArt {
+        --crop: 19%;
+        aspect-ratio: .7;
+      }
+      .fTag {
+        color: var(--letter);
+        background: linear-gradient(155deg, #ffffffad, transparent 66%), var(--badge);
+        border-color: var(--rarity);
+        text-shadow: none;
+      }
+      [data-rank='1'] .fTag {
+        background-image: linear-gradient(155deg, #ffffff32, transparent 66%);
+        border-color: #f1caff;
+      }
+      .fTile .fLegend {
+        padding: 2.2em 8px 7px;
+        text-shadow: none;
+        background: linear-gradient(transparent, #fffaf0dc 36%, #fffaf0 56%, #ffebcb);
+      }
+      .fLegend strong {
+        letter-spacing: .05em;
+      }
+      .fLegend > span {
+        font-size: max(11px, .84em);
+        font-weight: 600;
+        color: var(--soft);
+      }
+      .fTile:hover {
+        box-shadow: 0 2px var(--rarity), 0 6px 10px #88391440;
+      }
+
+      /* Fixed controls frame a scrollable journal. The expanded print keeps
+         its native 1:2 aspect ratio and never inherits a colour effect. */
+      .fDialog {
+        --inset: clamp(12px, 2vw, 22px);
+        padding: 0;
+        color: var(--ink);
+        width: 740px;
+        border: 2px solid #994317;
+        border-radius: 18px;
+        box-shadow: inset 0 0 0 2px #ffd782, 0 10px 48px #3e160b73;
+        background: var(--paper);
+        overflow: hidden;
+      }
+      .fDialog::backdrop {
+        background: #41221194;
+      }
+      .fDialog[open] {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .fDialogTop {
+        margin: 0;
+        color: #fffbe2;
+        padding: 7px var(--inset);
+        background:
+          linear-gradient(130deg, transparent 73%, #fff4ad36 73% 76%, transparent 76% 77%, #fff4ad27 77% 80%, transparent 80%),
+          linear-gradient(#f45f30, #ba2515);
+        border-bottom: 3px solid #ffca56;
+        text-shadow: 0 2px #802015;
+      }
+      .fDialogTop .fCircle {
+        --focus: #fff8d7;
+        background: #8d2119af;
+        color: #fff7d5;
+        border-color: #ffdc88;
+        border-radius: 50%;
+      }
+      .fDialog .fRecord {
+        padding: var(--inset);
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: #b87445 transparent;
+        margin: 0;
+      }
+      .fDialog .fRecord ~ .fActions {
+        position: static;
+        margin: 0;
+        border-top: 1px solid var(--line);
+        padding: 9px var(--inset) 12px;
+        background: var(--pearl);
+      }
+      .fDialog .fPaper {
+        background: linear-gradient(145deg, #ffffffbd, transparent 55%), var(--badge);
+        box-shadow: 0 4px 10px #7f3b2545;
+      }
+      .fPaper > i, .fPaper > b {
+        background: #682810e0;
+        color: #fff1c8;
+      }
+      .fBio h2 {
+        font-family: var(--serif);
+      }
+      .fQuote {
+        color: var(--red);
+        font-weight: 600;
+      }
+      .fSpec {
+        background: var(--pearl);
+        border-color: var(--line);
+      }
+      .fSpec > span {
+        color: var(--ink);
+      }
+      .fSpec b {
+        color: var(--cocoa);
+      }
+      .fBio .crewEntry {
+        background:
+          var(--post) top/100% 4px no-repeat,
+          linear-gradient(135deg, #fff8dc, #ffdf96);
+        padding-top: 12px;
+      }
+      .fBio .crewEntry b {
+        display: flex;
+        margin-right: 0;
+        color: var(--red);
+      }
+      .crewEntry b small {
+        font-size: .81em;
+      }
+      .crewEntry span + b {
+        margin-top: 6px;
+        border-top: 1px dashed var(--line);
+        padding-top: 6px;
+      }
+      .fCert span {
+        /* The shared profile supplies pastel equipment colours inline. */
+        color: var(--cocoa) !important;
+        background: #ffebcf;
+        border: 1px solid #c1884459;
+      }
+      .fDialog.fExpanded {
+        width: fit-content;
+        min-width: min(315px, 92vw);
+      }
+      .fExpanded .fPaper {
+        width: min(calc((100vh - 186px) / 2), calc(100vw - 68px), 480px);
+      }
+
       @media (max-width: 1050px) {
         #pages .fGrid {
           grid-template-columns: repeat(4, minmax(0, 1fr));
         }
-        header {
-          min-height: 175px;
-        }
-        header p {
-          font-size: 12px;
-        }
-        #rail {
-          gap: 8px;
-        }
-      }
-      @media (max-width: 760px) {
-        #total {
-          display: none;
-        }
-        header {
-          grid-template-columns: 50% 50%;
-        }
-        #rail {
-          padding: 7px 8px;
-          margin-top: 8px;
-        }
-        header article {
-          padding: 16px;
-        }
-      }
-      @media (max-width: 590px) {
-        header {
-          grid-template-columns: 100%;
-          grid-template-rows: auto 28vw;
-          text-align: center;
-        }
-        header article {
-          padding: 14px 5px 0;
-        }
-        h1 {
-          font-size: clamp(25px, 6.8vw, 40px);
-        }
-        header p {
-          font-size: 11px;
-        }
-        #pages .fGrid {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-        main {
-          padding-inline: 1%;
-        }
-        #rail .fSearch {
-          flex-basis: 100%;
-        }
-        #rail .fBtn {
-          font-size: 12px;
-        }
-        section h2 {
-          margin-top: 21px;
-        }
-      }
-      @media (max-height: 500px) {
-        #rail {
-          position: relative;
-        }
-      }
-      /*STYLE*/
-      #select {
-        min-width: 0;
-      }
-      #select .fFilters {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) repeat(4, minmax(0, 115px)) auto;
-      }
-      #select .fFilters select {
-        width: 100%;
-        padding-inline: 8px 4px;
-      }
-      .crewEntry {
-        background: linear-gradient(120deg, #1d384b, #222e46);
-        line-height: 1.5;
-      }
-      .fBio .crewEntry b {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 5px;
-        margin-right: 0;
-        color: #ffda91;
-      }
-      .crewEntry b small {
-        color: #d3ddf2;
-        font-size: 0.81em;
-      }
-      .crewEntry span + b {
-        margin-top: 6px;
-        border-top: 1px solid var(--line);
-        padding-top: 6px;
+        #rail { gap: 8px; }
       }
       @media (max-width: 990px) {
         #select .fFilters {
           grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 6px;
         }
-        #select .fSearch {
-          grid-column: 1 / 4;
+        #select .fSearch { grid-column: 1 / 4; }
+        #select .fBtn { grid-area: 1 / 4; }
+        #rail {
+          padding: 8px;
+          margin-top: 11px;
         }
-        #select .fBtn {
-          grid-area: 1 / 4;
-          min-width: 0;
-          padding-inline: 3px;
+        article p {
+          max-width: 15em;
+          font-size: 12px;
         }
       }
-      @media (max-width: 520px) {
-        #select select {
-          grid-column: span 2;
+      @media (max-width: 760px) {
+        #total {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
         }
-        #select .fBtn svg {
-          display: none;
+        header {
+          grid-template-columns: 42% 38%;
+          min-height: 158px;
+          background-size: 6px 100%, auto, auto 116%, auto;
+        }
+      }
+      @media (max-width: 590px) and (orientation: portrait), (max-width: 499px) {
+        main { padding-inline: 9px; }
+        header {
+          grid-template-columns: 100%;
+          grid-template-rows: auto clamp(88px, 24vw, 128px);
+          background:
+            var(--post) left/5px 100% no-repeat,
+            linear-gradient(110deg, #fff4d6 12%, #fff2cded 43%, transparent 66%),
+            linear-gradient(transparent 56%, #fff1cc 81%),
+            var(--cover) right top/auto 81% no-repeat,
+            var(--paper);
+        }
+        article {
+          padding: 12px 0 0 18px;
+        }
+        h1 { font-size: clamp(23px, 6.8vw, 36px); }
+        article p { font-size: clamp(11px, 3vw, 13px); }
+        #lineup {
+          width: 69%;
+          margin-left: 6%;
+        }
+        #lineup button {
+          border-width: 2px;
+          border-radius: 9px;
+        }
+        #pages .fGrid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        section h2 { margin: 20px 0 10px; }
+        .fTile .fLegend { padding-inline: 6px; }
+      }
+      @media (max-width: 520px) {
+        #select select { grid-column: span 2; }
+      }
+      @media (max-width: 540px) and (orientation: portrait) {
+        .fDialog:not(.fExpanded) .fRecord {
+          background-image:
+            linear-gradient(transparent 12%, #fff1cc 99%),
+            url('asset:rail-skyport.webp');
+          background-size: 100% calc((100vw - 28px) * .56);
+          background-attachment: local;
+          background-repeat: no-repeat;
+        }
+      }
+      @media (max-width: 540px) and (orientation: landscape) {
+        .fDialog:not(.fExpanded) .fRecord {
+          grid-template-columns: 24% minmax(0, 1fr);
+        }
+        .fDialog:not(.fExpanded) .fPaper {
+          width: 100%;
+        }
+        .fPaper > i {
+          font-size: 9px;
+          padding: 3px;
+          inset: 7px auto auto 7px;
+        }
+      }
+      @media (min-width: 541px), (orientation: landscape) {
+        .fDialog:not(.fExpanded) .fPaper {
+          position: sticky;
+          top: 0;
+          align-self: start;
+          margin: auto;
+        }
+      }
+      @media (min-width: 541px) and (max-height: 720px), (max-width: 540px) and (orientation: landscape) {
+        .fDialog:not(.fExpanded) .fPaper {
+          margin-block: 0;
+          max-width: max(70px, calc((100vh - 191px) / 2));
+        }
+      }
+      @media (max-height: 500px) {
+        #rail { position: relative; }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        .fDialog.fExpanded {
+          width: min(96%, 490px);
+        }
+        .fDialog.fExpanded[open] {
+          grid-template-columns: 48% 52%;
+          grid-template-rows: auto minmax(0, 1fr);
+        }
+        .fExpanded .fDialogTop { grid-column: 1 / -1; }
+        .fExpanded .fRecord { text-align: center; }
+        .fExpanded .fPaper { width: min(calc((100vh - 132px) / 2), 100%); }
+        .fDialog.fExpanded .fRecord ~ .fActions {
+          align-content: center;
+          width: auto;
+          background: transparent;
+          border: 0;
         }
       }
     </style>
@@ -301,7 +546,7 @@
         <article>
           <i>LAST TRAIN &nbsp; / &nbsp; 末日列车</i>
           <h1><em>80</em>人乘务图鉴</h1>
-          <p>按礼物找同伴，按支援选帮手。点开卡片查看立绘与手记。</p>
+          <p>按礼物找同伴，按支援选帮手。<br />点开卡片查看立绘与手记。</p>
         </article>
         <div id="lineup"></div>
       </header>

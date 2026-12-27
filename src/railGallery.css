@@ -53,7 +53,7 @@
   background:
     radial-gradient(#ffffff32 1px, transparent 1.5px) 0 0/14px 14px,
     linear-gradient(155deg, #ffffff22, #ffffff0a);
-  background-color: color-mix(in srgb, var(--ink), #1a2a3b 52%);
+  background-color: color-mix(in srgb, var(--ink), var(--paint-dark) 52%);
 }
 .portraitPrint .radioFace {
   width: auto;
@@ -134,7 +134,7 @@
   margin-bottom: 4px;
 }
 .portraitStage {
-  color: #b5c5ce;
+  color: var(--paint-wash);
   font-size: 13px;
 }
 .portraitNav {

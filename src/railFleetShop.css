@@ -92,14 +92,14 @@
   border-radius: 13px;
   padding: 4px;
   gap: 5px;
-  background: #0715226b;
+  background: rgba(var(--paint-deep-rgb), 0.42);
 }
 .fSegments button {
   flex: 1;
   position: relative;
   min-height: 39px;
   border-radius: 9px;
-  color: #acbdcd;
+  color: var(--paint-wash);
   letter-spacing: 0.05em;
 }
 .fSegments button > i {
@@ -108,7 +108,7 @@
 }
 .fSegments button[aria-pressed='true'] {
   color: var(--gold);
-  background: linear-gradient(102deg, #334b60, #23384a);
+  background: linear-gradient(102deg, var(--paint-face), var(--paint-action));
   box-shadow:
     var(--edge-in),
     0 2px 6px #0001;
@@ -177,7 +177,7 @@
   min-width: 0;
   background:
     radial-gradient(ellipse at 50% 20%, rgb(var(--rgb) / 0.22), transparent 64%),
-    linear-gradient(120deg, #1d3042, #162734);
+    linear-gradient(120deg, var(--paint-dark), var(--paint-base));
   text-align: center;
   padding: clamp(15px, 1.9vw, 29px);
   border: 1px solid rgb(var(--rgb) / 0.33);
@@ -240,7 +240,7 @@
   margin: 17px auto 23px;
   padding: 24px;
   border: 1px solid var(--line);
-  background: linear-gradient(140deg, #1e3547, #162944);
+  background: linear-gradient(140deg, var(--paint-action), #162944);
   border-radius: 14px;
 }
 .fOfferInfo h2 {
@@ -478,36 +478,119 @@
 }
 /* The depot illustration carries the page. Only actions remain boxed. */
 .fMarket .fStation {
-  min-height:clamp(205px,25vw,331px);
-  margin:0;
-  border:0;
-  border-radius:0;
-  padding:clamp(15px,3vw,45px);
-  background:linear-gradient(90deg,#07132396,transparent 65%),url('asset:rail-quartermaster.webp') center 23% / cover no-repeat;
-  mask-image:linear-gradient(black 84%,transparent);
+  min-height: clamp(205px, 25vw, 331px);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: clamp(15px, 3vw, 45px);
+  background:
+    linear-gradient(90deg, #fff4d6f5 0%, #fff5d4c2 30%, transparent 61%),
+    url('asset:rail-quartermaster.webp') center 23% / cover no-repeat;
+  mask-image: linear-gradient(black 94%, transparent);
 }
-.fMarket .fStation:after {display:none}
-.fMarket .fStation>div {width:46%;text-shadow:0 2px 8px #051221}
-.fMarket .fStation small {color:#9befdc;font-weight:800;letter-spacing:.13em}
-.fMarket .fStation h2 {font-size:clamp(23px,3.3vw,48px);color:#fff2cb;letter-spacing:.03em;margin:8px 0}
-.fMarket .fStation p {display:block;max-width:26em;font-size:clamp(12px,1.4vw,17px);line-height:1.55;color:#e5efff}
-.fMarket .fSegments,.fMarket .fOffer,.fMarket .spEntry {border:0;box-shadow:none;background:transparent;border-radius:0}
-.fMarket .fSegments button {border-radius:0;background:none;box-shadow:none;border:0;border-bottom:2px solid transparent}
-.fMarket .fSegments button[aria-pressed=true] {color:#ffda81;border-color:#ffda81;background:linear-gradient(transparent,#fda94a14)}
-.fMarket .fOffers {display:grid;grid-template-columns:repeat(auto-fit,minmax(162px,1fr));gap:8px}
-.fMarket .fOffer {--rgb:110 227 226;background:radial-gradient(ellipse 80% 49% at 50% 33%,rgb(var(--rgb)/.14),transparent);padding:12px 8px;grid-template-rows:auto auto auto 1fr auto;align-items:center}
-.fMarket .fOffer:nth-child(2n){--rgb:255 193 79}
-.fMarket .fOfferTag{position:static}
-.fMarket .fPrize,.fMarket .fOfferTag {background:none;border:0;box-shadow:none;color:rgb(var(--rgb))}
-.fMarket .fRewards {display:flex;flex-wrap:wrap}
-.fMarket .fOffer .fBtn {align-self:end}
-.fMarket .spEntry {margin:4px 0 10px;background:linear-gradient(90deg,#194646de,transparent)}
-.fCash[data-unit=vouchers]{color:#8dffda;white-space:nowrap}
-@media(max-width:600px){
- .fMarket .fOffers{grid-template-columns:repeat(2,minmax(0,1fr))}
- .fMarket .fStation{min-height:clamp(172px,48vw,225px);background-position:62% top;padding:13px}
- .fMarket .fStation>div{width:53%}
- .fMarket .fStation p{font-size:12px}
- .fMarket .fStation h2{font-size:clamp(17px,5vw,25px)}
- .fMarket .fStation small{font-size:10px}
+.fMarket .fStation:after {
+  display: none;
+}
+.fMarket .fStation > div {
+  width: 46%;
+  text-shadow: 0 2px 8px #051221;
+}
+.fMarket .fStation small {
+  color: var(--paint-glow);
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+.fMarket .fStation h2 {
+  font-size: clamp(23px, 3.3vw, 48px);
+  color: #fff2cb;
+  letter-spacing: 0.03em;
+  margin: 8px 0;
+}
+.fMarket .fStation p {
+  display: block;
+  max-width: 26em;
+  font-size: clamp(12px, 1.4vw, 17px);
+  line-height: 1.55;
+  color: #e5efff;
+}
+.fMarket .fSegments,
+.fMarket .fOffer,
+.fMarket .spEntry {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+.fMarket .fSegments button {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.fMarket .fSegments button[aria-pressed='true'] {
+  color: #ffda81;
+  border-color: #ffda81;
+  background: linear-gradient(transparent, #fda94a14);
+}
+.fMarket .fOffers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(162px, 1fr));
+  gap: 8px;
+}
+.fMarket .fOffer {
+  --rgb: 110 227 226;
+  background: radial-gradient(ellipse 80% 49% at 50% 33%, rgb(var(--rgb) / 0.14), transparent);
+  padding: 12px 8px;
+  grid-template-rows: auto auto auto 1fr auto;
+  align-items: center;
+}
+.fMarket .fOffer:nth-child(2n) {
+  --rgb: 255 193 79;
+}
+.fMarket .fOfferTag {
+  position: static;
+}
+.fMarket .fPrize,
+.fMarket .fOfferTag {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: rgb(var(--rgb));
+}
+.fMarket .fRewards {
+  display: flex;
+  flex-wrap: wrap;
+}
+.fMarket .fOffer .fBtn {
+  align-self: end;
+}
+.fMarket .spEntry {
+  margin: 4px 0 10px;
+  background: linear-gradient(90deg, rgba(var(--paint-dark-rgb), 0.871), transparent);
+}
+.fCash[data-unit='vouchers'] {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .fMarket .fOffers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fMarket .fStation {
+    min-height: clamp(172px, 48vw, 225px);
+    background-position: 62% top;
+    padding: 13px;
+  }
+  .fMarket .fStation > div {
+    width: 53%;
+  }
+  .fMarket .fStation p {
+    font-size: 12px;
+  }
+  .fMarket .fStation h2 {
+    font-size: clamp(17px, 5vw, 25px);
+  }
+  .fMarket .fStation small {
+    font-size: 10px;
+  }
 }

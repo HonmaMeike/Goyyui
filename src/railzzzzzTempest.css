@@ -45,9 +45,9 @@
   font-size: 14px;
 }
 .st-depot .ct-signal.engaged {
-  border-color: #65ffe5ab;
-  background: linear-gradient(108deg, #135459, #18253a);
-  color: #cbfff6;
+  border-color: rgba(var(--paint-wash-rgb), 0.671);
+  background: linear-gradient(108deg, var(--paint-action), #18253a);
+  color: var(--paint-milk);
 }
 .ct-signal .ct-beast {
   width: 61px;
@@ -101,21 +101,21 @@
 }
 .st-depot .ct-sheet {
   --primary: #ffcd78;
-  --accent: #86eedf;
-  --ink: #bfd4e6;
-  --edge: #96bee82e;
+  --accent: var(--paint-wash);
+  --ink: var(--paint-glow);
+  --edge: rgba(var(--paint-wash-rgb), 0.18);
   --gap: clamp(7px, 1.08vh, 12px);
   --pad: clamp(11px, 2.58vmin, 20px);
   width: min(634px, calc(100% - 2 * var(--st-x)));
   max-height: calc(100% - var(--st-b) - var(--st-t));
   bottom: 50%;
   transform: translate(-50%, 50%);
-  background: linear-gradient(126deg, #1b3550, #121e34 67%);
+  background: linear-gradient(126deg, var(--paint-action), #121e34 67%);
   box-shadow: 0 21px 56px #04071bb3;
   overflow: hidden;
   padding: 0;
   border-radius: 21px;
-  color: #eef6ff;
+  color: var(--paint-paper);
   font-size: clamp(13px, 2.28vmin, 16px);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0;
@@ -163,8 +163,8 @@
   justify-content: center;
   border: 1px solid var(--edge);
   border-radius: 11px;
-  background: linear-gradient(#2c4966, #203650);
-  color: #e4f3ff;
+  background: linear-gradient(var(--paint-face), #203650);
+  color: var(--paint-paper);
   margin: 0;
   min-height: 40px;
   padding: 6px 9px;
@@ -188,10 +188,10 @@
   flex: none;
 }
 .st-depot .ct-sheet button[aria-pressed='true'] {
-  background: linear-gradient(137deg, #245464, #15374b);
-  box-shadow: inset 0 0 14px #5af7eb16;
-  color: #bcfff8;
-  border-color: #8df7da;
+  background: linear-gradient(137deg, var(--paint-face), var(--paint-dark));
+  box-shadow: inset 0 0 14px rgba(var(--paint-wash-rgb), 0.086);
+  color: var(--paint-milk);
+  border-color: var(--paint-glow);
 }
 .st-depot .ct-sheet button:disabled {
   opacity: 0.62;
@@ -214,7 +214,7 @@
 }
 .st-depot .ct-nav .ct-exit {
   font-size: 0.86em;
-  color: #cbdcee;
+  color: var(--paint-milk);
 }
 .ct-hero {
   isolation: isolate;
@@ -223,13 +223,13 @@
   display: flex;
   align-items: center;
   box-shadow: inset 0 0 55px #0309188a;
-  border: 1px solid #96a7b73d;
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.239);
   border-radius: 15px;
   overflow: hidden;
   background:
     linear-gradient(87deg, #101a30 1%, #111f32d6 43%, #12173000 70%),
     repeating-linear-gradient(130deg, #fcffd309 0 3px, transparent 3px 16px),
-    radial-gradient(ellipse at 76% 68%, #396485 0, #223e61 30%, #0a1429 70%);
+    radial-gradient(ellipse at 76% 68%, var(--paint-light) 0, #223e61 30%, #0a1429 70%);
 }
 .ct-emblem {
   position: absolute;
@@ -294,7 +294,7 @@
   font-size: 0.86em;
   line-height: 1.5;
   margin-top: 9px;
-  color: #b8cbdf;
+  color: var(--paint-glow);
 }
 .ct-choose,
 .ct-stages,
@@ -312,7 +312,7 @@
   height: clamp(45px, 8.6vh, 70px);
   padding: 3px;
   overflow: hidden;
-  background: radial-gradient(ellipse at bottom, #315779, #122135);
+  background: radial-gradient(ellipse at bottom, var(--paint-light), #122135);
 }
 .st-depot .ct-sheet .ct-chip[aria-pressed='true'] {
   background: linear-gradient(159deg, #14233c, #314361);
@@ -340,7 +340,7 @@
   list-style: none;
   grid-template-columns: repeat(5, 1fr);
   padding: 0.2em 0.12em;
-  color: #a7c3d5;
+  color: var(--paint-wash);
   font-size: 0.8em;
 }
 .ct-stages li {
@@ -355,7 +355,7 @@
   position: absolute;
   left: 98%;
   content: '';
-  background: #6687a7;
+  background: var(--paint-hot);
   height: 2px;
   width: 14%;
 }
@@ -365,7 +365,7 @@
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  background: #2c4761;
+  background: var(--paint-face);
 }
 .ct-stages .here {
   color: #ffda8d;
@@ -375,7 +375,7 @@
   color: #622a06;
 }
 .ct-stages .past {
-  color: #73ebda;
+  color: var(--paint-wash);
 }
 .ct-title,
 .ct-options,
@@ -472,7 +472,7 @@
 }
 .ct-main span {
   font-size: 0.94em;
-  color: #b8d5ee;
+  color: var(--paint-glow);
   line-height: 1.36;
 }
 .st-depot .ct-main .ct-btn {
@@ -531,7 +531,7 @@
   text-align: center;
 }
 .ct-metrics div {
-  background: #14263a;
+  background: var(--paint-base);
   padding: 8px 4px;
   border-radius: 8px;
 }
@@ -592,7 +592,7 @@
 }
 .ct-perk {
   line-height: 1.45;
-  color: #d6fbff;
+  color: var(--paint-milk);
   font-size: 0.95em;
 }
 
@@ -863,9 +863,9 @@
   padding: 3px 3px 6px;
   border-radius: 8px;
   min-height: 36px;
-  background: #385069;
-  color: #eafaff;
-  border: 1px solid #b0d2f15a;
+  background: var(--paint-face);
+  color: var(--paint-paper);
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.353);
   font-size: clamp(12px, 1.08vw, 16px);
   line-height: 1.2;
   white-space: nowrap;
@@ -879,7 +879,7 @@
 }
 #game .ct-grid b {
   font-size: 0.9em;
-  color: #c0e2f5;
+  color: var(--paint-glow);
 }
 #game .ct-grid button[aria-pressed='true'] b {
   color: #fff5d7;
@@ -908,8 +908,8 @@
   font-size: clamp(14px, 1.31vw, 18px);
   line-height: 1.35;
   border-radius: 14px;
-  border: 1px solid #bee7fd77;
-  color: #edf7ff;
+  border: 1px solid rgba(var(--paint-milk-rgb), 0.467);
+  color: var(--paint-paper);
   padding: 6px 12px 6px 6px;
   max-width: min(92%, 430px);
   pointer-events: none;
@@ -1324,10 +1324,10 @@
   display: grid;
   gap: 9px;
   padding: 12px;
-  background: linear-gradient(116deg, #173149, #1f2b42);
+  background: linear-gradient(116deg, var(--paint-dark), #1f2b42);
   border: 1px solid #adcaff34;
   border-radius: 14px;
-  color: #ecf7ff;
+  color: var(--paint-paper);
   font-size: clamp(13px, 1em, 16px);
   margin-bottom: 6px;
 }
@@ -1355,9 +1355,9 @@
   justify-content: center;
 }
 .ct-tune .fBtn[aria-pressed='true'] {
-  background: linear-gradient(123deg, #1f5e60, #103d4a);
-  color: #acffdf;
-  border-color: #67ebd6;
+  background: linear-gradient(123deg, var(--paint-face), var(--paint-dark));
+  color: var(--paint-glow);
+  border-color: var(--paint-wash);
 }
 .ct-tune .fBtn b {
   font-size: 0.9em;
@@ -1365,7 +1365,7 @@
 .ct-tune small,
 .ct-seq {
   line-height: 1.4;
-  color: #c0d5e8;
+  color: var(--paint-glow);
   display: block;
 }
 .ct-seq {
@@ -1396,7 +1396,7 @@
   display: grid;
   justify-items: center;
   font-size: 0.83em;
-  color: #b6def6;
+  color: var(--paint-glow);
   gap: 6px;
 }
 .ct-report > div b {
@@ -1480,7 +1480,7 @@
   box-shadow: none;
   isolation: isolate;
   padding: 0;
-  color: #ceefff;
+  color: var(--paint-milk);
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -1637,11 +1637,11 @@
   font-weight: 650;
   font-size: 0.83em;
   line-height: 1.45;
-  color: #dae6f2;
+  color: var(--paint-milk);
   padding-inline: 6px;
 }
 .ct-brief p svg {
-  color: #90efda;
+  color: var(--paint-wash);
 }
 .ct-field {
   position: relative;
@@ -1669,18 +1669,18 @@
   height: auto;
 }
 .ct-pairs {
-  color: #d3e2ee;
+  color: var(--paint-milk);
   font-size: 13px;
   min-width: 0;
   line-height: 1.5;
-  border: 1px solid #97bdda2e;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.18);
   background: #07152780;
   border-radius: 13px;
 }
 .ct-pairs summary {
   padding: 0.71em 1em;
   cursor: pointer;
-  color: #cce9fb;
+  color: var(--paint-milk);
   font-weight: 750;
   min-height: 36px;
 }
@@ -1692,7 +1692,7 @@
 }
 .ct-pairs li {
   padding: 0.61em 0;
-  border-top: 1px solid #97bdda33;
+  border-top: 1px solid rgba(var(--paint-wash-rgb), 0.2);
   display: grid;
   grid-template-columns: 6.6em 1fr;
   gap: 0.66em;
@@ -1771,7 +1771,7 @@
   box-shadow: inset 0 0 12px #ca79fb80;
 }
 .ct-aim[data-depth].locked .ct-hitpoint i {
-  background: linear-gradient(90deg, #71acff, #e9ffff);
+  background: linear-gradient(90deg, #71acff, var(--paint-paper));
 }
 .ct-aim[data-gates='2'] .ct-hitpoint:after,
 .ct-aim:is([data-gates='1'], [data-gates='2']) .ct-hitpoint:before {
@@ -2046,7 +2046,7 @@
 }
 .ct-gem.gem1 {
   --relic: url('asset:relic-core.webp');
-  --ore: #5dffce;
+  --ore: var(--paint-wash);
 }
 .ct-gem.gem2 {
   --relic: url('asset:relic-phoenix.webp');
@@ -2058,7 +2058,7 @@
 }
 .ct-gem.gem4 {
   --relic: url('asset:relic-clock.webp');
-  --ore: #66d6ff;
+  --ore: var(--paint-wash);
 }
 .ct-gem.gem5 {
   --relic: url('asset:relic-hunt.webp');
@@ -2240,14 +2240,14 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #31c5c1, #95f0b6);
+  background: linear-gradient(90deg, var(--paint-hot), var(--paint-glow));
 }
 .ct-trial {
   display: grid;
   gap: 5px;
   padding: 10px;
   background: #0a1729;
-  border: 1px solid #385b6f;
+  border: 1px solid var(--paint-face);
   border-radius: 10px;
 }
 .ct-trial > div {
@@ -2271,7 +2271,7 @@
   min-width: 0;
 }
 .ct-score {
-  color: #80f0d3;
+  color: var(--paint-wash);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }

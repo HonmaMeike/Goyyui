@@ -4,7 +4,7 @@
   bottom: var(--gap);
   min-height: 40px;
   padding: 0 12px;
-  background: #182d3fe8;
+  background: rgba(var(--paint-dark-rgb), 0.91);
   color: #ffe09a;
   border-color: #efbb606e;
 }
@@ -12,7 +12,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
-  color: #f0f9ff;
+  color: var(--paint-paper);
   background: linear-gradient(to bottom, #0f1b2980, transparent 19% 73%, #0b152266);
 }
 .fRangeTop,
@@ -40,12 +40,12 @@
 .fRangeNote b {
   font-size: 0.9em;
   font-variant-numeric: tabular-nums;
-  color: #b7cfe1;
+  color: var(--paint-glow);
 }
 .fRangeTop .fBtn {
   min-height: 40px;
   padding: 0 16px;
-  background: #1b3249;
+  background: var(--paint-action);
 }
 .fRangeTop .fBtn[aria-pressed='true'] {
   background: #ffce70;
@@ -55,8 +55,8 @@
   display: grid;
   gap: 12px;
   padding: 14px max(3vw, var(--inset));
-  background: linear-gradient(180deg, #112234de, #0c1929);
-  border-top: 1px solid #dcecfc29;
+  background: linear-gradient(180deg, rgba(var(--paint-base-rgb), 0.871), #0c1929);
+  border-top: 1px solid rgba(var(--paint-milk-rgb), 0.161);
   justify-items: center;
 }
 .fRangePick {
@@ -70,7 +70,7 @@
   justify-content: center;
   gap: 6px;
   border-radius: 12px;
-  border: 1px solid #ecf8ff26;
+  border: 1px solid rgba(var(--paint-paper-rgb), 0.149);
   background: #203248;
   font-weight: 700;
 }
@@ -96,7 +96,7 @@
 }
 .fRangeNote span {
   font-size: 0.95em;
-  color: #d5e5f1;
+  color: var(--paint-milk);
 }
 @media (max-width: 900px) {
   .fPreview .fRangeGo {
@@ -271,7 +271,7 @@
   background: #0b152260;
   padding: 3px;
   border-radius: 14px;
-  border: 1px solid #dcecfc29;
+  border: 1px solid rgba(var(--paint-milk-rgb), 0.161);
   white-space: nowrap;
 }
 .fRangeActions {
@@ -281,7 +281,7 @@
   background: transparent;
   border: none;
   min-width: 76px;
-  color: #cee4ef;
+  color: var(--paint-milk);
 }
 .fRangeTop .fRangeMode .fBtn[aria-pressed='true'] {
   background: var(--hue);

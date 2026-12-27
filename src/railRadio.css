@@ -8,16 +8,16 @@
   gap: 7px;
   min-height: 42px;
   padding: 8px 13px;
-  background: #14242ced;
-  color: #b6f9e6;
-  border: 1px solid #8ce2d2aa;
-  box-shadow: 0 3px 14px #071a2a27;
+  background: rgba(var(--paint-base-rgb), 0.929);
+  color: var(--paint-glow);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.667);
+  box-shadow: 0 3px 14px rgba(var(--paint-deep-rgb), 0.153);
   border-radius: 6px;
   font-size: 13px;
   font-weight: 700;
 }
 #radioBadge:hover {
-  border-color: #b1ffe9;
+  border-color: var(--paint-glow);
 }
 #radioBadge b {
   font: 700 13px Arial;
@@ -38,7 +38,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: #87fcff;
+  color: var(--paint-glow);
   font-weight: 700;
 }
 #game.rail .hpRow:has(#guardNum:not([hidden])) strong {
@@ -46,11 +46,13 @@
 }
 #game.rail .rpSheet:has(.radioFiles) {
   width: min(660px, 94vw);
-  background: linear-gradient(145deg, #2c535749, transparent 58%), #121a22f7;
+  background:
+    linear-gradient(145deg, rgba(var(--paint-face-rgb), 0.286), transparent 58%),
+    rgba(var(--paint-base-rgb), 0.969);
   touch-action: pan-y;
 }
 #game.rail .rpSheet:has(.radioFiles) header small {
-  color: #8fedd9;
+  color: var(--paint-wash);
 }
 .radioFiles {
   display: grid;
@@ -60,7 +62,7 @@
 .radioFiles article {
   border-radius: 7px;
   overflow: hidden;
-  background: #24303d91;
+  background: rgba(var(--paint-action-rgb), 0.569);
   border: 1px solid #ffffff24;
   border-top: 2px solid var(--ink);
   text-align: left;
@@ -73,7 +75,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background-color: #253441;
+  background-color: var(--paint-action);
   background-image: url(asset:crew.webp);
   background-position: var(--column) 33%;
   background-size: 300% auto;
@@ -102,7 +104,7 @@
 }
 .radioName {
   font-size: 11px;
-  color: #c2c7ca;
+  color: var(--paint-glow);
   white-space: nowrap;
 }
 .radioName b {
@@ -118,7 +120,7 @@
   filter: grayscale(0.85) brightness(0.66);
 }
 .radioFiles .rescued .radioName strong {
-  color: #92ffcd;
+  color: var(--paint-glow);
 }
 .radioDevice {
   font-weight: 700;
@@ -130,10 +132,10 @@
 .radioHint {
   font-size: 13px;
   line-height: 1.55;
-  color: #d9e3eb;
+  color: var(--paint-milk);
 }
 .radioHint {
-  color: #9df2d6;
+  color: var(--paint-glow);
   margin-top: 12px;
   gap: 7px;
 }
@@ -157,7 +159,7 @@
   min-height: 88px;
   overflow: hidden;
   padding: 0 10px 0 0;
-  background: linear-gradient(114deg, #322a2a, #111b26f7 65%);
+  background: linear-gradient(114deg, #322a2a, rgba(var(--paint-base-rgb), 0.969) 65%);
   border: 1px solid var(--ink);
   color: #fffbf2;
   box-shadow: 0 4px 17px #09112255;
@@ -242,7 +244,7 @@
   transform: translateX(-50%);
   border-radius: 1px;
   box-shadow:
-    0 0 0 1px #0f1822,
+    0 0 0 1px var(--paint-deep),
     0 0 6px #000b;
 }
 #signalGauge b::before {
@@ -266,16 +268,16 @@
   border-color: #ffe8b7;
 }
 #game.rail #distress.ready {
-  border-color: #98ffce;
+  border-color: var(--paint-glow);
 }
 #distress.ready #signalLine,
 #distress[data-phase='aboard'] .signalAction {
-  color: #9dffcf;
+  color: var(--paint-glow);
 }
 #distress.ready .signalAction {
-  background: #8fffc6;
-  box-shadow: 0 0 15px #70f8b549;
-  border-color: #c3ffe6;
+  background: var(--paint-glow);
+  box-shadow: 0 0 15px rgba(var(--paint-wash-rgb), 0.286);
+  border-color: var(--paint-milk);
 }
 #distress.urgent #signalTime,
 #distress.early #signalLine {
@@ -566,11 +568,11 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: #90f4d0;
+  color: var(--paint-glow);
   white-space: nowrap;
   padding: 6px 8px;
-  background: #9cf4de0f;
-  border: 1px solid #8cc9c38c;
+  background: rgba(var(--paint-glow-rgb), 0.059);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.549);
   border-radius: 4px;
 }
 .photoButton:hover span {

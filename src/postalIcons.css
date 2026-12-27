@@ -1,0 +1,138 @@
+/* A single transparent sheet, painted as nine independent station decals.
+   Keep the SVG boxes and the button's native text and keyboard hint. */
+:root {
+  --lt-decals: url('asset:rail-stickers.webp');
+  --lt-tools: url('asset:rail-controls.webp');
+}
+.st-dock[data-ui='homeCar'] {
+  --decal: 0% 0%;
+}
+.st-dock[data-ui='crew'],
+.fNav [data-id='crew'] {
+  --decal: 50% 0%;
+}
+.st-dock[data-ui='supply'],
+.fNav [data-id='draw'] {
+  --decal: 100% 0%;
+}
+.st-dock[data-ui='market'],
+.fNav [data-id='market'] {
+  --decal: 0% 50%;
+}
+.st-dock[data-ui='boss'] {
+  --decal: 50% 50%;
+}
+.st-dock[data-ui='arena'] {
+  --decal: 100% 50%;
+}
+.st-dock[data-ui='network'] {
+  --decal: 0% 100%;
+}
+.st-dock[data-ui='range'] {
+  --decal: 50% 100%;
+}
+.ct-haul {
+  --decal: 100% 100%;
+}
+#library .st-ui .st-dock[data-ui] > svg {
+  width: auto;
+  height: 58%;
+  aspect-ratio: 1;
+  flex: none;
+  transform: scale(1.15);
+  transform-origin: 50% 85%;
+  filter: drop-shadow(0 2px 1px #2b100b99);
+}
+#library .st-ui .st-dock[data-ui='network'] > svg {
+  height: 53%;
+  transform: scale(1.06);
+}
+#library .st-ui :is(.st-dock, .ct-haul) > svg,
+.fNav [data-f='tab'] > svg {
+  background-image: var(--st-sheet, var(--lt-decals));
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+  background-position: var(--decal);
+}
+#library .st-ui :is(.st-dock, .ct-haul) > svg > *,
+.fNav [data-f='tab'] > svg > * {
+  opacity: 0;
+}
+@media (max-height: 415px) {
+  #library .st-ui .st-dock[data-ui] > svg {
+    transform: scale(1.05);
+  }
+}
+/* Each command has one printed symbol, even when used in both orientations. */
+.fNav [data-id='fight'] {
+  --decal: 0% 0%;
+  --st-sheet: var(--lt-tools);
+}
+.fNav [data-id='garage'] {
+  --decal: 50% 2%;
+  --st-sheet: var(--lt-tools);
+}
+.fNav [data-id='cabin'] {
+  --decal: 100% 0%;
+  --st-sheet: var(--lt-tools);
+}
+#library [data-ui='settings'],
+.fTopTools [data-f='settings'] {
+  --decal: 0% 50%;
+}
+#library [data-ui='mix'] {
+  --decal: 50% 52%;
+}
+#library [data-ui='log-rail'] {
+  --decal: 100% 50%;
+}
+#library [data-ui='st-camera'] {
+  --decal: 0% 100%;
+}
+#game [data-f='mail'] {
+  --decal: 50% 100%;
+}
+.fMarket .spEntry {
+  --decal: 100% 100%;
+}
+:is(
+    #library .mast [data-ui='settings'],
+    #library .mast [data-ui='mix'],
+    #library .st-extra [data-ui='log-rail'],
+    #library [data-ui='st-camera'],
+    .fTopTools [data-f='settings'],
+    .fMarket .spEntry
+  )
+  > svg,
+.fMain [data-f='mail'] > svg:first-child {
+  background: var(--lt-tools) var(--decal) / 300% 300% no-repeat;
+  filter: drop-shadow(0 1px 1px #4622074d);
+}
+:is(
+    #library .mast [data-ui='settings'],
+    #library .mast [data-ui='mix'],
+    #library .st-extra [data-ui='log-rail'],
+    #library [data-ui='st-camera'],
+    .fTopTools [data-f='settings'],
+    .fMarket .spEntry
+  )
+  > svg
+  > *,
+.fMain [data-f='mail'] > svg:first-child > * {
+  opacity: 0;
+}
+#game .fNav [data-f='tab'] > svg {
+  transform: scale(1.16);
+  filter: drop-shadow(0 1px 1px #74310d4f);
+}
+#game .fNav [data-f='tab'][aria-pressed='true'] > svg {
+  transform: scale(1.21) translateY(-1px);
+}
+#library .st-ui .st-dock[data-ui='boss'] > svg {
+  background-size: 302% 302%;
+}
+@media (max-height: 440px) {
+  #game .fNav [data-f='tab'] > svg {
+    transform: none;
+  }
+}

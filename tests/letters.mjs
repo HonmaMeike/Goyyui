@@ -69,14 +69,20 @@ try {
   await click('return', 12)
   await wait('s.dialog==="letter"')
   await click('place')
-  await select('[data-f="moveTo"][data-car="engine"][data-id="-1"]')
-  assert.equal((await state()).profile.cars[0].work, 12)
+  // Talents accompany a mounted gun. The engine only carries a dedicated main cannon.
+  await select('[data-f="moveTo"][data-car="guard"][data-id="-1"]')
+  assert.equal((await state()).dialog, 'confirmMove')
+  await click('confirmMove')
+  assert.equal((await state()).profile.cars.find((c) => c.id === 'guard').work, 12)
   await click('tab', 'fight')
   await click('routes')
   await click('netSeven')
   await click('travel', 1)
   await click('netStop')
-  await wait('s.talent?.id===12')
+  await wait('s.talent?.id===12 && s.talent.car==="guard"', 45000)
+  // Freeze the short talent indicator while switching between the two layouts.
+  await click('pause')
+  assert((await state()).paused)
   // The compact bar keeps the active portrait and moves the text to
   // the report. Check the actual visible talent in both layouts.
   await p.waitForFunction(

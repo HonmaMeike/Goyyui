@@ -76,9 +76,9 @@ function details() {
     lines.length &&
     versionCode(latest) >= versionCode(version) &&
     ['current', 'available', 'ready'].includes(state)
-  return `<div class="upStatus" data-state="${state}" role="status">
-    ${icon(busy ? 'reset' : state === 'error' ? 'help' : state === 'current' || state === 'ready' ? 'check' : 'exportFile', 27)}
-    <div><b>${states[state]}</b><span>本机 v${version}${latest ? '　·　正式版 v' + escapeText(latest) : ''}</span></div>
+  return `<div class="upStatus cxHero cxSignal" data-state="${state}" role="status">
+    <small>${icon(busy ? 'reset' : state === 'error' ? 'help' : state === 'current' || state === 'ready' ? 'check' : 'exportFile', 18)} ${app ? '安卓' : '离线网页'} · 本机 v${version}</small>
+    <b>${states[state]}</b>${latest ? '<span>正式版 v' + escapeText(latest) + '</span>' : ''}
     ${state === 'downloading' ? `<progress value="${percent()}" max="100"></progress><small>${progressText()}</small>` : ''}
   </div>
   ${tip ? `<p class="upTip">${escapeText(tip)}</p>` : ''}
@@ -101,7 +101,10 @@ function redraw() {
   const view = $('#updatesBody')
   if (!view) return
   const last = document.activeElement?.dataset.ui
+  const notesPosition = view.querySelector('.upNews')?.scrollTop
   view.innerHTML = details()
+  const news = view.querySelector('.upNews')
+  if (news && notesPosition) news.scrollTop = notesPosition
   const back = view.querySelector('[data-ui="resume"]')
   const same = [...view.querySelectorAll('button')].find((el) => el.dataset.ui === last)
   ;(same || back)?.focus({ preventScroll: true })
@@ -209,10 +212,11 @@ export function updatePanel(modal, unsaved) {
       'rail',
       '末日列车 / Google Play',
       '版本更新',
-      `<div id="updatesBody"><p>当前版本 v${version}。请通过 Google Play 管理应用更新。</p>${btn('resume', '返回', 'back', 'secondary')}</div>`,
+      `<div id="updatesBody"><header class="cxHero cxSignal"><small>Google Play</small><strong>本机 v${version}</strong></header><p>请通过 Google Play 管理应用更新。</p>${btn('resume', '返回', 'back', 'secondary')}</div>`,
       '',
       'updates',
     )
+    $('#updatesBody [data-ui="resume"]').focus({ preventScroll: true })
     return
   }
   warnSave = unsaved

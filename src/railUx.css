@@ -12,8 +12,8 @@
 }
 #stationDock > * {
   flex: 1;
-  background: #16242eee;
-  border: 1px solid #b5d4dd55;
+  background: rgba(var(--paint-base-rgb), 0.933);
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.333);
   border-radius: 9px;
   display: flex;
   justify-content: center;
@@ -26,7 +26,7 @@
   letter-spacing: 0.02em;
   gap: 6px;
   white-space: nowrap;
-  box-shadow: 0 3px 8px #0815192e;
+  box-shadow: 0 3px 8px rgba(var(--paint-deep-rgb), 0.18);
 }
 #stationDock .stationGarage {
   flex: 1.28;
@@ -35,17 +35,17 @@
 #stationDock .stationGarage small {
   display: block;
   font: 600 11px/1.35 system-ui;
-  color: #aed5de;
+  color: var(--paint-glow);
 }
 #stationDock [data-act='gather'] {
   flex: 1.24;
-  border-color: #9af9dd;
-  color: #122831;
-  background: #9af4d6;
+  border-color: var(--paint-glow);
+  color: var(--paint-base);
+  background: var(--paint-glow);
 }
 #stationDock .stationReady {
   flex: 1.24;
-  color: #a3f4d6;
+  color: var(--paint-glow);
 }
 #stationDock button:active {
   transform: translateY(2px);
@@ -59,11 +59,11 @@
   border: 1px solid #ffbc6677;
 }
 #game.rail [data-act='auto'].active {
-  color: #132d32;
-  background: #9af4d6;
+  color: var(--paint-base);
+  background: var(--paint-glow);
   box-shadow:
-    inset 0 1px 0 #eafffa,
-    0 4px 12px #16383130;
+    inset 0 1px 0 var(--paint-paper),
+    0 4px 12px rgba(var(--paint-base-rgb), 0.188);
 }
 #game.rail #cross.locked {
   color: #ffe59f;
@@ -220,9 +220,9 @@
   gap: 5px;
 }
 #game.fleet .fHome[data-f='returnBattle'] {
-  color: #b6f3e5;
-  background: #19333e;
-  border: 1px solid #6fddcb4a;
+  color: var(--paint-glow);
+  background: var(--paint-dark);
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.29);
   border-radius: 12px;
   padding-right: 12px;
 }
@@ -252,13 +252,13 @@
 }
 .fFitRow {
   border-radius: 12px;
-  border: 1px solid #63d4bb6b;
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.42);
   margin-block: 10px;
-  background: linear-gradient(126deg, #145050, #173945);
+  background: linear-gradient(126deg, var(--paint-action), var(--paint-dark));
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #a9ffdf;
+  color: var(--paint-glow);
   font-weight: 720;
 }
 .fFitRow [data-f='quickFit'],
@@ -280,7 +280,7 @@
 }
 .fFitRow small {
   margin-left: 4px;
-  color: #b5d7d6;
+  color: var(--paint-glow);
   font-size: 11px;
   font-weight: 500;
 }
@@ -290,7 +290,7 @@
   gap: 3px;
 }
 .fFitRow [data-f='quickFit']:hover {
-  background: #b9fff810;
+  background: rgba(var(--paint-milk-rgb), 0.063);
 }
 @media (max-width: 720px), (max-height: 495px) {
   #game.fleet .fTop {
@@ -408,7 +408,7 @@
   color: var(--gold);
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: linear-gradient(117deg, #254256, #152638);
+  background: linear-gradient(117deg, var(--paint-face), var(--paint-base));
 }
 .battleCommands button span {
   flex: 1;
@@ -417,7 +417,7 @@
   gap: 5px;
 }
 .battleCommands button small {
-  color: #b7cfde;
+  color: var(--paint-glow);
   font-size: 13px;
 }
 .battleCommands button:hover {
@@ -604,17 +604,17 @@
   min-height: 46px;
   width: 46px;
   color: #fff6e2;
-  background: linear-gradient(130deg, #142c40de, #081621d9);
+  background: linear-gradient(130deg, rgba(var(--paint-dark-rgb), 0.871), rgba(var(--paint-deep-rgb), 0.851));
   font-size: 11px;
   font-weight: 750;
   border: 1px solid #fff4;
   border-radius: 12px;
-  box-shadow: 0 3px 8px #13233422;
+  box-shadow: 0 3px 8px rgba(var(--paint-base-rgb), 0.133);
 }
 #game .cameraTools button[aria-pressed='true'] {
-  color: #b5ffe9;
-  border-color: #83eed0;
-  background: #114437f2;
+  color: var(--paint-glow);
+  border-color: var(--paint-wash);
+  background: rgba(var(--paint-dark-rgb), 0.949);
 }
 #game .cameraTools [data-ui='recenter'] {
   color: #ffe1a3;
@@ -720,4 +720,13 @@
     top: calc(var(--safe) + 132px);
   }
 }
-.fSwap {display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:6px}.fFitRow:has([data-f="bestFit"]){padding:6px;flex-wrap:wrap;gap:5px}
+.fSwap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
+  gap: 6px;
+}
+.fFitRow:has([data-f='bestFit']) {
+  padding: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
+}

@@ -1,0 +1,523 @@
+/* Championship passes. The center opening is the original arena illustration.
+   The palette lives on the lobby and its sheets, apart from the live cockpit. */
+.ar-root {
+  --ac-ink: var(--paint-ink);
+  --ac-gold: #ffc443;
+  --ac-rim: #b97427;
+  --ac-enemy: #a42512;
+  --ac-lock: linear-gradient(125deg, #a51d0d, #cf3918 47%, #ad230e);
+  --ac-stock: var(--post-paper);
+  --ac-key: linear-gradient(var(--paint-paper), var(--paint-glow));
+  --ac-race: repeating-conic-gradient(var(--paint-glow) 0 25%, transparent 0 50%) 0 50% / 14px 14px;
+  --ac-forge: repeating-linear-gradient(116deg, var(--paint-wash) 0 7px, transparent 7px 13px);
+}
+.ar-root :is(.ar-lobby, .ar-pane) {
+  --ar-mist: var(--paint-soft);
+  --ar-gold: var(--paint-dark);
+  --ar-accent: var(--paint-action);
+  --ar-line: #a8652866;
+  --ac-signal: var(--paint-action);
+  --ac-enamel: var(--paint-button);
+  --ac-print: var(--ac-race);
+  background: var(--ac-stock);
+  color: var(--ac-ink);
+}
+.ar-root .ar-peak {
+  --ac-signal: var(--paint-dark);
+}
+.ar-root .ar-boss .ar-feature {
+  --ac-signal: var(--ac-enemy);
+}
+.ar-root .ar-boss,
+.ar-root:has(.ar-boss, .ar-ring) .ar-pane {
+  --ac-print: var(--ac-forge);
+}
+.ar-lobby:before {
+  z-index: -1;
+  mask-image: none;
+  opacity: 1;
+  background: repeating-linear-gradient(124deg, transparent 0 7px, #b7561206 7px 8px);
+}
+.ar-lobby .ar-shot {
+  grid-row: 2 / 3;
+  inset: 14px 0 15px 33.5%;
+  border: 3px solid #ffc443;
+  border-right: 0;
+  outline: 1px solid #81340d;
+  box-shadow:
+    0 4px 9px #40160445,
+    inset 0 0 22px #26090081;
+  border-radius: 22px 0 0 22px;
+}
+.ar-lobby .ar-shot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+        135deg,
+        #ffc443 0 27px,
+        #6b2d0b 27px 30px,
+        transparent 30px 34px,
+        #ffc443 34px 38px,
+        transparent 38px
+      )
+      left top/70px 70px no-repeat,
+    linear-gradient(
+        45deg,
+        #ffc443 0 27px,
+        #6b2d0b 27px 30px,
+        transparent 30px 34px,
+        #ffc443 34px 38px,
+        transparent 38px
+      )
+      left bottom/70px 70px no-repeat;
+  box-shadow: inset 0 0 0 1px #48260f;
+}
+.ar-head {
+  isolation: isolate;
+}
+.ar-lobby:after {
+  content: '';
+  position: absolute;
+  grid-row: 1 / 2;
+  inset: -12vh 0 -9px;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #913711 0 1px, #ffcd56 1px 4px, var(--paint-milk) 4px 5px, transparent 5px),
+    repeating-linear-gradient(114deg, transparent 0 6px, #ffffff0b 6px 7px), var(--ac-enamel);
+  box-shadow: 0 3px 6px #68360242;
+}
+.ar-head:after {
+  content: '';
+  position: absolute;
+  inset: 25% 14% 25% 42%;
+  z-index: -1;
+  background: var(--ac-print);
+  opacity: 0.45;
+  mask-image: linear-gradient(90deg, transparent, black 20%, black 75%, transparent);
+}
+.ar-head nav {
+  background: rgba(var(--paint-deep-rgb), 0.52);
+  border-color: #ffd376;
+  box-shadow:
+    inset 0 2px 4px #3d17048f,
+    0 1px rgba(var(--paint-wash-rgb), 0.569);
+}
+.ar-head nav button {
+  color: var(--paint-paper);
+}
+.ar-head nav button[aria-pressed='true'],
+.ar-root .ar-go {
+  color: var(--paint-ink);
+  background:
+    radial-gradient(ellipse at top, #fffeb58c, transparent 48%),
+    linear-gradient(#ffdf67, #ffc443 55%, #ff9f1c);
+  border-color: var(--paint-glow);
+  box-shadow:
+    inset 0 0 0 1px #ffa523,
+    inset 0 -3px 2px #dc731b,
+    0 2px #8c3410,
+    0 3px 6px #6838054d;
+  text-shadow: 0 1px var(--paint-milk);
+}
+.ar-root .ar-go {
+  position: relative;
+  border-color: #9c4d0a;
+  box-shadow:
+    inset 0 0 0 2px var(--paint-glow),
+    inset 0 -5px #f18818,
+    0 3px #9e410d,
+    0 5px 7px #570e0733;
+}
+.ar-root .ar-pane .ar-go:disabled {
+  opacity: 1;
+  color: var(--paint-soft);
+  background: var(--paint-glow);
+  border-color: var(--paint-edge);
+  box-shadow: inset 0 1px 3px rgba(var(--paint-ink-rgb), 0.18);
+  text-shadow: none;
+}
+.ar-root .ar-action .ar-go {
+  color: var(--paint-paper);
+  background: repeating-linear-gradient(115deg, transparent 0 7px, #ffffff0a 7px 8px), var(--paint-button);
+  border-color: var(--paint-base);
+  box-shadow:
+    inset 0 0 0 2px #ffda79,
+    inset 0 -5px rgba(var(--paint-deep-rgb), 0.32),
+    0 3px var(--paint-base),
+    0 5px 7px rgba(var(--paint-deep-rgb), 0.2);
+  text-shadow: 0 1px var(--paint-base);
+}
+.ar-root .ar-action .ar-go:focus-visible {
+  outline-color: white;
+  outline-offset: -5px;
+}
+.ar-action .ar-go svg {
+  filter: drop-shadow(0 0 1px white);
+}
+.ar-action .ar-go:before,
+.ar-action .ar-go:after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  width: 7px;
+  height: 7px;
+  background: radial-gradient(circle at 35% 20%, var(--paint-milk), #ae5912);
+  border-radius: 50%;
+  border: 1px solid #b05b15;
+}
+.ar-action .ar-go:before {
+  left: 6%;
+}
+.ar-action .ar-go:after {
+  right: 6%;
+}
+.ar-root :is(.ar-lobby, .ar-pane) .ar-btn {
+  color: var(--paint-ink);
+  background: var(--ac-key);
+  box-shadow:
+    inset 0 0 0 1px var(--paint-paper),
+    inset 0 -3px #e2a654,
+    0 2px 2px #59220863;
+  border: 1px solid #a95614;
+  border-radius: 8px;
+}
+.ar-root :is(.ar-lobby, .ar-pane) .ar-btn svg {
+  color: var(--ac-signal);
+}
+.ar-lobby .ar-feature aside {
+  text-shadow: none;
+}
+.ar-lobby .ar-chip {
+  color: var(--ac-signal);
+  font-weight: 900;
+}
+.ar-lobby .ar-rank h2 {
+  color: var(--ac-signal);
+  text-shadow:
+    0 2px var(--paint-paper),
+    0 3px #ce962c7d;
+  font-weight: 950;
+}
+.ar-lobby .ar-rank > svg {
+  color: var(--paint-soft);
+  filter: drop-shadow(0 2px #ffd766);
+}
+.ar-lobby .ar-bar {
+  background: #cf995055;
+  border-color: #98622a9c;
+}
+.ar-lobby .ar-bar i {
+  background: var(--ac-enamel);
+}
+.ar-lobby .ar-tip {
+  color: var(--ac-ink) !important;
+  border-top: 1px dashed #a76938;
+  padding-top: 0.66em;
+  width: fit-content;
+}
+.ar-lobby .ar-records b,
+.ar-lobby .ar-score b {
+  color: var(--ac-signal);
+}
+.ar-lobby .ar-title span {
+  color: var(--ac-signal);
+  border-color: #b86d2f;
+}
+.ar-lobby .ar-title:before {
+  content: '';
+  width: 5px;
+  height: 1.1em;
+  display: inline-block;
+  background: var(--ac-signal);
+  border-radius: 1px;
+  box-shadow: 3px 0 #ffc443;
+}
+.ar-lobby .ar-consist {
+  scrollbar-color: #b35b22 #e7ae5722;
+}
+.ar-lobby .ar-consist .ar-car {
+  border-radius: 6px;
+  color: var(--paint-ink);
+  border-color: #b57639;
+  background: radial-gradient(ellipse at 50% 42%, #fffefa, var(--paint-milk) 74%, var(--paint-wash));
+  box-shadow:
+    0 2px 0 #ab6426,
+    inset 0 0 0 2px var(--paint-paper);
+}
+.ar-lobby .ar-consist .ar-car:first-child {
+  background: radial-gradient(ellipse at 50% 48%, var(--paint-milk), #ffd560 75%, #f4a43c);
+  border-color: #a9541c;
+}
+.ar-lobby .ar-consist .ar-car:is(:hover, :focus-visible) {
+  border-color: var(--ac-signal);
+  box-shadow:
+    inset 0 0 0 2px var(--ac-signal),
+    0 2px #9d4711;
+}
+.ar-lobby .ar-car .ac-lead,
+.ar-lobby .ar-car > span:last-child {
+  color: var(--ac-signal);
+}
+.ar-lobby .ar-car .ac-number {
+  color: var(--paint-soft);
+}
+.ar-lobby .ar-car .ac-lead .fArt {
+  border-color: #b86e2b;
+  background-color: ivory;
+}
+.ar-lobby .ar-car .geArt {
+  filter: drop-shadow(0 4px 2px #77350459);
+}
+.ar-lobby .ar-car:first-child > span:last-child {
+  color: #7b2613;
+}
+/* The printed margin stays separate from the art on narrow landscape screens. */
+@media (min-width: 901px) and (min-height: 601px) {
+  .ar-lobby .ar-feature aside {
+    width: 31%;
+  }
+  .ar-lobby .ar-feature aside:before {
+    content: '★';
+    display: grid;
+    place-items: center;
+    color: var(--ac-signal);
+    font-size: clamp(61px, 6vw, 110px);
+    position: absolute;
+    pointer-events: none;
+    right: 71%;
+    top: 18%;
+    width: clamp(90px, 10vw, 184px);
+    aspect-ratio: 1;
+    opacity: 0.1;
+    border: 4px double var(--ac-signal);
+    border-radius: 50%;
+    background:
+      radial-gradient(closest-side, var(--paint-milk) 74%, transparent 75%),
+      repeating-conic-gradient(var(--ac-signal) 0 1deg, transparent 1deg 6deg);
+    transform: rotate(-17deg);
+  }
+  .ar-lobby .ar-feature aside:after {
+    content: '';
+    display: block;
+    width: 64%;
+    height: 8px;
+    margin-top: 13px;
+    background: linear-gradient(
+      0deg,
+      var(--ac-signal) 0 2px,
+      transparent 2px 4px,
+      var(--ac-signal) 4px 6px,
+      transparent 6px
+    );
+    clip-path: polygon(0 0, 100% 0, 75% 100%, 0 100%);
+  }
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .ar-lobby .ar-shot {
+    left: 42%;
+    top: 12px;
+    bottom: 8px;
+  }
+  .ar-lobby .ar-feature aside {
+    width: 40%;
+  }
+  .ar-head:after {
+    display: none;
+  }
+  .ar-lobby .ar-tip {
+    font-size: 12px;
+  }
+  .ar-lobby .ar-records {
+    gap: 11px;
+  }
+}
+@media (orientation: portrait) and (max-width: 980px), (max-width: 552px) and (min-height: 486px) {
+  .ar-lobby:after {
+    bottom: -7px;
+  }
+  .ar-lobby .ar-shot {
+    inset: clamp(98px, 11.7vh, 120px) 0 9px;
+    border: 0;
+    outline: 0;
+    border-radius: 0;
+    border-block: 2px solid #c88e30;
+  }
+  .ar-lobby .ar-shot:after {
+    background: var(--ac-print);
+    background-size: 12px 12px;
+    background-position: 0 0;
+    height: 6px;
+    top: auto;
+    box-shadow: none;
+  }
+  .ar-lobby.ar-boss .ar-shot:after {
+    background: var(--ac-print);
+  }
+  .ar-lobby .ar-feature aside {
+    width: 100%;
+    margin-top: 10px;
+  }
+  .ar-lobby .ar-tip {
+    background: var(--ac-enamel);
+    color: white !important;
+    border: 1px solid #ffda68;
+    bottom: 18px;
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .ar-lobby .ar-feature .ar-chip {
+    line-height: 1.2;
+  }
+}
+@media (min-width: 490px) and (max-width: 980px) and (orientation: portrait) {
+  .ar-lobby .ar-shot {
+    top: 118px;
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .ar-lobby .ar-shot {
+    top: 84px;
+    bottom: 6px;
+  }
+  .ar-lobby .ar-feature aside {
+    margin-top: 5px;
+  }
+  .ar-lobby .ar-rank h2 {
+    font-size: 22px;
+  }
+  .ar-lobby .ar-feature .ar-chip {
+    font-size: 12px;
+  }
+  .ar-lobby .ar-tip {
+    bottom: 13px;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 515px) and (orientation: portrait) {
+  .ar-lobby .ar-rank small,
+  .ar-lobby .ar-tip {
+    display: none;
+  }
+  .ar-lobby .ar-shot {
+    top: 77px;
+  }
+}
+@media (max-height: 486px) and (orientation: landscape) {
+  .ar-lobby .ar-tip {
+    font-size: 11px;
+  }
+  .ar-lobby .ar-feature aside {
+    width: 43%;
+  }
+  .ar-lobby .ar-shot {
+    left: 45%;
+    top: 9px;
+  }
+  .ar-lobby:after {
+    bottom: -6px;
+  }
+}
+@media (max-width: 580px) and (orientation: landscape) {
+  .ar-lobby .ar-records {
+    gap: 6px;
+  }
+  .ar-lobby .ar-feature aside {
+    width: 47%;
+  }
+  .ar-lobby .ar-shot {
+    left: 49%;
+  }
+  .ar-lobby .ar-title:before,
+  .ar-action .ar-go:after,
+  .ar-action .ar-go:before {
+    display: none;
+  }
+}
+/* Match booklets, head collection and score slips. */
+.ar-root .ar-mask {
+  background: rgba(var(--paint-deep-rgb), 0.61);
+}
+.ar-root .ar-pane {
+  border: 2px solid #ffc65c;
+  border-radius: 15px;
+  box-shadow:
+    0 0 0 2px #863710,
+    0 0 0 3px var(--paint-wash),
+    0 14px 35px #210d0590;
+}
+.ar-pane header {
+  background: var(--ac-enamel);
+  color: var(--paint-paper);
+  box-shadow: inset 0 -3px #ffc443;
+}
+.ar-pane h2 {
+  color: var(--paint-paper);
+  text-shadow: 0 2px #41170478;
+}
+.ar-pane .ar-scroll {
+  scrollbar-color: #bb753a var(--paint-glow);
+}
+.ar-pane footer {
+  background: rgba(var(--paint-milk-rgb), 0.569);
+  border-top: 1px dashed #ab5e24;
+}
+.ar-pane :is(.ar-strip, .ar-entry, .ar-tips > div) {
+  border-color: #aa642b5c;
+}
+.ar-pane :is(.ar-choice, .ar-orders button) {
+  background: var(--paint-paper);
+  color: var(--ac-ink);
+  border-color: #c48439;
+  border-radius: 6px;
+  box-shadow: 0 2px #b47d3f75;
+}
+.ar-pane .ar-choice > span:not(.fArt),
+.ar-pane .ar-choice > small,
+.ar-pane .ar-orders button > div {
+  color: var(--paint-ink);
+}
+.ar-pane
+  :is(.ar-choice > em, .ar-orders button b, .ar-entry span:first-child, .ar-total p, .ar-total p span) {
+  color: var(--ac-signal);
+}
+.ar-pane .ar-choice[aria-pressed='true'],
+.ar-pane .ar-orders button[aria-pressed='true'] {
+  color: var(--paint-dark);
+  border-color: var(--paint-action);
+  background: linear-gradient(var(--paint-paper), var(--paint-wash));
+  box-shadow: inset 0 0 0 2px var(--paint-face);
+}
+.ar-root .ar-pane .ar-btn[aria-pressed='true'] {
+  background: var(--ac-enamel);
+  color: white;
+  box-shadow: 0 2px #693312;
+}
+.ar-root .ar-pane .ar-btn[aria-pressed='true'] svg {
+  color: #ffdd6c;
+}
+.ar-pane :is(.ar-medals p, .ar-recipes p, .ar-entry, .ar-rival, .ar-claim, .ar-contrib span) {
+  background: rgba(var(--paint-wash-rgb), 0.349);
+  color: var(--paint-soft);
+}
+.ar-pane :is(.ar-contrib b, .ar-total h3, .ar-claim b) {
+  color: #902c0d;
+}
+.ar-pane .ar-boss-art {
+  background-color: var(--paint-ink);
+  box-shadow: inset 0 -42px 38px #290806a6;
+}
+.ar-pane .ar-boss-art :is(h3, p, small) {
+  color: var(--paint-milk);
+}
+.ar-pane .ar-new {
+  background: var(--ac-enamel);
+}
+.ar-pane .ar-new :is(h3, span, strong, p, small) {
+  color: var(--paint-milk);
+}

@@ -2,15 +2,16 @@ import { T, PI, TAU, random, group, place, glow, Batch, mix, clamp } from './sce
 import { audio } from './audio.js'
 import { clockAt } from './railNetwork.js'
 import { routes } from './railJourney.js'
+import { LineLandmarks } from './lineLandmarks.js'
 
 const white = new T.Color(0xffffff),
   tmp = new T.Color()
 const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b)
 const dyes = {
   clear: [0xcce2ff, 0xbce7ff, 0],
-  rain: [0x739ab5, 0xb0cdec, 0.12],
-  storm: [0x414d72, 0x768bac, 0.24],
-  snow: [0xaccde6, 0xb0d7fc, 0.32],
+  rain: [0x86b7ab, 0xc2e7db, 0.12],
+  storm: [0x70566a, 0x98bcb9, 0.24],
+  snow: [0xb4d9df, 0xc7f2fa, 0.32],
   mist: [0x98bdb5, 0xb9cbd2, 0.57],
   sand: [0xd59557, 0xffbb75, 0.28],
 }
@@ -227,6 +228,7 @@ export class FrontierScene {
   constructor(world) {
     this.world = world
     const root = group(world.rail)
+    this.landmarks = new LineLandmarks(root)
     this.sky = vault(root)
     this.squall = squall(root)
     this.beams = lamps(root, !world.view.software)
@@ -235,6 +237,7 @@ export class FrontierScene {
   }
   update() {
     const { view: v, battle: b, cars, still, biome } = this.world
+    this.landmarks.update(this.world)
     const time = b.time
     const squall = b.ride?.storm?.id === 0 && [2, 4].includes(b.ride.chapter)
     const hour = squall ? 22.8 : clockAt(b.departWins, time)
@@ -265,10 +268,10 @@ export class FrontierScene {
     v.scene.fog.density *= 1 + strength * extraHaze
     const haze = v.scene.fog.color
     haze
-      .set(0x1d335b)
+      .set(0x433052)
       .lerp(tmp.set(base.mist), daylight)
-      .lerp(tmp.set(0xf9875c), dusk * 0.49)
-      .lerp(tmp.set(fog).multiplyScalar(0.22 + 0.78 * daylight), strength * 0.88)
+      .lerp(tmp.set(fog).multiplyScalar(0.32 + 0.68 * daylight), strength * 0.74)
+      .lerp(tmp.set(0xffad67), dusk * 0.62)
       .lerp(white, flash * 0.23)
     v.scene.background.copy(haze)
     v.key.color
@@ -289,6 +292,22 @@ export class FrontierScene {
     v.ambient.intensity = mix(1.2, base.ambient, daylight) + flash * 0.43
     const theta = (hour / 24) * TAU
     v.key.position.set(-19 * Math.sin(theta), 13 + 12 * Math.abs(Math.cos(theta)), -15)
+    if (b.leg && !squall) {
+      // The first leg leaves at 05:00. Light the player-facing brass and
+      // the front of the engine even in rain. Keep the weather and actual
+      // hour in the dome, fog, windows, lamps and storm flash.
+      const sunrise = smooth(4.25, 5.15, hour) * (1 - smooth(6.1, 8.45, hour))
+      const warm = Math.max(dusk, sunrise)
+      v.key.position.z = 16
+      v.key.position.x += 9 + 15 * sunrise
+      v.key.color.lerp(tmp.set(0xffe3a5), 0.25 + 0.58 * warm)
+      v.key.intensity += 0.32 + 0.37 * night + 0.87 * warm
+      v.ambient.color.lerp(tmp.set(0xffefdd), 0.18 + 0.54 * warm)
+      v.ambient.groundColor.lerp(tmp.set(0xff9b62), 0.17 + 0.42 * warm)
+      v.ambient.intensity += 0.18 + 0.45 * night + 0.3 * warm
+      haze.lerp(tmp.set(0xffbf76), 0.47 * sunrise)
+      v.scene.background.copy(haze)
+    }
     if (b.ride?.storm && [2, 4].includes(b.ride.chapter)) {
       // Keep the warm armor readable against the cold sky, even on
       // low-power phones without dynamic lights or real-time shadows.

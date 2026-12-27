@@ -52,6 +52,7 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
   await cmd('toGarage')
   await cmd('car', 'engine')
   await cmd('upgrade', 1)
+  await cmd('car', 'guard')
   await cmd('gun', 0)
   await modal('gun')
   await shot('alloy')
@@ -59,7 +60,7 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
     wallet = (await data()).coins
   await select('#fModal [data-pay=alloy]')
   const upgraded = await data()
-  assert.equal(upgraded.gear.levels.engine[0], 2)
+  assert.equal(upgraded.gear.levels.guard[0], 2)
   assert.equal(upgraded.freight.alloy, 0)
   assert.equal(upgraded.coins, wallet - price + alloyDiscount(price))
   await cmd('supply', 'workshop')
@@ -68,7 +69,7 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
   await shot('workshop')
   await cmd('close')
   const raw = await backup()
-  assert.equal(JSON.parse(raw).run.data.format, 12)
+  assert.equal(JSON.parse(raw).run.data.format, 13)
   await cmd('settings')
   await cmd('home')
   await advance(2 * 3600000)
@@ -94,7 +95,7 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
   assert.deepEqual(imported.copies, source.copies)
   assert.deepEqual(imported.gear, expanded(source).gear)
   assert.deepEqual(imported.lab, expanded(source).lab)
-  assert.deepEqual(imported.cars, source.cars)
+  assert.deepEqual(imported.cars, expanded(source).cars)
   assert.equal(imported.freight.alloy, 0)
   console.log(
     'PASS',

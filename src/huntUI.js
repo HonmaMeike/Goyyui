@@ -5,6 +5,7 @@ import { supportButton, updateSupport } from './supportUI.js'
 import { pictureSettings } from './graphics.js'
 import { rivals, beaten, eligible, tactics, targetTypes, threatLimit, recovered } from './huntData.js'
 import { components } from './fleetArsenal.js'
+import { gunCar } from './loadout.js'
 import { recommendedThreat, threat } from './huntBattle.js'
 import { stats } from './fleetState.js'
 import { advise, dutyReport } from './huntCrew.js'
@@ -43,7 +44,7 @@ function recommendations(s, i) {
   return `<details class="htAdvise">
     <summary>配装建议 · ${weapons[gun].name}${p ? ' × ' + p.name : ''}</summary>
     <p>${why}。${beaten(s) ? '建议选用' + route + '进化。' : ''}点下方按钮选择炮位，返回后再发车。</p>
-    <div>${icon(weapons[gun].icon, 24)}<span>${weapons[gun].name} ★${s.lab[gun]}<small>${installed ? '已装配，可在其他炮位复用' : '已拥有，可在任一炮位安装'}</small></span>${action('htSuggest', '装炮', 'gear', 'fSmall', code('gun'))}</div>
+    <div>${icon(weapons[gun].icon, 24)}<span>${weapons[gun].name} ★${s.lab[gun]}<small>${installed ? '已装配' : '已拥有'} · 仅限${chassis[gunCar(gun)].name}</small></span>${action('htSuggest', '装炮', 'gear', 'fSmall', code('gun'))}</div>
     ${p ? `<div>${portrait(p.id)}<span>${p.name} · 炮手效率 ${candidate.rate}%<small>${current}${candidate.matched ? ' · 天赋契合' : ''}</small></span>${action('htSuggest', '调岗', 'people', 'fSmall', code('crew'))}</div>` : ''}
   </details>`
 }

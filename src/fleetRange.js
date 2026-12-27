@@ -11,14 +11,14 @@ import { audio } from './audio.js'
 function targets(parent) {
   const b = new Batch(),
     l = new Batch()
-  b.cyl(0x151f2f, 9.7, -0.43, 0, 3.98, 4.14, 0.54, 48)
-  b.cyl(0x344256, 9.7, -0.119, 0, 3.85, 3.92, 0.12, 48)
-  l.cyl(0xdb6365, 9.7, -0.089, 0, 3.76, 3.79, 0.08, 48)
-  b.cyl(0x172734, 9.7, -0.043, 0, 3.67, 3.69, 0.06, 48)
+  b.cyl(0x644942, 9.7, -0.43, 0, 3.98, 4.14, 0.54, 48)
+  b.cyl(0xd97542, 9.7, -0.119, 0, 3.85, 3.92, 0.12, 48)
+  l.cyl(0xffe2ab, 9.7, -0.089, 0, 3.76, 3.79, 0.08, 48)
+  b.cyl(0xc3a98e, 9.7, -0.043, 0, 3.67, 3.69, 0.06, 48)
   for (let i = 0; i < 32; i++) {
     const a = (PI * i) / 16
     l.box(
-      i % 4 ? 0x596c86 : 0xff9081,
+      i % 4 ? 0x8c573f : 0xff8038,
       9.7 + 3.45 * Math.cos(a),
       0,
       3.45 * Math.sin(a),
@@ -30,7 +30,7 @@ function targets(parent) {
     )
   }
   for (const z of [-1.4, 1.4]) {
-    b.box(0x364862, 5, -0.42, z, 6, 0.132, 0.37)
+    b.box(0x775849, 5, -0.42, z, 6, 0.132, 0.37)
     for (let i = 0; i < 6; i++) l.box(0xffcd6f, 3.2 + i * 0.52, -0.32, z, 0.25, 0.05, 0.28, 0, 0.42)
   }
   parent.add(b.build(), l.build('light'))
@@ -46,14 +46,14 @@ function targets(parent) {
       metal = new Batch(),
       lamp = new Batch()
     const size = i ? 0.59 : 1
-    metal.cyl(0x445470, 0, 0, 0, size * 0.93, size, 0.79, 10)
-    metal.cyl(0x161f2a, 0, 0, 0, size * 1.03, size * 1.06, 0.43, 10)
+    metal.cyl(0xc58a5a, 0, 0, 0, size * 0.93, size, 0.79, 10)
+    metal.cyl(0x473937, 0, 0, 0, size * 1.03, size * 1.06, 0.43, 10)
     lamp.cyl(0xff6457, 0, 0, 0, size * 1.07, size * 1.08, 0.16, 10)
     metal.cyl(0xebe0c6, 0, 0.46, 0, size * 0.65, size * 0.88, 0.26, 10)
     lamp.cyl(0xff5d54, 0, 0.61, 0, size * 0.41, size * 0.44, 0.09, 10)
     for (const s of [-1, 1]) {
       const arm = kind === 'fly' ? 1.68 : 0.87
-      metal.box(0x273342, 0, -0.02, s * arm * size, 0.48, 0.25, arm * size, 0, 0, 0.19 * s)
+      metal.box(0x755950, 0, -0.02, s * arm * size, 0.48, 0.25, arm * size, 0, 0, 0.19 * s)
       lamp.box(0xffbaa1, 0, 0.08, s * arm * 1.36 * size, 0.54, 0.13, 0.17)
     }
     node.add(metal.build(), lamp.build('light'))

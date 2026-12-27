@@ -55,11 +55,11 @@ function matches(p) {
 // actual choices, letters and outcomes for the player to discover on board.
 function journal(id) {
   const m = memories[id]
-  const [family, , color] = styles[m.style]
+  const [family] = styles[m.style]
   return `<div class="fSpec crewEntry">
    <b>${icon('gift', 17)} ${favourites[m.likes]}<small>最爱 · 好感 +8</small></b>
    <span>《${m.title}》 · ${m.item}</span>
-   <b style="color:${color}">${icon('star', 17)} ${m.call}<small>${family}</small></b>
+   <b>${icon('star', 17)} ${m.call}<small>${family}</small></b>
    <span>${moveText(id)}</span>
   </div>`
 }
@@ -71,7 +71,7 @@ function render() {
       .map((l, i) => {
         const list = visible.filter((p) => p.line === l)
         return list.length
-          ? `<section><h2><i>${idLabel(i)}</i>${l}<span></span></h2><div class="fGrid">${list.map((p) => tile(p)).join('')}</div></section>`
+          ? `<section><h2><i>${idLabel(i)}</i>${l}<span></span><small>${list.length} 位</small></h2><div class="fGrid">${list.map((p) => tile(p)).join('')}</div></section>`
           : ''
       })
       .join('') ||

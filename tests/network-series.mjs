@@ -1,3 +1,4 @@
+import { suggestion } from '../src/line.js'
 // Exercise long journeys across journal eviction, departure, cancellation,
 // manual decisions, save/reload boundaries and both results of interception.
 // The parallel battle has its own integration tests. Here we vary its callback.
@@ -20,6 +21,7 @@ import {
   tracks,
 } from '../src/railNetwork.js'
 
+const allRails = new Set()
 const totals = { wins: 0, losses: 0, reloads: 0, cancellations: 0, loops: 0, trades: 0 }
 const options = signals.map((s) => s.options.map(() => 0))
 const slot = new FleetSlot(null)
@@ -109,6 +111,7 @@ function run(seed) {
       assert.equal(row.first, !stops.has(route.to))
       assert.equal(row.opened, !lines.has(route.line))
       lines.add(route.line)
+      allRails.add(route.line)
       stops.add(route.to)
       assert.equal(n.at, route.to)
       totals.wins++
@@ -125,9 +128,32 @@ function run(seed) {
   }
   return lines.size
 }
+// Explore deterministically as well. Random targets alone rarely take all
+// three late express routes, whose two terminuses must be visited first.
+{
+  let s = newFleet(10100)
+  assert(travel(s, 1))
+  assert(upgrade(s, 'engine'))
+  for (let i = 0; i < 120 && allRails.size < tracks.length; i++) {
+    const a = s.network.at,
+      b = suggestion(s)
+    assert(setItinerary(s, [a, b], false, true))
+    const battle = new Expedition(s)
+    until(battle, () => battle.result, 1 / 60)
+    assert.equal(battle.result.win, true)
+    allRails.add(battle.leg.line)
+    assert(validFleet(s))
+    if (i % 5 === 0) s = reload(s)
+  }
+  assert.equal(allRails.size, tracks.length)
+  console.log('Automatic survey', s.network.legs, 'legs')
+}
 const seen = Array.from({ length: 48 }, (_, seed) => run(seed))
-assert.equal(Math.max(...seen), tracks.length)
+assert.equal(allRails.size, tracks.length)
 assert(options.flat().every((n) => n > 0))
-assert(Object.values(totals).every((n) => n > 0), JSON.stringify(totals))
+assert(
+  Object.values(totals).every((n) => n > 0),
+  JSON.stringify(totals),
+)
 assert.equal(totals.wins + totals.losses + totals.cancellations, seen.length * 80)
 console.log('PASS', { ...totals, options })

@@ -14,7 +14,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 13px;
   line-height: 1.55;
-  color: #edf5fc;
+  color: var(--paint-paper);
 }
 .spHero {
   position: relative;
@@ -23,8 +23,8 @@
   border-radius: 14px;
   padding: 15px 32% 17px 18px;
   min-height: 114px;
-  background: linear-gradient(112deg, #183e4c 0%, #1d646c 67%, #349580);
-  border: 1px solid #6de6cf44;
+  background: linear-gradient(112deg, var(--paint-action) 0%, var(--paint-face) 67%, var(--paint-light));
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.267);
 }
 .spHero::before,
 .spHero::after {
@@ -39,14 +39,14 @@
   right: -30px;
   top: -35px;
   box-shadow:
-    0 0 0 9px #8cf5cb2b,
-    0 0 0 26px #98f7e11a;
+    0 0 0 9px rgba(var(--paint-wash-rgb), 0.169),
+    0 0 0 26px rgba(var(--paint-glow-rgb), 0.102);
   background: linear-gradient(150deg, #ffdf94, #f5ab5c);
 }
 .spHero::after {
   inset: auto 0 0;
   height: 5px;
-  background: repeating-linear-gradient(124deg, #ffd889 0 9px, #23454f 9px 18px);
+  background: repeating-linear-gradient(124deg, #ffd889 0 9px, var(--paint-action) 9px 18px);
 }
 .spHero h2 {
   margin: 3px 0 6px;
@@ -57,12 +57,12 @@
 }
 .spHero small {
   font-size: 12px;
-  color: #99eedb;
+  color: var(--paint-glow);
   font-weight: 700;
 }
 .spHero p {
   margin: 0;
-  color: #e3f6f7;
+  color: var(--paint-milk);
   font-size: 13px;
 }
 .spHero .fArt {
@@ -89,7 +89,7 @@
   padding: 8px 7px;
   gap: 7px;
   min-width: 0;
-  background: #0d1d2e8a;
+  background: rgba(var(--paint-base-rgb), 0.541);
   border: 1px solid #a1bee327;
   border-radius: 10px;
   overflow-wrap: anywhere;
@@ -105,7 +105,7 @@
   font-variant-numeric: tabular-nums;
 }
 .spStock small {
-  color: #cedce9;
+  color: var(--paint-milk);
   font-size: 12px;
 }
 .spCargo {
@@ -131,7 +131,7 @@
 .spLine small,
 .spAlloy small {
   font-size: 12px;
-  color: #bdd2e2;
+  color: var(--paint-glow);
 }
 .spFree,
 .spUsage > div,
@@ -150,7 +150,7 @@
 .spEntry small,
 .spPrivacyEntry small {
   display: block;
-  color: #b9cddd;
+  color: var(--paint-glow);
   margin-top: 3px;
   line-height: 1.48;
 }
@@ -159,7 +159,7 @@
   flex-shrink: 0;
 }
 .spUsage > div {
-  background: #14263a82;
+  background: rgba(var(--paint-base-rgb), 0.51);
   border-radius: 0;
   border-bottom: 1px solid #b7d3fe26;
 }
@@ -174,26 +174,26 @@
   font-size: 14px;
 }
 .spAlloy {
-  border: 1px solid #5779825c;
-  background: #1433459c;
+  border: 1px solid rgba(var(--paint-light-rgb), 0.361);
+  background: rgba(var(--paint-dark-rgb), 0.612);
   margin-top: 6px;
   gap: 7px;
 }
 .spAlloy > span {
   margin-right: auto;
-  color: #8ce4d4;
+  color: var(--paint-wash);
 }
 .spAd {
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid #64bcbb66;
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.4);
   border-radius: 14px;
-  background: linear-gradient(148deg, #20434e, #16283d);
+  background: linear-gradient(148deg, var(--paint-action), #16283d);
 }
 .spReceived {
-  border-color: #85f0c2;
-  color: #85f0c2;
+  border-color: var(--paint-wash);
+  color: var(--paint-wash);
 }
 .spAd p,
 .spIntro,
@@ -201,7 +201,7 @@
 .spNote p {
   font-size: 13px;
   margin: 0;
-  color: #ceddeb;
+  color: var(--paint-milk);
   overflow-wrap: anywhere;
 }
 .spNote p {
@@ -218,7 +218,7 @@
 }
 .spStudio {
   text-align: center;
-  color: #abc0d2;
+  color: var(--paint-wash);
   font-size: 12px;
   padding: 4px 0;
 }
@@ -237,7 +237,7 @@
 }
 .spActions > .fSmall {
   flex: 0 1 auto;
-  color: #c5d6e2;
+  color: var(--paint-glow);
 }
 .spActions small {
   font-size: 13px;
@@ -258,16 +258,16 @@
   background: currentColor;
 }
 .spStatus[data-ready='true'] {
-  color: #6be0c1;
+  color: var(--paint-stripe);
 }
 .fTheme button:is(.spEntry, .spPrivacyEntry) {
   width: 100%;
   padding: 11px 14px;
   flex: none;
-  border: 1px solid #60919688;
-  background: linear-gradient(110deg, #23505b, #1d394d);
+  border: 1px solid rgba(var(--paint-hot-rgb), 0.533);
+  background: linear-gradient(110deg, var(--paint-face), var(--paint-action));
   border-radius: 11px;
-  color: #eff8fc;
+  color: var(--paint-paper);
   text-align: left;
 }
 .spEntry > span,
@@ -278,7 +278,7 @@
 }
 .spEntry > svg,
 .spPrivacyEntry > svg {
-  color: #9eebd8;
+  color: var(--paint-glow);
 }
 .spEntry b,
 .spPrivacyEntry b {
@@ -287,7 +287,7 @@
 .spEntry small,
 .spPrivacyEntry small {
   font-size: 12px;
-  color: #c8dee9;
+  color: var(--paint-glow);
 }
 .fStation + .spEntry {
   margin: 12px 0;
@@ -297,7 +297,7 @@
   padding: 10px;
 }
 .fTheme button:is(.spEntry, .spPrivacyEntry):active {
-  background: #216564;
+  background: var(--paint-face);
 }
 @media (max-width: 520px) {
   .spHero {
@@ -368,7 +368,7 @@
 
 .fTheme .spAlloy .fMint .fCash,
 .fTheme .spAlloy .fMint .fCash b {
-  color: #092e32;
+  color: var(--paint-base);
 }
 
 .vHelloTop > .spCompact {
@@ -380,8 +380,8 @@
   }
   .vHelloTop > .spCompact {
     display: inline-flex;
-    color: #a1e9d8;
-    border-color: #629a90;
+    color: var(--paint-glow);
+    border-color: var(--paint-hot);
   }
   .vHelloTop > .spCompact + .fBtn {
     margin-left: 0;

@@ -7,7 +7,7 @@ import { icon } from '../icons.js'
 import { audio } from '../audio.js'
 import { stations, visited } from '../railNetwork.js'
 import { arrivalLabel, nextCaption, suggestion } from '../line.js'
-import { art, carArt, carName } from '../equipmentArt.js'
+import { carArt, carName } from '../equipmentArt.js'
 import { compact, weapons } from '../fleetCatalog.js'
 import { reorder } from '../fleetFormations.js'
 import { upgrade, carPrice } from '../fleetState.js'
@@ -23,10 +23,21 @@ import { createDepot } from './yard.js'
 
 const command = (act, text, symbol, disabled = false) =>
   `<button data-ui="st-${act}" class="st-ice" ${disabled ? 'disabled' : ''}>${symbol ? icon(symbol, 18) : ''}${text}</button>`
+const shortcuts = {
+  homeCar: '5',
+  arena: '6',
+  boss: '3',
+  network: '4 N',
+  fleet: '1 2',
+  'st-camera': 'X',
+  'st-reset': 'Z',
+  'st-left': '[',
+  'st-right': ']',
+}
 const action = (act, label, content, cl = '') =>
-  `<button data-ui="${act}" aria-label="${label}" title="${label}" class="${cl}">${content}</button>`
+  `<button data-ui="${act}" aria-label="${label}" title="${label}" class="${cl}"${shortcuts[act] ? ` aria-keyshortcuts="${shortcuts[act]}"` : ''}>${content}</button>`
 const rail = (act, text, art, label = text, tip = '') =>
-  action(act, label, art + `<strong>${text}</strong>${tip ? `<small>${tip}</small>` : ''}`, 'st-dock')
+  action(act, label, art + `${shortcuts[act] ? `<kbd aria-hidden="true">${shortcuts[act][0]}</kbd>` : ''}<strong>${text}</strong>${tip ? `<small>${tip}</small>` : ''}`, 'st-dock')
 const chevron = (id, label) =>
   action('st-' + id, label, icon(id === 'left' ? 'back' : 'arrow', 20), 'st-chevron')
 const motor = (s) => s.arena.owned.head
@@ -42,7 +53,8 @@ function badge(s) {
 }
 function layout(s, best, story, faces) {
   const station = stations[s.network.at].name
-  const current = station + ' · ' + visited(s) + '/8'
+  const visits = visited(s) + '/' + stations.length
+  const current = station + ' · ' + visits
   const now = s.arena.pending
   return `<section class="cover rail st-depot" data-id="rail" aria-label="末日列车整备站">
  <canvas id="st-world" aria-label="站台列车，可拖动旋转，点选车厢管理"></canvas>
@@ -52,22 +64,22 @@ function layout(s, best, story, faces) {
  <button class="st-badge" data-ui="st-work" aria-label="列车总览与编组">${badge(s)}</button>
  <div class="st-name">${icon('route', 17)} <span>${station}</span></div>
  <nav class="st-port" aria-label="车站服务">
- ${rail('homeCar', '车厢', portrait(face(s)), '车厢生活 · 同乘手记与宿舍')}
- ${rail('crew', '乘务', icon('people', 27), '乘客与岗位')}
+ ${rail('homeCar', '车厢', icon('car', 32), '车厢生活 · 同乘手记与宿舍')}
+ ${rail('crew', '乘务', icon('cap', 32), '乘客与岗位')}
  ${rail('supply', '招募', icon('ticket', 27), '乘客招募和装备补给')}
  ${rail('market', '商城', icon('shop', 27), '补给商城')}
  </nav>
  <nav class="st-starboard" aria-label="战斗与铁路">
- ${rail('boss', now?.mode === 'boss' ? '续战' : '世界 BOSS', icon('shot', 28), '世界 BOSS · 环轨限时 60 秒')}
- ${rail('arena', now && now.mode !== 'boss' ? '续战' : '竞技场', icon('award', 29), '竞技场 · AI 排位与巅峰')}
- ${rail('network', '铁路', icon('route', 27), '荒原铁路 · ' + current + ' · 追猎 ' + s.hunt.records.filter((r) => r.level).length + ' / 6', current)}
- ${rail('range', '试射', art('gun', 'burst'), '武器试射')}
+ ${rail('boss', now?.mode === 'boss' ? '续战' : '世界 BOSS', icon('beast', 32), '世界 BOSS · 环轨限时 60 秒')}
+ ${rail('arena', now && now.mode !== 'boss' ? '续战' : '竞技场', icon('trophy', 32), '竞技场 · AI 排位与巅峰')}
+ ${rail('network', '世界地图', icon('chart', 32), '世界地图 · 荒原铁路 · ' + current + ' · 追猎 ' + s.hunt.records.filter((r) => r.level).length + ' / 6', visits + ' 站')}
+ ${rail('range', '试射', icon('turret', 32), '武器试射')}
  </nav>
  <div class="st-foot">
  <div class="st-readout"></div>
  <div class="st-controls">
  ${action('st-work', '编组与升级', icon('formation', 23) + '编组', 'st-work')}
- ${action('fleet', departure(s), icon('speed', 25) + '出发 <small>第 ' + (s.network.legs + 1) + ' 程</small>' + (s.pilot.on ? '<em>值守中</em>' : ''), 'st-depart')}
+ ${action('fleet', departure(s), icon('depart', 25) + '出发 <small>第 ' + (s.network.legs + 1) + ' 程</small><em hidden>值守中</em>', 'st-depart')}
  </div></div>
  <div class="st-extra">
  ${action('network', '查看行程 · ' + arrivalLabel(s), icon('route', 18) + '<span><b>下一站 · ' + stations[suggestion(s)].short + '</b><small>' + nextCaption(s) + '</small></span>' + icon('arrow', 14), 'st-line')}
@@ -208,6 +220,7 @@ export class Depot {
     this.el.querySelector('.st-name span').textContent = stations[s.network.at].name
     const start = this.el.querySelector('.st-depart')
     start.querySelector('small').textContent = '第 ' + (s.network.legs + 1) + ' 程'
+    start.querySelector('em').hidden = !s.pilot.on
     start.title = departure(s)
     start.setAttribute('aria-label', start.title)
     this.caption = nextCaption(s)

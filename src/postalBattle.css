@@ -1,0 +1,1136 @@
+/* Painted signal pins. The three columns are mapped at the same 3x3 scale in
+   both the line and the independent ring/league cockpit. */
+:root {
+  --lt-battle: url('asset:rail-actions.webp');
+}
+/* Keep the sky, roofs and train visible between instruments. All controls sit
+   on opaque enamel or paper so their contrast is independent of time of day. */
+#game.fleet :is(.fArena, .htStage) {
+  --cab-paper: var(--paint-card);
+  --cab-ink: var(--paint-ink);
+  --cab-action: var(--paint-button);
+  --cab-horn: linear-gradient(143deg, #ffe773, #fccc39 41%, #f29a1e);
+  --cab-shadow: inset 0 0 0 1px #fff7e44d, 0 2px 1px #37172844;
+  --cab-polish: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(var(--paint-milk-rgb), 0.122) 40% 47%,
+    transparent 47% 54%,
+    rgba(var(--paint-milk-rgb), 0.071) 54% 57%,
+    transparent 57%
+  );
+  background: linear-gradient(#a944123d, transparent 24%, transparent 75%, #5d250c46);
+}
+#game.fleet .fArena :is(.fGlass, .fSpeedTip, .fBadge, .cameraTools :where(button), .fDutyStrip) {
+  color: var(--cab-ink);
+  background: var(--cab-paper);
+  border: 1px solid var(--paint-edge);
+  box-shadow: var(--cab-shadow);
+  text-shadow: none;
+}
+#game.fleet .fArena .fBattleTop :is(.fHealth, .fArea) {
+  border-radius: 13px;
+  background: var(--paint-card);
+  color: var(--cab-ink);
+  border-color: var(--paint-edge);
+}
+#game.fleet .fArena :is(.fGauge strong, .fLoc, .fGauge small, #fWeather) {
+  color: inherit;
+  font-weight: 800;
+}
+#game.fleet .fArena .fLoc {
+  background: transparent;
+  border: none;
+}
+#game.fleet .fArena .fBar {
+  background: rgba(var(--paint-ink-rgb), 0.22);
+  box-shadow: none;
+  min-height: 7px;
+}
+#game.fleet .fArena .fArea .fBar #fProgress {
+  background: var(--paint-distance);
+}
+#game.fleet .fArena .fHealth .fBar #fHPbar {
+  background: var(--paint-hp);
+}
+#game.fleet .fArena .fBattleTop :is(.fHealth.fLow, .fArea.fBoss) {
+  background: linear-gradient(145deg, #bf2e1f, #871b15);
+  border-color: #ffdb73;
+  color: #fff;
+}
+#game.fleet .fArena .fHealth.fLow .fBar #fHPbar,
+#game.fleet .fArena .fArea.fBoss .fBar #fProgress {
+  background: linear-gradient(#fff6ce, #ffaf31 58%, #f95012);
+}
+#game.fleet .fArena :is(.fToggles button, .cameraTools button, .htEntry, .fDestinations button) {
+  font-weight: 790;
+  border-radius: 10px;
+}
+#game.fleet .fArena .fFieldTools #nwEntry {
+  background: var(--cab-action);
+  color: #ffffda;
+  border-color: #ffdc7a;
+}
+#game.fleet .fArena .fFieldTools #nwEntry.nwCall,
+#game.fleet .fArena .fToggles [aria-label='继续战斗'] {
+  background: var(--post-red);
+  border-color: var(--paint-glow);
+  color: var(--paint-paper);
+}
+#game.fleet .fArena .fFieldTools :is(.htEntry, .cameraTools button)[aria-pressed='true'],
+#game.fleet .fArena .fToggles button[aria-pressed='true'],
+#game.fleet .fArena #pilotPin.running {
+  background: var(--paint-button);
+  border-color: var(--paint-edge);
+  color: white;
+}
+#game.fleet .fArena #pilotPin i {
+  border: 1px solid #744515;
+  background: #be916c;
+}
+#game.fleet .fArena #pilotPin.running i {
+  background: #ffd43a;
+  border-color: var(--paint-dark);
+}
+#game.fleet .fArena .fToggles button[data-f='pause'] {
+  background: var(--post-red);
+  color: var(--paint-paper);
+  border-color: var(--paint-wash);
+}
+#game.fleet .fArena .fToggles button[data-f='pause'][aria-label='继续战斗'] {
+  background: var(--post-action);
+  outline: 2px solid #ffe172;
+}
+#game.fleet .fArena .fToggles [data-f='speed'] {
+  background: var(--paint-milk);
+  color: var(--post-verm);
+  font-size: 1.04em;
+}
+#game.fleet .fArena .fBattleBar .fSpeedTip {
+  background: var(--cab-action);
+  border: 1px solid var(--paint-glow);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #5c1f2838;
+  color: #fff;
+}
+#game.fleet .fArena .fSpeedTip #fClock {
+  font-weight: 790;
+  color: white;
+}
+#game.fleet .fArena .fSpeedTip #fTip {
+  color: white;
+}
+#game.fleet .fArena:has([data-f='pause'][aria-label='继续战斗']) .fSpeedTip {
+  background: linear-gradient(158deg, var(--paint-dark), var(--paint-base));
+}
+#game.fleet .fArena .fLive {
+  border-radius: 12px;
+}
+#game.fleet .fArena .fLive :is(.fSpark, b, b small) {
+  color: #87230e;
+}
+#game.fleet .fArena :is(.fLive, .fReceive, .fBadge) small {
+  color: var(--paint-ink);
+  font-weight: 700;
+}
+#game.fleet .fArena .fBadge {
+  border-left: 4px solid var(--hue, #f69826);
+}
+#game.fleet .fArena .fBattleBar .fReceive {
+  background: var(--paint-card);
+  border: 1px solid var(--paint-edge);
+}
+#game.fleet .fArena .fReceive :is(#fBank, small) {
+  color: var(--paint-ink);
+}
+#game.fleet :is(.fArena, .htStage) [data-id='pulse'] {
+  --pin: 0 0;
+}
+#game.fleet :is(.fArena, .htStage) [data-id='repair'] {
+  --pin: 50% 0;
+}
+#game.fleet :is(.fArena, .htStage) [data-id='awaken'] {
+  --pin: 100% 0;
+}
+#game.fleet :is(.fArena, .htStage) :is([data-id='auto'], [data-f='htAssist']) {
+  --pin: 0 50%;
+}
+#game.fleet .fArena [data-f='tactics'] {
+  --pin: 50% 50%;
+}
+#game.fleet .fArena #pilotPin {
+  --pin: 100% 50%;
+}
+#game.fleet :is(.fArena, .htStage) [data-ui='camera'] {
+  --pin: 0 100%;
+}
+#game.fleet .fArena .htEntry {
+  --pin: 50% 100%;
+}
+#game.fleet .fArena .fReceive {
+  --pin: 100% 100%;
+}
+#game.fleet
+  :is(.fArena, .htStage)
+  :is(
+    .fToggles,
+    .htEntry,
+    .fSkill,
+    .fReceive,
+    [data-ui='camera'],
+    [data-f='htAssist'],
+    .htSkills [data-id='pulse'],
+    .htSkills [data-id='repair']
+  )
+  svg {
+  background: var(--lt-battle) var(--pin, 0 50%) / 300% 300% no-repeat;
+  filter: drop-shadow(0 1px 0 #8e2f154c);
+}
+#game.fleet
+  :is(.fArena, .htStage)
+  :is(
+    .fToggles,
+    .htEntry,
+    .fSkill,
+    .fReceive,
+    [data-ui='camera'],
+    [data-f='htAssist'],
+    .htSkills [data-id='pulse'],
+    .htSkills [data-id='repair']
+  )
+  svg
+  > * {
+  visibility: hidden;
+}
+#game.fleet .fArena .fToggles [data-f='pause'] svg {
+  background: none;
+}
+#game.fleet .fArena .fToggles [data-f='pause'] svg > * {
+  visibility: visible;
+}
+#game.fleet .fArena .fToggles button:not([data-f='pause']) svg {
+  width: 1.67em;
+  height: 1.67em;
+  flex: none;
+  transform: scale(1.13);
+}
+#game.fleet .fArena :is(.htEntry, [data-ui='camera'], .fReceive) svg {
+  transform: scale(1.21);
+}
+#game.fleet .fArena .fSkill {
+  color: white;
+  background: var(--paint-button);
+  border-color: var(--paint-edge);
+  border-radius: 13px;
+  box-shadow: var(--cab-shadow);
+  font-weight: 850;
+}
+#game.fleet .fArena .fSkill svg {
+  transform: scale(1.18);
+}
+#game.fleet .fArena .fSkill:disabled {
+  opacity: 1;
+  filter: none;
+  color: var(--paint-ink);
+  background: var(--cab-paper);
+  border-color: var(--paint-edge);
+}
+#game.fleet .fArena .fSkill:disabled svg {
+  opacity: 0.64;
+}
+#game.fleet .fArena .fSkill > i {
+  background: linear-gradient(#f5902e 2px, #feb544ab 3px, #f2a43f4a);
+}
+#game.fleet .fArena .fSkill[data-id='repair'] > i {
+  background: linear-gradient(
+    var(--paint-light) 2px,
+    rgba(var(--paint-stripe-rgb), 0.467) 3px,
+    rgba(var(--paint-hot-rgb), 0.208)
+  );
+}
+#game.fleet .fArena .fSkill em:not(:empty) {
+  inset: auto 2px 2px auto;
+  z-index: 1;
+  justify-content: center;
+  padding: 1px 4px;
+  min-width: 27px;
+  line-height: 1.25;
+  background: #81320b;
+  color: var(--paint-milk);
+  font-weight: 900;
+  font-size: 13px;
+  font-style: normal;
+  text-shadow: none;
+  border-radius: 7px;
+}
+#game.fleet .fArena .fSkill[data-id='repair'] em:not(:empty) {
+  background: var(--paint-dark);
+  color: #ffffdc;
+}
+#game.fleet :is(.fArena, .htStage) .ct-power {
+  background: var(--cab-paper);
+  border-color: #bb651c;
+  color: #672708;
+  border-radius: 12px;
+  box-shadow: var(--cab-shadow);
+  opacity: 1;
+}
+#game.fleet :is(.fArena, .htStage) .ct-power :is(b, kbd, span) {
+  color: inherit;
+}
+#game.fleet :is(.fArena, .htStage) .ct-power b {
+  font-weight: 900;
+}
+#game.fleet :is(.fArena, .htStage) .ct-power i {
+  background: linear-gradient(#ee8823 2px, #ffb429 3px, var(--paint-glow));
+}
+#game.fleet :is(.fArena, .htStage) .ct-power.primed i {
+  background: var(--post-gold);
+}
+#game.fleet :is(.fArena, .htStage) .ct-power.primed {
+  color: #772407;
+  box-shadow:
+    0 0 0 2px #ffee73,
+    0 0 12px 2px #ffad27;
+}
+#game.fleet .fArena .ct-power::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: 98%;
+  aspect-ratio: 1;
+  z-index: -1;
+  background: var(--lt-battle) 100% 0/300% auto no-repeat;
+  opacity: 0.2;
+}
+#game.fleet .fArena .ct-power.primed::before {
+  opacity: 0.5;
+}
+#game.fleet .fArena .ct-power.primed :is(b, span) {
+  text-shadow:
+    0 1px var(--paint-milk),
+    0 0 4px var(--paint-milk);
+}
+#game.fleet #hud .fArena button.cmAssist {
+  background: var(--cab-paper);
+  border-color: #d78730;
+  color: var(--paint-soft);
+}
+#game.fleet #hud .fArena button.cmAssist:enabled {
+  background: var(--post-action);
+  color: #ffffe1;
+}
+#game.fleet #hud .fArena button.cmAssist.used {
+  color: var(--paint-soft);
+  border-color: #a6632d;
+}
+@media (min-width: 780px) and (min-height: 521px) {
+  #game.fleet .fArena .ct-power {
+    padding-left: 45px;
+    width: auto;
+    min-width: 88px;
+  }
+  #game.fleet .fArena .ct-power::before {
+    inset: calc(50% - 19px) auto auto 3px;
+    translate: 0;
+    width: 38px;
+    height: 38px;
+    opacity: 1;
+  }
+  #game.fleet .fArena .fSkill > span {
+    position: relative;
+  }
+  #game.fleet .fArena .fSkill em:not(:empty) {
+    inset: auto auto -11px 50%;
+    translate: -50% 0;
+  }
+  #game.fleet .fArena .fSkill:has(em:not(:empty)) svg {
+    transform: translateY(-5px);
+  }
+  #game.fleet .fArena .ct-power.primed::before {
+    opacity: 1;
+  }
+}
+@media (max-width: 779px), (max-height: 520px) {
+  #game.fleet .fArena .fSkill:has(em:not(:empty)) b {
+    visibility: hidden;
+  }
+  #game.fleet .fArena .fSkill em:not(:empty) {
+    inset: auto 0 0 auto;
+    width: 100%;
+    line-height: 17px;
+    border-radius: 2px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #game.fleet .fArena .fSkill:has(em:not(:empty)) b {
+    display: none;
+  }
+  #game.fleet .fArena .fSkill em:not(:empty) {
+    position: static;
+    width: auto;
+    display: inline-block;
+  }
+  #game.fleet .fArena .fSkill:has(em:not(:empty)) > span {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  #game.fleet .fArena .fToggles button:not([data-f='pause']) svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 380px) {
+  #game.fleet .fArena .fToggles button:not([data-f='pause']) svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+#game.fleet .fArena #lineRadio:not([hidden]) {
+  background: var(--paint-button);
+  border-color: var(--paint-glow);
+  color: #fff;
+  box-shadow:
+    inset 3px 0 #ffdb55,
+    0 4px 10px #41190d45;
+}
+#game.fleet .fArena #lineRadio :is(small, em, strong) {
+  color: var(--paint-paper);
+}
+#game.fleet .fArena #lineRadio .radioFace {
+  background-color: #fcaf36;
+}
+#game.fleet .fArena #lineRadio button {
+  background: var(--wf-tomato);
+  color: var(--paint-milk);
+  border-color: var(--paint-wash);
+}
+#game.fleet .fArena #lineRadio[data-card^='turn'] button:first-of-type,
+#game.fleet .fArena #lineRadio :is(button.lr-primary, button:only-of-type) {
+  background: var(--wf-gold);
+  color: var(--paint-ink);
+}
+#game.fleet .fArena #lineRadio button :is(small, strong) {
+  color: inherit;
+}
+#game.fleet .fArena #lineRadio .lr-wire {
+  background: #311813;
+}
+#game.fleet .fArena #lineRadio.lr-ready button.lr-target {
+  background: #9fffcc;
+  color: #00433b;
+  box-shadow: 0 0 8px #00ed9d88;
+}
+#game.fleet .fArena #lineRadio:is([data-card='duel'], [data-card='strike']) {
+  background: linear-gradient(120deg, #ba391ef7, #691d1bed);
+  border-color: var(--paint-wash);
+}
+
+/* The giant's weak points and the duty strip share the battle controls. */
+#game.fleet .fArena :is(.ct-aim, .ct-transmit) {
+  background: var(--cab-action);
+  color: var(--paint-milk);
+  border-color: rgba(var(--paint-wash-rgb), 0.659);
+  box-shadow: 0 3px 9px #47190e55;
+}
+#game.fleet .fArena :is(.ct-grid, .fDutyStrip) > button {
+  background: var(--wf-action);
+  color: var(--paint-paper);
+  border-color: rgba(var(--paint-glow-rgb), 0.627);
+}
+#game.fleet .fArena .ct-grid button[aria-pressed='true'] {
+  background: var(--wf-tomato);
+  border-color: #ffdf77;
+}
+#game.fleet .fArena .ct-grid button b {
+  color: var(--paint-milk);
+}
+#game.fleet .fArena .ct-grid button:disabled {
+  background: #502b22;
+  color: var(--paint-glow);
+}
+#game.fleet .fArena .ct-cut {
+  background: linear-gradient(105deg, #8a2716f7 29%, #7d321eee 68%, transparent);
+  text-shadow: 0 1px 3px #5b190f;
+}
+
+/* The original .nwArrival layout is shared with the route strip. Give the
+   reward a solid reading area even when the train passes through a city. */
+#game.fleet .fArena #fResult {
+  --fare-tint: var(--paint-milk);
+  --fare-title: var(--paint-action);
+  background:
+    var(--post-rail) left / 6px 100% no-repeat,
+    linear-gradient(
+      104deg,
+      var(--paint-paper) 16%,
+      var(--fare-tint) 45%,
+      rgba(var(--paint-milk-rgb), 0.839) 58%,
+      transparent 69%
+    ),
+    var(--rr-scene) center 30% / cover,
+    var(--fare-tint);
+  color: var(--fare-title);
+  border: 1px solid #9c4f20;
+  border-radius: 4px 16px 16px 4px;
+  box-shadow:
+    inset 0 0 0 2px var(--paint-milk),
+    0 3px #783817,
+    0 8px 28px #57290961;
+  text-shadow: 0 1px var(--paint-milk);
+}
+#game.fleet .fArena #fResult.rrRain {
+  --fare-title: #a22714;
+  --fare-tint: var(--paint-milk);
+}
+#game.fleet .fArena #fResult > :is(strong, span) {
+  grid-column: 1;
+  color: var(--fare-title);
+  line-height: 1.38;
+  white-space: normal;
+  text-wrap: pretty;
+  font-weight: 900;
+}
+#game.fleet .fArena #fResult > span {
+  color: var(--post-ink);
+  font-weight: 710;
+}
+#game.fleet .fArena #fResult .nwAmount {
+  color: var(--paint-ink);
+}
+#game.fleet .fArena #fResult:not(.nwArrival) {
+  padding-right: min(24vw, 144px);
+  min-height: 93px;
+}
+#game.fleet .fArena #fResult.rrRain > span button {
+  pointer-events: auto;
+  min-height: 40px;
+  color: var(--paint-paper);
+  background: var(--cab-action);
+  border: 1px solid var(--paint-dark);
+  box-shadow: var(--cab-shadow);
+}
+#game.fleet .fArena #fResult.nwArrival button {
+  max-width: none;
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  border-color: var(--paint-soft);
+  box-shadow: var(--cab-shadow);
+}
+#game.fleet .fArena #fResult.nwArrival .mdRead {
+  background: var(--cab-action);
+  color: var(--paint-milk);
+  border-color: var(--paint-action);
+}
+#game.fleet .fArena #fResult.nwArrival :is(.ct-unlock, .ct-treasure, .ct-treasure b) {
+  color: #94280e;
+}
+@media (min-width: 651px) {
+  #game.fleet .fArena #fResult.nwArrival {
+    width: min(740px, 94%);
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 13px clamp(108px, 18vw, 191px) 13px 22px;
+    min-height: 88px;
+    gap: 2px 11px;
+    background-size:
+      6px 100%,
+      100% 100%,
+      52% auto,
+      auto;
+    background-position:
+      left center,
+      left center,
+      right 32%,
+      center;
+    background-repeat: no-repeat;
+  }
+  #game.fleet .fArena #fResult.nwArrival:has(.mdRead) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+@media (max-width: 650px) and (min-height: 466px) {
+  #game.fleet .fArena #fResult.nwArrival,
+  #game.fleet .fArena #fResult.nwArrival:has(.mdRead) {
+    grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
+    gap: 3px 8px;
+    grid-template-rows: auto auto auto;
+    padding: 13px 10px 10px 18px;
+    width: min(94%, 453px);
+    border-radius: 5px 17px 17px 5px;
+    background-position:
+      left,
+      left,
+      center 30%,
+      center;
+  }
+  #game.fleet .fArena #fResult.nwArrival > :is(strong, span) {
+    grid-column: 1/-1;
+    padding-right: 38%;
+    margin: 0;
+  }
+  #game.fleet .fArena #fResult.nwArrival > strong {
+    font-size: clamp(14px, 4.2vw, 17px);
+  }
+  #game.fleet .fArena #fResult.nwArrival > span {
+    font-size: 13px;
+    text-wrap: balance;
+    min-height: 34px;
+  }
+  #game.fleet .fArena #fResult.nwArrival button {
+    margin-top: 4px;
+    font-size: 13px;
+    min-height: 41px;
+  }
+  #game.fleet .fArena #fResult.nwArrival [data-f='netMap'] {
+    grid-area: 3/1/4/-1;
+  }
+  #game.fleet .fArena #fResult.nwArrival .mdRead {
+    grid-area: 3/1;
+  }
+  #game.fleet .fArena #fResult.nwArrival .mdRead + button {
+    grid-area: 3/2;
+  }
+  #game.fleet .fArena #fResult.nwArrival button svg:first-child {
+    display: block;
+    flex: none;
+  }
+}
+@media (max-height: 465px) {
+  #game.fleet .fArena #fResult.nwArrival {
+    padding-block: 6px;
+    min-height: auto;
+    background:
+      var(--post-rail) left/5px 100% no-repeat,
+      var(--post-paper);
+  }
+  #game.fleet .fArena #fResult:not(.nwArrival) {
+    min-height: 70px;
+  }
+}
+#game.fleet .fArena .fEnemy em:not(:empty) {
+  background: var(--paint-milk);
+  border: 1px solid #af5429;
+  color: #7d240b;
+  text-shadow: none;
+  box-shadow: 0 1px #653516;
+  font-weight: 850;
+}
+#game.fleet .fArena .fEnemy.courier em:not(:empty) {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  border-color: var(--paint-glow);
+}
+#game.fleet .fArena .fEnemy.charged em:not(:empty) {
+  background: #b32916;
+  color: var(--paint-milk);
+  border-color: #ffad61;
+}
+#game.fleet #notice,
+#game.fleet .fToast {
+  background: var(--paint-base);
+  border: 1px solid #ffc76b;
+  color: var(--paint-milk);
+  box-shadow:
+    0 3px #603111,
+    0 5px 14px #7e451b38;
+  text-shadow: none;
+}
+
+/* Give the route card the actual gap between controls. The camera occupies
+   one, two or three buttons depending on the player's current lens. */
+#game.fleet .fArena:not(.ct-combat) .fFieldTools {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'map signal park lens';
+}
+#game.fleet .fArena .fDestinations {
+  grid-area: map;
+}
+#game.fleet .fArena .htEntry {
+  grid-area: park;
+}
+#game.fleet .fArena .cameraTools {
+  grid-area: lens;
+}
+#game.fleet .fArena .fFieldTools #lineRadio:not([hidden]) {
+  grid-area: signal;
+  max-width: min(100%, 480px);
+  min-width: 0;
+  margin: 0;
+}
+#game.fleet .fArena.ct-combat .fFieldTools #lineRadio:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+}
+@media (max-width: 839px) {
+  #game.fleet .fArena:not(.ct-combat) .fFieldTools {
+    grid-template-areas: 'map . park lens' 'signal signal signal signal';
+  }
+}
+/* At small landscape heights the dialogue and mileage share their rows
+   with the edge controls instead of masking the player's locomotive. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #game.fleet .fArena:not(.ct-combat) .fFieldTools {
+    grid-template-areas: 'map signal park lens';
+  }
+  #game.fleet .fArena #lineRadio:not([hidden]) {
+    min-height: 40px;
+  }
+  #game.fleet .fArena #lineRadio .lr-copy {
+    min-width: 0;
+    line-height: 1.25;
+  }
+  #game.fleet .fArena #lineRadio .lr-copy small {
+    white-space: normal;
+  }
+  #game.fleet .fArena #lineRadio button {
+    white-space: nowrap;
+  }
+  #game.fleet .fArena:not(.ct-combat) .fBattleBar .fSpeedTip {
+    position: static;
+    max-width: 26vw;
+    line-height: 1.25;
+    margin: 0;
+    transform: none;
+    translate: none;
+    padding: 5px 8px;
+    white-space: normal;
+    flex-flow: column;
+    text-align: center;
+    gap: 1px;
+  }
+  #game.fleet .fArena .fBattleBar .fSpeedTip #fTip {
+    white-space: normal;
+    line-height: 1.12;
+  }
+  #game.fleet .fArena .fBattleBar .fSpeedTip #fClock {
+    white-space: nowrap;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 735px) {
+  #game.fleet .fArena .fBattleBar .fSpeedTip #fTip {
+    display: none;
+  }
+  #game.fleet .fArena .fBattleBar .fSpeedTip {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  #game.fleet .fArena .fBattleBar .fSkills {
+    margin: 0;
+  }
+  #game.fleet .fArena .fBattleBar {
+    gap: 4px;
+  }
+  #game.fleet .fArena .fBattleBar .fLive > span:not(.fArt) {
+    display: none;
+  }
+  #game.fleet .fArena .fFieldTools .cameraTools button {
+    min-height: 38px;
+    padding-inline: 4px;
+    min-width: 39px;
+  }
+  #game.fleet .fArena .fFieldTools .cameraTools span {
+    display: none;
+  }
+  #game.fleet .fArena .fFieldTools #nwEntry {
+    padding-inline: 6px;
+  }
+  #game.fleet .fArena #lineRadio:not([hidden]) {
+    font-size: 11px;
+    gap: 4px;
+  }
+  #game.fleet .fArena #lineRadio .lr-copy small {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-width: 535px) {
+  #game.fleet .fArena #lineRadio :is(.radioFace, .postFace),
+  #game.fleet .fArena #nwEntry svg {
+    display: none;
+  }
+  #game.fleet .fArena .fFieldTools #nwEntry {
+    font-size: 11px;
+    gap: 2px;
+    padding: 4px 5px;
+    min-width: 0;
+  }
+  #game.fleet .fArena #lineRadio .lr-copy strong {
+    white-space: normal;
+  }
+  #game.fleet .fArena #lineRadio button {
+    padding-inline: 4px;
+  }
+  #game.fleet .fArena #lineRadio .lr-wire {
+    max-width: 100%;
+  }
+  #game.fleet .fArena .fFieldTools .htEntry {
+    min-width: 39px;
+    padding-inline: 3px;
+  }
+  #game.fleet .fArena .fBattleBar .fSpeedTip {
+    display: none;
+  }
+}
+/* A split-screen window can be short even in portrait. Keep radio choices
+   on their own line and put passive messages between the side buttons. */
+@media (orientation: portrait) and (max-height: 550px) {
+  #game.fleet .fArena:not(.ct-combat) .fFocus {
+    margin-top: 26px;
+  }
+  #game.fleet .fArena .fFieldTools #nwEntry {
+    padding: 3px 5px;
+    min-width: 0;
+    font-size: 11px;
+    gap: 2px;
+    min-height: 39px;
+  }
+  #game.fleet .fArena .fFieldTools #nwEntry svg,
+  #game.fleet .fArena .fFieldTools .cameraTools button span {
+    display: none;
+  }
+  #game.fleet .fArena .fFieldTools :is(.htEntry, .cameraTools button) {
+    min-width: 40px;
+    width: 40px;
+    min-height: 39px;
+    padding: 2px;
+  }
+  #game.fleet .fArena .fFieldTools .htEntry svg {
+    height: 17px;
+  }
+  #game.fleet .fArena .fBattleTop :is(.fHealth, .fArea) {
+    padding-block: 5px;
+  }
+  #game.fleet .fArena .fToggles button {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+  #game.fleet .fArena #lineRadio:not([hidden]) {
+    min-height: 40px;
+    padding: 3px 6px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  #game.fleet .fArena #lineRadio .lr-copy {
+    line-height: 1.2;
+  }
+  #game.fleet .fArena #lineRadio .lr-copy small {
+    font-size: 11px;
+  }
+  #game.fleet .fArena #lineRadio button {
+    min-height: 34px;
+    padding: 2px 6px;
+  }
+  #game.fleet
+    .fArena:not(.ct-combat)
+    .fFieldTools:has([data-ui='recenter'][hidden]):not(:has(#lineRadio button)) {
+    grid-template-areas: 'map signal park lens';
+  }
+  #game.fleet .fArena #lineRadio:not(:has(button)) :is(.radioFace, .postFace, svg) {
+    display: none;
+  }
+  #game.fleet .fArena #lineRadio:not(:has(button)) strong {
+    white-space: normal;
+  }
+  #game.fleet .fArena .fBattleBar .fSpeedTip {
+    bottom: calc(100% + 5px);
+    padding: 4px 8px;
+  }
+}
+@media (min-width: 366px) and (max-width: 530px) and (min-height: 666px) {
+  #game.fleet .fArena .fBattleBar .fSkills:has(.cmAssist[hidden]) {
+    gap: 8px;
+  }
+  #game.fleet .fArena .fBattleBar .fSkills:has(.cmAssist[hidden]) :is(.fSkill, .ct-power) {
+    width: clamp(54px, 15.5vw, 68px);
+    min-width: 0;
+    min-height: 63px;
+    max-height: 66px;
+  }
+  #game.fleet .fArena .fBattleBar .fSkill svg {
+    width: 26px;
+    height: 26px;
+  }
+  #game.fleet .fArena .fToggles button:not([data-f='pause']) svg {
+    width: 19px;
+    height: 19px;
+    display: block;
+  }
+}
+
+/* Parallel lines. Reuse the red express signal on the enemy train and the
+   jade on ours. Targeting changes the whole key, not only its outline. */
+#game.fleet .htStage {
+  --signal-ink: var(--paint-glow);
+  --track: #673323;
+  --hud: var(--paint-dark);
+  --bar: linear-gradient(#ff9642, #ed4322);
+  color: var(--paint-paper);
+}
+#game.fleet
+  .htStage
+  :is(.htTop > button, .htSignals button, .htStatus > button, .htChip, .htVitals button, .htIntro button) {
+  background: var(--cab-paper);
+  border: 1px solid #b16c28;
+  color: var(--cab-ink);
+  box-shadow: var(--cab-shadow);
+  font-weight: 760;
+  text-shadow: none;
+}
+#game.fleet .htStage .htTop > button[data-f='htPause']:not(#htClock),
+#game.fleet .htStage .htRival {
+  background: var(--cab-polish), linear-gradient(152deg, #d93f1b 15%, #912610);
+  border-color: var(--paint-wash);
+  color: var(--paint-paper);
+}
+#game.fleet .htStage .htAlly {
+  background: var(--cab-polish), var(--cab-action);
+  border-color: var(--paint-glow);
+  color: var(--paint-paper);
+}
+#game.fleet .htStage .htGauge :is(strong, small, svg) {
+  color: inherit;
+}
+#game.fleet .htStage .htGauge small {
+  color: var(--paint-glow);
+}
+#game.fleet .htStage .htGauge i,
+#game.fleet .htStage .htChip i {
+  background: #301907;
+  box-shadow: 0 1px 1px rgba(var(--paint-milk-rgb), 0.42);
+}
+#game.fleet
+  .htStage
+  :is(
+    #htClock,
+    .htIntro button,
+    .htSignals button[aria-pressed='true'],
+    .htStatus > button[aria-pressed='true']
+  ) {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  border-color: var(--paint-wash);
+}
+#game.fleet .htStage #htClock.danger {
+  background: #a41b10;
+  color: var(--paint-milk);
+}
+#game.fleet .htStage #htClock :is(small, strong) {
+  color: inherit;
+  font-weight: 830;
+}
+#game.fleet .htStage :is(.htPhase, .htCargo, #htMessage, .htRejoin) {
+  background: var(--paint-dark);
+  color: var(--paint-paper);
+  border: 1px solid #ffc660;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px #49221144;
+  text-shadow: none;
+}
+#game.fleet .htStage :is(.htCargo, .htPhase) {
+  padding: 5px 8px;
+}
+#game.fleet .htStage .htCargo:not(.lost) {
+  background: var(--paint-milk);
+  color: var(--paint-ink);
+}
+#game.fleet .htStage #htMessage.danger,
+#game.fleet .htStage .htCargo.lost {
+  background: #a22713;
+  color: var(--paint-milk);
+}
+#game.fleet .htStage .htMark span {
+  background: #401910;
+  border-color: rgba(var(--paint-glow-rgb), 0.267);
+}
+#game.fleet .htStage .htMark b {
+  background: #852d17;
+  color: var(--paint-milk);
+  border-color: var(--paint-wash);
+}
+#game.fleet .htStage .htMark.htFriend b {
+  color: var(--paint-paper);
+  background: var(--paint-dark);
+  border-color: var(--paint-wash);
+}
+#game.fleet .htStage .htMark.target b {
+  background: #ffe06e;
+  color: #842807;
+  outline: 1px solid #a9441a;
+}
+#game.fleet .htStage .htVitals button {
+  --bar: var(--paint-action);
+}
+#game.fleet .htStage .htVitals button[aria-pressed='true'] {
+  --bar: var(--paint-wash);
+  color: var(--paint-milk);
+  background: var(--cab-action);
+  border-color: var(--paint-wash);
+}
+#game.fleet .htStage .htVitals button.out {
+  background: var(--paint-wash);
+  color: var(--paint-soft);
+  opacity: 1;
+}
+#game.fleet .htStage .htVitals button.iced {
+  background: var(--paint-glow);
+  color: var(--paint-dark);
+}
+#game.fleet .htStage .htVitals button.danger {
+  background: var(--paint-shine);
+  color: var(--paint-milk);
+}
+#game.fleet .htStage .htChip {
+  --bar: #ff7622;
+}
+#game.fleet .htStage .htChip :is(svg, small) {
+  color: inherit;
+}
+#game.fleet .htStage .htChip[data-type='cargo'] {
+  background: var(--post-gold);
+  border-color: #ffe774;
+  --bar: var(--paint-wash);
+}
+#game.fleet .htStage .htChip[aria-pressed='true'] {
+  --bar: var(--paint-glow);
+  color: var(--paint-paper);
+  background: var(--post-red);
+  border-color: var(--paint-glow);
+  box-shadow:
+    inset 0 0 0 1px #ffdc51,
+    0 3px #7a300e,
+    0 0 7px 2px #ffbc33;
+}
+#game.fleet .htStage .htChip.danger {
+  color: var(--paint-milk);
+  background: #a12312;
+  border-color: #ffeb76;
+}
+#game.fleet .htStage .htChip:disabled {
+  opacity: 0.95;
+  background: #b4886c;
+  color: var(--paint-ink);
+  border-color: var(--paint-ink);
+  box-shadow: inset 0 1px 3px #4926168c;
+}
+#game.fleet .htStage .htChip:disabled :is(svg, small) {
+  color: var(--paint-ink);
+}
+#game.fleet .htStage .htSkills button:not(.ct-power) {
+  background: var(--cab-action);
+  color: var(--paint-paper);
+  border-color: var(--paint-milk);
+  box-shadow: var(--cab-shadow);
+  --tone: var(--paint-milk);
+  font-weight: 790;
+}
+#game.fleet .htStage .htSkills [data-id='pulse']:enabled {
+  background: var(--post-red);
+}
+#game.fleet .htStage .htSkills button[data-id='brace']:enabled {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  --tone: #79330f;
+}
+#game.fleet .htStage .htSkills button:not(.ct-power):disabled {
+  opacity: 1;
+  color: var(--cab-ink);
+  background: var(--cab-paper);
+  --tone: #803216;
+  border-color: #af6428;
+}
+#game.fleet .htStage .htSkills button:is([data-id='pulse'], [data-id='repair']) svg {
+  display: block;
+  transform: scale(1.14);
+}
+#game.fleet .htStage .htSkills button:is([data-id='pulse'], [data-id='repair']):disabled svg {
+  opacity: 0.68;
+}
+#game.fleet .htStage .htSkills button:not(.ct-power) > i {
+  position: relative;
+}
+#game.fleet .htStage .htSkills button em:not(:empty) {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  font-size: 14px;
+  min-width: 23px;
+  line-height: 1.29;
+  padding: 0 3px;
+  border-radius: 7px;
+  color: var(--paint-milk);
+  background: #80300a;
+}
+#game.fleet .htStage .htSkills button kbd {
+  color: inherit;
+}
+#game.fleet .htStage .htIntro {
+  background:
+    linear-gradient(0deg, #4c1e0ceb, transparent 52%), linear-gradient(180deg, #461f16e3, transparent 28%);
+}
+#game.fleet .htStage .htIntro > div {
+  border-color: #ffda57;
+  background: linear-gradient(90deg, #a12211de 35%, transparent);
+}
+#game.fleet .htStage .htIntro :is(p, small, h2) {
+  color: var(--paint-milk);
+  text-shadow: 0 2px 4px #662310;
+}
+#game.fleet .htStage .ct-cut {
+  background: linear-gradient(105deg, #96260df5, #9a501ce3 55%, transparent);
+  color: var(--paint-wash);
+}
+#game.fleet #fModal .htSummary.rrPanorama {
+  background:
+    linear-gradient(
+      102deg,
+      var(--paint-paper) 4%,
+      rgba(var(--paint-milk-rgb), 0.918) 32%,
+      rgba(var(--paint-milk-rgb), 0.58) 48%,
+      transparent 68%
+    ),
+    var(--rr-scene) center 34% / cover;
+  border-left: 5px solid var(--post-link);
+  color: var(--post-ink);
+  text-shadow: none;
+}
+#game.fleet #fModal .htSummary.rrPanorama.rrRain {
+  border-left-color: var(--post-verm);
+}
+#game.fleet #fModal .htSummary.rrPanorama :is(small, p, h2) {
+  color: var(--post-ink);
+  text-shadow:
+    0 0 5px var(--paint-milk),
+    0 1px 0 var(--paint-milk);
+}
+#game.fleet #fModal .htSummary.rrPanorama h2 {
+  color: var(--paint-action);
+}
+#game.fleet #fModal .htSummary.rrPanorama.rrRain h2 {
+  color: #a72c16;
+}
+#game.fleet #fModal .htSummary.rrPanorama p {
+  font-weight: 760;
+}
+@media (max-width: 535px) {
+  #game.fleet #fModal .htSummary.rrPanorama {
+    padding: 10px 9px;
+    min-height: 117px;
+    background-position:
+      center,
+      75% 39%;
+  }
+  #game.fleet #fModal .htSummary.rrPanorama h2 {
+    font-size: clamp(23px, 7.6vw, 36px);
+  }
+  #game.fleet #fModal .htSummary.rrPanorama p {
+    max-width: 54%;
+    font-size: 12px;
+  }
+  #game.fleet .htStage .htCargo {
+    padding: 3px 5px;
+  }
+}

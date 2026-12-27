@@ -1,26 +1,33 @@
 import assert from 'node:assert/strict'
-import { newFleet } from '../src/fleetState.js'
-import { validFleet } from '../src/fleetSave.js'
-import { selectGiant } from '../src/cataclysm/records.js'
-import { beginLine, chapterAt } from '../src/line.js'
-import { catchUp } from '../src/fleetPilot.js'
-import { dutyInterval } from '../src/fleetOrders.js'
+import { readFileSync } from 'node:fs'
+import { FleetSlot, validFleet } from '../src/fleetSave.js'
+import { travel } from '../src/fleetState.js'
+import { chapterAt } from '../src/line.js'
 
-// A three-car crew with an old defeat in its log. The automated pilot
-// can clear this particular rematch only with different gear per mode.
+// Actual 1.3.3 watch reports after 161 and 198 duty intervals. Starting
+// another watch in 1.4 follows different rails and no longer reproduces
+// these two fifth-leg rematches. Always replay the public save importer.
 export function watchTrain(tick = 161) {
-  const start = Date.UTC(2026, 11, 26)
-  const s = newFleet(start)
-  s.pilot.on = true
-  s.pilot.priority = 'even'
-  assert(selectGiant(s, 0))
-  s.tempest.loop = true
-  beginLine(s)
-  for (let i = 1; i <= tick; i++) catchUp(s, start + i * dutyInterval)
+  const file = new URL('./fixtures/rail-fleet-1.3.3-watch-' + tick + '.json', import.meta.url)
+  const raw = readFileSync(file, 'utf8')
+  const { value, problem } = new FleetSlot(null).parse(raw)
+  assert(value, '1.3.3 watch ' + tick + ' rejected: ' + problem)
+  const s = value.run.data
+  assert.deepEqual(s, JSON.parse(raw).run.data)
   assert(validFleet(s))
   assert(s.pilot.loss)
   assert.equal(s.tempest.artifacts, 63)
   assert.equal(chapterAt(s), 4)
   assert.equal(s.tempest.socket, 0)
+  return s
+}
+
+// Replay a cleared difficulty on the same train and rail. Each of the
+// three trial modes favours a different component at this difficulty.
+export function trialTrain() {
+  const s = watchTrain(161)
+  assert.equal(s.stage, 16)
+  assert(travel(s, 15))
+  assert(validFleet(s))
   return s
 }

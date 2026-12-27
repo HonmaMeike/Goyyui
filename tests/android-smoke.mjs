@@ -160,7 +160,7 @@ async function find(label, options = {}) {
   }
   throw Error('Missing ' + label + ' • ' + observed)
 }
-const start = async () => {
+const start = async (captureStart = false) => {
   sh(
     'am',
     'start',
@@ -176,6 +176,10 @@ const start = async () => {
   )
   // Give the old WebView time to compile its first shader programs on a
   // cold software renderer before sending the first touch.
+  if (captureStart) {
+    await delay(350)
+    shot('00-opening')
+  }
   await delay(waitingForLegacy ? 13500 : 4600)
 }
 // On a freshly booted API 34 Google APIs AVD, Android may restart the
@@ -246,11 +250,14 @@ try {
     await delay(1100)
   }
   const previous = process.env.RAIL_PREVIOUS_APK
+  const atlasTrial = process.env.RAIL_ATLAS_TRIAL === '1'
+  // A reset trial must not seed, open, force-stop or clear the production package.
+  if (atlasTrial) assert(preview && !previous && pkg === base + '.preview')
   if (process.env.RAIL_OFFLINE_TRIAL === '1') {
     // Change radios only in the blank disposable CI image checked above.
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
     assert.equal(process.env.GITHUB_ACTIONS, 'true')
-    assert(previous && ['34', '35', '36'].includes(sdk))
+    assert((previous || atlasTrial) && ['34', '35', '36'].includes(sdk))
     sh('cmd', 'connectivity', 'airplane-mode', 'enable')
     sh('svc', 'wifi', 'disable')
     sh('svc', 'data', 'disable')
@@ -261,7 +268,7 @@ try {
         .split('\n')
         .some((line) => /^default .* dev (wlan|rmnet)/.test(line)),
     )
-    notify('API ' + sdk + ' airplane mode, cellular data and Wi-Fi off before installing the previous APK')
+    notify('API ' + sdk + ' airplane mode, cellular data and Wi-Fi off before installation')
   }
   if (sdk === '34' && process.env.RUNNER_ENVIRONMENT === 'github-hosted') await waitForFontService()
   if (previous) {
@@ -310,7 +317,7 @@ try {
     sh('input', 'keyevent', 'KEYCODE_BACK')
     await delay(750)
   }
-  await start()
+  await start(atlasTrial)
   if (previous) {
     await find('值守中')
     notify('PASS preserved watch settings after upgrading ' + previous + ' to ' + apk)
@@ -318,6 +325,172 @@ try {
   await find('出发 · ')
   console.log('WebView loaded the offline home screen')
   shot('01-home')
+  if (atlasTrial) {
+    const see = (label, together = []) => find(label, { together, attempts: 12 })
+    const press = (label, together = []) => find(label, { together, tap: true, attempts: 12 })
+    const back = () => sh('input', 'keyevent', 'KEYCODE_BACK')
+    const station = async (enabled) => {
+      const depart = await see('出发 · ', ['中央车站', '世界地图'])
+      const description = [depart.text, depart['content-desc']].join(' ')
+      assert.equal(description.includes('值守中'), enabled, description)
+    }
+    const restart = async (enabled) => {
+      sh('input', 'keyevent', 'KEYCODE_HOME')
+      await delay(2000)
+      sh('am', 'force-stop', pkg)
+      await start()
+      await station(enabled)
+    }
+    const settings = async (name) => {
+      await press('设置', ['出发 · '])
+      await see('车长控制室', ['列车电台与音量', '战斗表现'])
+      if (name) shot(name)
+      // Only scroll by coordinates. Resolve taps again from the Android
+      // accessibility tree after the sheet moves on the 720 x 1440 AVD.
+      sh('input', 'swipe', '330', '1120', '330', '290', '500')
+      await see('重置存档', ['设置与存档', '智能值守', '自动保存'])
+    }
+    const enableWatch = async () => {
+      await press('智能值守', ['设置与存档'])
+      await press('开启值守', ['未开启值守'])
+      await see('关闭值守')
+      back()
+      await see('重置存档', ['设置与存档'])
+    }
+    const review = async (capture) => {
+      await press('重置存档', ['设置与存档'])
+      await see('先导出完整备份', ['重置本机存档', '继续重置'])
+      if (capture) shot('121-review')
+      await press('继续重置')
+      const locked = await see('确认重置', ['保留存档', '我知道此操作无法撤销'])
+      assert.equal(locked.enabled, 'false', 'confirmation must start disabled')
+      if (capture) shot('122-locked')
+    }
+
+    // A real non-default setting makes cancellation and cold launches
+    // observable without importing a fixture or inspecting WebView storage.
+    await station(false)
+    await press('设置', ['出发 · '])
+    await see('珍珠白 × 日落橙', ['界面配色'])
+    await press('樱花粉配紫晶')
+    await see('樱花粉 × 紫晶')
+    shot('118-orchid')
+    back()
+    await station(false)
+    await restart(false)
+    await press('设置', ['出发 · '])
+    await see('樱花粉 × 紫晶')
+    await press('瓷白配炭黑')
+    await see('瓷白 × 炭黑')
+    shot('119-carbon')
+    await press('珍珠白配日落橙')
+    await see('珍珠白 × 日落橙')
+    back()
+    await station(false)
+    notify('PASS three paint choices, cold restart persistence and default restoration')
+    await settings('120-console')
+    await enableWatch()
+    await review(true)
+    await press('保留存档')
+    await see('设置与存档')
+    back()
+    await station(true)
+    await restart(true)
+    shot('123-cancelled')
+    notify('PASS preview settings and cancelled reset retained watch across process death')
+
+    await settings()
+    await review(false)
+    await press('我知道此操作无法撤销')
+    assert.equal((await see('确认重置')).enabled, 'true')
+    shot('124-armed')
+    await press('确认重置', ['保留存档'])
+    await station(false)
+    shot('125-cleared')
+    await restart(false)
+    await settings()
+    await enableWatch()
+    back()
+    await station(true)
+    await restart(true)
+    shot('126-first-save')
+    notify('PASS reset returned to Central Station, stayed cleared and accepted the first new save')
+
+    await press('世界地图', ['出发 · '])
+    await see('失声之夜', ['世界地图', '全线图', '手记'])
+    shot('127-world')
+    await press('全线图')
+    await see('全线图 · 40 站')
+    shot('128-atlas')
+    back()
+    await press('查看路网', ['旧路腹地', '失声之夜'])
+    await see('手记', ['中央车站'])
+    shot('129-region')
+    await press('手记')
+    await see('停摆的第十三响', ['行车手记'])
+    // Read the unlocked station letter, not just the chapter heading.
+    sh('input', 'swipe', '330', '1060', '330', '750', '640')
+    await see('钟楼停了十七年', ['站台来信', '中央车站'])
+    shot('130-letter')
+    await press('关闭')
+    await station(true)
+    notify('PASS world map, all 40 stations, regional map and first letter in Android WebView')
+
+    // New, disposable preview profile only. Use its starting tickets and
+    // real WebView controls. Don't buy anything or claim the daily gift.
+    await press('乘客招募', ['出发 · '])
+    await see('招募十次', ['概率说明', '心愿乘客'])
+    shot('131-radio')
+    await press('概率说明')
+    await see('招募概率', ['双保底'])
+    shot('132-rates')
+    await press('关闭')
+    await press('招募十次', ['概率说明'])
+    await delay(830)
+    shot('132-train')
+    await see('揭晓第 1 位乘客', ['到站欢迎礼'])
+    await delay(1900)
+    shot('133-tickets')
+    await press('全部揭晓')
+    await delay(1510)
+    shot('133-spotlight')
+    await see('推荐上阵', ['到站欢迎礼'])
+    await delay(700)
+    shot('134-crew')
+    await press('推荐上阵')
+    await see('预计秒伤', ['强度推荐', '耐久'])
+    shot('134-plan')
+    if (!observed.includes('暂无更优搭配')) {
+      await press('一键上阵', ['预计秒伤'])
+      await see('撤销上阵', ['上阵完成'])
+      shot('134-posts')
+      await press('撤销上阵', ['上阵完成'])
+      await see('强度推荐', ['预计秒伤'])
+    }
+    await press('关闭')
+    await press('商城', ['乘务图鉴'])
+    await see('整备补给站', ['每日补给箱', '列车商城'])
+    shot('135-market')
+    await press('每日补给箱')
+    await see('列车补给', ['每日免费礼包', '车上库存'])
+    shot('136-daily')
+    await press('关闭')
+    await press('乘务', ['整备补给站'])
+    await see('乘务图鉴', ['外勤'])
+    shot('137-album')
+    notify('PASS offline recruitment, odds, ten printed tickets, recommendation, shop, stock and album')
+    await press('回车站', ['乘务图鉴'])
+    await press('出发 · ', ['世界地图'])
+    await see('暂停战斗', ['战术'])
+    shot('138-battle')
+    await press('暂停战斗')
+    await see('继续战斗', ['战术'])
+    shot('139-hold')
+    await press('继续战斗')
+    await see('暂停战斗')
+    notify('PASS real WebView departure, pause and resume in airplane mode')
+    process.exit(0)
+  }
   const tempest = process.env.RAIL_TEMPEST_TRIAL
   if (tempest) {
     const press = (label) => find(label, { tap: true, attempts: 14 })

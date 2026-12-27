@@ -10,7 +10,7 @@
   align-items: stretch;
   gap: 8px;
   padding: 10px var(--side);
-  background: #101f30ef;
+  background: rgba(var(--paint-base-rgb), 0.937);
   border-bottom: 1px solid var(--line);
   touch-action: pan-x pinch-zoom;
   overflow-y: hidden;
@@ -27,11 +27,11 @@
   justify-content: center;
   text-align: left;
   gap: 10px;
-  background: #102132;
-  border: 1px solid #abc5da28;
+  background: var(--paint-base);
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.157);
   border-radius: 12px;
   padding: 8px 13px;
-  color: #ceddeb;
+  color: var(--paint-milk);
   font-size: clamp(13px, 1.14vw, 18px);
   font-weight: 740;
   white-space: nowrap;
@@ -39,7 +39,7 @@
 }
 .fRailTabs button small {
   display: block;
-  color: #aabed2;
+  color: var(--paint-wash);
   font-size: 0.81em;
   font-weight: 600;
 }
@@ -80,7 +80,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #d5ecff;
+  color: var(--paint-milk);
   font-weight: 620;
   letter-spacing: 0.15em;
 }
@@ -88,8 +88,8 @@
   content: '';
   width: 8px;
   height: 8px;
-  background: #7ce6ce;
-  box-shadow: 0 0 12px #63dac9;
+  background: var(--paint-wash);
+  box-shadow: 0 0 12px var(--paint-stripe);
   transform: rotate(45deg);
 }
 .fPreviewTitle > b {
@@ -106,7 +106,7 @@
 }
 .fOrbit {
   justify-content: center;
-  color: #adbdcc;
+  color: var(--paint-wash);
   font-size: 0.94em;
 }
 .fOrbit span {
@@ -118,12 +118,12 @@
   height: 37px;
   min-height: 37px;
   border-radius: 50%;
-  background: #162b3ba6;
+  background: rgba(var(--paint-base-rgb), 0.651);
   color: white;
 }
 .fCarBody {
-  background: radial-gradient(ellipse at 86% 0%, #2b445c, transparent 46%), #122132;
-  border-left: 1px solid #d5f1ff33;
+  background: radial-gradient(ellipse at 86% 0%, var(--paint-face), transparent 46%), var(--paint-base);
+  border-left: 1px solid rgba(var(--paint-milk-rgb), 0.2);
   color: #f8fbff;
 }
 .fCarInner {
@@ -146,7 +146,7 @@
   color: var(--gold);
 }
 .fCarHead small {
-  color: var(--teal);
+  color: var(--signal-ink);
   font-weight: 650;
   letter-spacing: 0.07em;
 }
@@ -154,7 +154,7 @@
   margin: 6px 0 12px;
 }
 .fGrow {
-  background: linear-gradient(134deg, #44363780, #243848);
+  background: linear-gradient(134deg, #44363780, var(--paint-action));
   border: 1px solid #f7c37a45;
   border-radius: 15px;
   padding: 12px 15px 10px;
@@ -167,7 +167,7 @@
   color: var(--gold);
 }
 .fGrow small {
-  color: #c7e9dd;
+  color: var(--paint-glow);
 }
 .fTrainBtns .fBtn {
   flex: 1;
@@ -192,9 +192,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #adffed;
-  border: 1px solid #6be6c580;
-  background: #165048;
+  color: var(--paint-glow);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.502);
+  background: var(--paint-action);
   border-radius: 9px;
 }
 .fMount {
@@ -211,31 +211,31 @@
 }
 .fPlace,
 .fMount {
-  border: 1px solid #bdddf628;
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.157);
   border-radius: 13px;
   padding: 8px 11px;
-  background: linear-gradient(135deg, #183045, #182a3b);
+  background: linear-gradient(135deg, var(--paint-dark), var(--paint-dark));
 }
 .fPlace {
-  border-color: #86decc4d;
-  background: linear-gradient(135deg, #1d4149, #182b3b);
+  border-color: rgba(var(--paint-wash-rgb), 0.302);
+  background: linear-gradient(135deg, var(--paint-action), var(--paint-dark));
 }
 .fPlace small,
 .fMount small {
   display: block;
   white-space: nowrap;
-  color: #c0d0e2;
+  color: var(--paint-glow);
   font-weight: 480;
   margin-top: 3px;
 }
 .fPlace > div b {
-  color: #a7f3dd;
+  color: var(--paint-glow);
 }
 .fPost {
   min-width: 105px;
-  background: #102131a8;
+  background: rgba(var(--paint-base-rgb), 0.659);
   color: #ffe1a3;
-  border: 1px solid #afcde033;
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.2);
   border-radius: 12px;
   padding: 4px 8px 4px 5px;
   text-align: left;
@@ -276,9 +276,9 @@
   min-height: 54px;
   justify-content: center;
   border-radius: 12px;
-  border: 1px dashed #88efc9ab;
-  background: #7fe5e00e;
-  color: #a5ffe6;
+  border: 1px dashed rgba(var(--paint-wash-rgb), 0.671);
+  background: rgba(var(--paint-wash-rgb), 0.055);
+  color: var(--paint-glow);
 }
 .fNewCar {
   margin-top: 24px;
@@ -308,7 +308,7 @@
   padding: 14px 0;
 }
 .fRosterCount b {
-  color: var(--teal);
+  color: var(--signal-ink);
 }
 #fShowing {
   margin-left: auto;
@@ -343,7 +343,7 @@
   border-radius: 3px;
   background: #0d182ac9;
   box-shadow:
-    0 -4px 0 -2px #0e2338,
+    0 -4px 0 -2px var(--paint-base),
     0 -4px 0 0px #f4f9ffdf,
     0 0 0 2px #f4f9ffdf;
 }

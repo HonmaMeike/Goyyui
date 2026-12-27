@@ -1,3 +1,4 @@
+import { chargeFactor, voyageFor, longHaul, voyageTick, recoverMail } from './voyage.js'
 import { fireLine } from './cataclysm/catalog.js'
 import { linkedShot, linkHeal } from './cataclysm/links.js'
 import {
@@ -26,7 +27,7 @@ import { mainSalvo, advanceMain } from './mainCannon.js'
 import { autoSupport, rapidRate } from './crewSupport.js'
 import { stats, clearStage, plus, travel } from './fleetState.js'
 import { dutyExperience } from './companions.js'
-import { currentLeg, cancelItinerary } from './railNetwork.js'
+import { stations, completed, currentLeg, cancelItinerary } from './railNetwork.js'
 import {
   readSignal,
   respond,
@@ -65,7 +66,7 @@ export function difficulty(n) {
   return 1 + 0.195 * d + 0.016 * d * d
 }
 // Waves are reproducible after a reload and identical in tests and 3D combat.
-export function wave(n, region = zone(n)) {
+export function wave(n, region = zone(n), leg = null) {
   const table = [],
     boss = isBoss(n)
   for (let row = 0; row < 5; row++) {
@@ -93,7 +94,7 @@ export function wave(n, region = zone(n)) {
         escort: true,
       })
   }
-  return table.sort((a, b) => a.at - b.at)
+  return longHaul(table, n, leg).sort((a, b) => a.at - b.at)
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 function weight(e, mode) {
@@ -232,7 +233,9 @@ export class Expedition {
     this.charged = false
     this.dealt = this.taken = 0
     this.incoming = { air: 0, heavy: 0, boss: 0, hits: 0 }
-    this.wave = wave(this.stage, this.region)
+    this.voyage = voyageFor(this.leg)
+    this.wave = wave(this.stage, this.region, this.leg)
+    this.stamps = Array.from({ length: 5 }, (_, i) => !!this.leg && completed(this.s.network.lines, i))
     this.time = 0
     this.cursor = 0
     this.defeated = 0
@@ -249,11 +252,12 @@ export class Expedition {
     this.shield = 0
     this.kit = null
     this.refit()
-    if (this.leg?.to === 0) this.shield = this.kit.hp * 0.12
+    if (this.leg && stations[this.leg.to].profile === 0) this.shield = this.kit.hp * 0.12
+    if (this.stamps[0]) this.shield += this.kit.hp * 0.05
     this.breakTime = 0
     this.result = null
     this.lastShot = null
-    this.limit = isBoss(this.stage) ? 42 : 35
+    this.limit = Math.ceil(this.voyage.arrival) + (isBoss(this.stage) ? 24 : 17)
     this.siege = null
     this.ambush = null
     this.dashAt = -100
@@ -268,7 +272,7 @@ export class Expedition {
     // Refitting during a wave cannot refill a depleted shield.
     this.field = was ? Math.min(this.field, this.kit.armorField) : this.kit.armorField
     this.hp = initial * this.kit.hp
-    this.shield = Math.min(this.shield, 0.12 * this.kit.hp)
+    this.shield = Math.min(this.shield, 0.18 * this.kit.hp)
     // Keep the reload on the hardpoint, even through a quick formation
     // change or a detach/reattach. Switching must not generate a free shot.
     for (const t of this.kit.turrets) {
@@ -285,7 +289,7 @@ export class Expedition {
   advanceWave() {
     while (this.cursor < this.wave.length && this.time >= this.wave[this.cursor].at) {
       const lane = this.cursor++,
-        { kind, side, wing, warden, special, giant, escort } = this.wave[lane],
+        { kind, side, wing, warden, special, giant, escort, courier } = this.wave[lane],
         m = monsters[kind],
         anvil = kind === 'queen'
       const hp = Math.round(
@@ -300,6 +304,7 @@ export class Expedition {
       this.enemies.push({
         id: ++this.index,
         escort: !!escort,
+        courier: !!courier,
         kind,
         side,
         region: special ? 'rust' : this.region,
@@ -342,7 +347,11 @@ export class Expedition {
   hurt(e, value, kind) {
     if (e.hp <= 0) return 0
     const k = this.kit
-    value *= (1 + k.values.biolab) * lineDamage(this)
+    value *=
+      (1 + k.values.biolab) *
+      lineDamage(this) *
+      chargeFactor(this) *
+      (this.stamps[3] && kind === 'pulse' ? 1.08 : 1)
     value *= this.leg ? frontierPower(this, e, kind, armored(e)) : weatherPower(this.region, kind, this.time)
     if (e.kind === 'queen') {
       value *= k.elite
@@ -367,6 +376,7 @@ export class Expedition {
       this.notify('eclipse', e)
     }
     if (e.hp <= 0) {
+      recoverMail(this, e)
       this.defeated++
       this.s.kills = plus(this.s.kills, 1)
       if (this.focus === e.id) this.focus = -1
@@ -405,7 +415,8 @@ export class Expedition {
       }
       this.cool.pulse =
         this.kit.pulseCd *
-        (this.leg?.to === 3 ? 0.8 : 1) *
+        (this.leg && stations[this.leg.to].profile === 3 ? 0.8 : 1) *
+        (this.stamps[2] ? 0.95 : 1) *
         (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
       if (interrupted) parry(this)
     } else {
@@ -481,6 +492,7 @@ export class Expedition {
       Math.sqrt(difficulty(this.stage)) *
       (1 + (e.rage || 0) * 0.3) *
       (this.leg ? frontierDamage(this) : 1) *
+      (this.stamps[4] ? 0.96 : 1) *
       (this.ride && this.s.line.forks[1] === 2 ? 0.8 : 1)
     )
   }
@@ -505,11 +517,13 @@ export class Expedition {
   }
   finish(win) {
     if (this.result || this.waiting) return
+    if (win) this.voyage.progress = 1
     const first = this.stage > this.s.best
     this.advancing = this.s.auto
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
     const duty = win && !this.preview ? dutyExperience(this.s, Math.round(this.time * 10) / 10) : null
-    const arrival = win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins) : null
+    const arrival =
+      win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins, this.voyage.delivered) : null
     if (arrival && this.ride && !this.preview)
       settleJourney(this.s, arrival, reward, this.ride.pickup, siegeOutcome(this))
     if (!win) {
@@ -553,6 +567,7 @@ export class Expedition {
         this.notify('charged', this.leg)
       }
     }
+    voyageTick(this)
     this.advanceWave()
     watchTracks(this, dt)
     stormStep(this, dt)
@@ -574,7 +589,10 @@ export class Expedition {
         this.use('pulse')
     }
     const firing = fireLine(this)
-    const rate = (this.leg ? frontierSpeed(this) : 1) * (this.ride && this.s.line.forks[0] === 1 ? 1.12 : 1)
+    const rate =
+      (this.stamps[1] ? 1.03 : 1) *
+      (this.leg ? frontierSpeed(this) : 1) *
+      (this.ride && this.s.line.forks[0] === 1 ? 1.12 : 1)
     for (const t of this.kit.turrets) {
       const cannon = this.cannons.get(t.key)
       cannon.reload = Math.max(-dt, cannon.reload - dt * rapidRate(this) * extraRate(this))

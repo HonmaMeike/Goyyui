@@ -1,11 +1,11 @@
 import { switchCar } from '../src/loadout.js'
 import { legacyOf } from './catalog-fixture.mjs'
-import { watchTrain } from './relic-fixture.mjs'
+import { watchTrain, trialTrain } from './relic-fixture.mjs'
 import { compareRelics, trialModes } from '../src/cataclysm/trial.js'
 import { partCost } from '../src/fleetGear.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newFleet, stats, accrue, hour, sendTrip } from '../src/fleetState.js'
+import { newFleet, stats, accrue, hour, sendTrip, travel } from '../src/fleetState.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { currentLeg } from '../src/railNetwork.js'
 import { beginLine, chapterAt } from '../src/line.js'
@@ -498,6 +498,9 @@ test('abyss is voluntary, never offered on a first encounter or a preview, and a
   assert(!updateOrder(first, 'abyss'))
   run(first)
   assert(first.result.win)
+  // Revisit a cleared difficulty while hunting the same giant. Auto
+  // advancement would put this unmodified starter into higher tiers.
+  assert(travel(s, 1))
   assert(selectGiant(s, 0))
   reach(s, 4)
   const again = road(restored(s))
@@ -561,8 +564,14 @@ test('a high-power train must still break two seals on each of the six abyss rem
       assert.equal(g.plates, seal - 1)
     }
     b.hurt(e, e.max * 10, 'awaken')
+    // The train still has to reach the station after defeating the giant.
+    run(b, () => b.voyage.hunt <= b.time)
+    assert(!b.result && !siegeInfo(b).active)
+    assert.equal(t.depth[id], 3)
+    assert.equal(t.wins[id], 4)
     run(b)
     assert(b.result.win)
+    assert.equal(b.voyage.progress, 1)
     const row = b.result.arrival
     assert.equal(row.story.storm.depth, 4)
     assert(row.loot.stars >= 26 && row.loot.alloy >= 10)
@@ -643,15 +652,24 @@ function trialReport(s, mode) {
 }
 
 test('component trials use this train and route, not the last loss, without committing a result', () => {
-  const s = watchTrain()
+  const s = trialTrain()
   assert.equal(s.tempest.quarry, 2)
   assert.deepEqual(trialModes(s), ['normal', 'beacon', 'abyss'])
   const normal = trialReport(s, 'normal')
   assert.equal(normal.current, 0)
   assert.equal(normal.best, 4)
   const deep = trialReport(s, 'abyss')
-  assert.equal(deep.best, 4)
-  assert(trialReport(s, 'beacon'))
+  assert.equal(deep.best, 3)
+  const beacon = trialReport(s, 'beacon')
+  assert.equal(beacon.best, 5)
+  for (const report of [normal, beacon, deep]) {
+    assert.deepEqual(
+      report.rows.map((row) => row.index),
+      [0, 1, 2, 3, 4, 5],
+    )
+    const selected = report.rows[report.best]
+    assert(selected.win && selected.remaining > report.rows[report.current].remaining)
+  }
   const withoutHistory = structuredClone(s)
   withoutHistory.pilot.loss = null
   assert.deepEqual(trialReport(withoutHistory, 'normal'), normal)
@@ -669,8 +687,15 @@ test('component trials use this train and route, not the last loss, without comm
 
 test('an unviable rematch gives no recommendation and leaves the player free to choose', () => {
   const s = watchTrain(198)
+  const normal = trialReport(s, 'normal')
+  assert.equal(normal.best, 4)
+  assert.deepEqual(
+    normal.rows.filter((row) => row.win).map((row) => row.index),
+    [2, 4],
+  )
   const r = trialReport(s, 'abyss')
   assert.equal(r.best, null)
+  assert.equal(r.rows.length, 6)
   assert(r.rows.every((row) => !row.win && row.remaining === 0))
   assert(equipRelic(s, 5))
   restored(s)

@@ -24,7 +24,7 @@
 }
 .rhStrip > button {
   padding-right: 14px;
-  border-right: 1px solid #90b1cd40;
+  border-right: 1px solid rgba(var(--paint-wash-rgb), 0.251);
   background: linear-gradient(90deg, transparent, #eba85d0c);
 }
 .rhStrip .fRailTabs {
@@ -40,7 +40,7 @@
   border-radius: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: #d3e2f2;
+  color: var(--paint-milk);
   box-shadow: none;
 }
 .rhStrip .fRailTabs button[aria-pressed='true'] {
@@ -65,7 +65,7 @@
 .rhStrip button:focus-visible,
 .rhCars button:focus-visible,
 .fGarage button:focus-visible {
-  outline: 2px solid #97ffe3;
+  outline: 2px solid var(--paint-glow);
   outline-offset: -3px;
 }
 
@@ -77,7 +77,7 @@
   padding: 0;
   min-width: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #081420bc, transparent 27% 66%, #060e1ace);
+  background: linear-gradient(180deg, rgba(var(--paint-deep-rgb), 0.737), transparent 27% 66%, #060e1ace);
 }
 .fGarage .fPreview .fFocus {
   position: absolute;
@@ -103,10 +103,10 @@
 }
 .fGarage .fPreviewTitle > span {
   font-size: clamp(11px, 1vw, 15px);
-  color: #d5f7ff;
+  color: var(--paint-milk);
 }
 .fGarage .fPreviewTitle > span::before {
-  background: #a7f5d9;
+  background: var(--paint-glow);
 }
 .fGarage .rhLook,
 .fGarage .fPreview .fRangeGo {
@@ -123,8 +123,8 @@
   padding: 4px 12px;
 }
 .fGarage .rhLook[aria-pressed='true'] {
-  background: #87eddd;
-  color: #0d2438;
+  background: var(--paint-wash);
+  color: var(--paint-base);
   border-color: transparent;
 }
 .fGarage .fPreview .fRangeGo {
@@ -139,7 +139,7 @@
 }
 .fGarage .fOrbit .fCircle {
   border: 1px solid #f3e7cf6e;
-  background: #0b1f32cc;
+  background: rgba(var(--paint-base-rgb), 0.8);
 }
 .fGarage .fOrbit span {
   text-shadow: 0 1px 4px #07111e;
@@ -148,7 +148,7 @@
 /* Vehicle sheet. The pair of large buttons affects the whole convoy,
    while the lighter controls below refer to this car. */
 .fGarage .fCarBody {
-  background: linear-gradient(152deg, #19314b 0%, #0e1f32 52%, #0b1725);
+  background: linear-gradient(152deg, var(--paint-action) 0%, var(--paint-base) 52%, #0b1725);
   border: 0;
   border-radius: 0;
   box-shadow: -3px 0 22px #03102240;
@@ -167,10 +167,16 @@
   padding-right: 39%;
   margin-inline: calc(0px - var(--rh-pad));
   background:
-    linear-gradient(90deg, #0a1a2afc 0%, #0f1f32d6 38%, #0f1f3260 62%, transparent 80%),
+    linear-gradient(
+      90deg,
+      rgba(var(--paint-base-rgb), 0.988) 0%,
+      #0f1f32d6 38%,
+      #0f1f3260 62%,
+      transparent 80%
+    ),
     linear-gradient(0deg, #0b1725d9, transparent 38%),
     var(--rr-logbook) 83% 46% / cover;
-  text-shadow: 0 1px 4px #071320;
+  text-shadow: 0 1px 4px var(--paint-deep);
 }
 .rhIntro .fCarHead {
   display: grid;
@@ -185,7 +191,7 @@
 }
 .rhIntro .fCarHead small {
   grid-column: 1/-1;
-  color: #aceddc;
+  color: var(--paint-glow);
   font-size: 12px;
   letter-spacing: 0;
 }
@@ -216,7 +222,7 @@
   gap: 3px;
 }
 .rhIntro .fEngineering small {
-  color: #cee3ea;
+  color: var(--paint-milk);
   letter-spacing: 0;
   font: 500 11px/1.2 system-ui;
 }
@@ -224,7 +230,7 @@
   height: 2px;
 }
 .rhIntro .fCarBrief .fNote {
-  color: #e1ecf7;
+  color: var(--paint-milk);
   line-height: 1.5;
   font-size: 13px;
 }
@@ -251,7 +257,10 @@
   font-weight: 600;
 }
 .fGarage .rigDock .fBtn + .fBtn {
-  background-image: linear-gradient(#8da8be42, #8da8be42);
+  background-image: linear-gradient(
+    rgba(var(--paint-stripe-rgb), 0.259),
+    rgba(var(--paint-stripe-rgb), 0.259)
+  );
   background-position: 0 50%;
   background-size: 1px 42%;
   background-repeat: no-repeat;
@@ -272,8 +281,8 @@
   letter-spacing: 0.03em;
 }
 #hud .rhActions .quLink {
-  background: linear-gradient(115deg, #aef4da, #6edfd3);
-  color: #0c3134;
+  background: linear-gradient(115deg, var(--paint-glow), var(--paint-stripe));
+  color: var(--paint-base);
   border: none;
 }
 .rhActions .fBtn[data-f='undoFit'] {
@@ -287,8 +296,8 @@
 }
 #hud .fGarage .quTray button.quLink,
 #hud .fGarage .quTray button.quLink:first-child {
-  background: #31546b42;
-  color: #b3ece5;
+  background: rgba(var(--paint-face-rgb), 0.259);
+  color: var(--paint-glow);
   border: 0;
   border-radius: 7px;
   font-size: 13px;
@@ -302,7 +311,7 @@
   box-shadow: none;
   border-radius: 0;
   background: transparent;
-  border-bottom: 1px solid #98c5e734;
+  border-bottom: 1px solid rgba(var(--paint-wash-rgb), 0.204);
 }
 .fGarage .fCarInner .fGrow {
   padding-inline: 0;
@@ -330,20 +339,20 @@
   margin-top: 13px;
 }
 .fGarage .fMount {
-  background: #192e44;
+  background: var(--paint-dark);
 }
 .fGarage .fPost {
-  border-color: #b4eeef3d;
+  border-color: rgba(var(--paint-glow-rgb), 0.239);
 }
 .fGarage .geHardpoint {
-  background: #1e3a5257;
+  background: rgba(var(--paint-action-rgb), 0.341);
 }
 
 /* Grouped vehicle index */
 #fModal[data-kind='carIndex'] {
   width: min(820px, 96vw);
   padding: 0;
-  background: linear-gradient(#142940, #0d1d30);
+  background: linear-gradient(var(--paint-dark), #0d1d30);
 }
 #fModal[data-kind='carIndex'] .fDialogTop {
   top: 0;
@@ -363,7 +372,7 @@
   text-shadow: 0 1px 5px #000c;
 }
 .rhLog small {
-  color: #a7eee0;
+  color: var(--paint-glow);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -387,7 +396,7 @@
   font-size: 16px;
 }
 .rhBook h3 small {
-  color: #c4d6e6;
+  color: var(--paint-glow);
   font-size: 13px;
   font-weight: 500;
 }
@@ -410,7 +419,7 @@
   position: relative;
   border-radius: 8px;
   text-align: left;
-  background: linear-gradient(105deg, #233d53b8, #21334966);
+  background: linear-gradient(105deg, rgba(var(--paint-action-rgb), 0.722), #21334966);
   min-height: 62px;
 }
 .rhCars button[aria-pressed='true'] {
@@ -431,7 +440,7 @@
 .rhCars small {
   display: block;
   margin-top: 4px;
-  color: #aee8dc;
+  color: var(--paint-glow);
   font-size: 12px;
 }
 @media (hover: hover) {
@@ -439,7 +448,7 @@
   .rhCars button:hover,
   .fGarage .rigDock button:hover,
   .fGarage .rhLook:hover {
-    background-color: #304d64;
+    background-color: var(--paint-face);
     color: white;
   }
   .fGarage button:hover {
@@ -626,7 +635,7 @@
 }
 
 .fShell[data-page='garage'] :is(.fTop, .fDock) {
-  background: linear-gradient(155deg, #192c41, #0c1929);
+  background: linear-gradient(155deg, var(--paint-dark), #0c1929);
 }
 @media (max-width: 390px), (max-height: 520px) {
   .rhIntro .fBtn svg {
@@ -680,7 +689,7 @@
   font-size: clamp(15px, 1.4vw, 20px);
 }
 .rhRefit b {
-  color: #a9ffe5;
+  color: var(--paint-glow);
 }
 .rhRefit,
 .rhSequence,
@@ -703,7 +712,7 @@
   background-size: 106%;
 }
 #fModal .rigUnit:not(.guarded, .landing) {
-  background: linear-gradient(110deg, #233950, #16283b80);
+  background: linear-gradient(110deg, var(--paint-action), rgba(var(--paint-base-rgb), 0.502));
   border-color: transparent;
   border-left-color: var(--ink);
   border-radius: 6px;
@@ -711,7 +720,7 @@
 #fModal[data-kind='order'] .rgSwitch {
   background: none;
   padding: 0;
-  border-bottom: 1px solid #a5d5ea30;
+  border-bottom: 1px solid rgba(var(--paint-glow-rgb), 0.188);
   border-radius: 0;
 }
 #fModal[data-kind='order'] .rgSwitch button {
@@ -727,7 +736,7 @@
 }
 #fModal[data-kind='traction'] .fPowerQuote {
   background:
-    linear-gradient(100deg, #0d2338f5, #142139d9 62%, #0f1d3499),
+    linear-gradient(100deg, rgba(var(--paint-base-rgb), 0.961), #142139d9 62%, #0f1d3499),
     var(--rr-forge) 72% 45% / cover;
   border: 0;
 }

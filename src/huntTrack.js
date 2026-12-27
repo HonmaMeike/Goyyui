@@ -3,16 +3,16 @@ import { Batch, group, random, glow } from './scene.js'
 // Fixed locations on the six contracts. The spans scroll under stationary
 // trains so even a long fight never accumulates world-coordinate drift.
 const themes = [
-  [0x91717b, 0xffd294, 0xa8c7ee, 0x4f4255, 0xa25c36, 0xffc054],
-  [0x7d777a, 0xffd490, 0xb4dcff, 0x404552, 0x695948, 0xff9434],
-  [0x5e9195, 0xfadec2, 0xa9dce6, 0x293f4c, 0x527075, 0x6aefd4],
-  [0x527694, 0xedfcff, 0x9de7ff, 0x5a79a1, 0x7daac4, 0x99ecff],
-  [0x63445c, 0xffaf86, 0xd4c0ff, 0x473b5e, 0x734553, 0xff5d52],
-  [0x284463, 0xffc897, 0xa3d5ff, 0x344472, 0x2e4669, 0x58cfef],
+  [0xf9b16d, 0xffe597, 0xbee9ec, 0xa06b43, 0xd28147, 0xffc054],
+  [0xecbd90, 0xffd490, 0xb4dcff, 0x764d38, 0xbc8058, 0xff9434],
+  [0x8acebd, 0xfadec2, 0xa9dce6, 0x417877, 0xc39872, 0x6aefd4],
+  [0x8cd7d8, 0xedfcff, 0x9de7ff, 0x5a79a1, 0x7daac4, 0x99ecff],
+  [0xc4655e, 0xffaf86, 0xd4c0ff, 0x473b5e, 0x734553, 0xff5d52],
+  [0x854650, 0xffc897, 0xa3d5ff, 0x8a6453, 0x693942, 0xffb246],
 ]
 const pitch = 22.4,
-  steel = 0x465269,
-  ink = 0x172231
+  steel = 0xb7845b,
+  ink = 0x56403a
 const sides = [-1, 1]
 function deck(index) {
   const b = new Batch(),
@@ -20,15 +20,15 @@ function deck(index) {
     lamp = themes[index][5]
   for (const z of [-8.6, 0]) {
     b.box(ink, 0, -0.8, z, pitch, 1.08, 4.76)
-    b.box(0x454954, 0, -0.25, z, pitch, 0.24, 4.35)
+    b.box(0x89614e, 0, -0.25, z, pitch, 0.24, 4.35)
     for (let i = 0; i < 16; i++) {
       const x = -pitch / 2 + 0.7 + i * 1.4
-      b.box(0x54494b, x, -0.095, z, 0.38, 0.16, 3.54)
+      b.box(0x774831, x, -0.095, z, 0.38, 0.16, 3.54)
       for (const s of sides) b.box(steel, x, -0.035, z + s * 1.005, 0.42, 0.12, 0.43)
     }
     for (const s of sides) {
-      b.box(0x92a6ac, 0, 0.043, z + s * 1.005, pitch, 0.14, 0.15)
-      b.box(0x687382, 0, 0.065, z + s * 2.08, pitch, 0.34, 0.36)
+      b.box(0xedc798, 0, 0.043, z + s * 1.005, pitch, 0.14, 0.15)
+      b.box(0xefdfcb, 0, 0.065, z + s * 2.08, pitch, 0.34, 0.36)
       b.box(ink, 0, 0.27, z + s * 2.06, pitch, 0.16, 0.17)
       b.box(steel, 0, -0.49, z + s * 2.37, pitch, 0.49, 0.18)
       for (let i = 0; i < 4; i++) {
@@ -44,7 +44,7 @@ function deck(index) {
     for (let i = -1; i <= 1; i++) {
       const x = (i * pitch) / 3
       b.box(steel, x, -0.26, -4.3, 0.67, 0.67, 15.46)
-      b.box(0x323d52, x, -0.48, z, 0.63, 1.34, 0.57)
+      b.box(0xd66338, x, -0.48, z, 0.63, 1.34, 0.57)
       l.box(lamp, x, 0.21, z, 0.39, 0.066, 0.36)
     }
     b.box(steel, 0, 0.08, z, pitch, 0.14, 0.13)
@@ -82,7 +82,7 @@ function scenery(index, n) {
       for (let i = 0; i < 4; i++) {
         const x = (i - 1.5) * 5.6,
           y = rand(-9, -2.3)
-        b.box(0x2b4051, x, y - 6, z, 4.76, 12, 4.73)
+        b.box(0xb26044, x, y - 6, z, 4.76, 12, 4.73)
         b.box(steel, x, y + 0.31, z, 4.98, 0.66, 4.86)
         b.box(ink, x + 0.74, y + 0.68, z, 1.63, 0.65, 1.45)
         for (let j = 0; j < 3; j++)
@@ -92,7 +92,7 @@ function scenery(index, n) {
     if (index === 4 || n === 1) {
       // Cutaway tunnel: the far wall and service arches remain visible,
       // never a roof polygon between the camera and a selectable carriage.
-      b.box(0x252535, 0, -2.9, z + s * 1.4, pitch, 7.5, 2.1)
+      b.box(0x713d26, 0, -2.9, z + s * 1.4, pitch, 7.5, 2.1)
       for (let j = -1; j < 2; j++) {
         const x = 7.4 * j
         b.box(steel, x, -1.8, z, 1.12, 6.6, 0.68)

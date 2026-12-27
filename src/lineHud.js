@@ -1,3 +1,5 @@
+import { realms } from './meridian.js'
+import { inRange, support, targetCourier } from './voyage.js'
 import { offeredDepth, premium } from './cataclysm/abyss.js'
 import { icon } from './icons.js'
 import { branchOptions } from './line.js'
@@ -129,7 +131,78 @@ export function updateRadio(f) {
     paint(el, 'strike', () => icon('shot', 25) + label('铁脊巨兽 · 蓄力', '发射主炮，打断重击并击穿装甲'))
   } else if (!f.showDuty && b.time < 2.85 && r.chapter === 0 && !r.started && f.s.network.legs === 0) {
     paint(el, 'first', () => icon('train', 23) + label('列车长已就位', '炮塔自动开火 · 点敌人集火'))
-  } else paint(el, '', () => '')
+  } else if (!f.showDuty && voyageRadio(el, b)) return
+  else paint(el, '', () => '')
+}
+function voyageRadio(el, b) {
+  const v = b.voyage
+  // A giant's weak points and interrupt prompt have priority. Automatic
+  // support still arrives on time while the controls are occupied.
+  if (!v || !b.leg || b.siege?.e?.hp > 0 || b.ambush?.active) return false
+  const realm = realms[v.realm]
+  const face = '<i class="postFace postArt" data-land="' + realm.key + '" aria-hidden="true"></i>'
+  if (inRange(b)) {
+    paint(
+      el,
+      'relay-' + v.realm,
+      () =>
+        face +
+        label(realm.host + ' · 沿途支援', '维修加盾 或 装填增伤') +
+        button('cover', '抢修') +
+        button('charge', '超载', 'lr-primary') +
+        '<i class="lr-deadline"></i>',
+    )
+    el.querySelector('.lr-deadline').style.transform = 'scaleX(' + Math.max(0, (25 - b.time) / 6.4) + ')'
+  } else if (v.choice && b.time - v.choiceAt < 2.8) {
+    paint(
+      el,
+      'boost-' + v.realm + v.choice,
+      () =>
+        face +
+        label(
+          v.at + (v.choice === 'cover' ? ' · 抢修' : ' · 超载'),
+          v.choice === 'cover' ? '回复 22% 耐久 · 18% 护盾' : '主炮就绪 · 18 秒内伤害 +25%',
+        ),
+    )
+  } else if (v.signalAt && b.time - v.signalAt < 3) {
+    paint(
+      el,
+      'mail-' + v.realm + v.delivered,
+      () =>
+        face +
+        label(
+          v.delivered ? '夺回邮袋 · 到站加奖' : '邮袋已失联',
+          v.delivered ? '到站额外获得 25% 基础铆币' : '继续进站 · 保留常规奖励',
+        ),
+    )
+  } else if (!v.delivered && !v.missed && b.time >= v.hunt - 2.6) {
+    paint(
+      el,
+      'mail',
+      () =>
+        icon('journal', 24) +
+        label(v.foe + ' · 夺回邮袋', '6 秒内击破 3 个金标目标') +
+        button('seek', '集火 <b>0/3</b>', 'lr-primary') +
+        '<i class="lr-deadline"></i>',
+    )
+    const target = el.querySelector('button')
+    target.disabled = !b.enemies.some((e) => e.courier)
+    const count = v.secured + '/3'
+    if (target.querySelector('b').textContent !== count) target.querySelector('b').textContent = count
+    el.querySelector('.lr-deadline').style.transform =
+      'scaleX(' + Math.min(1, Math.max(0, (v.hunt + 6 - b.time) / 6)) + ')'
+  } else if (b.time >= 13.6 && b.time < 18.3) {
+    // The first transmission introduces the region. Subsequent greetings
+    // belong to the destination rather than repeating on every leg.
+    const stop = stations[b.leg.to]
+    const opening = b.leg.serial === 0 || stations[b.leg.from].realm !== v.realm
+    paint(
+      el,
+      'broadcast-' + b.leg.to,
+      () => face + label(realm.faction + ' · ' + realm.host, opening ? realm.call : stop.call),
+    )
+  } else return false
+  return true
 }
 export function rideCommand(f, id) {
   const b = f.battle,
@@ -144,7 +217,11 @@ export function rideCommand(f, id) {
     f.toast(s.line.standby ? '本程结束后回车站' : '列车将连续行驶')
   } else if (f.paused || !b.ride || b.result) return
   else if (id === 'tow') return grip(b)
-  else if (id === 'evade' || id === 'engage') {
+  else if (id === 'seek') return targetCourier(b)
+  else if (id === 'charge' || id === 'cover') {
+    if (!support(b, id)) return
+    audio.fx('tap')
+  } else if (id === 'evade' || id === 'engage') {
     const a = b.ride.incoming
     if (!a) return
     const level = s.line.duel?.level || recommendedThreat(s, a.id)

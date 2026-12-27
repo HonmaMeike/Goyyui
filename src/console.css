@@ -1,0 +1,1704 @@
+/* One console theme shared by the station sheet and the native train dialogs. */
+:root {
+  --cx-light: var(--paint-milk);
+  --cx-ink: var(--paint-ink);
+  --cx-verm: var(--paint-label);
+  --cx-knob: radial-gradient(circle at 38% 24%, var(--paint-milk), #f5ce7c 45%, #ca7d38 80%);
+  --cx-paper:
+    linear-gradient(
+      110deg,
+      rgba(var(--paint-paper-rgb), 0.741),
+      rgba(var(--paint-paper-rgb), 0.502) 48%,
+      rgba(var(--paint-glow-rgb), 0.161)
+    ),
+    var(--lt-paper, none) center / cover, var(--paint-milk);
+  --cx-wood: linear-gradient(#df7a2044, #5a1e0299), var(--lt-wood, none) center / cover, #9c4825;
+  --cx-radio: url('asset:rail-console.webp');
+  --cx-station: url('asset:rail-signals.webp');
+  --cx-gold: #703420;
+  --cx-link: var(--paint-action);
+  --cx-line: #83501e44;
+  --cx-soft: var(--paint-soft);
+  --cx-tint: linear-gradient(128deg, var(--paint-milk), var(--paint-glow));
+  --cx-pad: clamp(12px, 2.2vmin, 24px);
+  --cx-gap: clamp(10px, 1.5vmin, 16px);
+  --cx-cta: linear-gradient(165deg, var(--paint-wash), #ffc443 52%, #ffa21d);
+  --cx-action: var(--paint-button);
+  --cx-lacquer:
+    linear-gradient(
+      128deg,
+      transparent 66%,
+      #ffa15733 66% 75%,
+      transparent 75% 77%,
+      #ffa15738 77% 82%,
+      transparent 82%
+    ),
+    linear-gradient(
+      rgba(var(--paint-wash-rgb), 0.149),
+      transparent 20%,
+      rgba(var(--paint-dark-rgb), 0.22) 85%
+    ),
+    var(--paint-shine);
+}
+#veil.cxSheet {
+  padding: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
+    max(7px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
+  background: #261309af;
+}
+#veil.cxSheet #sheet,
+#fModal.cxSheet {
+  border: 2px solid #d0a15b;
+  border-radius: clamp(13px, 2vmin, 20px);
+  padding: var(--cx-pad);
+  background: var(--cx-paper);
+  box-shadow:
+    0 0 0 2px #402014,
+    0 18px 52px #180702cc,
+    inset 0 0 0 1px #7b462b,
+    inset 0 0 16px #90471945;
+  color: var(--paint-ink);
+  line-height: 1.45;
+  font-size: clamp(14px, 1.9vmin, 17px);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: #88401c80 transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  text-align: left;
+  --soft: var(--paint-soft);
+  --line: var(--cx-line);
+  --edge-in: inset 0 1px rgba(var(--paint-paper-rgb), 0.627);
+}
+#fModal.cxSheet {
+  max-width: calc(100vw - 2 * max(7px, env(safe-area-inset-left), env(safe-area-inset-right)));
+  max-height: calc(100% - 2 * max(7px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+}
+#veil:is(
+    [data-panel='settings'],
+    [data-panel='pilot'],
+    [data-panel='notice'],
+    [data-panel='log'],
+    [data-panel='mix']
+  )
+  #sheet
+  > :is(.eyebrow, h2),
+#veil:is([data-panel='updates'], [data-panel='help']) #sheet > .eyebrow,
+#veil.cxSheet #sheet::before {
+  display: none;
+}
+#fModal:is([data-kind='settings'], [data-kind='pilot'])[open],
+#veil:is([data-panel='settings'], [data-panel='pilot']) #sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  width: clamp(912px, 75vw, 1120px);
+  scroll-padding: 0;
+}
+#veil:is([data-panel='settings'], [data-panel='pilot'], [data-panel='notice']) #sheet {
+  max-width: 100%;
+}
+#veil[data-panel='notice'] #sheet,
+#fModal:is([data-kind='privacy'], [data-kind='notice']) {
+  width: min(100%, 660px);
+}
+#veil[data-panel='notice'] #sheet {
+  padding-top: 0;
+}
+#fModal.cxSheet .fDialogTop,
+.cxBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: calc(-1 * var(--cx-pad));
+  margin: calc(-1 * var(--cx-pad)) calc(-1 * var(--cx-pad)) var(--cx-pad);
+  padding: 8px var(--cx-pad);
+  border-bottom: 1px solid var(--cx-line);
+  background: var(--cx-lacquer);
+  box-shadow:
+    inset 0 -1px #341709,
+    inset 0 -3px #d2a262,
+    inset 0 -4px #522916,
+    0 2px 8px #6f391f44;
+  flex: none;
+  z-index: 2;
+}
+#fModal:is([data-kind='settings'], [data-kind='pilot']) .fDialogTop,
+.cxBar {
+  margin: 0;
+  top: 0;
+}
+#veil[data-panel='notice'] .cxBar {
+  margin: 0 calc(-1 * var(--cx-pad)) var(--cx-gap);
+}
+#fModal.cxSheet .fDialogTop strong,
+.cxBar strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(18px, 2.7vmin, 22px);
+  line-height: 1.35;
+  letter-spacing: 0.05em;
+  color: var(--paint-milk);
+  text-shadow: 0 2px 2px #812211;
+  margin-right: auto;
+}
+#fModal.cxSheet .fDialogTop strong::before,
+.cxBar strong::before {
+  content: '';
+  width: 5px;
+  height: 0.83em;
+  background: var(--cx-light);
+  border-radius: 4px;
+  box-shadow: 0 0 9px #fda25e77;
+}
+.cxSheet .fCircle {
+  background: #200c0773;
+  border-color: #efc07866;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+}
+.cxSheet svg {
+  flex: none;
+}
+.cxSheet :is(button, input, select):focus-visible {
+  outline: 2px solid var(--paint-glow);
+  outline-offset: -3px;
+}
+.cxSheet .fScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  min-height: 0;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #88401c80 transparent;
+}
+.cxSheet .fBtn,
+#veil.cxSheet #sheet :is(.primary, .secondary, .inline),
+.cxSheet .mixNow button {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  min-height: 44px;
+  letter-spacing: 0.015em;
+  gap: 7px;
+  border-radius: 11px;
+  padding: 8px 12px;
+  justify-content: center;
+}
+.cxSheet .fBtn:not(.fGold, .fMint),
+#veil.cxSheet #sheet .secondary,
+.cxSheet .mixNow button {
+  color: var(--paint-ink);
+  background: var(--cx-tint);
+  border: 1px solid #a16836a0;
+  box-shadow: inset 0 1px rgba(var(--paint-paper-rgb), 0.627);
+}
+.cxSheet .fBtn.fGold,
+#veil.cxSheet #sheet .primary {
+  background: var(--cx-cta);
+  border: 1px solid var(--paint-glow);
+  color: var(--paint-ink);
+  box-shadow:
+    0 2px 0 #92512c,
+    inset 0 1px var(--paint-milk);
+}
+.cxSheet button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+@media (hover: hover) {
+  .cxSheet button:enabled:hover {
+    filter: brightness(1.045);
+    box-shadow: inset 0 0 0 1px #bd774799;
+  }
+}
+.cxSheet button:enabled:active {
+  filter: brightness(0.89);
+}
+.cxSheet .cxHero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: clamp(132px, 23vh, 160px);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.31);
+  border-radius: 13px;
+  background:
+    linear-gradient(90deg, #5d1c01ca 0%, #6926016e 39%, transparent 68%),
+    var(--cx-radio) 63% 33% / cover;
+  text-shadow: 0 2px 4px #000b;
+  padding: 13px;
+  line-height: 1.36;
+  overflow: hidden;
+}
+.cxSheet .cxHero.cxSignal {
+  background:
+    linear-gradient(90deg, #210f06df, #421a0991 39%, transparent 72%),
+    var(--cx-station) center 48% / cover;
+}
+.cxSheet .cxHero :is(strong, b) {
+  font-size: clamp(22px, 3.25vmin, 28px);
+  font-weight: 800;
+  color: var(--paint-milk);
+  letter-spacing: 0.04em;
+}
+.cxSheet .cxHero small,
+.cxSheet .cxHero span {
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 700;
+  margin: 0;
+  color: var(--cx-gold);
+  text-align: left;
+}
+.cxSheet .cxHero small {
+  color: var(--cx-link);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.cxSheet .fSettings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.6vmin, 30px);
+  align-items: start;
+  padding: var(--cx-pad);
+}
+.cxRecords,
+.cxControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cx-gap);
+  min-width: 0;
+}
+.cxAudio,
+.cxFiles,
+.cxFinish,
+.cxRecords header,
+.cxRecords header > *,
+.cxLinks button,
+.cxAudio button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cxAudio > [data-ui='mix'],
+.cxLinks button,
+.fTheme .cxLinks .spPrivacyEntry {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  flex: 1;
+  justify-content: flex-start;
+  color: var(--paint-ink);
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 5px;
+  gap: 8px;
+  line-height: 1.4;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+}
+.cxAudio > button[data-f='sound'] {
+  flex: none;
+  font-weight: 700;
+  padding-inline: 12px;
+  min-height: 42px;
+}
+.cxAudio > button[data-f='sound'][aria-pressed='true'] {
+  color: var(--cx-link);
+  background: linear-gradient(125deg, var(--paint-action), var(--paint-dark));
+  border-color: var(--paint-face);
+}
+.cxAudio > [data-ui='mix'],
+.cxLinks button span,
+.cxAudio span {
+  flex: 1;
+}
+.cxLinks button :first-child:is(svg),
+.cxAudio button[data-ui] > svg:first-child {
+  color: var(--cx-link);
+}
+.cxLinks button > svg:last-child,
+.cxAudio button[data-ui] > svg:last-child {
+  color: var(--paint-soft);
+}
+.cxLinks button small,
+.cxAudio small,
+.cxRecords p,
+.fSettings .rigGraphics small,
+.fTheme .cxLinks button small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--cx-soft);
+  line-height: 1.45;
+  margin: 2px 0 0;
+}
+.cxRecords p {
+  margin: 0;
+}
+.cxRecords p.fWarn {
+  color: #982b1d;
+}
+.fSettings .rigGraphics,
+.fSettings .ct-tune {
+  display: grid;
+  border: 0;
+  border-top: 1px solid var(--cx-line);
+  padding: 11px 0 0;
+  border-radius: 0;
+  gap: 10px;
+  background: none;
+  margin: 0;
+}
+.fSettings .rigGraphics > span,
+.fSettings .ct-tune strong,
+.cxRecords header strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cx-gold);
+}
+.fSettings .rigGraphics .fBtn,
+.cxSheet .ct-tune .fBtn,
+.cxSheet .pOptions button {
+  padding: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  border-radius: 10px;
+  line-height: 1.35;
+}
+.fSettings .rigGraphics .fBtn {
+  border-color: var(--cx-line);
+  border-radius: 9px;
+  background: linear-gradient(130deg, var(--paint-paper), var(--paint-glow));
+}
+.cxSheet .rigGraphics .fBtn[aria-pressed='true'],
+.cxSheet .ct-casting .fBtn[aria-pressed='true'],
+.cxSheet .pOptions button[aria-pressed='true'] {
+  color: var(--paint-paper);
+  background: var(--cx-action);
+  border-color: var(--paint-action);
+  box-shadow: inset 0 -3px var(--paint-stripe);
+}
+.cxSheet .fSettings .ct-tune .fBtn {
+  color: var(--paint-ink);
+  border: 0;
+  box-shadow: none;
+  background: linear-gradient(130deg, rgba(var(--paint-glow-rgb), 0.522), rgba(var(--paint-wash-rgb), 0.584));
+  padding-inline: 10px;
+  justify-content: space-between;
+}
+.fSettings .ct-tune .fBtn b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 4px 4px;
+  color: var(--paint-paper);
+  background: #795b42;
+  border-radius: 25px;
+  font-size: 12px;
+}
+.fSettings .ct-tune .fBtn b::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paint-milk);
+  box-shadow: 0 2px 4px #31130280;
+}
+.fSettings .ct-tune .fBtn[aria-pressed='true'] b {
+  flex-direction: row-reverse;
+  padding: 4px 4px 4px 6px;
+  background: var(--cx-action);
+  color: var(--paint-paper);
+}
+.fSettings .ct-tune .fBtn[aria-pressed='true'] b::before {
+  background: var(--paint-wash);
+}
+.cxRecords header {
+  justify-content: space-between;
+  padding-top: 2px;
+}
+.cxRecords header span {
+  color: var(--cx-link);
+  font-weight: 700;
+  font-size: 13px;
+}
+.cxRecords header [data-safe='false'] {
+  color: #9a2815;
+}
+.cxRecords header span::before {
+  content: '';
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+.cxStats,
+.cxLinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  min-width: 0;
+}
+.cxStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  background: linear-gradient(130deg, #4d2a20, #361e16);
+  border: 1px solid var(--cx-line);
+  border-radius: 12px;
+  gap: 0;
+  padding-block: 12px;
+}
+.cxStats span {
+  color: var(--cx-soft);
+  font-size: 13px;
+}
+.cxStats span + span {
+  border-left: 1px solid var(--cx-line);
+}
+.cxStats b {
+  color: var(--paint-wash);
+  display: block;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.cxStats b small {
+  color: var(--cx-soft);
+  font-size: 13px;
+}
+.cxLinks button,
+.fTheme .cxLinks .spPrivacyEntry {
+  min-height: 53px;
+  box-shadow: 0 -1px var(--cx-line);
+  border-radius: 0;
+}
+.cxLinks button:nth-child(odd):last-child {
+  grid-column: 1/-1;
+}
+.cxFinish {
+  padding: var(--cx-gap) var(--cx-pad);
+  justify-content: center;
+  border-top: 1px solid var(--cx-line);
+  background: var(--cx-wood);
+  box-shadow:
+    inset 0 1px #532011,
+    inset 0 3px #d7ad6e,
+    inset 0 4px #30100d;
+  flex: none;
+}
+.cxFinish .fBtn,
+.pDesk .pLinks .fBtn {
+  min-height: 45px;
+  font-weight: 700;
+  flex: 1;
+}
+.cxFinish .fBtn {
+  max-width: 360px;
+  font-size: 16px;
+  padding-inline: 8px;
+}
+
+/* Orders keep the leader and active tab in view. */
+.cxSheet .pDesk {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.cxSheet .pLeader,
+.cxSheet .pTabs {
+  flex: none;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+}
+.cxSheet .pLeader {
+  padding: 10px var(--cx-pad);
+  background: var(--cx-action);
+  border-bottom: 1px solid var(--cx-line);
+}
+.cxSheet .pLeader.running {
+  background: var(--cx-action);
+}
+.cxSheet .pLeader .fArt {
+  height: 46px;
+  flex-basis: 46px;
+}
+.cxSheet .pLeader strong {
+  font-size: 17px;
+  color: var(--paint-paper);
+}
+.cxSheet .pTabs {
+  padding: 5px var(--cx-pad);
+  background: #e8ba6644;
+}
+.cxSheet .pTabs button {
+  font-size: 15px;
+  min-height: 42px;
+}
+.cxSheet .pTabs button[aria-pressed='true'] {
+  color: var(--cx-gold);
+  background: var(--cx-action);
+  box-shadow: inset 0 -3px #ffc367;
+}
+.cxSheet .pBody {
+  padding: var(--cx-pad);
+}
+.cxSheet .pGroups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+.cxSheet .pGroups > section {
+  min-width: 0;
+}
+.cxSheet .pGroups .ct-tune {
+  padding: 10px 0;
+  background: none;
+  border: 0;
+}
+.cxSheet .pGroups .ct-tune strong,
+.cxSheet .pSelect > div > b {
+  color: var(--cx-gold);
+  font-size: 16px;
+}
+.cxSheet .pOptions {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  margin: 6px 0;
+}
+.cxSheet .pOptions button {
+  background: var(--paint-milk);
+  color: var(--paint-ink);
+  font-weight: 600;
+  padding: 5px 1px;
+  border: 1px solid var(--cx-line);
+  font-size: 13px;
+}
+.cxSheet .pOptions.ct-order {
+  grid-auto-flow: row;
+}
+.cxSheet .pDesk .pLinks {
+  justify-content: center;
+}
+.cxSheet .pLinks .fBtn {
+  max-width: 370px;
+}
+.cxSheet .pDesk .pHint {
+  margin-bottom: 7px;
+  color: var(--cx-link);
+  font-size: 14px;
+}
+.cxSheet .pDesk :is(small, .pNote, .pFoot) {
+  color: var(--cx-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.cxSheet .pDesk .pSwitch {
+  padding-block: 11px;
+}
+.cxSheet .pDesk .pSwitch b {
+  font-size: 15px;
+}
+.cxSheet .pDesk .pSwitch[aria-pressed='true'] i {
+  background: var(--paint-stripe);
+}
+.cxSheet .pDesk .pSwitch[aria-pressed='true'] i::after {
+  background: var(--paint-dark);
+}
+.cxSheet .pDesk .pFoot {
+  text-align: center;
+  padding: 5px 0;
+}
+
+/* Radio, device updates and privacy */
+#veil[data-panel='mix'] #sheet,
+#veil[data-panel='log'] #sheet {
+  max-width: min(860px, 100%);
+}
+.cxSheet .mixDesk,
+.cxSheet .cxLedger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  min-width: 0;
+  align-items: center;
+}
+.cxSheet .mixControls,
+.cxSheet .cxLedger > section {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.cxSheet .mixList {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  grid-column: auto;
+  grid-row: auto;
+}
+.cxSheet .mixLevels label {
+  font-size: 15px;
+  gap: 9px;
+}
+.cxSheet .mixLevels output {
+  color: var(--cx-link);
+  font-size: 14px;
+}
+.cxSheet .mixLevels input {
+  appearance: none;
+  height: 46px;
+  min-width: 0;
+  background: transparent;
+  touch-action: pan-y;
+}
+.cxSheet .mixLevels input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--paint-face) var(--level), #b89467 var(--level));
+}
+.cxSheet .mixLevels input::-webkit-slider-thumb {
+  appearance: none;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 2px solid var(--paint-glow);
+  background: var(--cx-cta);
+  box-shadow: 0 2px 6px #3f1a03b0;
+  margin-top: -9px;
+}
+.cxSheet .mixList button {
+  display: flex;
+  justify-content: start;
+  min-height: 45px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 15px;
+  gap: 9px;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+.cxSheet .mixList button[aria-pressed='true'] {
+  border-color: rgba(var(--paint-wash-rgb), 0.533);
+  color: var(--paint-glow);
+  background: linear-gradient(115deg, #724633, #392c23);
+}
+.cxSheet .mixList em {
+  font-style: normal;
+  color: var(--paint-soft);
+  font-size: 13px;
+}
+.cxSheet .mixList i {
+  color: var(--cx-gold);
+}
+.cxSheet .mixList small,
+.cxSheet .mixNow span {
+  display: block;
+  font-size: 13px;
+  color: var(--cx-soft);
+}
+#veil.cxSheet #sheet .dialogBtns {
+  gap: 10px;
+  margin-top: var(--cx-pad);
+}
+#veil:is([data-panel='mix'], [data-panel='log'], [data-panel='reset']) .dialogBtns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#veil.cxSheet #sheet .dialogRow {
+  display: flex;
+  gap: 10px;
+}
+#veil.cxSheet #sheet .dialogRow button {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 5px;
+}
+#veil.cxSheet #sheet h2 {
+  font-size: clamp(20px, 3.5vmin, 27px);
+  color: var(--cx-gold);
+  margin: 2px 0 10px;
+}
+#veil.cxSheet #sheet .eyebrow {
+  color: var(--cx-link);
+}
+#veil[data-panel='updates'] #sheet {
+  max-width: min(100%, 514px);
+}
+#updatesBody {
+  gap: 10px;
+}
+#updatesBody .upStatus progress {
+  max-width: 64%;
+}
+#updatesBody .upStatus[data-state='error'] b {
+  color: #9d2a18;
+}
+#updatesBody .upActions {
+  display: flex;
+  gap: 6px;
+}
+#veil.cxSheet #sheet .upActions button {
+  flex: 1;
+  padding: 5px;
+  min-width: 0;
+  gap: 3px;
+  font-size: 14px;
+}
+.cxSheet .spPanel.spNote,
+.cxSheet .spPanel .spNote {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  line-height: 1.62;
+}
+.cxSheet .spPanel p,
+.cxSheet .spNote p {
+  color: var(--paint-ink);
+  font-size: 14px;
+  margin: 8px 0;
+}
+.cxSheet .spPanel h3 {
+  font-size: 17px;
+  color: var(--cx-gold);
+  margin: 15px 0 6px;
+}
+.cxSheet .spPanel .fBtn {
+  min-height: 44px;
+}
+.cxSheet[data-waiting='true'] button[aria-disabled='true'] {
+  opacity: 0.56;
+  cursor: wait;
+}
+
+/* Help and backup */
+#veil[data-panel='help'] #sheet:has(> .tiplist) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#veil[data-panel='help'] #sheet:has(> .tiplist) .dialogBtns button {
+  min-width: 0;
+  padding-inline: 3px;
+  gap: 4px;
+}
+@media (max-width: 338px) {
+  #veil[data-panel='help'] #sheet:has(> .tiplist) .dialogBtns button {
+    font-size: 14px;
+  }
+}
+#veil[data-panel='help'] #sheet:has(> .tiplist),
+#fModal[data-kind='help'] {
+  width: min(100%, 860px);
+  max-width: min(100%, 860px);
+}
+.cxSheet :is(.tiplist, .fHelp) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 22px;
+}
+.cxSheet :is(.tiplist, .fHelp) h3 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  grid-column: 1/-1;
+  color: var(--cx-link);
+  font-size: 16px;
+  margin: 6px 0 0;
+}
+.cxSheet :is(.tiplist, .fHelp) h3::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--cx-line);
+}
+.cxSheet :is(.tiplist, .fHelp) article {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 5px 0;
+  background: none;
+  border: 0;
+  line-height: 1.6;
+}
+.cxSheet :is(.tiplist, .fHelp) b {
+  font-size: 16px;
+  color: var(--cx-gold);
+}
+.cxSheet .tiplist article i {
+  font-style: normal;
+  color: var(--paint-soft);
+  font-size: 13px;
+  line-height: 24px;
+}
+#sheet .tiplist article p,
+.cxSheet .fHelp article p {
+  font-size: 14px;
+  color: var(--paint-ink);
+  line-height: 1.63;
+  margin: 4px 0;
+}
+.cxSheet .cxLedger {
+  align-items: start;
+}
+.cxLedger :is(.collection, .winline, .copy, .savedRun, #markHint) {
+  margin: 0;
+}
+.cxLedger .winline,
+.cxLedger .copy {
+  color: var(--cx-gold);
+  font-size: 15px;
+}
+.cxLedger .collection {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+}
+.cxLedger .markRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cxLedger .markRow button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  font-size: 14px;
+}
+.cxLedger .markRow button[aria-pressed='true'] {
+  background: var(--paint-dark);
+  border-color: var(--paint-light);
+  color: var(--cx-link);
+}
+#veil[data-panel='reset'] #sheet {
+  max-width: min(510px, 100%);
+}
+.cxReset p {
+  font-size: 15px;
+  line-height: 1.64;
+  color: var(--paint-ink);
+  margin: 12px 0;
+}
+.cxReset [role='alert'] {
+  color: #9b351f;
+}
+#veil.cxSheet #sheet [data-ui='reset-open'],
+.cxLinks [data-ui='reset-open'],
+.cxLinks [data-ui='reset-open'] > svg:first-child,
+#veil[data-panel='reset'] #sheet [data-ui='reset-next'] {
+  color: #9f2b20;
+}
+#veil[data-panel='reset'] #sheet [data-ui='reset-backup'] {
+  color: var(--cx-link);
+  border-color: var(--paint-light);
+  width: 100%;
+}
+#veil[data-panel='reset'] #sheet [data-ui='reset-confirm'] {
+  border-color: #ffb396b3;
+  color: var(--paint-paper);
+  background: linear-gradient(110deg, #ac4932, #943828);
+}
+#veil[data-panel='reset'] #sheet [data-ui='reset-confirm']:disabled {
+  opacity: 0.52;
+  filter: grayscale(80%);
+}
+.cxReset [data-ui='reset-ack'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-block: 1px solid var(--cx-line);
+  padding: 14px 0;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  color: #8c2717;
+}
+.cxReset [data-ui='reset-ack'] i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--paint-milk);
+  border: 1px solid #87522a;
+}
+.cxReset [aria-pressed='false'] svg {
+  visibility: hidden;
+}
+.cxReset [aria-pressed='true'] i {
+  background: #884530;
+  color: var(--paint-milk);
+  border-color: var(--paint-glow);
+}
+
+@media (max-width: 739px) {
+  .cxSheet .fSettings,
+  .cxSheet .pGroups,
+  .cxSheet .mixDesk,
+  .cxSheet .cxLedger,
+  .cxSheet :is(.tiplist, .fHelp) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #veil:is([data-panel='settings'], [data-panel='pilot'], [data-panel='log'], [data-panel='mix']) #sheet {
+    width: min(100%, 520px);
+  }
+  #fModal:is([data-kind='settings'], [data-kind='pilot'])[open] {
+    width: min(100%, 520px);
+  }
+  .cxSheet .mixDesk {
+    gap: 10px;
+  }
+  .cxSheet .pGroups > section + section {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 420px), (max-height: 420px) {
+  .cxLinks {
+    gap: 0 7px;
+  }
+  .cxLinks button,
+  .fTheme .cxLinks .spPrivacyEntry {
+    font-size: 14px;
+    gap: 6px;
+    padding-inline: 1px;
+  }
+  .cxSheet .fSettings {
+    gap: 16px;
+  }
+  .cxSheet .pLeader strong {
+    font-size: 15px;
+  }
+  .cxSheet .pLeader .fBtn {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  .cxSheet .pLeader .fArt {
+    height: 38px;
+    flex-basis: 38px;
+  }
+  #veil.cxSheet #sheet :is(.primary, .secondary, .inline) {
+    font-size: 14px;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .cxSheet .pDesk .pOptions button {
+    font-size: 13px;
+    padding-inline: 1px;
+  }
+  .cxSheet .pOptions.ct-order {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cxSheet .pSwitch {
+    gap: 8px;
+  }
+  .cxSheet .mixList button {
+    gap: 7px;
+    padding-inline: 7px;
+  }
+  .cxSheet .cxHero {
+    padding: 11px;
+  }
+}
+@media (min-width: 552px) and (max-height: 470px) {
+  #veil:is([data-panel='settings'], [data-panel='pilot'], [data-panel='log'], [data-panel='mix']) #sheet,
+  #fModal:is([data-kind='settings'], [data-kind='pilot'])[open] {
+    width: 100%;
+  }
+  .cxSheet .fSettings,
+  .cxSheet .pGroups,
+  .cxSheet .mixDesk,
+  .cxSheet .cxLedger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cxSheet .mixDesk {
+    align-items: start;
+  }
+}
+@media (max-height: 470px) {
+  :root {
+    --cx-gap: 7px;
+    --cx-pad: 9px;
+  }
+  #fModal.cxSheet .fDialogTop,
+  .cxBar {
+    padding-block: 4px;
+  }
+  .cxSheet .fCircle {
+    height: 37px;
+    width: 37px;
+    min-height: 37px;
+  }
+  .cxSheet .cxHero {
+    min-height: 106px;
+  }
+  .cxSheet .cxHero :is(strong, b) {
+    font-size: 19px;
+  }
+  .cxSheet .pLeader {
+    padding-block: 5px;
+  }
+  .cxSheet .pTabs {
+    padding-block: 3px;
+  }
+  .cxSheet .pTabs button,
+  .cxSheet .pLeader .fBtn,
+  .cxSheet .cxFinish .fBtn {
+    min-height: 37px;
+    padding-block: 5px;
+  }
+  .cxSheet .pLeader .fArt {
+    height: 36px;
+    flex-basis: 36px;
+  }
+  .cxSheet .pLeader strong {
+    font-size: 14px;
+  }
+  #veil.cxSheet #sheet h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+  }
+}
+@media (max-width: 366px), (min-width: 552px) and (max-width: 720px) and (max-height: 470px) {
+  .cxAudio > [data-ui='mix'] > svg:last-child,
+  .cxLinks button > svg:last-child {
+    display: none;
+  }
+  .cxAudio small,
+  .cxLinks button small,
+  .fSettings .rigGraphics small,
+  .cxSheet .pDesk .pOptions button {
+    font-size: 12px;
+  }
+  .cxAudio {
+    gap: 4px;
+  }
+  .cxAudio > button[data-f='sound'] {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .cxAudio > [data-ui='mix'] {
+    gap: 6px;
+    padding-inline: 0;
+    font-size: 14px;
+  }
+  .cxLinks button span {
+    font-size: 13px;
+  }
+  .cxSheet .ct-tune .fBtn {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .cxSheet .fSettings .ct-tune .fBtn {
+    padding-inline: 5px;
+  }
+  .cxSheet .rigGraphics {
+    gap: 4px;
+  }
+  .cxSheet .pLeader .fBtn svg,
+  .cxSheet .mixLevels svg {
+    display: none;
+  }
+  .cxSheet .pOptions.ct-order {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cxSheet .mixLevels label {
+    gap: 6px;
+  }
+  .cxSheet .mixList button {
+    font-size: 13px;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+  .cxSheet .mixList small {
+    font-size: 12px;
+  }
+  #veil.cxSheet #sheet .upActions button {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+}
+
+/* Painted timber cap and milled brass fittings */
+#fModal.cxSheet::backdrop {
+  background: #210e0ac7;
+  backdrop-filter: blur(5px);
+}
+.cxSheet .cxHero {
+  border: 2px solid #714128;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px #e7b969,
+    0 3px 5px #5b281950,
+    inset 0 0 0 1px #f8ce7688;
+}
+.cxSheet .cxHero :is(small, span) {
+  color: var(--paint-milk);
+}
+.cxSheet .cxHero small {
+  color: var(--paint-milk);
+}
+.cxSheet .cxHero strong,
+.cxBar strong,
+#fModal.cxSheet .fDialogTop strong {
+  font-family: 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
+  font-weight: 900;
+}
+.cxSheet .cxHero strong {
+  font-size: clamp(23px, 3.7vmin, 33px);
+}
+.cxSheet .fCircle {
+  color: var(--paint-glow);
+  background: var(--paint-button);
+  border: 1px solid var(--paint-glow);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px var(--paint-dark),
+    0 2px 3px #19090366;
+}
+#fModal.cxSheet .fDialogTop strong::before,
+.cxBar strong::before {
+  height: 13px;
+  width: 13px;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  background: linear-gradient(120deg, var(--paint-glow), #dc9f45);
+  box-shadow:
+    0 0 0 1px #391a13,
+    inset 0 0 0 3px #eed288,
+    inset 0 0 0 5px #6d3c2a;
+}
+#fModal.cxSheet .fDialogTop strong::after,
+.cxBar strong::after {
+  content: '';
+  width: 57px;
+  height: 9px;
+  background:
+    linear-gradient(var(--paint-wash), var(--paint-wash)) left center / 100% 2px no-repeat,
+    linear-gradient(var(--paint-wash), var(--paint-wash)) left top / 70% 1px no-repeat,
+    linear-gradient(var(--paint-wash), var(--paint-wash)) left bottom / 70% 1px no-repeat;
+}
+.cxSheet .cxAudio [data-f='sound'][aria-pressed='true'] {
+  color: var(--paint-milk);
+  background: var(--cx-action);
+  border-color: var(--paint-face);
+}
+.cxSheet .cxStats {
+  border: 2px solid #a66d36;
+  padding-block: 10px;
+  background:
+    linear-gradient(
+      120deg,
+      transparent 62%,
+      rgba(var(--paint-glow-rgb), 0.063) 62% 68%,
+      transparent 68% 70%,
+      rgba(var(--paint-glow-rgb), 0.063) 70% 83%,
+      transparent 83%
+    ),
+    linear-gradient(150deg, var(--paint-face), var(--paint-dark));
+  box-shadow:
+    inset 0 2px 4px rgba(var(--paint-deep-rgb), 0.459),
+    0 1px 0 var(--paint-milk);
+  border-radius: 8px;
+}
+.cxSheet .cxStats :is(span, small) {
+  color: var(--paint-paper);
+}
+.cxSheet .cxStats span + span {
+  border-color: rgba(var(--paint-milk-rgb), 0.467);
+}
+.cxSheet .cxStats b {
+  font-family: Georgia, 'Noto Serif CJK SC', serif;
+  color: var(--paint-wash);
+  font-size: 22px;
+}
+.cxSheet .cxRecords header span {
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 2px 6px;
+  letter-spacing: 0.08em;
+  transform: rotate(-3deg);
+  color: #b62a1a;
+}
+.cxSheet .cxRecords header span::before {
+  display: none;
+}
+.cxSheet .cxRecords header [data-safe='false'] {
+  color: #9a2815;
+}
+.cxSheet .fSettings .ct-tune .fBtn b {
+  box-shadow: inset 0 1px 3px #30160990;
+}
+.cxSheet .fSettings .ct-tune .fBtn b::before {
+  background: var(--cx-knob);
+}
+.cxSheet .fSettings .ct-tune .fBtn {
+  border-radius: 7px;
+}
+.cxSheet .cxRecords button[data-ui='reset-open'] {
+  color: var(--cx-verm);
+}
+.cxSheet .cxLinks button:hover {
+  background: #a6591716;
+}
+.cxSheet .cxFinish {
+  position: relative;
+}
+.cxSheet .cxFinish::before,
+.cxSheet .cxFinish::after {
+  content: '';
+  height: 9px;
+  width: 9px;
+  flex: none;
+  background: linear-gradient(45deg, transparent 43%, #87511e 44% 56%, transparent 57%), var(--cx-knob);
+  border-radius: 100%;
+  box-shadow:
+    0 0 0 1px #330d03,
+    0 2px 3px #14060266;
+}
+@media (min-width: 740px) {
+  .cxSheet .fSettings {
+    column-gap: clamp(28px, 4vmin, 52px);
+  }
+  .cxSheet .cxRecords {
+    position: relative;
+    align-self: stretch;
+    align-content: start;
+  }
+  .cxSheet .cxRecords::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: clamp(-26px, -2vmin, -14px);
+    border-left: 2px dashed #ad723657;
+  }
+}
+@media (max-width: 385px) {
+  .cxSheet .cxFinish::before,
+  .cxSheet .cxFinish::after {
+    display: none;
+  }
+}
+
+/* Sunlit ticket stock */
+.cxSheet .cxHero strong {
+  color: white;
+}
+.cxSheet .cxHero small svg {
+  filter: drop-shadow(0 1px 2px #4d1900ba);
+}
+.cxSheet .cxAudio button[data-ui],
+.cxSheet .cxLinks button {
+  color: var(--cx-ink);
+}
+.cxSheet .cxLinks button[data-f='full'] > svg:first-child {
+  filter: brightness(0.44) sepia(1) saturate(3);
+}
+.cxSheet button:focus-visible {
+  outline-color: var(--paint-soft);
+}
+.cxSheet .cxControls .ct-tune strong,
+.cxSheet .cxControls .rigGraphics > span,
+.cxSheet .cxRecords header strong {
+  color: #a12e17;
+}
+.cxSheet .cxFinish .fBtn.fGold {
+  box-shadow:
+    inset 0 1px 0 #ffffba,
+    inset 0 -3px 0 #dc7320,
+    0 2px 0 #712d13,
+    0 4px 6px #541e0d77;
+  border-color: #ffdb78;
+}
+.cxSheet .cxControls .rigGraphics button[aria-pressed='true'] {
+  color: white;
+}
+.cxSheet .fSettings .ct-tune .fBtn b::before {
+  border: 1px solid var(--paint-milk);
+  box-sizing: border-box;
+}
+.cxSheet .cxLinks button[data-ui='reset-open'] {
+  color: #aa2918;
+}
+.cxSheet .cxStats b small {
+  color: #ffffef;
+}
+.cxSheet .cxStats b {
+  text-shadow: 0 1px 0 #62422a;
+}
+.cxSheet .cxStats {
+  border-color: #d9a646;
+}
+.cxSheet .fSettings .cxAudio > button[data-f='sound'][aria-pressed='true'] {
+  color: var(--paint-paper);
+}
+#veil.cxSheet #sheet :is(.inline, .copy, .savedRun, .result, .mixLevels label, .mixList button) {
+  color: var(--cx-ink);
+}
+#veil.cxSheet #sheet .savedRun {
+  background: #ce7d1b15;
+  border-color: #d4452d;
+}
+#veil.cxSheet
+  #sheet
+  :is(
+    .copy,
+    .savedRun p,
+    .savedRun time,
+    .winline span,
+    .result span,
+    #markHint,
+    .upAuto small,
+    .upTip,
+    .upNews li,
+    .upPrivacy
+  ) {
+  color: var(--paint-soft);
+}
+#veil.cxSheet #sheet :is(.savedRun .stamp, .winline b, .result b, .upNews b, .upAuto) {
+  color: #8d321e;
+}
+#veil.cxSheet #sheet .upNews {
+  border-color: var(--cx-line);
+  background: rgba(var(--paint-paper-rgb), 0.49);
+}
+#veil.cxSheet #sheet .upAuto {
+  border-color: var(--cx-line);
+}
+#veil.cxSheet #sheet .mixList button {
+  border-bottom-color: #b067421d;
+}
+#veil.cxSheet #sheet .mixList button[aria-pressed='true'],
+#veil.cxSheet #sheet .markRow button[aria-pressed='true'],
+.cxSheet .pTabs button[aria-pressed='true'] {
+  background: var(--cx-action);
+  color: white;
+  border-color: var(--paint-face);
+}
+.cxSheet .mixList button[aria-pressed='true'] :is(small, em) {
+  color: var(--paint-milk);
+}
+#veil.cxSheet #sheet .markRow button {
+  display: flex;
+  flex-direction: column;
+  border-radius: 5px;
+  border: 1px dashed #ac7844a8;
+  background-color: rgba(var(--paint-wash-rgb), 0.502);
+  color: var(--paint-soft);
+  opacity: 1;
+  gap: 3px;
+  padding-inline: 1px;
+}
+#veil.cxSheet #sheet .markRow .earned {
+  background-color: var(--paint-glow);
+  color: #97321b;
+}
+#veil.cxSheet #sheet .markRow button[aria-pressed='true'] {
+  background-color: var(--paint-action);
+  color: var(--paint-milk);
+}
+.cxSheet .pDesk,
+.cxSheet :is(.pLoss, .pLog, .pTotals, .pBudget) {
+  --p-bg: #f0c78460;
+  --p-ice: #694630;
+  --p-up: var(--paint-action);
+  --p-edge: 1px solid var(--cx-line);
+}
+.cxSheet .pDesk .pLeader small {
+  color: white;
+}
+.cxSheet .pTabs button {
+  color: var(--paint-soft);
+}
+.cxSheet :is(.pLoss, .pLog, .pTotals, .pBudget, .fMetric) {
+  color: var(--paint-ink);
+  background: #a8480112;
+  border-color: var(--cx-line);
+}
+.cxSheet :is(.pLoss, .pLog, .pTotals, .pBudget) :is(strong, b, .pPay, .pHeading) {
+  color: #8b3019;
+}
+.cxSheet :is(.pLoss, .pLog, .pTotals, .pBudget) :is(.fMetric, span, i, p, small) {
+  color: var(--paint-ink);
+}
+.cxSheet .pDesk .pOptions button[aria-pressed='false'] b {
+  color: var(--paint-soft);
+}
+.cxSheet .pDesk .pSwitch i,
+#veil.cxSheet #sheet .upAuto i {
+  background: #9d734d;
+}
+.cxSheet .pDesk .pSwitch[aria-pressed='true'] i,
+#veil.cxSheet #sheet .upAuto[aria-checked='true'] i {
+  background: var(--cx-action);
+}
+.cxSheet .pDesk .pSwitch i::after,
+.cxSheet .pDesk .pSwitch[aria-pressed='true'] i::after,
+#veil.cxSheet #sheet .upAuto i::before {
+  background: var(--cx-knob);
+  box-shadow: 0 1px 2px #371002ab;
+}
+
+#fModal.cxSheet .fNote,
+#fModal.cxSheet .fHeading small,
+#fModal.cxSheet .fSub,
+#fModal.cxSheet .pNote {
+  color: var(--paint-soft);
+}
+#veil.cxSheet #sheet .saveStatus,
+.cxSheet .fSettings p.fWarn,
+.cxSheet .fWarn {
+  color: #932819;
+  background: #f96e3626;
+  border-color: #c343273b;
+}
+#veil.cxSheet #sheet .saveStatus.confirmed {
+  color: var(--paint-dark);
+  background: rgba(var(--paint-light-rgb), 0.149);
+  border-color: rgba(var(--paint-face-rgb), 0.467);
+}
+#veil.cxSheet #sheet .pauseSave {
+  color: var(--paint-soft);
+  background: #a0571417;
+  border-color: var(--cx-line);
+}
+#veil.cxSheet #sheet .pauseSave .inline {
+  color: #943319;
+}
+#fModal.cxSheet .spPanel .spAd {
+  background: rgba(var(--paint-face-rgb), 0.102);
+  border-color: rgba(var(--paint-face-rgb), 0.278);
+  color: var(--paint-ink);
+}
+#fModal.cxSheet .spAd :is(b, .spStatus) {
+  color: var(--paint-soft);
+}
+#fModal.cxSheet .spAd .spStatus[data-ready='true'] {
+  color: var(--paint-action);
+}
+#fModal.cxSheet .pDesk .pKey {
+  background: #4c2819;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+#fModal.cxSheet .fBtn.fMint {
+  color: white;
+  background: var(--cx-action);
+  border-color: var(--paint-action);
+}
+#fModal.cxSheet .fDialogTop .fCircle,
+#veil.cxSheet .cxBar .fCircle {
+  color: var(--paint-paper);
+}
+#veil.cxSheet #sheet .upStatus[data-state='error'] b {
+  color: var(--paint-glow);
+}
+#veil.cxSheet #sheet .markRow button[aria-pressed='true'] {
+  background: var(--cx-action);
+}
+#veil.cxSheet #sheet .markRow button {
+  font-size: 13px;
+}
+#veil.cxSheet #sheet .markRow button.earned {
+  border-color: #bb5428;
+}
+.cxSheet .fSettings .ct-tune .fBtn b {
+  background-color: var(--paint-soft);
+}
+
+/* A small printer's ornament in the space under the station shortcuts. */
+@media (min-width: 740px) and (min-height: 620px) {
+  #veil[data-panel='settings'] .cxRecords::after {
+    content: '';
+    height: clamp(40px, 7vh, 56px);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 53'%3E%3Cg fill='%23c56d35'%3E%3Ccircle cx='318' cy='23' r='18' fill='%23ed751d'/%3E%3Cpath fill='%23f5d797' d='M0 43V27l28 5L48 22l12 2 21-8 12 8 15-1 7 6 23-1 23 9 46-7 26 4 13-9 23-3 18-12 20 16 14-3 21 6 15-12 33 8v18Z'/%3E%3C/g%3E%3Cg fill='%239c491e'%3E%3Cpath d='M0 41h390v2H0zM0 46h390v1H0zM2 37l5-7h-3l9-17 8 17h-3l5 7h-8v6h-4v-6ZM25 39l4-6h-2l6-12 6 12h-2l4 6h-7v4h-2v-4ZM348 42v-16l12-9 13 9v16h-6v-9h-4v9Zm-12-14 24-15 21 15h-5l-16-11-18 11zM377 41v-23h2v23zm-3-24h8v2h-8z'/%3E%3Cg stroke='%239c491e' fill='none'%3E%3Cpath d='M52 16v26M49 20h8M54 22q43 12 81-1v20m-5-22h10M134 15v6q37 7 61 0m127 21V19m-3 3h7m-4 1q27 8 56-5q9 2 12 0'/%3E%3C/g%3E%3Cpath fill-rule='evenodd' d='M97 37V26h41v11Zm4-4v-4h31v4ZM141 37V26h41v11Zm5-4v-4h32v4ZM185 37V26h41v11Zm5-4v-4h32v4ZM229 37V19h16v5h24v-7h-3v-4h12v4h-3v7h3v10l6 4h-55Zm4-10h7v-5h-7Z'/%3E%3Cg stroke='%239c491e' stroke-width='2'%3E%3Cpath d='M107 28v6m7 0v-6m7 0v6m6 0v-6m25 0v6m7 0v-6m7 0v6m6 0v-6m24 0v6m7 0v-6m7 0v6m6 0v-6m9-10h22m7 1v-5h4v6'/%3E%3Cpath stroke-dasharray='4 20 4 16' stroke-width='5' d='M106 39h120'/%3E%3C/g%3E%3Ccircle cx='236' cy='37' r='4'/%3E%3Ccircle cx='247' cy='37' r='5'/%3E%3Ccircle cx='259' cy='37' r='5'/%3E%3Ccircle cx='271' cy='37' r='4'/%3E%3Cpath opacity='.6' d='M270 10c0-6-12-2-16-4s-26 4-33-2c20 4 25-6 37-1 8-2 17 2 14 7Z'/%3E%3C/g%3E%3C/svg%3E")
+      right bottom / contain no-repeat;
+    opacity: 0.46;
+  }
+}
+
+/* Printed battle orders and the offline income slip share the cockpit. */
+#fModal.cxSheet[data-kind='tactics'] .ct-tune,
+#fModal.cxSheet .battleCommands button {
+  background: #f0be6533;
+  border: 1px solid #a2511430;
+  color: var(--cx-ink);
+}
+#fModal.cxSheet[data-kind='tactics'] .ct-tune :is(p, strong, small),
+#fModal.cxSheet .battleCommands button span {
+  color: var(--cx-ink);
+}
+#fModal.cxSheet .battleCommands button small {
+  color: var(--cx-soft);
+}
+#fModal.cxSheet .battleCommands button:hover {
+  border-color: #b74222;
+}
+#fModal.cxSheet .fIdlePrize {
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--paint-milk), transparent 70%),
+    linear-gradient(125deg, #ffd65e, #ffc659);
+  border: 1px solid #ca7422;
+  color: var(--paint-ink);
+}
+#fModal.cxSheet .fIdlePrize :is(#fElapsed, .fCash, b, small),
+#fModal.cxSheet .fNumbers :is(b, small, span) {
+  color: #6a3321;
+}
+#fModal.cxSheet .fIdlePrize .fBar {
+  background: #a26530;
+}
+#fModal.cxSheet .fIdlePrize .fBar i {
+  background: var(--cx-action);
+}
+#fModal.cxSheet .fToast {
+  background: #542417f5;
+  border-color: #ffd37a;
+  color: var(--paint-milk);
+}
+#fModal.cxSheet .pLog.rrLog {
+  background:
+    linear-gradient(110deg, rgba(var(--paint-milk-rgb), 0.851), rgba(var(--paint-paper-rgb), 0.729)),
+    var(--rr-scene) center / cover;
+  text-shadow: none;
+  color: #492114;
+}
+#fModal.cxSheet .pLog.rrLog > strong {
+  color: var(--paint-ink);
+}
+#veil.cxSheet #sheet .dialogBtns [data-ui='reset-open'] {
+  color: var(--cx-verm);
+}
+@media (min-width: 740px) and (min-height: 620px) {
+  .cxSheet .cxControls .cxHero {
+    min-height: clamp(154px, 25vh, 188px);
+  }
+}
+
+/* Chapter tabs stay off the scrolling sheet, so a jump from the last page
+   back to departure never scrolls the footer out of reach. */
+#veil[data-panel='help'] #sheet:has(> .guideJump) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.cxSheet .guideJump {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(4px, 1.3vw, 12px);
+  margin: 0 0 8px;
+}
+.cxSheet .guideJump button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 0.75vw, 10px);
+  min-width: 0;
+  min-height: 40px;
+  padding: 2px 3px;
+  font-size: clamp(13px, 1.7vw, 16px);
+  font-weight: 850;
+  background: linear-gradient(var(--paint-milk), var(--paint-glow));
+  color: var(--post-ink);
+  border: 1px solid #b76b29;
+  box-shadow: 0 2px #8f3c17;
+  border-radius: 8px 8px 14px 8px;
+}
+.cxSheet .guideJump button:focus-visible {
+  outline: 2px solid var(--post-link);
+}
+.cxSheet .guideJump button::before {
+  content: '';
+  width: clamp(21px, 3.4vw, 32px);
+  aspect-ratio: 1;
+  background: var(--lt-battle) var(--mark) / 300% auto no-repeat;
+}
+.cxSheet [data-cover='station'] {
+  --cover: var(--ar-sky);
+  --mark: 50% 100%;
+  --crop: 50% 56%;
+}
+.cxSheet [data-cover='battle'] {
+  --cover: var(--rr-sun);
+  --mark: 0% 0%;
+  --crop: 70% 39%;
+}
+.cxSheet [data-cover='crew'] {
+  --cover: var(--rr-radio);
+  --mark: 0% 50%;
+  --crop: 75% 34%;
+}
+.cxSheet [data-cover='challenge'] {
+  --cover: var(--cx-station);
+  --mark: 100% 0%;
+  --crop: 69% 56%;
+}
+.cxSheet [data-cover='cabin'] {
+  --cover: var(--rr-cabin);
+  --crop: 67% 39%;
+}
+.cxSheet [data-cover='garage'] {
+  --cover: var(--rr-forge);
+  --crop: 72% 43%;
+}
+.cxSheet [data-cover='records'] {
+  --cover: var(--rr-logbook);
+  --crop: 66% 40%;
+}
+.cxSheet :is(.tiplist, .fHelp) h3[data-cover] {
+  padding: 12px 18px;
+  min-height: clamp(62px, 10.6vh, 108px);
+  margin: 2px 1px 0;
+  background:
+    linear-gradient(
+      98deg,
+      rgba(var(--paint-deep-rgb), 0.95),
+      rgba(var(--paint-base-rgb), 0.73) 25%,
+      rgba(var(--paint-light-rgb), 0.08) 62%,
+      transparent
+    ),
+    var(--cover) var(--crop) / cover no-repeat,
+    #844020;
+  border-radius: 7px 20px 7px 7px;
+  box-shadow:
+    inset 0 0 0 2px #ffcf738c,
+    0 2px #833819;
+  line-height: 1.16;
+  text-shadow: 0 2px 3px #391907;
+  color: var(--paint-milk);
+  font-size: clamp(19px, 2.8vw, 26px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.cxSheet :is(.tiplist, .fHelp) h3[data-cover]::after {
+  display: none;
+}
+@media (max-height: 420px) {
+  #veil[data-panel='help'] #sheet:has(> .guideJump) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .cxSheet .guideJump {
+    display: none;
+  }
+  .cxSheet :is(.tiplist, .fHelp) h3[data-cover] {
+    min-height: 40px;
+    padding: 7px 12px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 329px) {
+  .cxSheet .guideJump button::before {
+    display: none;
+  }
+}

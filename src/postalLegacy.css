@@ -1,0 +1,1220 @@
+/* Old-line log, archived journey and the timed rescue. Keep the live fleet,
+   arena and station console outside the story HUD's colour scope. */
+#game.rail,
+#veil.rail:is(
+    [data-panel='log'],
+    [data-panel='help'],
+    [data-panel='import'],
+    [data-panel='new'],
+    [data-panel='pause'],
+    [data-panel='confirm'],
+    [data-panel='choice'],
+    [data-panel='sprint'],
+    [data-panel='rushOver'],
+    [data-panel='over'],
+    [data-panel='error']
+  ),
+#portraitGallery,
+#album {
+  color-scheme: light;
+  --cx-paper: var(--post-paper);
+  --accent: var(--post-verm);
+  --edge: var(--post-edge);
+  --rail-key: linear-gradient(155deg, var(--paint-paper), var(--paint-milk) 60%, var(--paint-wash));
+  --rail-frame:
+    inset 0 0 0 2px var(--paint-glow), inset 0 0 0 3px #c4854c, 0 0 0 2px #642e19, 0 12px 40px #36170991;
+  --rail-night: radial-gradient(
+    ellipse,
+    rgba(var(--paint-deep-rgb), 0.35),
+    rgba(var(--paint-deep-rgb), 0.74)
+  );
+  --rail-light: var(--paint-paper);
+  --rail-edge: #99522b;
+  --rail-focus: var(--paint-action);
+  --rail-shadow: inset 0 1px var(--paint-paper), 0 2px #773618, 0 4px 6px #49210947;
+}
+
+/* The ledger owns its two columns. The earlier landscape layout divided
+   them again, pushing both game links underneath the tickets. */
+#veil[data-panel='log'] #sheet {
+  display: block;
+}
+#veil[data-panel='log'] #sheet .collection {
+  grid-column: auto !important;
+  grid-row: auto;
+}
+#veil[data-panel='log'] #sheet .cxLedger > section {
+  gap: var(--cx-gap);
+}
+#veil[data-panel='log'] #sheet .markRow {
+  gap: clamp(3px, 0.6vw, 8px);
+}
+#veil[data-panel='log'] #sheet .markRow button {
+  height: auto;
+  min-height: 50px;
+  font-weight: 700;
+  white-space: nowrap;
+  background-image: linear-gradient(90deg, #bb642421 0 3px, transparent 3px);
+}
+#veil[data-panel='log'] #sheet .markRow button.earned {
+  background: var(--post-gold);
+  border-style: solid;
+  color: var(--paint-ink);
+}
+#veil[data-panel='log'] #sheet .markRow button[aria-pressed='true'] {
+  background: var(--post-action);
+  color: var(--rail-light);
+  border: 1px solid var(--paint-dark);
+}
+#veil[data-panel='log'] #sheet .markRow button svg {
+  opacity: 1;
+}
+#veil[data-panel='log'] #sheet .dialogRow [data-ui='start-rail'] {
+  background: var(--post-action);
+  color: var(--rail-light);
+  border-color: var(--paint-action);
+  box-shadow: var(--post-brass);
+}
+#veil[data-panel='log'] #sheet .dialogRow [data-ui='sprint'] {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  border-color: #b86023;
+  box-shadow: var(--post-brass);
+}
+#veil[data-panel='log'] #sheet .result > div {
+  color: var(--post-link);
+}
+#veil[data-panel='log'] #sheet .savedRun {
+  margin: 0;
+  padding: 10px;
+}
+#veil[data-panel='log'] #sheet .stamp {
+  flex-wrap: wrap;
+}
+#veil[data-panel='log'] #sheet .stamp time {
+  white-space: nowrap;
+}
+#veil[data-panel='log'] #sheet .dialogBtns {
+  border-top: 1px dashed var(--post-edge);
+  padding-top: 8px;
+}
+@media (max-height: 470px) {
+  #veil[data-panel='log'] #sheet .cxHero {
+    min-height: 82px;
+    gap: 2px;
+    padding-block: 6px;
+  }
+  #veil[data-panel='log'] #sheet .collection {
+    gap: 5px;
+  }
+  #veil[data-panel='log'] #sheet .markRow button {
+    min-height: 43px;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  #veil[data-panel='log'] #sheet .copy {
+    font-size: 13px;
+  }
+}
+#veil[data-panel='help'] #sheet .tiplist {
+  border-block-color: var(--post-edge);
+}
+#veil[data-panel='help'] #sheet .tiplist article i {
+  min-width: 26px;
+  text-align: center;
+  background: var(--post-gold);
+  color: #752608;
+  border: 1px solid #c8772e;
+  border-radius: 50%;
+  padding: 0;
+  box-shadow: inset 0 0 0 2px var(--paint-milk);
+}
+#veil[data-panel='help'] #sheet .tiplist h3::after {
+  border: 0;
+  height: 3px;
+  background: var(--post-rail);
+}
+#veil.rail:is([data-panel='pause'], [data-panel='confirm'], [data-panel='new'], [data-panel='import'])
+  #sheet
+  h2,
+#veil[data-panel='help'] #sheet h2 {
+  color: var(--paint-dark);
+  text-shadow: 0 1px var(--paint-paper);
+}
+#veil.rail:is(
+    [data-panel='pause'],
+    [data-panel='confirm'],
+    [data-panel='new'],
+    [data-panel='import'],
+    [data-panel='help']
+  )
+  #sheet
+  .primary {
+  clip-path: none;
+  box-shadow: var(--post-brass);
+  border-color: #ad581f;
+}
+
+/* Paper dispatch slips and awards. */
+#veil.rail:is(
+    [data-panel='choice'],
+    [data-panel='sprint'],
+    [data-panel='rushOver'],
+    [data-panel='over'],
+    [data-panel='error']
+  ),
+#game.rail .rpBackdrop,
+#portraitGallery::backdrop,
+#album::backdrop {
+  background: var(--rail-night, #391906b8);
+}
+#veil.rail:not(.cxSheet):is(
+    [data-panel='choice'],
+    [data-panel='sprint'],
+    [data-panel='rushOver'],
+    [data-panel='over'],
+    [data-panel='error']
+  )
+  #sheet,
+#game.rail #railPanel .rpSheet,
+#portraitGallery,
+#album {
+  background:
+    var(--post-rail) center top / 100% 7px no-repeat,
+    var(--post-paper);
+  color: var(--post-ink);
+  border-color: var(--rail-edge);
+  border-radius: 14px;
+  box-shadow: var(--rail-frame);
+  scrollbar-color: #ae6940 transparent;
+}
+#veil.rail:is(
+    [data-panel='choice'],
+    [data-panel='sprint'],
+    [data-panel='rushOver'],
+    [data-panel='over'],
+    [data-panel='error']
+  )
+  #sheet::before {
+  display: none;
+}
+#veil.rail:is(
+    [data-panel='choice'],
+    [data-panel='sprint'],
+    [data-panel='rushOver'],
+    [data-panel='over'],
+    [data-panel='error']
+  )
+  .eyebrow,
+#game.rail #railPanel .rpSheet header small {
+  color: var(--post-link);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+#veil.rail:is(
+    [data-panel='choice'],
+    [data-panel='sprint'],
+    [data-panel='rushOver'],
+    [data-panel='over'],
+    [data-panel='error']
+  )
+  h2,
+#game.rail .rpSheet h2 {
+  color: var(--paint-dark);
+  text-shadow: 0 1px var(--paint-paper);
+}
+#veil.rail #sheet :is(.rushDesc, .rushInstructions p, .rushResult span, .option span),
+#veil.rail:is([data-panel='over'], [data-panel='rushOver'], [data-panel='error']) .copy {
+  color: var(--paint-ink);
+}
+#veil.rail:is([data-panel='over'], [data-panel='rushOver']) #sheet .result {
+  background: rgba(var(--paint-glow-rgb), 0.529);
+  border-block: 1px dashed #ae633d94;
+}
+#veil.rail:is([data-panel='over'], [data-panel='rushOver']) .result div {
+  color: var(--post-soft);
+  font-weight: 650;
+}
+#veil.rail:is([data-panel='over'], [data-panel='rushOver']) .result b {
+  color: var(--post-link);
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  #veil.rail[data-panel='rushOver'] #sheet {
+    width: min(580px, 92vw);
+    max-width: 92vw;
+    padding-inline: 15px;
+  }
+}
+/* Stamp the train or the repair kit on the outcome slip. */
+#veil.rail:is([data-panel='over'], [data-panel='rushOver']) #sheet:not(:has(.winning))::after {
+  content: '';
+  position: absolute;
+  top: clamp(11px, 3vh, 25px);
+  right: clamp(13px, 4vh, 36px);
+  width: clamp(39px, 7.7vh, 67px);
+  aspect-ratio: 1;
+  background: var(--lt-tools) var(--result-stamp, 0% 0%) / 300% 300% no-repeat;
+  transform: rotate(6deg);
+  pointer-events: none;
+}
+#veil[data-panel='over'] #sheet:has([data-ui='retry']) {
+  --result-stamp: 50% 0%;
+}
+#veil[data-panel='over'] #sheet:has([data-ui='retry']) .result div:last-child b {
+  color: var(--post-verm);
+}
+#veil.rail[data-panel='over'] .acquired b {
+  background: var(--post-gold);
+  border-color: #c17a37;
+  color: #7d2914;
+}
+#veil.rail[data-panel='over'] #sheet .saveStatus {
+  color: var(--post-verm);
+}
+#veil.rail:is([data-panel='sprint'], [data-panel='rushOver'], [data-panel='over'], [data-panel='error'])
+  .dialogBtns
+  button,
+#game.rail .rpDone,
+#game.rail .rpBranch,
+#album button {
+  background: var(--rail-key);
+  border: 1px solid #b97438;
+  color: var(--post-ink);
+  border-radius: 10px;
+  clip-path: none;
+  box-shadow: var(--post-brass);
+  letter-spacing: 0.025em;
+}
+#veil.rail:is([data-panel='sprint'], [data-panel='rushOver'], [data-panel='over'], [data-panel='error'])
+  .dialogBtns
+  .primary,
+#game.rail .rpDone,
+#album button:first-of-type {
+  background: var(--post-gold);
+  border-color: #aa591c;
+}
+#veil.rail:is([data-panel='sprint'], [data-panel='rushOver'], [data-panel='over']) .dialogBtns .inline {
+  background: transparent;
+  border: 0;
+  color: var(--post-link);
+  box-shadow: none;
+}
+#veil.rail[data-panel='choice'] .option {
+  background: linear-gradient(95deg, var(--paint-milk) 10%, var(--paint-paper) 58%, var(--paint-paper));
+  color: var(--post-ink);
+  border-color: #bd8247;
+  border-left: 5px solid var(--paint-face);
+  border-radius: 10px;
+  box-shadow: var(--rail-shadow);
+}
+#veil.rail[data-panel='choice'] .option:nth-child(2) {
+  border-left-color: #e84b23;
+}
+#veil.rail[data-panel='choice'] .option:nth-child(3) {
+  border-left-color: #e29116;
+}
+#veil.rail[data-panel='choice'] .option :is(kbd, svg) {
+  color: var(--post-link);
+  border-color: rgba(var(--paint-action-rgb), 0.549);
+}
+#veil.rail[data-panel='choice'] .option:is(:hover, :focus-visible) {
+  background: var(--post-gold);
+}
+#veil.rail #sheet .rushCrew button {
+  border: 2px solid var(--paint-milk);
+  box-shadow:
+    0 0 0 1px #ad602c,
+    0 3px 5px #62281338;
+}
+#veil.rail .rushCrew b {
+  background: linear-gradient(transparent, rgba(var(--paint-deep-rgb), 0.87) 52%, var(--paint-deep));
+  color: var(--rail-light);
+}
+#veil.rail #sheet .rushInstructions svg {
+  color: var(--post-verm);
+}
+#veil.rail #sheet .rushBest,
+#veil.rail .rushResult b {
+  color: var(--post-link);
+}
+#veil.rail .rushResult strong {
+  background: var(--post-gold);
+  color: var(--post-verm);
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 0 0 3px var(--paint-glow),
+    inset 0 0 0 4px #b15d31,
+    0 0 0 1px #914523;
+  transform: rotate(-7deg);
+}
+
+/* Route board and enamel switches. Leave the track and camera unobstructed. */
+#game.rail {
+  --glass: var(--paint-milk);
+  --rail-lamp: linear-gradient(var(--paint-light), var(--paint-face) 62%, var(--paint-dark));
+  --rail-danger: linear-gradient(#ff9143, #ee4828 48%, #bb2914);
+  --rail-red: linear-gradient(135deg, #f3622c, #c2351a 57%, #ad1e14);
+  --rail-action: var(--paint-button);
+  --rail-matte: linear-gradient(158deg, var(--paint-paper), var(--paint-wash));
+}
+#game.rail :is(.railhp, .railRoute),
+#game.rail :is(#crewBadge, #radioBadge, #railBeacon, #raid, #distress) {
+  color: var(--post-ink);
+  border: 1px solid var(--rail-edge);
+  border-radius: 11px;
+  box-shadow:
+    var(--rail-shadow),
+    inset 0 0 0 2px #f7c4788a;
+  background: var(--post-paper);
+}
+#game.rail .railhp {
+  background:
+    var(--post-rail) 0 0 / 5px 100% no-repeat,
+    var(--post-paper);
+}
+#game.rail .portrait,
+#game.rail .hpRow strong,
+#game.rail .stores span:first-child svg,
+#game.rail .routeText b {
+  color: var(--post-verm);
+}
+#game.rail .critical #hpnum,
+#game.rail #scrap.lastTen {
+  color: #a41e0c;
+}
+#game.rail .stores span:last-child svg,
+#game.rail .railRoute #station,
+#game.rail #guardNum,
+#game.rail #crewBadge span:first-child {
+  color: var(--post-link);
+}
+#game.rail .portrait svg {
+  background: var(--lt-tools) 0 0 / 300% 300% no-repeat;
+  transform: scale(1.4);
+}
+#game.rail .portrait svg > * {
+  opacity: 0;
+}
+#game.rail .meter {
+  background: #d5aa6e;
+  box-shadow:
+    inset 0 1px 2px #703c19a8,
+    0 1px var(--paint-paper);
+  border-radius: 5px;
+}
+#game.rail #hpbar,
+#game.rail #raid.weak .meter i {
+  background: var(--rail-lamp);
+}
+#game.rail .critical #hpbar,
+#game.rail #raid .meter i {
+  background: var(--rail-danger);
+}
+#game.rail #track {
+  background: #d8a363;
+}
+#game.rail #track b {
+  background: var(--paint-milk);
+  border-color: #a4622e;
+}
+#game.rail #track .fork {
+  box-shadow:
+    0 0 0 1px var(--paint-milk),
+    0 0 0 2px #b9753c;
+}
+#game.rail #track b.reached,
+#game.rail #track i {
+  background: var(--paint-face);
+  border-color: var(--paint-action);
+}
+#game.rail #track .fork.reached {
+  background: var(--rail-danger);
+  border-color: #a83414;
+}
+#game.rail #corner .tool,
+#game.rail .cameraTools button,
+#game.rail .rpClose,
+#portraitGallery :is(.portraitClose, .portraitNav > button) {
+  border: 1px solid var(--rail-edge);
+  background: var(--rail-key);
+  color: var(--post-ink);
+  box-shadow: var(--post-brass);
+}
+#game.rail #corner .tool {
+  backdrop-filter: none;
+  border-radius: 50%;
+  color: var(--rail-light);
+  background: var(--rail-action);
+  border-color: var(--paint-action);
+}
+#game.rail #corner [data-ui='pause'],
+#game.rail .rpClose,
+#portraitGallery button.portraitClose {
+  background: var(--post-red);
+  color: var(--rail-light);
+}
+#game.rail .cameraTools button[aria-pressed='true'],
+#game.rail #radioBadge {
+  background: var(--rail-action);
+  color: var(--rail-light);
+  border-color: var(--paint-dark);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--paint-wash-rgb), 0.569),
+    0 2px #533215;
+}
+#game.rail #radioBadge b {
+  color: var(--paint-wash);
+}
+#game.rail #railBeacon {
+  color: var(--post-verm);
+  background: var(--rail-key);
+}
+#game.rail #railBeacon.loaded {
+  background: var(--rail-red);
+  color: var(--rail-light);
+}
+#game.rail #crewBadge kbd,
+#game.rail .action kbd,
+#game.rail #railBeacon kbd {
+  color: inherit;
+  border-color: #99531f77;
+  background: rgba(var(--paint-paper-rgb), 0.259);
+}
+#game.rail #stationDock > *,
+#game.rail .action,
+#game.rail [data-act='auto']:not(.active) {
+  background: var(--rail-key);
+  color: var(--post-ink);
+  border: 1px solid var(--rail-edge);
+  border-radius: 10px;
+  box-shadow: var(--rail-shadow);
+  text-shadow: none;
+}
+#game.rail .action small {
+  color: var(--post-verm);
+}
+#game.rail #stationDock .stationGarage small,
+#game.rail #stationDock .stationReady {
+  color: var(--post-link);
+}
+#game.rail #stationDock .stationReady {
+  background: var(--paint-card);
+  border-color: var(--paint-light);
+}
+#game.rail #stationDock [data-act='gather'],
+#game.rail [data-act='auto'].active,
+#game.rail .rpBranch {
+  background: var(--rail-action);
+  border-color: var(--paint-dark);
+  color: var(--rail-light);
+  box-shadow:
+    inset 0 0 0 1px #ead587a1,
+    0 2px var(--paint-base),
+    0 4px 6px #3e200951;
+}
+#game.rail #shop [data-act='depart'] {
+  background: var(--rail-red);
+  color: var(--rail-light);
+  border-color: #942a12;
+  box-shadow: var(--post-brass);
+  text-shadow: 0 1px #80210f;
+}
+#game.rail .action:is([data-act='depart'], .active) kbd {
+  background: #52170233;
+  border-color: rgba(var(--paint-glow-rgb), 0.569);
+}
+#game.rail #shop button.action:disabled,
+#game.rail #hud button.cmAssist.used {
+  opacity: 1;
+  filter: none;
+  color: var(--paint-soft);
+  background: var(--rail-matte);
+  border-color: #96623c;
+  box-shadow: inset 0 1px 4px #95602f78;
+}
+#game.rail #shop button.action:disabled small {
+  color: inherit;
+}
+#game.rail #shop button.action:disabled > svg {
+  opacity: 0.65;
+}
+#game.rail #fight [data-act='turbo'].active {
+  background: var(--post-gold);
+}
+#game.rail #fight .action {
+  isolation: isolate;
+}
+#game.rail #fight .action.cooling .cool {
+  background:
+    repeating-linear-gradient(-55deg, rgba(var(--paint-face-rgb), 0.12) 0 4px, transparent 4px 9px),
+    rgba(var(--paint-stripe-rgb), 0.72);
+  border-top: 2px solid var(--paint-face);
+  z-index: -1;
+}
+#game.rail #fight .action.cooling em {
+  color: var(--paint-dark);
+  font-size: 12px;
+  bottom: 1px;
+  right: 4px;
+}
+#game.rail #fight [data-act='arc'] {
+  --arc: var(--post-link);
+  box-shadow: var(--rail-shadow);
+  border-color: var(--rail-edge);
+}
+#game.rail #fight [data-act='arc'] .cool {
+  background: linear-gradient(
+    165deg,
+    rgba(var(--paint-glow-rgb), 0.502),
+    rgba(var(--paint-stripe-rgb), 0.612)
+  );
+}
+#game.rail #fight [data-act='arc'].charged {
+  --arc: #96230d;
+  color: var(--paint-ink);
+  background: var(--post-gold);
+  box-shadow:
+    var(--post-brass),
+    0 0 14px #ffc43bcc;
+}
+#game.rail #fight [data-act='arc'].charged .cool {
+  background: none;
+}
+#game.rail #fight [data-act='arc'].charged kbd {
+  border-color: #a45c2a8f;
+}
+#game.rail .reward {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  border-color: var(--paint-soft);
+  box-shadow: var(--post-brass);
+  border-radius: 8px;
+}
+#game.rail .reward.rescue {
+  background: var(--rail-action);
+  color: var(--rail-light);
+  border-color: var(--paint-dark);
+}
+#game.rail .reward:not(.shifted)::after {
+  border-top-color: var(--paint-wash);
+}
+#game.rail .reward.shifted::after {
+  background: var(--paint-wash);
+  box-shadow: 0 0 2px 1px #693516;
+}
+#game.rail #raid {
+  color: var(--post-verm);
+  font-weight: 800;
+}
+#game.rail #raid.weak {
+  color: var(--post-link);
+  border-color: var(--paint-action);
+}
+#game.rail #notice,
+#game.rail #cross.locked::before {
+  background: var(--rail-action);
+  border: 1px solid var(--paint-wash);
+  color: var(--rail-light);
+  box-shadow: 0 2px 6px #55260966;
+  text-shadow: none;
+  border-radius: 8px;
+}
+#game.rail #notice {
+  padding-block: 5px;
+}
+#game.rail #objective,
+#game.rail:has(#stationDock:not([hidden])) #objective {
+  background: linear-gradient(110deg, rgba(var(--paint-base-rgb), 0.94), rgba(var(--paint-deep-rgb), 0.95));
+  border: 1px solid #f4c978cc;
+  border-radius: 100px;
+  color: var(--paint-milk);
+  padding: 4px 15px;
+  text-shadow: none;
+  font-size: clamp(11px, 2.9vw, 14px);
+  max-width: 96vw;
+  width: max-content;
+  white-space: normal;
+}
+#game.rail #railAlert,
+#game.rail .warning {
+  background: var(--rail-red);
+  color: var(--rail-light);
+  border-color: #ffce62;
+  box-shadow: 0 2px 6px #5d1b1463;
+  text-shadow: 0 1px #821f10;
+}
+#game.rail .enemyhp {
+  background: #55210e;
+  box-shadow: 0 0 0 1px rgba(var(--paint-milk-rgb), 0.522);
+}
+#game.rail .enemyhp:not(.frost) i {
+  background: #ff6440;
+}
+#game.rail .enemyhp.frost i {
+  background: var(--paint-stripe);
+}
+
+/* Job badges, route stops and the contact book. The simulation writes
+   bright role colours inline for its old dark glass, so remap text only. */
+#game.rail .rpSheet {
+  touch-action: pan-y;
+  padding-top: clamp(11px, 3.2vh, 23px);
+}
+#game.rail .rpSheet header {
+  gap: 4px;
+}
+#game.rail .rpSheet :is(.rpTip, .rpSummary, .rpMods span, .rpRoles span, .rpCrewName kbd) {
+  color: var(--post-soft);
+  border-color: var(--post-edge);
+}
+#game.rail .rpRoles div,
+#game.rail .rpStatus,
+#game.rail .radioFiles article {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--paint-paper-rgb), 0.851),
+    rgba(var(--paint-glow-rgb), 0.671)
+  );
+  color: var(--post-ink);
+  border: 1px solid #b770385e;
+  border-radius: 8px;
+  box-shadow: inset 0 1px var(--paint-paper);
+}
+#game.rail :is(.rpRoles div, #crewStats strong, .rpCrewName) {
+  color: var(--job-ink, var(--post-ink)) !important;
+}
+#game.rail :is(.rpRoles div, #crewStats strong):first-child,
+#game.rail .rpRoster > div:has(button:nth-child(2)[aria-pressed='true']) .rpCrewName {
+  --job-ink: #a42512;
+}
+#game.rail :is(.rpRoles div, #crewStats strong):nth-child(2),
+#game.rail .rpRoster > div:has(button:nth-child(3)[aria-pressed='true']) .rpCrewName {
+  --job-ink: var(--post-link);
+}
+#game.rail .rpRoster button {
+  background: rgba(var(--paint-paper-rgb), 0.741);
+  border-color: #965b299e;
+  color: var(--post-soft);
+  border-radius: 7px;
+}
+#game.rail .rpRoster button[aria-pressed='true'] {
+  color: var(--post-ink);
+  background: var(--post-gold);
+  border-color: var(--paint-soft);
+  box-shadow: inset 0 1px var(--paint-milk);
+}
+#game.rail .rpRoster button:nth-child(2)[aria-pressed='true'] {
+  color: var(--rail-light);
+  background: var(--rail-red);
+}
+#game.rail .rpRoster button:nth-child(3)[aria-pressed='true'] {
+  background: var(--rail-action);
+  color: var(--rail-light);
+  border-color: var(--paint-action);
+}
+#game.rail .rpPath::before {
+  background: #a35928;
+}
+#game.rail .rpPath div {
+  color: var(--post-soft);
+}
+#game.rail .rpPath span {
+  background: var(--paint-paper);
+}
+#game.rail .rpPath small {
+  font-weight: 700;
+}
+#game.rail .rpPath .done {
+  color: var(--post-link);
+}
+#game.rail .rpPath .done span {
+  color: var(--rail-light);
+  background: var(--rail-action);
+}
+#game.rail .rpPath .now span {
+  color: var(--rail-light);
+  background: var(--rail-red);
+  box-shadow: 0 0 0 2px #febd47;
+}
+#game.rail .rpStatus {
+  border-left: 4px solid var(--paint-face);
+}
+#game.rail .rpStatus ~ .rpStatus {
+  border-left-color: #df5228;
+}
+#game.rail .radioArt :is(small, .zoomHint) {
+  color: var(--rail-light);
+  background: rgba(var(--paint-base-rgb), 0.94);
+}
+#game.rail .radioArt:hover .zoomHint {
+  background: var(--rail-action);
+}
+#game.rail .radioBio :is(p, .radioName) {
+  color: var(--post-soft);
+}
+#game.rail .radioBio .radioName b {
+  color: var(--post-ink);
+}
+#game.rail .radioName strong,
+#game.rail .radioDevice {
+  color: var(--post-verm);
+}
+#game.rail .radioHint,
+#game.rail .rescued .radioName strong {
+  color: var(--post-link);
+  font-weight: 700;
+}
+#game.rail .radioFiles .rescued {
+  border-color: var(--paint-light);
+}
+#game.rail .missed .radioArt,
+#game.rail #distress[data-phase='lost'] .radioFace {
+  filter: none;
+}
+
+/* Matching an incoming signal always depends on the green zone. Preserve
+   the moving needle, the timing band's width and the full button hit area. */
+#game.rail #distress .radioFace {
+  border-color: #b2692e;
+  background-color: var(--paint-wash);
+}
+#game.rail #distress :is(.signalMeta b, #signalTime) {
+  color: var(--post-verm);
+}
+#game.rail #signalLine {
+  color: var(--post-soft);
+}
+#game.rail #distress .signalAction {
+  background: var(--paint-glow);
+  color: var(--paint-soft);
+  border-color: #ba7431;
+}
+#game.rail #distress[data-phase='aim'] .signalAction {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+}
+#game.rail #distress.ready,
+#game.rail #distress[data-phase='aboard'] {
+  border-color: #007e48;
+  box-shadow:
+    0 0 0 2px #cbffbc,
+    0 2px 6px #00351980;
+}
+#game.rail #distress.ready #signalLine,
+#game.rail #distress[data-phase='aboard'] #signalLine {
+  color: #00633b;
+  font-weight: 800;
+}
+#game.rail #distress.ready .signalAction,
+#game.rail #distress[data-phase='aboard'] .signalAction {
+  background: linear-gradient(145deg, #078449, #00613a);
+  color: white;
+  border-color: #00572f;
+  box-shadow: inset 0 1px #b8ffb6;
+}
+#game.rail #distress.urgent #signalTime,
+#game.rail #distress.early #signalLine {
+  color: #ac1e12;
+  font-weight: 800;
+}
+#game.rail #distress.early .signalAction,
+#game.rail #distress[data-phase='lost'] .signalAction {
+  color: var(--paint-paper);
+  background: var(--rail-red);
+  border-color: #902714;
+}
+#game.rail #signalGauge {
+  background: repeating-linear-gradient(90deg, #9050185c 0 2px, transparent 2px 10%), #f1c981;
+  box-shadow: 0 0 0 1px #ae602a;
+}
+#game.rail #signalGauge i {
+  border-color: #006e45;
+  background: repeating-linear-gradient(125deg, #beffb847 0 4px, transparent 4px 8px), #079458;
+}
+#game.rail #signalGauge b {
+  background: #fc4213;
+  box-shadow:
+    0 0 0 1px #832600,
+    0 0 0 2px var(--paint-milk);
+}
+#game.rail #signalGauge b::before {
+  border-top-color: #be2811;
+}
+
+/* Framed portraits and the reunion print. */
+#portraitGallery .portraitPrint {
+  background:
+    radial-gradient(rgba(var(--paint-milk-rgb), 0.6) 1px, transparent 1.5px) 0 0 / 14px 14px,
+    linear-gradient(155deg, var(--paint-glow), #f8c06d);
+}
+#portraitGallery section {
+  background: var(--post-rail) center top / 100% 6px no-repeat;
+  box-shadow: none;
+}
+#portraitGallery .portraitData :is(small, h2 b),
+#portraitGallery .portraitInfo b {
+  color: var(--post-link);
+}
+#portraitGallery :is(.portraitQuote, .portraitInfo) {
+  color: var(--post-ink);
+}
+#portraitGallery .portraitInfo {
+  background: rgba(var(--paint-wash-rgb), 0.45);
+  border: 1px solid #c6915178;
+}
+#portraitGallery :is(.portraitStage, .portraitData h2) {
+  color: var(--post-verm);
+}
+#portraitGallery .portraitNav div button {
+  opacity: 0.85;
+  border-color: #a75b31;
+}
+#portraitGallery .portraitNav div button[aria-pressed='true'] {
+  opacity: 1;
+  border-color: var(--paint-paper);
+  box-shadow: 0 0 0 3px var(--paint-face);
+}
+#veil.rail .photoButton span,
+#veil[data-panel='log'] #sheet .collection:has(#markHint) .photoButton span {
+  background: var(--post-action);
+  border-color: var(--paint-action);
+  color: var(--rail-light);
+}
+#album img {
+  border-bottom: 3px solid #dc8d35;
+}
+#album b {
+  color: var(--post-verm);
+}
+#album button {
+  white-space: nowrap;
+}
+@media (min-width: 880px) and (min-height: 540px) {
+  /* Center the print by layout. Translating it by half its height
+     leaves its untransformed box below the bottom of the dialog. */
+  #veil.rail #sheet .photoButton.winning {
+    inset-block: 0;
+    height: max-content;
+    margin-block: auto;
+    transform: rotate(-2deg);
+  }
+  #veil.rail #sheet .photoButton.winning:hover {
+    transform: rotate(0);
+  }
+  #veil.rail .photoButton.winning span {
+    background: transparent;
+    color: var(--post-link);
+  }
+}
+@media (max-height: 495px) {
+  #game.rail .rpSheet {
+    padding-top: 10px;
+    padding-bottom: 9px;
+  }
+  #game.rail .rpRoster button {
+    min-height: 34px;
+  }
+}
+@media (max-height: 375px) {
+  #game.rail .rpRoster button {
+    min-height: 31px;
+  }
+  #game.rail .rpSheet:has(.radioFiles) .radioArt {
+    height: clamp(68px, calc(100dvh - 234px), 124px);
+  }
+}
+
+/* Passenger assistance in story mode only. */
+#game.rail #hud button.cmAssist {
+  --beam: #f7c745;
+  color: var(--post-ink);
+  background: var(--rail-key);
+  border-color: var(--rail-edge);
+  box-shadow: var(--rail-shadow);
+}
+#game.rail #hud button.cmAssist:enabled {
+  color: var(--rail-light);
+  background: var(--rail-action);
+  box-shadow: var(--post-brass);
+}
+#game.rail #hud .cmAssist kbd {
+  background: var(--post-gold);
+  color: var(--post-ink);
+  border-color: var(--paint-soft);
+}
+#game.rail #hud .cmCut::before {
+  background:
+    repeating-linear-gradient(114deg, rgba(var(--paint-paper-rgb), 0.067) 0 3px, transparent 3px 25px),
+    linear-gradient(105deg, #f9c852 0%, var(--paint-face) 29%, var(--paint-action) 76%, transparent);
+  border-color: var(--paint-wash);
+}
+#game.rail .cmCut small {
+  color: var(--paint-glow);
+  text-shadow: 0 1px var(--paint-dark);
+}
+#game.rail .cmCut b {
+  text-shadow: 0 2px 2px var(--paint-dark);
+}
+#veil.rail .dialogBtns button:focus-visible,
+#game.rail button:focus-visible,
+#veil.rail :is(.option, .rushCrew button, .photoButton, .cxLedger button):focus-visible,
+#portraitGallery button:focus-visible,
+#album button:focus-visible {
+  outline: 2px solid var(--paint-glow);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--rail-focus);
+}
+@media (hover: hover) {
+  #game.rail
+    :is(.action, .tool, #stationDock button, .rpSheet button, .reward, .cameraTools button):enabled:hover,
+  #portraitGallery button:hover,
+  #album button:hover {
+    border-color: #e46023;
+    box-shadow:
+      inset 0 0 0 2px var(--paint-wash),
+      0 3px #a8421f;
+  }
+}
+
+/* On narrow phones the three camera buttons expand into the usual toast slot. */
+@media (max-width: 680px) and (min-height: 521px) {
+  #game.rail.freeCamera #notice {
+    top: max(228px, calc(22% + 56px));
+  }
+}
+
+/* Keep the approach and the boss reticle clear of the phone controls. */
+@media (max-height: 425px) and (orientation: landscape) {
+  #game.rail #fight .action {
+    flex-direction: row;
+    min-height: 46px;
+    padding-block: 3px;
+    gap: 5px;
+  }
+  #game.rail #fight .action.cooling em {
+    font-size: 11px;
+  }
+  #game.rail #fight .action.cooling {
+    padding-bottom: 10px;
+  }
+  #game.rail #fight .action small {
+    margin-top: 0;
+  }
+  #game.rail #objective,
+  #game.rail #railAlert {
+    bottom: calc(var(--story-base) + 55px);
+    font-size: 12px;
+  }
+  #game.rail:has(#fight:not([hidden])) .cameraTools {
+    top: calc(var(--safe) + 58px);
+  }
+  #game.rail:has(#fight:not([hidden])):has(#distress:not([hidden])) .cameraTools {
+    top: calc(var(--safe) + 78px);
+  }
+}
+@media (min-width: 540px) and (max-width: 680px) and (max-height: 425px) {
+  #game.rail .railRoute.readOnly,
+  #game.rail #raid {
+    top: var(--safe);
+    left: calc(var(--safe) + 218px);
+    right: calc(var(--safe) + 145px);
+    width: auto;
+    transform: none;
+  }
+}
+@media (max-width: 680px) and (max-height: 319px) {
+  #game.rail #fight .action b {
+    font-size: 11px;
+  }
+}
+@media (min-width: 800px) and (max-width: 1220px) {
+  #game.rail.freeCamera .cameraTools button {
+    width: 42px;
+    min-width: 42px;
+    padding: 4px;
+  }
+  #game.rail.freeCamera .cameraTools button span {
+    display: none;
+  }
+}
+@media (min-width: 470px) and (max-height: 470px) {
+  #veil[data-panel='import'] #sheet .dialogBtns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #veil[data-panel='import'] #sheet .savedRun {
+    margin-block: 8px;
+    padding: 8px;
+  }
+  #veil[data-panel='import'] #sheet .savedRun strong {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+}
+
+/* Place the playable links before long save records on short phones. */
+@media (max-height: 685px) and (max-width: 920px) {
+  #veil[data-panel='log'] #sheet .cxLedger .dialogRow:has([data-ui='start-rail']) {
+    grid-row: 1;
+  }
+}
+/* Short screens still show every choice and the return button. */
+@media (max-height: 495px) {
+  #veil[data-panel='choice'] #sheet {
+    padding: 13px 14px;
+    max-width: min(710px, 100%);
+  }
+  #veil[data-panel='choice'] #sheet h2 {
+    margin-block: 1px 5px;
+    font-size: 20px;
+  }
+  #veil[data-panel='choice'] #sheet .choices {
+    margin-top: 7px;
+  }
+  #veil[data-panel='choice'] #sheet .option {
+    padding-block: 6px;
+  }
+  #veil[data-panel='log'] #sheet .saveStatus {
+    margin-block: 4px;
+  }
+  #game.rail .rpSheet:has(.rpPath) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+  #game.rail .rpSheet .rpPath {
+    grid-row: 2 / span 3;
+  }
+  #game.rail .rpSheet .rpMods {
+    grid-column: 2;
+  }
+  #game.rail .rpSheet .rpBranch {
+    grid-column: 1;
+  }
+  #game.rail .rpSheet .rpBranch + .rpDone {
+    grid-column: 2;
+  }
+}
+@media (max-height: 720px) and (min-height: 496px) {
+  #game.rail .rpSheet:has(.rpPath) .rpMods {
+    gap: 4px;
+    margin-top: 7px;
+  }
+  #game.rail .rpSheet:has(.rpPath) .rpTip {
+    margin-block: 5px;
+  }
+  #game.rail .rpSheet:has(.rpPath) .rpStatus {
+    padding-block: 6px;
+  }
+  #game.rail .rpSheet:has(.rpPath) header > div {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  #game.rail .rpSheet:has(.rpPath) h2 {
+    order: -1;
+  }
+  #game.rail .rpSheet .rpBranch,
+  #game.rail .rpSheet .rpBranch + .rpDone {
+    display: inline-flex;
+    width: 48%;
+    margin-bottom: 0;
+  }
+  #game.rail .rpSheet .rpBranch {
+    margin-right: 1%;
+  }
+}
+@media (max-width: 350px) and (min-height: 496px) {
+  #game.rail .rpSheet:has(.rpPath) .rpMods div {
+    gap: 4px;
+    font-size: 11px;
+  }
+  #game.rail .rpSheet:has(.rpPath) .rpMods b {
+    min-width: 69px;
+  }
+  #game.rail .rpSheet:has(.rpPath) .rpPath {
+    gap: 3px;
+    margin-block: 6px;
+  }
+}
+
+/* The old line carries the same painted controls as the live train. */
+#game.rail [data-act='gun'] {
+  --pin: 0% 0%;
+}
+#game.rail [data-act='fix'] {
+  --pin: 50% 0%;
+}
+#game.rail :is([data-act='arc'], [data-act='up']) {
+  --pin: 100% 0%;
+}
+#game.rail [data-act='auto'] {
+  --pin: 0% 50%;
+}
+#game.rail [data-act='turbo'] {
+  --pin: 100% 50%;
+}
+#game.rail [data-ui='camera'] {
+  --pin: 0% 100%;
+}
+#game.rail [data-ui='sail'] {
+  --pin: 50% 100%;
+}
+#game.rail :is([data-act='gather'], .reward:not(.rescue)) {
+  --pin: 100% 100%;
+}
+#game.rail [data-ui='workshop'] {
+  --pin: 50% 0%;
+  --pin-sheet: var(--lt-tools);
+}
+#game.rail [data-act='depart'] {
+  --pin: 0% 0%;
+  --pin-sheet: var(--lt-tools);
+}
+#game.rail
+  :is(
+    .action:not([data-act='ice'], [data-act='shock']),
+    #stationDock button,
+    .reward:not(.rescue),
+    [data-ui='camera']
+  )
+  > svg {
+  background: var(--pin-sheet, var(--lt-battle)) var(--pin) / 300% 300% no-repeat;
+  height: auto;
+  aspect-ratio: 1;
+  transform: scale(1.15);
+}
+#game.rail
+  :is(
+    .action:not([data-act='ice'], [data-act='shock']),
+    #stationDock button,
+    .reward:not(.rescue),
+    [data-ui='camera']
+  )
+  > svg
+  > * {
+  opacity: 0;
+}
+#game.rail .action[data-act='ice'] > svg {
+  background: var(--rail-action);
+  border-radius: 50%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: scale(1.05);
+}
+@media (min-width: 525px) and (max-width: 655px) and (max-height: 465px) {
+  #veil[data-panel='over'] #sheet .dialogBtns:has([data-ui='relief']) button {
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+}
+
+/* In short landscape the first moving crate passes just under the call
+   window. Place its button below the anchor for the duration of the call. */
+@media (orientation: landscape) and (max-height: 425px) {
+  #game.rail:has(#distress:not([hidden])) .reward.railCrate {
+    translate: 0 29px;
+  }
+  #game.rail:has(#distress:not([hidden])) .reward.railCrate::after {
+    display: none;
+  }
+}

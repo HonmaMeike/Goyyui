@@ -162,7 +162,7 @@ try {
   await assertOffer('车内福利')
   await snap('cabin')
   await cmd('toGarage')
-  await cmd('car', 'engine')
+  await cmd('car', 'guard')
   await cmd('gun', 0)
   await cmd('supply', 'workshop')
   await assertOffer('工坊急件')

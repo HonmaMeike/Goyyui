@@ -476,9 +476,9 @@ test('invalid automation data fails closed including unknown settings, malformed
     (o) => (o.away.stars = 0.25),
     (o) => (o.loss.stage = 0),
     (o) => (o.loss.timeout = 0),
-    (o) => (o.loss.count = 100),
+    (o) => (o.loss.count = 257),
     (o) => (o.loss.air = o.loss.damage + 1),
-    (o) => (o.loss.defeated = 40),
+    (o) => (o.loss.defeated = o.loss.count + 1),
   ]) {
     const file = JSON.parse(serialized)
     alter(file.run.data.pilot)

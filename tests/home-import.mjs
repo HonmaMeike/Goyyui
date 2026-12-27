@@ -1,3 +1,4 @@
+import { expanded } from './catalog-fixture.mjs'
 // Load a real 0.9 file over a progressed train. The review dialog and
 // rejection paths must not mutate either file. Then restore the current save.
 import assert from 'node:assert/strict'
@@ -75,7 +76,7 @@ try {
   await send(raw)
   await wait('s.dialog==="import"')
   const migrated = await confirm()
-  assert.equal(migrated.format, 12)
+  assert.equal(migrated.format, 13)
   assert.deepEqual(migrated.home, homeDefaults())
   // Importing into an active train starts its next free leg. All old rail
   // records, the previous station, and the seed must remain unchanged.
@@ -84,8 +85,21 @@ try {
     ...legacy.network,
     plan: { path: [1, 0], index: 1, pick: -2, crew: true, risk: false, loop: false },
   })
-  for (const key of ['cars', 'copies', 'visits', 'mail', 'gear', 'hunt', 'engineering', 'lab', 'plans'])
-    assert.deepEqual(migrated[key], legacy[key], key)
+  const expected = expanded(legacy)
+  for (const key of [
+    'cars',
+    'copies',
+    'visits',
+    'mail',
+    'gear',
+    'hunt',
+    'engineering',
+    'lab',
+    'plans',
+    'reserve',
+    'vouchers',
+  ])
+    assert.deepEqual(migrated[key], expected[key], key)
   await cmd('settings')
   await send(backup)
   await wait('s.dialog==="import"')

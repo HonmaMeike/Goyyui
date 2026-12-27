@@ -1,3 +1,4 @@
+import { toggleStep } from './cataclysm/duty.js'
 import { fieldReport, upgradeList, autoOptions, preferenceCommands } from './cataclysm/preferences.js'
 import { icon } from './icons.js'
 import { passengers } from './fleetCast.js'
@@ -39,7 +40,6 @@ function selectRow(o, k, title, options, aside = '') {
 function tactics(o) {
   return `${light(o, 'team', '自动换队', 'formation', '开战前先试打。当前队打不过，才换能赢的编组。')}
  ${light(o, 'pulse', '自动主炮', 'pulse', '清理聚集的敌人，首领蓄力时优先打断。')}
- ${selectRow(o, 'repair', '紧急抢修', ['关闭', '40%', '60%', '75%'], '耐久降至此值时触发')}
  ${light(o, 'retry', '整备后再战', 'reset', '推进失败后先退回巡航，连胜 3 场再挑战前线。')}
  ${light(o, 'offline', '离线作战', 'moon', '每 5 分钟结算 1 场，单次最多 12 小时。未满 5 分钟的时间可累积。')}
  <p class="pNote">换队保留你的三套编组，可在「编组」撤回。自动升级与外勤需在「整备」单独开启。</p>`
@@ -52,9 +52,9 @@ function supply(s) {
   const budget = buy && (buy.parts || s.coins >= required)
   const custom = !!s.tempest.order.length
   const target = buy && purchaseTitle(buy)
-  return `${selectRow(custom ? { ...o, priority: '' } : o, 'priority', '自动升级', labels, '每胜一场最多升级一次')}
+  return `<div class="pGroups"><section>${selectRow(custom ? { ...o, priority: '' } : o, 'priority', '自动升级', labels, '每胜一场最多升级一次')}
  ${upgradeList(s)}
- ${selectRow(o, 'reserve', '保留铆币', reserves.map(reserveTitle), '持有 ' + compact(s.coins))}
+ </section><section>${selectRow(o, 'reserve', '保留铆币', reserves.map(reserveTitle), '持有 ' + compact(s.coins))}
  <div class="pBudget">${
    buy
      ? `<b>${budget ? (buy.traction ? '先补动力' : '下次升级') : '暂缓升级'} · ${target}</b> ${buy.parts ? buy.parts + ' 张同名卡' : currency('coins', buy.price)}
@@ -69,7 +69,7 @@ function supply(s) {
  <p class="pNote">${custom ? '只执行已选项目，不抽卡。' : o.priority === 'guard' ? '只升铁壁战车上已装炮的炮位，动力不足先升车头。' : o.priority === 'even' ? '均衡升级车头和已装炮的炮位。' : o.priority === 'engine' ? '只升级车头，提高全列伤害、车厢星级与炮位等级上限。' : o.priority === 'gun' ? '优先强化全列已装炮的炮位，动力不足先升车头。' : '自动升级只花铆币，不会抽卡或升星。'}${typeof o.reserve === 'string' ? '每次结算以升级前余额为准，至少留下 ' + o.reserve + '。' : '不会花掉保留的铆币。'}${s.tempest.order.includes('star') ? '你已允许消耗同名卡，请留意顺序。' : '同名卡留给你手动升星。'}</p>
  ${selectRow(o, 'jobs', '自动外勤', ['关闭', '1 人', '2 人', '3 人'], '在途 ' + s.trips.length + ' / 3')}
  <p class="pNote">自动接站，优先派还没写过信的待命乘客。跳过在岗、做客、已存编组与撤回编组的成员。减少人数不会召回在途乘客。</p>
- ${light(o, 'eco', '省电模式', 'lamp', '远征画面最高 30 帧，降低渲染分辨率和阴影。独立生效，不改变战斗速度。')}`
+ ${light(o, 'eco', '省电模式', 'lamp', '远征画面最高 30 帧，降低渲染分辨率和阴影。独立生效，不改变战斗速度。')}</section></div>`
 }
 
 function counters(r) {
@@ -102,7 +102,7 @@ export function lossTip(l) {
   return ['近敌包围', '升级铁壁战车，提升全列耐久。火箭适合清理成群近敌。']
 }
 
-function analysis(l) {
+function analysis(l, station) {
   if (!l) return `<p class="pNote">暂无失利记录。挑战失败后，这里会给出敌情分析和配装建议。</p>`
   const [title, tip] = lossTip(l)
   const sources = [
@@ -120,23 +120,23 @@ function analysis(l) {
  <div class="pKey">${sources.map(([k, n, ink]) => `<small style="color:${ink}">${k} ${compact(n)}</small>`).join('')}</div>`
      : ''
  }
- <div class="pLinks">${action('review', '演练该关', 'formation', 'fSmall fMint')}${action('toGarage', '车库整备', 'gear', 'fSmall')}</div></section>`
+ ${station ? '' : `<div class="pLinks">${action('review', '演练该关', 'formation', 'fSmall fMint')}${action('toGarage', '车库整备', 'gear', 'fSmall')}</div>`}</section>`
 }
 
 function buttonsForLoss() {
   return `<div class="pLinks">${action('supply', '战后补给', 'chest', 'fSmall', code('defeat'))}</div>`
 }
-function report(s) {
+function report(s, station) {
   const o = s.pilot,
     freight = s.freight
   const r = o.stats
   return `${o.away ? awayCard(o.away) : '<p class="pNote">还没有离线战报。开启值守与离线作战后，离开远征 5 分钟再回来看看。</p>'}
  ${fieldReport(s)}
- ${analysis(o.loss)}
- ${o.loss && freight.defeat && !freight.story ? buttonsForLoss() : ''}
+ ${analysis(o.loss, station)}
+ ${!station && o.loss && freight.defeat && !freight.story ? buttonsForLoss() : ''}
  <section class="pTotals"><b>累计值守记录</b>${counters(r)}
  <small>升级花费 ${compact(r.spent)} 铆币 · 派出 ${compact(r.started)} 人 · 接站 ${compact(r.returned)} 人 · 收信 ${r.letters} 封${o.used >= 0 ? ' · 最近换至' + doctrines[o.used].name : ''}</small></section>
- <div class="pLinks">${action('trips', '外勤委托', 'route', 'fSmall')}${action('mail', '乘客来信', 'journal', 'fSmall')}</div>`
+ ${station ? '' : `<div class="pLinks">${action('trips', '外勤委托', 'route', 'fSmall')}${action('mail', '乘客来信', 'journal', 'fSmall')}</div>`}`
 }
 
 export function pilotPanel(s, m) {
@@ -156,14 +156,28 @@ export function pilotPanel(s, m) {
  ${action('order', o.on ? '关闭值守' : '开启值守', o.on ? 'pause' : 'play', o.on ? '' : 'fGold', code('on') + ` aria-pressed="${o.on}"`)}
  </div>
  <div class="pTabs" role="group" aria-label="值守面板">${tabs.map(([id, text, sym]) => `<button data-f="pilotTab" ${code(id)} aria-pressed="${m.tab === id}">${icon(sym, 18)}${text}</button>`).join('')}</div>
- ${m.tab === 'report' ? report(s) : `<p class="pHint">${o.on ? pilotSummary(o, s.tempest.order) : '以下设置会保留，开启值守后生效。'}</p>` + (m.tab === 'supply' ? supply(s) : autoOptions(s) + tactics(o))}
- <p class="pFoot">${m.tab === 'report' ? '演练不消耗资源，按不使用主动技能的结果比较。' : '设置自动保存。换队、升级和派遣仅在战场无弹窗或离线作战时执行。'}</p>
- <div class="pLinks">${action(m.dispatcher ? 'back' : 'close', m.dispatcher ? '返回铁路图' : '完成', 'check', 'fGold')}</div></div>`
+ <div class="pBody fScroll">
+ ${m.tab === 'report' ? report(s, m.station) : `<p class="pHint">${o.on ? pilotSummary(o, s.tempest.order) : '值守已关闭。先调整策略，开启后再执行。'}</p>` + (m.tab === 'supply' ? supply(s) : `<div class="pGroups"><section>${autoOptions(s)}${selectRow(o, 'repair', '紧急抢修', ['关闭', '40%', '60%', '75%'], '耐久降至此值时触发')}</section><section>${tactics(o)}</section></div>`)}
+ <p class="pFoot">${m.tab === 'report' ? (m.station ? '进入巡航的作战分析可演练最近失利的关卡。' : '演练不消耗资源，按不使用主动技能的结果比较。') : '换队、升级和派遣仅在战场无弹窗或离线作战时执行。'}</p>
+ <div class="pLinks">${action(m.dispatcher || m.settings ? 'back' : 'close', m.dispatcher ? '返回铁路图' : '完成', 'check', 'fGold')}</div></div></div>`
 }
 
-function save(f) {
-  const o = f.s.pilot
+// Each host settles its own clock, then persists the same edits.
+export function editPilot(s, tab, command, id) {
+  const o = s.pilot
+  if (command === 'autoCast' && /^[012]$/.test(id)) s.tempest.auto = Number(id)
+  else if (command === 'taskOrder') return tab === 'supply' && toggleStep(s, id)
+  else if (command === 'order' && orderSwitches.includes(id)) o[id] = !o[id]
+  else if (command === 'policy') {
+    const [key, i] = id.split('-')
+    if (!Object.hasOwn(choices, key) || !choices[key].includes(choices[key][i])) return false
+    if (key === 'priority') s.tempest.order = []
+    o[key] = choices[key][i]
+  } else return false
   if (!o.on || !o.retry) o.retryIn = 0
+  return true
+}
+function save(f) {
   f.jobPoll = 0
   f.world.economize()
   f.savePoint()
@@ -175,6 +189,7 @@ export const pilotCommands = {
   pilot: (f, key) =>
     f.open('pilot', {
       dispatcher: f.modal?.kind === 'netMap',
+      settings: f.modal?.kind === 'settings',
       tab: tabs.some(([t]) => t === key) ? key : 'tactics',
     }),
   pilotTab: (f, id) => {
@@ -185,17 +200,10 @@ export const pilotCommands = {
     f.box.querySelector('[data-f="pilotTab"][aria-pressed=true]')?.focus({ preventScroll: true })
   },
   order: (f, id) => {
-    if (f.modal?.kind !== 'pilot' || !orderSwitches.includes(id)) return
-    f.s.pilot[id] = !f.s.pilot[id]
-    save(f)
+    if (f.modal?.kind === 'pilot' && editPilot(f.s, f.modal.tab, 'order', id)) save(f)
   },
   policy: (f, id) => {
-    if (f.modal?.kind !== 'pilot') return
-    const [key, i] = id.split('-')
-    if (!Object.hasOwn(choices, key) || !choices[key].includes(choices[key][i])) return
-    if (key === 'priority') f.s.tempest.order = []
-    f.s.pilot[key] = choices[key][i]
-    save(f)
+    if (f.modal?.kind === 'pilot' && editPilot(f.s, f.modal.tab, 'policy', id)) save(f)
   },
   review: (f) => {
     const stage = f.s.pilot.loss?.stage

@@ -3,7 +3,10 @@ package io.github.honmameike.lasttrain;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,6 +24,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,6 +42,7 @@ import java.util.concurrent.Executors;
 public final class TrainActivity extends Activity {
     static final String GAME = "https://appassets.androidplatform.net/game/Rail.html";
     private static final int OPEN = 11, WRITE = 12, LIMIT = 193 * 1024;
+    private static final int PEARL = 0xfffff2e2;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private WebView web;
     private UpdateBridge updates;
@@ -49,7 +54,7 @@ public final class TrainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(12, 25, 40));
+        root.setBackgroundColor(PEARL);
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -86,6 +91,33 @@ public final class TrainActivity extends Activity {
         if (focus && root != null) immersive();
     }
 
+    // Cover only the real time needed to parse and start the local game.
+    // Center-crop keeps the clock tower visible when the screen rotates.
+    private FrameLayout platform() {
+        FrameLayout panel = new FrameLayout(this);
+        panel.setBackgroundColor(PEARL);
+        try (InputStream stream = getAssets().open("rail-skyport.webp")) {
+            ImageView sky = new ImageView(this);
+            sky.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            sky.setImageBitmap(BitmapFactory.decodeStream(stream));
+            panel.addView(sky, new FrameLayout.LayoutParams(-1, -1));
+        } catch (IOException noArt) { /* The status below works on plain enamel too. */ }
+        TextView caption = new TextView(this);
+        caption.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.TRANSPARENT, 0x08491306, 0x27340e05, 0xca411707, 0xf02a1508}));
+        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
+        caption.setPadding(pad, 0, pad, pad);
+        caption.setTextColor(0xfffff0bd);
+        caption.setShadowLayer(5, 0, 2, 0xff411509);
+        caption.setTypeface(Typeface.DEFAULT_BOLD);
+        caption.setTextSize(18);
+        caption.setLineSpacing(0, 1.5f);
+        caption.setText("末日列车 · 五境回响\n正在进入车站…");
+        panel.addView(caption, new FrameLayout.LayoutParams(-1, -1));
+        return panel;
+    }
+
     private void openGame() {
         try {
             web = new WebView(this);
@@ -93,14 +125,8 @@ public final class TrainActivity extends Activity {
             unavailable("请启用或更新 Android 系统 WebView，然后重新打开游戏。");
             return;
         }
-        web.setBackgroundColor(Color.rgb(12, 25, 40));
-        TextView loading = new TextView(this);
-        loading.setGravity(Gravity.CENTER);
-        loading.setBackgroundColor(Color.rgb(12, 25, 40));
-        loading.setTextColor(Color.rgb(255, 213, 149));
-        loading.setTextSize(18);
-        loading.setLineSpacing(0, 1.5f);
-        loading.setText("末日列车  ·  熔炉竞技场\n正在进入车站…");
+        web.setBackgroundColor(PEARL);
+        FrameLayout loading = platform();
         WebSettings settings = web.getSettings();
         // Only the signed, packaged Three.js game runs in this WebView.
         // All other documents and subframes are blocked below.
@@ -140,6 +166,7 @@ public final class TrainActivity extends Activity {
                 view.evaluateJavascript("typeof window.railBack === 'function'", result -> {
                     if (view != web || loading.getParent() == null) return;
                     root.removeView(loading);
+                    loading.removeAllViews();
                     if (!"true".equals(result)) {
                         unavailable("无法打开离线游戏。请更新 Android 系统 WebView，并确认安装包完整。");
                     } else if (rewards != null) {

@@ -1,0 +1,786 @@
+/* The platform in the clouds. A second modal suspends all result controls
+   while the actual draw remains available in the original dialog. */
+:root {
+  --ar-sky: url('asset:rail-skyport.webp');
+  --ar-stock: url('asset:rail-sun-ticket.webp');
+}
+#game .arSwitch {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: var(--inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 11px;
+  min-height: 34px;
+  border: 1px solid var(--paint-glow);
+  border-radius: 28px;
+  background: #462010d9;
+  box-shadow: 0 2px 2px #69290f6b;
+  color: var(--paint-milk);
+  text-shadow: 0 1px 1px #421e07;
+  font-weight: 800;
+  font-size: 13px;
+}
+#game .arSwitch[aria-pressed='true'] {
+  background: linear-gradient(160deg, var(--paint-face), rgba(var(--paint-dark-rgb), 0.863));
+}
+#fModal[data-kind='results'] :is(.fOpenTickets, .fGatherResults) {
+  position: sticky;
+  z-index: 2;
+  bottom: calc(-1 * clamp(14px, 2.1vw, 26px));
+  background: linear-gradient(transparent, var(--paint-milk) 11%, var(--paint-glow) 93%, var(--paint-glow));
+  padding: 14px 0 10px;
+}
+#fModal[data-kind='results'] .fGatherResults .fEarned {
+  padding-top: 0;
+}
+#fModal[data-kind='results'] .fGatherResults .fActions {
+  gap: 8px;
+  margin-top: 10px;
+  display: flex;
+}
+#fModal[data-kind='results'] .fGatherResults .fBtn {
+  flex: 1;
+  white-space: nowrap;
+  padding-inline: 6px;
+}
+#fModal[data-kind='results'] .fGatherResults .fBtn.fGold {
+  flex: 1.4;
+}
+@media (max-width: 480px) {
+  #fModal[data-kind='results'] .fGatherResults .fActions {
+    gap: 5px;
+  }
+  #fModal[data-kind='results'] .fGatherResults .fBtn {
+    font-size: 13px;
+    gap: 3px;
+    min-height: 43px;
+  }
+}
+@media (max-width: 369px) {
+  #fModal[data-kind='results'] .fGatherResults .fBtn:not(.fGold) svg {
+    display: none;
+  }
+  #game .arSwitch {
+    font-size: 12px;
+    padding-inline: 7px;
+    top: 6px;
+  }
+}
+#arShow {
+  --ar-flare: #f6f9ff;
+  --ar-pale: #f4f7ff;
+  --ar-ribbon: #57627b;
+  --ar-base: #343646;
+  --ar-shadow: #312e3e;
+  --ar-plate: #858da4;
+  --ar-dust: #fffdfa;
+  --ar-shine: #ebebffac;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  touch-action: manipulation;
+  user-select: none;
+  background: #ffdaa6 var(--ar-sky) center/cover no-repeat;
+  color: #fff8d1;
+  isolation: isolate;
+  pointer-events: auto;
+  overscroll-behavior: none;
+  text-align: left;
+}
+#arShow::backdrop {
+  background: #3a1810;
+}
+#arShow[data-grade='1'] {
+  --ar-flare: #f8c3ff;
+  --ar-pale: #fff1ff;
+  --ar-ribbon: #853197;
+  --ar-base: #4e1d61;
+  --ar-shadow: #441335;
+  --ar-plate: #b34cc4;
+  --ar-dust: #fff2ff;
+  --ar-shine: #e885ffa3;
+}
+#arShow[data-grade='2'] {
+  --ar-flare: #ffcf4b;
+  --ar-pale: #fff9ab;
+  --ar-ribbon: #da3a19;
+  --ar-base: #86180b;
+  --ar-shadow: #651907;
+  --ar-plate: #f1721d;
+  --ar-dust: #fffa96;
+  --ar-shine: #ffae00ad;
+}
+.arViewport,
+.arViewport canvas,
+.arLight,
+.arFlash,
+.arScarf,
+.arDust,
+.arHero {
+  position: absolute;
+  inset: 0;
+  display: block;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.arViewport {
+  transition: opacity 0.25s;
+}
+.arLight {
+  background:
+    linear-gradient(#29180e26, transparent 18%, transparent 74%, #451d0e99),
+    radial-gradient(ellipse at center, transparent 58%, #801f0038);
+}
+.arScarf {
+  background:
+    radial-gradient(ellipse, rgba(var(--paint-glow-rgb), 0.2) 9%, transparent 40%, var(--ar-ribbon) 140%),
+    linear-gradient(10deg, var(--ar-shadow), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.26s;
+}
+#arShow[data-phase='stamp'] .arScarf {
+  opacity: 0.78;
+}
+#arShow[data-phase='guest'] .arViewport {
+  opacity: 0;
+}
+#arShow[data-phase='guest'] .arScarf {
+  background:
+    radial-gradient(
+      ellipse at 39% 45%,
+      rgba(var(--paint-milk-rgb), 0.78),
+      transparent 40%,
+      var(--ar-plate) 135%
+    ),
+    linear-gradient(10deg, var(--ar-shadow), transparent 89%);
+  opacity: 0.93;
+}
+.arFlash {
+  z-index: 4;
+  opacity: 0;
+  background: radial-gradient(ellipse, #fff 0, #ffffcc 20%, var(--ar-flare) 52%, transparent 80%);
+}
+.arHit .arFlash {
+  animation: arHit 0.5s both;
+}
+@keyframes arHit {
+  0% {
+    opacity: 0.05;
+    scale: 0.1;
+  }
+  19% {
+    opacity: 0.9;
+    scale: 1.3;
+  }
+  100% {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+.arHead {
+  position: absolute;
+  z-index: 6;
+  top: max(15px, env(safe-area-inset-top));
+  left: var(--inset);
+  right: var(--inset);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.arHead > span,
+.arHead b,
+#arShow button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.arHead > span {
+  padding: 6px 19px 6px 11px;
+  background: linear-gradient(118deg, #60230ed9 0%, #773111cf 87%, var(--paint-wash) 87% 90%, #cf5027 90%);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #ffdc79;
+  color: var(--paint-milk);
+}
+.arHead b {
+  font-size: 16px;
+}
+.arHead small {
+  color: var(--paint-glow);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+#arShow button {
+  pointer-events: auto;
+  border-radius: 32px;
+  border: 1px solid var(--paint-milk);
+  min-height: 43px;
+  padding: 7px 18px;
+  color: var(--paint-paper);
+  font-size: 15px;
+  font-weight: 700;
+  background: #45190dcc;
+  box-shadow:
+    inset 0 0 0 2px rgba(var(--paint-wash-rgb), 0.239),
+    0 2px 5px #451d146e;
+}
+#arShow button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+#arShow .arNext {
+  position: absolute;
+  z-index: 6;
+  right: var(--inset);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  background: var(--ar-base);
+}
+#arShow .arNext[hidden] {
+  display: none;
+}
+#arShow button:active {
+  filter: brightness(1.35);
+}
+.arBanner {
+  position: absolute;
+  z-index: 2;
+  bottom: max(6vh, 19px);
+  left: 50%;
+  translate: -50% 0;
+  text-align: center;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 4px #531904,
+    0 0 10px #68200b;
+  pointer-events: none;
+}
+.arBanner small {
+  font-size: clamp(12px, 1.4vw, 19px);
+  letter-spacing: 0.23em;
+  padding: 5px 20px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #6a240dd9 18%, #6b2210d9 82%, transparent);
+}
+.arBanner b {
+  display: block;
+  margin-top: 5px;
+  font-size: clamp(22px, min(5vh, 6vw), 46px);
+  letter-spacing: 0.13em;
+}
+#arShow[data-phase='guest'] .arBanner {
+  display: none;
+}
+#arShow[data-phase='stamp'] .arBanner b {
+  color: var(--ar-pale);
+}
+#arShow[data-phase='stamp'][data-batch='false'] .arBanner {
+  opacity: 0;
+}
+.arHero {
+  --photo-x: 32%;
+  --photo-y: 49%;
+  --card-height: min(72vh, 57vw, 680px);
+  display: grid;
+  grid-template-columns: var(--photo-x) 1fr;
+  align-items: center;
+}
+.arCrest {
+  position: absolute;
+  top: var(--photo-y);
+  left: var(--photo-x);
+  width: calc(var(--card-height) * 1.5);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      rgba(var(--paint-glow-rgb), 0.549) 13%,
+      rgba(var(--paint-glow-rgb), 0.11) 42%,
+      transparent 60%
+    ),
+    repeating-conic-gradient(rgba(var(--paint-wash-rgb), 0.42) 0 2deg, #ffff8c00 2.5deg 10deg);
+  mask-image: radial-gradient(circle, #000 45%, transparent 71%);
+  animation: arRoll 26s linear infinite;
+}
+.arCrest i {
+  position: absolute;
+  border-radius: 50%;
+  inset: 11%;
+  border: 2px solid var(--ar-pale);
+}
+.arCrest i:nth-child(2) {
+  inset: 14%;
+  border: 3px dashed var(--ar-pale);
+  animation: arRoll 18s linear infinite reverse;
+}
+.arCrest i:nth-child(3) {
+  inset: 17%;
+  border: 4px double #ffffd0;
+}
+@keyframes arRoll {
+  to {
+    rotate: 360deg;
+  }
+}
+.arPrint {
+  position: absolute;
+  top: var(--photo-y);
+  left: var(--photo-x);
+  translate: -50% -50%;
+  height: var(--card-height);
+  aspect-ratio: 0.617;
+  perspective: 1024px;
+  isolation: isolate;
+}
+.arPicture {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  transform: rotate(-4deg);
+  border-radius: 8% 8% 7% 7% / 5%;
+  background: linear-gradient(114deg, var(--paint-paper), var(--ar-flare), #fff, #fec643);
+  border: 2px solid var(--ar-shadow);
+  padding: 4.8%;
+  box-shadow:
+    0 5px 0 var(--ar-base),
+    0 12px 40px #4c160869,
+    0 0 0 3px var(--paint-milk),
+    0 0 46px 15px var(--ar-shine);
+  overflow: hidden;
+  animation: arIn 0.43s cubic-bezier(0.18, 0.77, 0.28, 1.15) both;
+}
+@keyframes arIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18%) rotateY(-82deg) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-4deg);
+  }
+}
+#arShow .arPicture .fArt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --crop: 28%;
+  border-radius: 6% / 4%;
+  border: 2px solid var(--ar-ribbon);
+}
+.arPicture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 28%, #ffffb721 39%, #fff9 46%, #fff2 51%, transparent 74%);
+  transform: translateX(-130%);
+  animation: arSheen 0.9s 0.31s ease-out both;
+}
+@keyframes arSheen {
+  to {
+    transform: translateX(130%);
+  }
+}
+.arPicture > b {
+  position: absolute;
+  bottom: 6%;
+  right: 0;
+  padding: 6px 14px 6px 18px;
+  border-radius: 3px;
+  background: linear-gradient(110deg, transparent 0 7%, var(--ar-ribbon) 7% 90%, var(--ar-base) 90%);
+  color: var(--paint-milk);
+  font-size: clamp(13px, 2.2vh, 22px);
+  text-shadow: 0 1px #65231d;
+}
+.arGrade {
+  position: absolute;
+  left: -13%;
+  top: 2%;
+  font-family: Georgia, serif;
+  color: var(--ar-pale);
+  font-weight: 900;
+  font-size: clamp(33px, calc(var(--card-height) * 0.159), 96px);
+  font-style: italic;
+  letter-spacing: -0.08em;
+  line-height: 1;
+  filter: drop-shadow(0 8px 6px #37110b75);
+  -webkit-text-stroke: 0.1em var(--ar-base);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.068em 0 var(--ar-ribbon),
+    0 0.106em 0 var(--ar-base);
+  rotate: -11deg;
+  animation: arMedal 0.37s 0.18s cubic-bezier(0.21, 0.72, 0.28, 1.42) both;
+}
+.arGrade small {
+  display: block;
+  font-style: normal;
+  font-size: 0.36em;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+#arShow[data-grade='2'] .arGrade {
+  color: #ffeb75;
+  text-shadow:
+    0 0.04em 0 #fc891d,
+    0 0.085em 0 #c34216,
+    0 0.135em 0 #65210c;
+}
+@keyframes arMedal {
+  from {
+    scale: 2.3;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+.arWing {
+  position: absolute;
+  top: 27%;
+  left: 70%;
+  width: 78%;
+  height: 42%;
+  background: linear-gradient(
+    60deg,
+    #c04d09,
+    #fff879 37%,
+    var(--paint-paper) 65%,
+    #ffe466 75%,
+    var(--paint-milk)
+  );
+  clip-path: polygon(
+    0 30%,
+    85% 8%,
+    100% 0,
+    94% 15%,
+    84% 22%,
+    36% 39%,
+    89% 27%,
+    82% 40%,
+    71% 46%,
+    31% 50%,
+    75% 48%,
+    64% 61%,
+    29% 66%,
+    61% 66%,
+    47% 78%,
+    0 83%
+  );
+  filter: drop-shadow(0 3px #f7811d);
+  transform: rotate(-16deg);
+  animation: arWing 0.59s cubic-bezier(0.06, 0.84, 0.17, 1) both;
+}
+.arWing + .arWing {
+  left: auto;
+  right: 70%;
+  scale: -1 1;
+}
+@keyframes arWing {
+  from {
+    opacity: 0;
+    width: 0;
+    transform: rotate(22deg);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.arName {
+  grid-column: 2;
+  position: absolute;
+  top: 50%;
+  left: calc(var(--card-height) * 0.4);
+  width: min(42vw, calc(100% - var(--card-height) * 0.45), 540px);
+  transform: translateY(-50%);
+  color: var(--paint-paper);
+  text-shadow:
+    0 2px 1px var(--ar-shadow),
+    0 1px 9px var(--ar-shadow);
+  isolation: isolate;
+}
+.arName::before {
+  content: '';
+  position: absolute;
+  inset: -9% -13% -11% -8%;
+  background: linear-gradient(105deg, var(--ar-base), var(--ar-ribbon) 61%, transparent 91%);
+  z-index: -1;
+  opacity: 0.78;
+  clip-path: polygon(4% 7%, 100% 0, 99% 78%, 0 94%);
+  animation: arWipe 0.29s 0.09s ease-out both;
+}
+.arName > small,
+.arName h2,
+.arName p,
+.arJob {
+  display: block;
+  margin: 0;
+  animation: arWipe 0.34s var(--delay, 0.14s) both;
+}
+.arName > small {
+  font-size: clamp(12px, 1.52vw, 21px);
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  color: var(--ar-pale);
+}
+.arName h2 {
+  --delay: 0.19s;
+  line-height: 1.1;
+  font-weight: 1000;
+  font-size: clamp(36px, min(7.5vw, 11vh), 98px);
+  color: var(--paint-paper);
+  margin-block: clamp(2px, 1vh, 8px);
+}
+.arName h2 i {
+  display: inline-block;
+  margin-left: 0.65em;
+  padding: 0.27em 0.53em;
+  border-radius: 0.21em;
+  color: var(--ar-base);
+  background: var(--ar-pale);
+  text-shadow: none;
+  font-size: clamp(14px, 2vw, 25px);
+  font-style: normal;
+  vertical-align: 0.25em;
+}
+.arName p {
+  --delay: 0.24s;
+  font-size: clamp(14px, 2.3vh, 24px);
+  text-wrap: balance;
+  line-height: 1.55;
+  margin-block: 8px 17px;
+  color: var(--paint-paper);
+  font-weight: 650;
+}
+.arJob {
+  --delay: 0.31s;
+  font-size: clamp(13px, 1.84vh, 19px);
+  color: var(--post-ink);
+  font-weight: 580;
+  text-shadow: none;
+  border-radius: 6px 19px;
+  box-shadow:
+    inset 0 0 0 2px var(--paint-glow),
+    inset 0 0 0 3px #94541a91,
+    0 4px 0 #8c441b,
+    0 6px 14px #52180c54;
+  padding: clamp(12px, 1.83vh, 20px) 16px;
+  background: var(--post-paper);
+}
+.arJob b {
+  font-size: 1.17em;
+  color: var(--ar-base);
+}
+.arJob svg {
+  vertical-align: -0.16em;
+  margin-right: 0.28em;
+}
+.arJob > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  border-top: 1px dashed #a0482d80;
+  padding-top: 7px;
+}
+.arJob strong {
+  font-size: 1.28em;
+  color: var(--ar-base);
+  white-space: nowrap;
+}
+#arShow .arJob strong small {
+  font-size: 0.76em;
+  font-weight: 650;
+  color: var(--post-soft);
+}
+@keyframes arWipe {
+  from {
+    opacity: 0;
+    translate: 13% 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.arDust {
+  z-index: 3;
+  overflow: hidden;
+}
+.arDust i {
+  position: absolute;
+  top: 45%;
+  left: 42%;
+  width: var(--size);
+  height: var(--size);
+  background: var(--ar-pale);
+  border-radius: 2px;
+  box-shadow: 0 0 12px var(--ar-dust);
+  animation: arFly 1.34s var(--j) cubic-bezier(0.15, 0.6, 0.4, 1) both;
+}
+.arDust i:nth-child(odd) {
+  clip-path: polygon(50% 0, 59% 35%, 100% 50%, 59% 62%, 50% 100%, 38% 63%, 0 50%, 38% 35%);
+}
+.arDust i:nth-child(3n) {
+  color: var(--ar-flare);
+  background: currentColor;
+}
+@keyframes arFly {
+  0% {
+    translate: 0 0;
+    scale: 0;
+    opacity: 0;
+    rotate: 0deg;
+  }
+  20% {
+    opacity: 1;
+  }
+  67% {
+    opacity: 0.95;
+    scale: 1;
+  }
+  100% {
+    translate: var(--dx) var(--dy);
+    scale: 0.6;
+    opacity: 0;
+    rotate: 290deg;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-height: 430px) {
+  .arHero {
+    --photo-x: 50%;
+    --photo-y: 34%;
+    --card-height: min(48vh, 101vw, 543px);
+    display: block;
+  }
+  .arDust i {
+    left: 50%;
+    top: 36%;
+  }
+  .arName {
+    top: auto;
+    bottom: max(69px, calc(51px + env(safe-area-inset-bottom)), min(12vh, calc(40vh - 225px)));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(89vw, 460px);
+    text-align: center;
+  }
+  .arName::before {
+    inset: -7% -13% -6%;
+    background: linear-gradient(90deg, transparent 0%, var(--ar-base) 20%, var(--ar-base) 75%, transparent);
+  }
+  .arName h2 {
+    font-size: clamp(33px, 5.49vh, 64px);
+    margin: 3px 0;
+  }
+  .arName p {
+    margin: 5px 0 9px;
+    font-size: clamp(13px, 1.92vh, 21px);
+    line-height: 1.3;
+  }
+  .arJob {
+    padding: 11px 15px 10px;
+    font-size: clamp(13px, 1.72vh, 17px);
+  }
+  .arJob > div {
+    padding-top: 5px;
+    margin-top: 4px;
+  }
+}
+@media (max-height: 580px) and (orientation: portrait) {
+  .arHero {
+    --card-height: 39vh;
+    --photo-y: 32%;
+  }
+  .arName {
+    bottom: 58px;
+  }
+  .arJob {
+    padding: 9px 12px;
+  }
+  .arName p {
+    margin-bottom: 5px;
+    line-height: 1.19;
+  }
+  .arHead {
+    top: 6px;
+  }
+  #arShow .arNext {
+    bottom: 6px;
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .arHero {
+    --photo-x: 26%;
+    --card-height: 67vh;
+  }
+  .arHead {
+    top: 6px;
+  }
+  .arHead > span {
+    padding: 3px 15px 3px 7px;
+  }
+  .arHead > span svg {
+    width: 18px;
+    height: 19px;
+  }
+  .arHead b {
+    font-size: 13px;
+  }
+  #arShow button {
+    font-size: 13px;
+    padding: 4px 13px;
+    min-height: 35px;
+  }
+  #arShow .arNext {
+    bottom: 7px;
+  }
+  .arName {
+    width: 48vw;
+  }
+  .arName h2 {
+    font-size: clamp(28px, 6vw, 44px);
+    margin-block: 3px;
+  }
+  .arName p {
+    font-size: 13px;
+    margin: 4px 0 8px;
+    line-height: 1.3;
+  }
+  .arJob {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .arJob > div {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #arShow *,
+  #fModal[data-kind='results'] * {
+    animation: none;
+    transition: none;
+  }
+  .arFlash,
+  .arDust {
+    display: none;
+  }
+}

@@ -1,6 +1,6 @@
 // A single portable file still goes through both existing validators. A
 // missing chapter means "leave that slot alone", never "delete the slot".
-import { MAX_SAVE_SIZE } from './saves.js'
+import { MAX_SAVE_SIZE, readEpoch, writeProgress } from './saves.js'
 import { rushKey } from './railRush.js'
 
 export const MAX_BACKUP_SIZE = 2 * MAX_SAVE_SIZE + 1024
@@ -50,6 +50,26 @@ export function readBackup(raw, story, fleet) {
   } catch {
     return bad
   }
+}
+
+// The station file picker accepts both full exports and individual trains.
+// Keep the on-disk backup format strict. A validated train becomes a partial
+// backup so confirmation, receipt checks and durable restore all stay shared.
+export function stationBackup(raw, story, fleet) {
+  const pack = readBackup(raw, story, fleet)
+  if (pack.problem !== 'different') return { ...pack, raw }
+  if (size(raw) > MAX_SAVE_SIZE) return { problem: 'bad' }
+  const { value, problem } = fleet.parse(raw)
+  if (!value) return { problem }
+  const partial = JSON.stringify({
+    game: kind,
+    version: 1,
+    at: value.at,
+    best: 0,
+    story: null,
+    fleet: value,
+  })
+  return { ...readBackup(partial, story, fleet), raw: partial, trainOnly: true }
 }
 
 // A temporary, same-origin journal protects the gap between the two
@@ -115,18 +135,28 @@ export function restoreBackup(raw, story, fleet, rush, pending = false) {
   )
   try {
     if (storage.getItem(journalKey) !== null) return 'storage'
+    const epoch = readEpoch(storage)
+    if (slots.some((slot) => slot.epoch !== epoch) || rush.epoch !== epoch) return 'conflict'
     for (const [i, r] of rows.entries()) {
       if (!r) continue
       const slot = slots[i]
       if (storage.getItem(slot.key) !== r.previous) return 'conflict'
       if (!slot.parse(r.next).value || r.previous?.length > MAX_SAVE_SIZE) return 'bad'
     }
-    for (const [i, r] of rows.entries()) {
-      const slot = slots[i]
-      if (r?.previous && slot.parse(r.previous).value) storage.setItem(slot.backup, r.previous)
-    }
-    storage.setItem(journalKey, JSON.stringify(rows))
+    // Publish intent before rotating any .bak file. A reset may have
+    // won while we were validating the payload, including for empty slots.
+    const staged = JSON.stringify(rows)
+    storage.setItem(journalKey, staged)
+    if (storage.getItem(journalKey) !== staged) return 'storage'
     try {
+      if (readEpoch(storage) !== epoch) {
+        storage.removeItem(journalKey)
+        return 'conflict'
+      }
+      for (const [i, r] of rows.entries()) {
+        const slot = slots[i]
+        if (r?.previous && slot.parse(r.previous).value) storage.setItem(slot.backup, r.previous)
+      }
       for (const [i, r] of rows.entries()) {
         if (!r) continue
         const slot = slots[i]
@@ -145,12 +175,13 @@ export function restoreBackup(raw, story, fleet, rush, pending = false) {
       }
     })
     if (pack.best > rush.read()) {
-      rush.best = pack.best
       try {
-        storage.setItem(rushKey, String(pack.best))
+        if (!writeProgress(storage, epoch, rushKey, String(pack.best))) return 'conflict'
       } catch {
+        rush.best = pack.best
         return 'score'
       }
+      rush.best = pack.best
     }
     return 'ok'
   } catch {

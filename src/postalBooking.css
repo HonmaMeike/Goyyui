@@ -1,0 +1,552 @@
+/* Sunlit booking hall. The hero is never tinted by the counter surface. */
+#game .fShell:is([data-page='draw'], [data-page='market']) {
+  background: var(--post-paper);
+}
+#game .geBar {
+  background: var(--paint-button);
+  border-color: var(--paint-soft);
+  color: white;
+  box-shadow: inset 0 -1px rgba(var(--paint-glow-rgb), 0.65);
+}
+.geTabs button[aria-pressed='false'] {
+  color: var(--paint-paper);
+  text-shadow: 0 1px #782d20;
+}
+.geTabs button[aria-pressed='true'] {
+  background: linear-gradient(var(--paint-milk), #ffcb66);
+  color: #632907;
+  border-color: var(--paint-soft);
+  box-shadow:
+    inset 0 1px #ffffdc,
+    0 2px #972011aa;
+}
+.geBar .geBalance {
+  background: #2907253d;
+  border-color: #ffc86491;
+  color: var(--paint-milk);
+}
+.geBar .geTicket,
+#game .geBar .fCash {
+  color: var(--paint-milk);
+}
+.rrRecruit {
+  background: var(--post-paper);
+}
+.rrPlatform .rrHeading span {
+  display: inline-flex;
+  color: white;
+  background: var(--paint-button);
+  border-radius: 3px 13px 3px 13px;
+  box-shadow:
+    inset 0 0 0 1px #ffd269,
+    0 2px 4px #79311c59;
+  padding: 4px 10px;
+  text-shadow: 0 1px #47310f;
+}
+.rrPlatform .rrHeading h2 {
+  color: var(--paint-ink);
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 2px var(--paint-milk),
+    0 0 12px var(--paint-milk),
+    0 0 16px var(--paint-paper);
+}
+.rrHeading h2 em {
+  color: var(--paint-action);
+  font-style: oblique;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 2px var(--paint-milk),
+    0 3px #e89f43,
+    0 0 12px var(--paint-paper);
+}
+.rrPlatform .rrGuests button {
+  color: var(--paint-milk);
+  text-shadow:
+    0 1px #3f1c12,
+    0 0 3px #250d08,
+    0 0 5px #3b1f08;
+}
+.rrCounter {
+  position: relative;
+  padding: clamp(10px, 1.6vw, 23px);
+  background: var(--post-paper);
+  border-radius: 16px 8px 16px 8px;
+  box-shadow:
+    inset 0 0 0 1px #ac4c20,
+    inset 0 0 0 4px var(--paint-wash),
+    inset 0 0 0 5px #b774365c,
+    0 3px #793813,
+    0 6px 14px #5a301f4a;
+}
+.rrCounter .fWishlist {
+  position: relative;
+  background: var(--paint-button);
+  border-left: 0;
+  color: white;
+  border-radius: 8px 8px 2px 2px;
+  box-shadow: 0 3px 5px #51203225;
+}
+.rrCounter .fWishlist small {
+  color: var(--paint-paper);
+}
+.rrCounter .fPity > div {
+  background: linear-gradient(to top, #dc944449 3px, transparent 3px);
+  color: var(--paint-ink);
+  font-weight: 650;
+}
+.rrCounter .fPity :is(b, small) {
+  color: var(--paint-soft);
+}
+.rrCounter .fPity b {
+  color: #b33416;
+}
+.rrCounter .fPity strong {
+  color: #7d3179;
+}
+.rrCounter .fPity div:last-child strong {
+  color: var(--paint-soft);
+}
+.rrCounter .fPity i {
+  background: var(--paint-button);
+}
+#game .rrTools button.fBtn {
+  color: var(--paint-ink);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+#game .rrTools button.fBtn:hover {
+  color: #9a2109;
+  background: var(--paint-glow);
+}
+#game .rrDrawButtons .fBtn.fMint {
+  background: var(--post-action);
+  color: #fff;
+  border-color: var(--paint-action);
+}
+.rrCounter .rrNote {
+  color: var(--paint-soft);
+  font-weight: 550;
+}
+@media (max-width: 499px),
+  (max-width: 760px) and (min-height: 481px),
+  (max-aspect-ratio: 4/5) and (min-height: 760px) {
+  .rrPlatform .rrCounter {
+    border-radius: 0;
+    padding: 14px 0 0;
+    box-shadow: none;
+    background: none;
+  }
+  .rrPlatform .rrCounter::before {
+    content: '';
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 5px;
+    background: var(--post-rail);
+  }
+  .rrPlatform .rrHeading span {
+    padding: 4px 7px;
+  }
+  .rrPlatform .rrGuests {
+    padding-bottom: 12px;
+  }
+}
+@media (max-height: 540px) and (min-width: 500px) {
+  .rrPlatform .rrCounter {
+    padding: 8px;
+  }
+}
+@media (max-width: 350px) {
+  .rrPlatform .rrHeading span {
+    padding-inline: 5px;
+  }
+  .rrPlatform .rrCounter .fPity strong {
+    font-size: 11px;
+  }
+}
+#game .fMarket .fHeading h2,
+#game .fMarket h3,
+#game .fMarket .fNote {
+  color: var(--post-ink);
+}
+#game .fMarket .fHeading {
+  color: var(--post-ink);
+  border-color: #df9e4f;
+}
+.fMarket .fSegments {
+  background: rgba(var(--paint-wash-rgb), 0.361);
+  box-shadow: inset 0 -1px #d4a15a;
+}
+.fMarket .fSegments button {
+  background: none;
+  color: var(--post-soft);
+}
+#game .fMarket .fSegments button[aria-pressed='true'] {
+  background:
+    linear-gradient(0deg, #bb2d15 3px, transparent 3px), linear-gradient(0deg, #ffad4d63, transparent);
+  color: #a42c16;
+  border-color: #cd5d2d;
+  text-shadow: none;
+}
+#game .fMarket .fStation > div {
+  color: var(--paint-ink);
+  text-shadow:
+    0 1px var(--paint-paper),
+    0 0 6px var(--paint-milk),
+    0 0 11px var(--paint-milk);
+}
+#game .fMarket .fStation small {
+  color: var(--post-link);
+  letter-spacing: 0.06em;
+}
+#game .fMarket .fStation h2 {
+  color: #8c2b10;
+  text-shadow:
+    0 1px var(--paint-paper),
+    0 0 4px #ffffcf;
+}
+#game .fMarket .fStation p {
+  color: var(--paint-ink);
+  font-weight: 650;
+}
+#game .fMarket .spEntry {
+  color: var(--paint-milk);
+  border-color: var(--paint-action);
+  border-radius: 10px 4px;
+  background:
+    repeating-linear-gradient(127deg, #ffffff05 0 5px, transparent 5px 10px),
+    linear-gradient(130deg, var(--paint-action), var(--paint-face) 56%, var(--paint-action));
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--paint-wash-rgb), 0.6),
+    0 2px var(--paint-dark);
+}
+#game .fMarket .spEntry :is(small, b) {
+  color: var(--paint-milk);
+}
+#game .fMarket .spEntry small {
+  color: var(--paint-paper);
+}
+#game .fMarket .fOffer {
+  color: var(--paint-ink);
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(var(--paint-paper-rgb), 0.78) 0%, transparent 57%),
+    linear-gradient(155deg, rgba(var(--paint-paper-rgb), 0.651), rgba(var(--paint-glow-rgb), 0.459));
+  box-shadow:
+    inset 0 0 0 1px #b6764044,
+    0 2px 1px #77412330;
+  border-radius: 8px 14px;
+}
+#game .fMarket .fOffer .fOfferTag {
+  border-bottom: 1px dashed rgba(var(--paint-face-rgb), 0.439);
+  color: var(--paint-action);
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+#game .fMarket .fOffer:nth-child(2n) .fOfferTag {
+  color: #a93914;
+  border-color: #b73c2359;
+}
+#game .fMarket .fOffer .fPrize {
+  color: #c33a16;
+}
+#game .fMarket :is(.fRewards, .fCash, .fOffer small) {
+  color: var(--post-link);
+}
+#game .fMarket .fBtn :is(.fCash, small) {
+  color: inherit;
+}
+#game .fMarket .fOffer:has(button:disabled) {
+  box-shadow: inset 0 0 0 1px #b6764055;
+  background: rgba(var(--paint-glow-rgb), 0.38);
+}
+#game .fMarket .fOffer button:disabled {
+  opacity: 0.72;
+  filter: grayscale(0.55);
+}
+.fShell[data-page='draw'] .geHero {
+  border-color: #ffc262;
+  background:
+    radial-gradient(ellipse at 16% 36%, rgba(var(--paint-glow-rgb), 0.149), transparent 29%),
+    linear-gradient(
+      147deg,
+      rgba(var(--paint-action-rgb), 0.902),
+      rgba(var(--paint-dark-rgb), 0.969) 62%,
+      rgba(var(--paint-dark-rgb), 0.976)
+    ),
+    var(--lt-wood) center/640px auto;
+  color: var(--paint-milk);
+  --gold: #ffda76;
+  --soft: var(--paint-milk);
+  --signal-ink: var(--paint-milk);
+  --line: rgba(var(--paint-glow-rgb), 0.278);
+}
+#game .geHero :is(.geLead p, .geLead small, .gePity span, .geSlot small, .geHint span) {
+  color: var(--paint-milk);
+}
+#game .geHero .fBtn small {
+  color: inherit;
+}
+#game .geHero .geSpecimen > strong {
+  color: var(--paint-milk);
+  background: #69341de0;
+}
+#game .geHero .geTarget {
+  color: var(--paint-milk);
+}
+#game .geHero .gePity b {
+  color: var(--paint-wash);
+}
+#game .geHeading :is(b, small),
+#game .geStore > .geHint span {
+  color: var(--post-ink);
+}
+.fShell[data-page='draw'] .geTile,
+#fModal .geManifest button {
+  background: linear-gradient(163deg, var(--paint-milk), var(--paint-wash));
+  color: var(--post-ink);
+  border-color: #bc7139;
+}
+#game .geTile:is([aria-pressed='true'], .selected) {
+  background: linear-gradient(157deg, var(--paint-wash), #ffb149);
+  border-color: #b54613;
+  box-shadow:
+    inset 0 0 0 2px #ffffffbf,
+    0 2px #893213;
+}
+.fShell[data-page='draw'] .geTile :is(span, small),
+#fModal .geManifest small {
+  color: var(--paint-soft);
+}
+
+/* Fine print on vouchers and the collector's book. */
+#game .rrCounter .fPity > div:first-child strong {
+  color: #792c78;
+}
+#game .gePulls .geTicket,
+#fModal .fBtn .geTicket {
+  color: inherit;
+}
+#game .geStore .geHeading .quLink {
+  background: var(--post-action);
+  border: 1px solid var(--paint-action);
+  color: var(--paint-milk);
+  box-shadow:
+    inset 0 1px #ffffcc88,
+    0 2px var(--paint-base);
+}
+#game .geStore .fNote {
+  color: var(--post-soft);
+}
+#fModal .geRules,
+#fModal .fNote .geTicket {
+  color: var(--post-link);
+}
+#fModal .geRates > div {
+  background: linear-gradient(110deg, var(--paint-paper), var(--paint-glow));
+  color: var(--post-ink);
+  box-shadow: inset 0 0 0 1px #aa653c47;
+}
+#fModal .geRates b {
+  color: var(--post-verm);
+}
+#fModal .geManifest em {
+  background: var(--post-red);
+  color: var(--paint-milk);
+}
+#fModal:is([data-kind='rates'], [data-kind='history'], [data-kind='invite']) .fSpec {
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+  background: linear-gradient(97deg, var(--paint-milk), rgba(var(--paint-milk-rgb), 0.361));
+  box-shadow:
+    inset 3px 0 #eb6426,
+    0 1px #83431f35;
+}
+#fModal:is([data-kind='rates'], [data-kind='history'], [data-kind='invite']) .fSpec :is(span, small) {
+  color: var(--paint-soft);
+}
+#fModal .fListItem .fTag {
+  color: var(--rarity, var(--paint-milk));
+  background: linear-gradient(125deg, #654023, #492113);
+  border-color: #a4733c;
+}
+#fModal .fWishRules {
+  background: linear-gradient(150deg, var(--paint-face), var(--paint-dark));
+  color: var(--paint-glow);
+  border-color: var(--paint-action);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--paint-glow-rgb), 0.502),
+    0 2px var(--paint-dark);
+}
+#fModal .fWishRules :is(span, small) {
+  color: var(--paint-paper);
+}
+#fModal .fWishGrid button {
+  color: var(--paint-ink);
+  background: linear-gradient(var(--paint-paper), var(--paint-milk));
+  border-color: #97532085;
+  box-shadow: 0 2px 2px #62241740;
+}
+#fModal .fWishGrid small {
+  color: var(--paint-soft);
+}
+#fModal .fWishGrid button > svg {
+  background: var(--paint-action);
+  color: var(--paint-milk);
+}
+#fModal .fWishGrid button:is(:hover, [aria-pressed='true']) {
+  color: var(--paint-milk);
+  background: var(--post-red);
+  box-shadow:
+    0 2px #753212,
+    0 0 0 2px #ffc347;
+}
+#fModal .fWishGrid button:is(:hover, [aria-pressed='true']) small {
+  color: var(--paint-milk);
+}
+#fModal[data-kind='results'] {
+  background: radial-gradient(ellipse at 50% 36%, #ffbc4d83, transparent 73%), var(--post-paper);
+}
+#fModal .rrWelcome {
+  background:
+    linear-gradient(90deg, #4c180ce0, #631d0f97 34%, transparent 69%),
+    var(--rr-radio) center 31% / cover;
+  text-shadow:
+    0 1px 2px #421607,
+    0 0 5px #502500;
+  border-radius: 9px 14px;
+  border: 1px solid #aa4e28;
+}
+#fModal .fPicks .fTile {
+  background: #713619;
+  border-color: var(--paint-soft);
+  box-shadow: 0 3px 9px #44201677;
+}
+#fModal .fPicks .fLegend {
+  background: linear-gradient(0deg, #39160be0, transparent);
+}
+#fModal .fPicks .fTag {
+  background: linear-gradient(145deg, #65381a, #3a1c12);
+}
+#fModal .fEarned {
+  color: var(--post-ink);
+}
+#fModal .fEarned .fCash {
+  color: #843272;
+}
+
+/* Daily delivery and repair stock. */
+#fModal .spPanel,
+#fModal .spLine {
+  color: var(--post-ink);
+}
+#fModal .spHero {
+  background: linear-gradient(130deg, var(--paint-dark) 2%, var(--paint-face) 69%, var(--paint-light));
+  color: var(--paint-paper);
+  border-color: var(--paint-action);
+}
+#fModal .spHero :is(p, small) {
+  color: var(--paint-milk);
+}
+#fModal .spFree {
+  background: linear-gradient(135deg, var(--paint-paper), #ffd572);
+  border-color: #ce742d;
+  color: var(--paint-soft);
+}
+#fModal :is(.spLine, .spFree, .spUsage, .spAlloy, .spActions) small,
+#fModal .spStudio,
+#fModal .spIntro,
+#fModal .spNote p {
+  color: var(--paint-soft);
+}
+#fModal .spPanel .fBtn small {
+  color: inherit;
+}
+#fModal .spStock > span {
+  background: linear-gradient(135deg, var(--paint-action), var(--paint-dark));
+  border-color: var(--paint-face);
+}
+#fModal .spStock :is(small, b) {
+  color: var(--paint-milk);
+}
+#fModal .spUsage > div,
+#fModal .spAlloy {
+  background: linear-gradient(105deg, var(--paint-paper), var(--paint-milk));
+  color: var(--paint-ink);
+  border-color: var(--post-edge);
+}
+#fModal .spAlloy > span {
+  color: var(--post-link);
+}
+#fModal .spNote h3 {
+  color: var(--post-verm);
+}
+#fModal .spAd {
+  background: linear-gradient(110deg, var(--paint-paper), var(--paint-glow));
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+}
+#fModal .spAd p {
+  color: var(--paint-soft);
+}
+#fModal .spStatus {
+  color: #973119;
+}
+#fModal .spStatus[data-ready='true'],
+#fModal .spReceived {
+  color: var(--paint-action);
+}
+
+#fModal .fOfferInfo {
+  background:
+    var(--post-rail) center top/100% 4px no-repeat,
+    radial-gradient(ellipse at 50% 32%, var(--paint-paper), transparent 66%),
+    linear-gradient(146deg, var(--paint-glow), #ffcc72);
+  border-radius: 10px 15px;
+  color: var(--post-ink);
+  border: 1px solid #b87739;
+  box-shadow: 0 2px #ae5d2b;
+}
+#fModal .fOfferInfo h2 {
+  color: #983113;
+  text-shadow: 0 1px var(--paint-milk);
+}
+#fModal :is(.fOfferInfo, .fH3, .fListItem, .fEarned) .fCash,
+#game .fMarket .fOffer .fRewards .fCash {
+  color: var(--paint-action);
+}
+#fModal :is(.fOfferInfo, .fH3, .fListItem, .fEarned) .fCash[data-unit='tickets'],
+#game .fMarket .fOffer .fRewards .fCash[data-unit='tickets'] {
+  color: #7c2c73;
+}
+#game .fMarket .fOffer .fBtn .fCash {
+  color: inherit;
+}
+#fModal .geLocations button {
+  background: linear-gradient(135deg, var(--paint-paper), var(--paint-wash));
+  color: var(--post-ink);
+  box-shadow: 0 2px #965728;
+  border-color: #a0592c71;
+}
+#fModal .geLocations small {
+  color: var(--post-soft);
+}
+#fModal .geLocations strong {
+  color: var(--post-link);
+}
+
+#game .rrPlatform .rrCounter {
+  background: var(--paint-card);
+  border-color: var(--paint-edge);
+  box-shadow: 0 3px 8px #41152233;
+}
+#game .rrDrawButtons .fBtn.fGold {
+  color: #471d11;
+  background: var(--paint-brass);
+}

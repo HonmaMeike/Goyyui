@@ -11,6 +11,21 @@ const { browser, p, dir, errors, select, key } = await play()
 const shot = async (label) => {
   await p.screenshot({ path: dir + '/atlas-' + label + '.jpg', quality: 90, animations: 'disabled' })
 }
+const checkDialog = async () => {
+  const record = p.locator('dialog .fRecord')
+  assert(await record.evaluate((n) => n.scrollWidth <= n.clientWidth))
+  const controls = p.locator('dialog button')
+  assert.equal(await controls.count(), 5)
+  const blocked = await controls.evaluateAll((buttons) =>
+    buttons
+      .filter((b) => {
+        const { x, y, width, height } = b.getBoundingClientRect()
+        return !b.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      })
+      .map((b) => b.dataset.f),
+  )
+  assert.deepEqual(blocked, [], 'Every portrait and action should be clickable without scrolling')
+}
 try {
   await p.goto('http://127.0.0.1/?inspect')
   const cards = p.locator('#pages .fTile')
@@ -20,6 +35,11 @@ try {
     await cards.locator('strong').allTextContents(),
     passengers.map((p) => p.name),
   )
+  const badges = cards.locator('.fTag')
+  assert.deepEqual(await badges.allTextContents(), passengers.map((person) => person.grade))
+  const colours = await badges.evaluateAll((tags) => tags.map((tag) => getComputedStyle(tag).backgroundColor))
+  assert.equal(new Set(colours).size, 3)
+  assert.equal(await p.locator('#lineup button').count(), 5)
   const frames = new Set(passengers.map((p) => JSON.stringify(artFrame(p.id))))
   assert.equal(frames.size, 80)
   const decoded = await p.locator('#pages .fPrint').evaluateAll(async (ns) => {
@@ -48,15 +68,26 @@ try {
     await key('ArrowLeft')
     assert.equal(await p.locator('dialog h2').textContent(), '朝歌')
     await shot(width + '-record')
+    await checkDialog()
     await select('[data-f=zoom]')
     await key('ArrowRight')
     assert(await p.locator('dialog.fExpanded').count())
     assert((await p.locator('dialog .fPaper').textContent()).includes('乔禾'))
     await shot(width + '-zoom')
+    await checkDialog()
     await select('[data-f=zoom]')
     assert(await p.locator('dialog').evaluate((n) => n.scrollWidth <= n.clientWidth))
     await key('Escape')
     await p.evaluate(() => scrollTo(0, 0))
+  }
+  for (const button of await p.locator('#lineup button').all()) {
+    const id = await button.getAttribute('data-id')
+    await select(`#lineup button[data-id="${id}"]`)
+    assert.equal(await p.locator('dialog h2').textContent(), passengers[id].name)
+    await select('[data-f="next"]')
+    await select('[data-f="prev"]')
+    assert.equal(await p.locator('dialog h2').textContent(), passengers[id].name)
+    await select('[data-f="close"]')
   }
   await p.locator('input').fill('朝歌')
   assert.equal(await cards.count(), 1)

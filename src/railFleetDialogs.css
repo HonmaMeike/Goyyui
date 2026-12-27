@@ -6,7 +6,7 @@
 }
 #fModal[data-kind='results'] {
   width: 790px;
-  background: radial-gradient(ellipse at 50% 30%, #524262, #243648 70%);
+  background: radial-gradient(ellipse at 50% 30%, #524262, var(--paint-action) 70%);
 }
 #fModal[data-kind='gun'] {
   width: 770px;
@@ -29,7 +29,7 @@
   z-index: 4;
   margin: calc(-1 * clamp(14px, 2.1vw, 26px)) calc(-1 * clamp(14px, 2.1vw, 26px)) 15px;
   padding: 13px clamp(14px, 2.1vw, 26px);
-  background: linear-gradient(130deg, #24384c, #172638);
+  background: linear-gradient(130deg, var(--paint-action), #172638);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 6px 16px #0e162a1c;
 }
@@ -52,7 +52,7 @@
   gap: 6px;
   padding: 13px 6px;
   border-radius: 12px;
-  border: 1px solid #e8f4ff1a;
+  border: 1px solid rgba(var(--paint-paper-rgb), 0.102);
   background: #06132270;
 }
 .fMetric > b {
@@ -89,7 +89,7 @@
 }
 .fListItem small {
   display: block;
-  color: #a6c1d9;
+  color: var(--paint-wash);
   font-weight: 450;
   margin-top: 3px;
   line-height: 1.52;
@@ -104,7 +104,7 @@
 }
 .fListItem em {
   font-size: 0.87em;
-  color: #95fbe3;
+  color: var(--paint-glow);
   font-weight: 700;
 }
 .fListItem .fRewards {
@@ -122,15 +122,15 @@
   place-items: center;
   background: #122137;
   border: 1px dashed var(--line);
-  color: #adc3d6;
+  color: var(--paint-wash);
 }
 .fAssigned {
   margin-top: 13px;
   padding: 8px 11px;
-  background: #1a3b46;
+  background: var(--paint-dark);
   border-radius: 10px;
   font-size: 0.92em;
-  color: #aaf6d8;
+  color: var(--paint-glow);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -181,7 +181,7 @@
   height: 26px;
 }
 #fElapsed {
-  color: #c1d9f1;
+  color: var(--paint-glow);
   font-size: 0.94em;
 }
 .fGunNow {
@@ -196,14 +196,14 @@
 }
 .fGunNow label {
   font-size: 0.9em;
-  color: #d4e4f3;
+  color: var(--paint-milk);
 }
 #fAim {
-  border: 1px solid #9dbed84a;
-  background: #152536;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.29);
+  background: var(--paint-base);
   border-radius: 8px;
   padding: 7px;
-  color: var(--teal);
+  color: var(--signal-ink);
   font: inherit;
   margin-left: 4px;
 }
@@ -230,13 +230,13 @@
   border: 1px solid var(--line);
   padding: 13px 15px;
   border-radius: 13px;
-  background: linear-gradient(132deg, #182a3d, #122033);
+  background: linear-gradient(132deg, var(--paint-dark), #122033);
 }
 .fGunGrid button[aria-pressed='true'],
 .fGunGrid button:hover {
   border-color: var(--hue);
   opacity: 1;
-  background: #23384d;
+  background: var(--paint-action);
 }
 .fGunGrid button > span {
   display: flex;
@@ -253,7 +253,7 @@
 .fGunGrid button > span:last-child {
   justify-content: space-between;
   font-size: 0.85em;
-  color: #bdd2e5;
+  color: var(--paint-glow);
   margin-top: auto;
 }
 .fGunGrid strong {
@@ -298,7 +298,7 @@
   color: var(--gold);
 }
 .fHelp p {
-  color: #d1e1ef;
+  color: var(--paint-milk);
   line-height: 1.68;
   margin-top: 3px;
 }

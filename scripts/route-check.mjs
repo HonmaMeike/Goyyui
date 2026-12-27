@@ -9,7 +9,9 @@ import {
   accessible,
   pathsBetween,
   validPath,
-  mainTracks,
+  setBit,
+  siding,
+  drawSeed,
   weatherTypes,
 } from '../src/railNetwork.js'
 const digest = createHash('sha256')
@@ -20,7 +22,8 @@ const signals = Array(8).fill(0)
 for (let seed = 1; seed <= 256; seed++) {
   const net = networkDefaults(seed + 1700000000000)
   // Vary the opened lines, walk both directions on every available edge.
-  net.lines = (net.seed >>> 2) & ((1 << mainTracks) - 1)
+  for (const i of tracks.keys())
+    if (!siding(i) && drawSeed(net.seed, seed, i, 11) % 2) net.lines = setBit(net.lines, i)
   net.legs = seed * 31
   for (const a of stations.keys()) {
     for (const b of stations.keys()) {
@@ -50,7 +53,7 @@ for (let seed = 1; seed <= 256; seed++) {
         assert(Number.isInteger(leg.event) && leg.event >= 0 && leg.event < 8)
         assert(Object.hasOwn(skies, leg.sky))
         if (!risk) assert(leg.event < 6)
-        if (risk && to >= 6) assert.equal(leg.event, to)
+        if (risk && (to === 6 || to === 7)) assert.equal(leg.event, to)
         if (leg.event === 7) assert.equal(leg.sky, 'storm')
         signals[leg.event]++
         skies[leg.sky]++

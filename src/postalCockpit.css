@@ -1,0 +1,824 @@
+/* Express championship. The clock and target strip stay in the header.
+   Leave the moving track clear between the instruments and the controls. */
+.ar-root .ar-field {
+  --ar-mist: var(--paint-soft);
+  --ar-accent: var(--paint-action);
+  --ar-line: #a85625;
+  --ar-gold: #ac301a;
+  --ac-rim: #8c491b;
+  --ac-switch: var(--paint-button);
+  --ac-edge: inset 0 0 0 1px rgba(var(--paint-milk-rgb), 0.678), 0 2px 0 #743619;
+  --ac-toggle: linear-gradient(var(--paint-paper), var(--paint-glow));
+  --ac-bar: repeating-linear-gradient(
+    110deg,
+    transparent 0 10px,
+    rgba(var(--paint-paper-rgb), 0.29) 10px 12px
+  );
+  color: var(--post-ink);
+  background: linear-gradient(0deg, #56260e50, transparent 16%);
+}
+.ar-field .ar-top:before {
+  bottom: -4px;
+  background:
+    linear-gradient(0deg, #8b451d 0 1px, #ffc048 1px 3px, var(--paint-paper) 3px 4px, transparent 4px),
+    var(--post-paper);
+  box-shadow: 0 2px 5px #57220b47;
+}
+.ar-field .ar-top .ar-btn {
+  border-radius: 50%;
+  color: var(--post-link);
+  background: var(--ac-toggle);
+  border-color: var(--ac-rim);
+  box-shadow: var(--ac-edge);
+  width: clamp(40px, 6.4vh, 62px);
+  height: clamp(40px, 6.4vh, 62px);
+}
+.ar-field .ar-top .ar-btn svg {
+  color: inherit;
+  width: 68%;
+  height: 68%;
+}
+.ar-field .ar-top [aria-pressed='true'] {
+  color: var(--paint-paper);
+  background: var(--ac-switch);
+}
+.ar-field :is(.ar-opponent, .ar-tally) {
+  text-shadow: none;
+}
+.ar-field :is(.ar-opponent, .ar-tally) small {
+  color: var(--ar-mist);
+  font-weight: 650;
+}
+.ar-field .ar-opponent .fArt {
+  border: 2px solid #c44e1d;
+  background-color: var(--paint-glow);
+  box-shadow: 0 1px var(--paint-paper);
+}
+.ar-field .ar-opponent b {
+  color: var(--paint-ink);
+}
+.ar-field .ar-opponent b span,
+.ar-field .ar-tally b {
+  color: var(--ac-enemy);
+}
+.ar-field .ar-timer {
+  position: relative;
+  background: var(--ac-switch);
+  border: 1px solid #5e3819;
+  border-radius: 8px 8px 16px 16px;
+  box-shadow:
+    inset 0 0 0 2px #ffce62,
+    0 2px #893912;
+}
+.ar-field .ar-timer small {
+  color: var(--paint-milk);
+  font-weight: 700;
+}
+.ar-field .ar-timer b {
+  color: var(--paint-paper);
+}
+.ar-field.ar-urgent .ar-timer {
+  background: var(--post-gold);
+}
+.ar-field.ar-urgent .ar-timer :is(b, small) {
+  color: #8e1708;
+}
+@media (min-width: 720px) {
+  .ar-field .ar-timer:before,
+  .ar-field .ar-timer:after {
+    content: '';
+    position: absolute;
+    top: 26%;
+    left: calc(100% + 6px);
+    width: clamp(46px, 8vw, 140px);
+    height: 43%;
+    background: var(--post-rail);
+    clip-path: polygon(0 0, 100% 0, 82% 38%, 0 38%, 0 55%, 77% 55%, 55% 100%, 0 100%);
+  }
+  .ar-field .ar-timer:after {
+    right: calc(100% + 6px);
+    left: auto;
+    transform: scaleX(-1);
+  }
+  .ar-ring .ar-opponent {
+    position: relative;
+    padding-left: clamp(48px, 7vh, 72px);
+  }
+  .ar-ring .ar-opponent:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: clamp(42px, 6.5vh, 64px);
+    aspect-ratio: 1;
+    background: var(--lt-decals) 50% 50% / 300% 300% no-repeat;
+  }
+}
+
+/* Red upper rail for the opponent, green lower rail for the player's train.
+   The bright rim and contrasting number also mark the focus without colour. */
+.ar-field .ar-aim {
+  top: calc(var(--ar-t) + clamp(48px, 7vh, 75px) + 11px);
+  scrollbar-color: #f6b03e rgba(var(--paint-milk-rgb), 0.49);
+}
+.ar-field .ar-aim:has(button:nth-child(5)) {
+  max-width: min(100%, 1580px);
+}
+.ar-field .ar-aim button,
+.ar-field .ar-dash {
+  background: var(--post-paper);
+  border: 1px solid var(--ac-rim);
+  color: var(--post-ink);
+  box-shadow: var(--ac-edge);
+}
+.ar-field .ar-aim button {
+  flex-basis: max(164px, 13em);
+  gap: 4px;
+  min-height: 44px;
+}
+.ar-field .ar-aim b {
+  display: grid;
+  place-content: center;
+  width: 1.4em;
+  height: 1.4em;
+  font-size: max(12px, 0.84em);
+  color: ivory;
+  background: var(--ac-enemy);
+  border-radius: 50%;
+}
+.ar-field .ar-aim small {
+  color: var(--ac-enemy);
+  font-size: max(11px, 0.86em);
+  font-weight: 800;
+}
+.ar-field .ar-track {
+  background: var(--paint-wash);
+  box-shadow: inset 0 1px 1px #773c176e;
+}
+.ar-field .ar-aim .ar-track {
+  height: 5px;
+}
+.ar-field .ar-aim .ar-track i {
+  background: var(--ac-bar), linear-gradient(90deg, #ac1d13, #f05423);
+}
+.ar-field .ar-aim button[aria-pressed='true'] {
+  background: var(--ac-lock);
+  color: ivory;
+  border-color: #ffdc61;
+  box-shadow:
+    inset 0 0 0 1px var(--paint-glow),
+    0 2px #7c2113;
+}
+.ar-field .ar-aim [aria-pressed='true'] b {
+  color: #752414;
+  background: var(--paint-milk);
+}
+.ar-field .ar-aim [aria-pressed='true'] small {
+  color: var(--paint-milk);
+}
+.ar-field .ar-aim [aria-pressed='true'] .ar-track {
+  background: #78190b;
+}
+.ar-field .ar-aim [aria-pressed='true'] i {
+  background: var(--ac-bar), linear-gradient(90deg, #ffc239, var(--paint-milk));
+}
+.ar-field .ar-aim button:disabled {
+  opacity: 1;
+  color: #725e4d;
+  background: var(--paint-glow);
+  border-color: #896a46;
+}
+.ar-field .ar-aim button:disabled b {
+  background: #806446;
+}
+.ar-field .ar-aim button:disabled small {
+  color: var(--paint-soft);
+}
+.ar-field .ar-lock {
+  border-color: #ffda4d;
+  border-width: 3px;
+  box-shadow:
+    inset 0 0 0 1px #932513,
+    0 0 0 1px #98220d;
+}
+.ar-field .ar-lock:before {
+  border-top-color: #ffdb50;
+  filter: drop-shadow(0 2px 1px #8f1808);
+}
+.ar-field .ar-impact b {
+  text-shadow: 0 1px 2px #260c02;
+  -webkit-text-stroke: 0.15em #502116;
+  paint-order: stroke fill;
+}
+.ar-field .ar-impact .main {
+  color: var(--paint-milk);
+}
+.ar-field .ar-impact .hurt {
+  color: #ff9f84;
+  -webkit-text-stroke-color: #76130b;
+}
+.ar-field .ar-impact .heal {
+  color: var(--paint-glow);
+  -webkit-text-stroke-color: var(--paint-base);
+}
+.ar-root .ar-field .ar-alert span {
+  border-color: var(--paint-glow);
+  background: var(--ac-switch);
+  color: var(--paint-paper);
+  box-shadow: 0 1px 0 #602410;
+}
+.ar-field .ar-alert[data-tone='red'] span {
+  background: linear-gradient(#d9381f, #a2150c);
+}
+.ar-field .ar-alert[data-tone='gold'] span {
+  color: var(--paint-ink);
+  background: var(--post-gold);
+  border-color: var(--paint-soft);
+}
+.ar-field .ar-alert[data-tone='cyan'] span {
+  color: var(--paint-base);
+  background: var(--paint-glow);
+  border-color: var(--paint-action);
+}
+.ar-field .ar-armor span {
+  color: var(--ar-accent);
+}
+.ar-field .ar-dash .ar-track i {
+  background: var(--ac-bar), linear-gradient(90deg, var(--paint-action), var(--paint-light));
+}
+.ar-field.ar-weak .ar-armor span {
+  color: var(--ac-enemy);
+}
+.ar-field.ar-weak .ar-dash > .ar-track i {
+  background: var(--ac-bar), var(--ac-lock);
+}
+.ar-field .ar-dash .ar-pips {
+  gap: 8px;
+}
+.ar-field .ar-dash .ar-pips span {
+  font-size: max(11px, 0.8em);
+  color: var(--ar-mist);
+  gap: 4px;
+}
+.ar-field .ar-dash .ar-pips i {
+  background: var(--paint-face);
+}
+
+/* The eight-car formation fits the full desktop strip by placing the
+   percentage beside the gauge. Phones keep horizontal target scrolling. */
+@media (min-width: 980px) {
+  .ar-field .ar-aim:has(button:nth-child(6)) button {
+    flex-basis: max(110px, 7.9em);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 3px 5px;
+    gap: 2px 4px;
+  }
+  .ar-field .ar-aim:has(button:nth-child(6)) button span {
+    grid-column: 2 / -1;
+    font-size: clamp(12px, 1.03vw, 16px);
+  }
+  .ar-field .ar-aim:has(button:nth-child(6)) .ar-track {
+    grid-column: 1 / 3;
+  }
+}
+
+/* Distinct live, selected and cooling controls. Charge meters sit behind
+   the legend and use the simulation's own transform and cooldown timing. */
+.ar-root .ar-field .ar-helm button,
+#game .ar-field .ar-helm .ct-power {
+  color: var(--post-ink);
+  border-color: var(--ac-rim);
+  background: var(--ac-toggle);
+  border-radius: 10px;
+  box-shadow: var(--ac-edge);
+  gap: 3px;
+  opacity: 1;
+}
+.ar-root .ar-field .ar-helm button[aria-pressed='true'] {
+  color: var(--paint-paper);
+  background: var(--ac-switch);
+  border-color: var(--paint-wash);
+}
+.ar-root .ar-field .ar-helm [data-ar='repair']:disabled {
+  background: var(--paint-wash);
+  color: var(--paint-soft);
+}
+.ar-root .ar-field .ar-helm [data-ar='repair']:disabled svg {
+  opacity: 0.66;
+}
+.ar-root .ar-field .ar-helm .ar-cannon {
+  background: var(--paint-milk);
+}
+.ar-field .ar-helm .ar-cannon:not(.ar-loaded) i {
+  background:
+    linear-gradient(0deg, var(--paint-face) 3px, transparent 3px), var(--ac-bar),
+    linear-gradient(var(--paint-wash), var(--paint-stripe));
+}
+.ar-root .ar-field .ar-helm .ar-cannon.ar-loaded {
+  background: var(--post-red);
+  border-color: var(--paint-glow);
+  color: var(--paint-paper);
+  text-shadow: 0 1px 1px var(--paint-base);
+}
+.ar-field .ar-loaded i {
+  display: none;
+}
+.ar-root .ar-field .ar-helm .ar-boost {
+  background: var(--paint-milk);
+}
+.ar-field .ar-helm .ar-boost:not(.ar-prompt) i {
+  background: linear-gradient(var(--paint-paper), var(--paint-stripe));
+}
+.ar-root .ar-field .ar-helm .ar-prompt {
+  border-color: var(--paint-milk);
+  box-shadow:
+    inset 0 0 0 2px var(--paint-glow),
+    0 0 0 2px #c44210;
+}
+.ar-field .ar-helm .ar-prompt i {
+  background: var(--post-gold);
+}
+#game .ar-field .ar-helm .ct-power {
+  background: var(--paint-milk);
+}
+#game .ar-field .ar-helm .ct-power b {
+  color: var(--paint-ink);
+}
+#game .ar-field .ar-helm .ct-power i {
+  background: var(--ac-bar), var(--post-gold);
+  border-top: 1px solid #b4540b;
+}
+#game .ar-field .ar-helm .ct-power.primed {
+  box-shadow:
+    inset 0 0 0 2px var(--paint-glow),
+    0 0 0 2px #d84414;
+}
+.ar-ring > .ct-cut {
+  background: linear-gradient(105deg, var(--paint-base), rgba(var(--paint-face-rgb), 0.969) 72%, transparent);
+  box-shadow:
+    inset 0 2px #ffde6d,
+    inset 0 -2px #ffa639;
+  text-shadow: 0 1px 1px var(--paint-base);
+}
+.ar-ring > .ct-cut small {
+  color: var(--paint-paper);
+}
+.ar-field button:focus-visible {
+  outline: 2px dashed #602e18;
+  outline-offset: -4px;
+}
+.ar-field button[aria-pressed='true']:focus-visible,
+.ar-field button.ar-loaded:focus-visible {
+  outline-color: ivory;
+}
+
+/* Key caps use exactly the shortcuts accepted by Arena.keyboard. */
+@media (hover: hover) and (min-width: 920px) and (min-height: 600px) {
+  .ar-field [data-ar='auto'] {
+    --key: 'A';
+  }
+  .ar-field [data-ar='repair'] {
+    --key: 'E';
+  }
+  .ar-field [data-ar='fire'] {
+    --key: 'Q';
+  }
+  .ar-field [data-ar='boost'] {
+    --key: 'W';
+  }
+  .ar-field [data-ar='pause'] {
+    --key: 'P';
+  }
+  .ar-field [data-ar='view'] {
+    --key: 'H';
+  }
+  .ar-field .ar-top .ar-btn {
+    position: relative;
+  }
+  .ar-field :is(.ar-top, .ar-helm) button:after,
+  #game .ar-field .ct-power kbd {
+    display: block;
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    border-radius: 4px;
+    color: var(--paint-ink);
+    background: var(--paint-paper);
+    border: 1px solid #955022;
+    font: 800 11px/15px system-ui;
+    width: 16px;
+  }
+  .ar-field :is(.ar-top, .ar-helm) button:after {
+    content: var(--key, none);
+  }
+  .ar-field .ar-top button:after {
+    top: -3px;
+    right: -5px;
+  }
+  .ar-field .ar-helm .ar-cannon {
+    padding-right: 1.2em;
+  }
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .ar-field .ar-aim {
+    top: calc(var(--ar-t) + 51px);
+  }
+  .ar-field .ar-timer {
+    padding: 3px 10px;
+  }
+}
+@media (orientation: portrait) and (max-width: 980px), (max-width: 552px) and (min-height: 486px) {
+  .ar-ring .ct-cut {
+    top: max(calc(var(--ar-t) + 94px), 15vh);
+    height: 54px;
+    font-size: 12px;
+  }
+  .ar-ring .ct-cut .fArt {
+    width: 29%;
+  }
+  #game .ar-field .ar-helm .ct-power {
+    gap: 2px;
+    padding-block: 2px;
+    font-size: 12px;
+  }
+  #game .ar-field .ar-helm .ct-power:before {
+    content: '';
+    background: var(--lt-battle) 100% 0 / 300% 300% no-repeat;
+    width: clamp(21px, 3.4vh, 34px);
+    aspect-ratio: 1;
+  }
+  .ar-field .ar-aim button {
+    flex-basis: min(110px, calc(100% / 3 - 3px));
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 5px auto;
+    min-height: 54px;
+    gap: 3px;
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  .ar-field .ar-aim button span {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .ar-field .ar-aim b {
+    width: 16px;
+    height: 16px;
+  }
+  .ar-field .ar-aim small {
+    grid-column: 1/-1;
+    font-size: 11px;
+  }
+  .ar-field.ar-parallel .ar-dash {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+  }
+  .ar-field.ar-parallel .ar-pips:has(span:nth-child(3)) {
+    align-self: stretch;
+    align-items: stretch;
+  }
+  .ar-field.ar-parallel .ar-pips:has(span:nth-child(3)) span {
+    flex-direction: column;
+    justify-content: center;
+  }
+  .ar-field.ar-parallel .ar-pips:has(span:nth-child(3)) .ar-track {
+    flex: none;
+    width: 100%;
+  }
+  .ar-field .ar-pips small {
+    font-size: 11px;
+  }
+  .ar-field .ar-armor {
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .ar-field .ar-helm .ar-btn {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 450px) {
+  .ar-field .ar-aim:has(button:nth-child(4)) button {
+    flex-basis: 94px;
+    padding-inline: 3px;
+    gap: 2px;
+  }
+  .ar-field .ar-aim:has(button:nth-child(4)) b {
+    width: 13px;
+    height: 14px;
+    font-size: 10px;
+  }
+  .ar-field .ar-aim:has(button:nth-child(4)) button span {
+    font-size: 11px;
+  }
+  .ar-field .ar-timer {
+    padding-inline: 7px;
+  }
+  .ar-field .ar-dash {
+    gap: 6px;
+  }
+}
+@media (max-width: 384px) {
+  .ar-field .ar-top .ar-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .ar-field .ar-timer small {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  .ar-field .ar-dash .ar-armor {
+    font-size: 12px;
+  }
+  .ar-field .ar-pips small {
+    font-size: 10px;
+  }
+  #game .ar-field.ar-ring .ar-helm .ar-cannon svg {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 486px) {
+  .ar-field .ar-top {
+    height: 40px;
+  }
+  .ar-field .ar-top .ar-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .ar-field .ar-aim {
+    top: calc(var(--ar-t) + 48px);
+  }
+  .ar-field .ar-aim button {
+    min-height: 40px;
+    padding-block: 3px;
+  }
+  .ar-field .ar-dash {
+    min-width: 0;
+    width: 35%;
+  }
+  .ar-field .ar-pips small {
+    font-size: 11px;
+  }
+  .ar-ring .ct-cut {
+    height: 44px;
+    font-size: 11px;
+    width: 200px;
+  }
+  .ar-ring .ct-cut .fArt {
+    width: 30%;
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .ar-field .ar-aim:not(:has(button:nth-child(4))) button {
+    flex-basis: calc(100% / 3 - 4px);
+  }
+  .ar-field .ar-helm button {
+    min-width: 44px;
+  }
+  .ar-field .ar-armor {
+    white-space: nowrap;
+    gap: 4px;
+  }
+  .ar-field .ar-dash {
+    width: auto;
+    flex: 1;
+    max-width: 43%;
+  }
+  .ar-field .ar-pips small {
+    font-size: 10px;
+  }
+}
+
+/* Share the painted command pins with the journey battle bar. */
+.ar-field [data-ar='fire'] {
+  --pin: 0% 0%;
+}
+.ar-field [data-ar='repair'] {
+  --pin: 50% 0%;
+}
+.ar-field [data-ar='auto'] {
+  --pin: 0% 50%;
+}
+.ar-field [data-ar='release'] {
+  --pin: 50% 50%;
+}
+.ar-field [data-ar='view'] {
+  --pin: 0% 100%;
+}
+.ar-field
+  :is([data-ar='fire'], [data-ar='repair'], [data-ar='auto'], [data-ar='release'], [data-ar='view'])
+  svg {
+  background: var(--lt-battle) var(--pin) / 300% 300% no-repeat;
+}
+.ar-field
+  :is([data-ar='fire'], [data-ar='repair'], [data-ar='auto'], [data-ar='release'], [data-ar='view'])
+  use {
+  display: none;
+}
+.ar-field .ar-helm button > svg {
+  width: clamp(23px, 4.3vh, 42px);
+  height: clamp(23px, 4.3vh, 42px);
+}
+.ar-field .ar-helm .ar-cannon svg {
+  width: clamp(25px, 5.7vh, 56px);
+  height: clamp(25px, 5.7vh, 56px);
+}
+.ar-root .ar-field .ar-helm [data-ar='release'][aria-pressed='true'] {
+  background: var(--ac-lock);
+}
+.ar-root .ar-field .ar-helm [data-ar='repair']:enabled {
+  color: var(--post-link);
+  background: linear-gradient(var(--paint-milk), var(--paint-wash));
+  border-color: var(--paint-action);
+}
+@media (min-height: 600px) and (min-width: 920px) {
+  #game .ar-field .ar-helm .ct-power {
+    display: grid;
+    grid-template: auto auto / auto 1fr;
+    align-content: center;
+    padding-inline: 6px 14px;
+    column-gap: 3px;
+    min-width: clamp(93px, 9vw, 140px);
+  }
+  #game .ar-field .ar-helm .ct-power:before {
+    content: '';
+    background: var(--lt-battle) 100% 0 / 300% 300% no-repeat;
+    width: clamp(30px, 5vh, 50px);
+    aspect-ratio: 1;
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 900px) {
+  .ar-field .ar-top .ar-btn {
+    max-width: 43px;
+    max-height: 43px;
+  }
+  .ar-field .ar-helm button > svg {
+    max-width: 30px;
+    max-height: 30px;
+  }
+}
+@media (max-width: 430px) {
+  .ar-field .ar-helm .ar-cannon {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+}
+
+/* Tickets and receipts. Leave the illustrated part of the ticket uncovered. */
+.ar-root .ar-pane header:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: 35%;
+  bottom: 35%;
+  width: min(17%, 124px);
+  right: calc(var(--ar-p) + 62px);
+  opacity: 0.48;
+  background: var(--ac-print);
+  mask-image: linear-gradient(to right, transparent, black);
+}
+@media (max-width: 490px) {
+  .ar-root .ar-pane header:after {
+    display: none;
+  }
+}
+.ar-root .ar-pane .ar-rival {
+  color: var(--post-ink);
+  border-color: var(--post-edge);
+  background: rgba(var(--paint-paper-rgb), 0.71);
+}
+.ar-pane .ar-rival b {
+  color: var(--ac-enemy);
+}
+.ar-pane .ar-faceoff .fArt {
+  border: 2px solid var(--post-link);
+  box-shadow: 0 2px 0 #b26a2e;
+}
+.ar-pane .ar-faceoff > div:last-child .fArt {
+  border-color: var(--ac-enemy);
+}
+.ar-pane .ar-faceoff > div:first-child b {
+  color: var(--post-link);
+}
+.ar-pane .ar-faceoff > div:last-child b {
+  color: var(--ac-enemy);
+}
+.ar-root .ar-pane :is([data-ar='retire'], [data-ar='forfeit']) {
+  color: #9f2410;
+  background: var(--paint-milk);
+  border-color: #c2542c;
+}
+.ar-pane .ar-new .ar-btn span {
+  color: var(--post-ink);
+}
+.ar-pane .ar-new + p {
+  margin-top: 12px;
+}
+.ar-pane .ar-options {
+  gap: 6px;
+}
+.ar-pane .ar-options .ar-btn {
+  padding-inline: 3px;
+  gap: 4px;
+}
+.ar-pane .ar-contrib {
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+.ar-pane .ar-contrib:has(span:nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ar-pane .ar-contrib > span {
+  min-width: 0;
+  background: var(--paint-paper);
+  border-color: #be8744;
+  font-size: max(12px, 0.87em);
+}
+.ar-pane .ar-contrib b {
+  color: var(--post-link);
+}
+.ar-root .ar-pane .ar-claim {
+  background: var(--ac-enamel);
+  color: var(--paint-milk);
+  box-shadow: 0 2px #813414;
+  min-height: 44px;
+}
+#game .ar-pane .ar-total.rrPanorama {
+  background:
+    linear-gradient(
+      95deg,
+      var(--paint-milk) 0%,
+      rgba(var(--paint-glow-rgb), 0.961) 35%,
+      rgba(var(--paint-milk-rgb), 0.737) 52%,
+      transparent 74%
+    ),
+    var(--rr-scene) 87% 37% / cover;
+  text-shadow: none;
+  border: 1px solid #a85524;
+}
+#game .ar-pane .ar-total.rrPanorama h3 {
+  color: var(--paint-label);
+  font-size: clamp(26px, min(6vh, 10vw), 48px);
+}
+#game .ar-pane .ar-total.rrPanorama p {
+  color: var(--post-link);
+}
+#game .ar-pane .ar-total.rrPanorama :is(small, p span) {
+  color: var(--post-ink);
+}
+#game .ar-pane .ar-total.rrPanorama small {
+  max-width: 59%;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .ar-root .ar-lobby .ar-head .ar-btn,
+  .ar-root .ar-pane header .ar-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .ar-root .ar-lobby .ar-group .ar-btn,
+  .ar-root .ar-lobby .ar-head nav button,
+  .ar-root .ar-pane :is(.ar-btn, .ar-go) {
+    min-height: 40px;
+  }
+}
+@media (max-width: 410px) {
+  .ar-root .ar-pane header:after {
+    display: none;
+  }
+  .ar-pane .ar-options .ar-btn {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .ar-pane .ar-contrib:has(span:nth-child(4)),
+  .ar-pane .ar-contrib {
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  }
+  #game .ar-pane .ar-total.rrPanorama p span {
+    display: block;
+    margin-left: 0;
+  }
+  #game .ar-pane .ar-total.rrPanorama {
+    padding-inline: 10px;
+    background:
+      linear-gradient(92deg, var(--paint-milk) 0%, rgba(var(--paint-milk-rgb), 0.937) 48%, transparent 71%),
+      var(--rr-scene) 87% 37% / cover;
+  }
+  #game .ar-pane .ar-total.rrPanorama small {
+    font-size: 12px;
+  }
+}
+
+/* The two bridge previews put both cabs to the right of the frame.
+   Keep the ring boss centered on the narrowest station windows. */
+.ar-root .ar-lobby .ar-shot {
+  background-color: var(--paint-wash);
+}
+.ar-root .ar-lobby:not(.ar-boss) .ar-shot {
+  background-position: 75% center;
+}
+.ar-root .ar-lobby.ar-boss .ar-shot {
+  background-position: center 42%;
+}
+.ar-root .ar-pane .ar-boss-art {
+  background-position: center 24%;
+}

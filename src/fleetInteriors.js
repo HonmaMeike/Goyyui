@@ -10,13 +10,13 @@ const wood = 0xb46a3e,
   dark = 0x282639,
   brass = 0xe6a953,
   milk = 0xffedd6,
-  green = 0x328c79,
+  apricot = 0xe59663,
   red = 0xcd5543
 export const interiorLights = [
   {
     wall: 0xe69651,
     shell: 0xa43d2d,
-    trim: 0x27837a,
+    trim: 0xf5d9af,
     drape: 0xb63a33,
     planks: [0xd69764, 0xd18c52, 0xc17e51],
     sky: 0xfff1de,
@@ -40,15 +40,15 @@ export const interiorLights = [
     ambient: 1.85,
   },
   {
-    wall: 0x50988d,
-    shell: 0x246676,
+    wall: 0xf5e1c4,
+    shell: 0xa3492f,
     trim: 0xe79e45,
-    drape: 0x305969,
+    drape: 0x86503a,
     planks: [0xbc8357, 0xb67c54, 0xad6d45],
-    sky: 0xcdfbff,
+    sky: 0xfff4e9,
     ground: 0xffdabb,
     light: 0xfff4e3,
-    mist: 0x0d2937,
+    mist: 0x352b39,
     sun: 2.24,
     ambient: 1.81,
   },
@@ -297,10 +297,10 @@ function table(b, x, z, w, d, y) {
 function diner(parent, b, l, s) {
   for (let i = 0; i < 2; i++) {
     const x = i === 0 ? 0 : -3.19
-    seat(b, x, -0.49, green, 2.117)
+    seat(b, x, -0.49, apricot, 2.117)
     table(b, x, 0.611, 2.063, 1.023, 1.08)
-    b.box(i === 0 ? 0xca4e39 : 0x379684, x, 1.101, 0.611, 0.756, 0.025, 1.127)
-    b.box(i === 0 ? 0xaf392a : 0x347369, x, 0.929, 1.166, 0.756, 0.373, 0.036)
+    b.box(i === 0 ? 0xca4e39 : 0xf1bc74, x, 1.101, 0.611, 0.756, 0.025, 1.127)
+    b.box(i === 0 ? 0xaf392a : 0xbc6d3a, x, 0.929, 1.166, 0.756, 0.373, 0.036)
     b.box(milk, x, 0.802, 1.19, 0.751, 0.036, 0.027)
     bowl(b, x, 1.116, 0.514)
     cup(b, x - 0.662, 1.097, 0.761)
@@ -337,7 +337,7 @@ function diner(parent, b, l, s) {
     const h = 0.582 + j * 0.6
     b.box(wood, 4.536, h, -0.51, 1.065, 0.092, 0.424)
     for (let i = 0; i < 3; i++)
-      b.cyl([green, milk, red][(i + j) % 3], 4.217 + i * 0.309, h + 0.243, -0.458, 0.113, 0.121, 0.379, 8)
+      b.cyl([apricot, milk, red][(i + j) % 3], 4.217 + i * 0.309, h + 0.243, -0.458, 0.113, 0.121, 0.379, 8)
   }
   b.box(0xac3932, 0, 0.03, 1.616, 8.85, 0.039, 0.614)
   for (const k of [-1, 1]) b.box(brass, 0, 0.056, 1.616 + k * 0.237, 8.73, 0.019, 0.04)
@@ -350,7 +350,7 @@ function diner(parent, b, l, s) {
 function bookStack(b, x, y, z, n) {
   for (let i = 0; i < n; i++) {
     b.box(
-      [0xcc5846, green, 0x537bbe, gold][i % 4],
+      [0xcc5846, apricot, 0x537bbe, gold][i % 4],
       x,
       y + i * 0.115 + 0.047,
       z,
@@ -425,12 +425,12 @@ function cog(b, x, y, z, s, c) {
   b.cyl(brass, x, y, z + 0.22 * s, s * 0.211, s * 0.211, 0.067, 8, 0, 0, PI / 2)
 }
 function workshop(parent, b, l) {
-  b.box(0x24464c, 0, 0.027, 1.533, 8.243, 0.062, 0.987)
+  b.box(0x503938, 0, 0.027, 1.533, 8.243, 0.062, 0.987)
   for (let i = -9; i <= 9; i++) b.box(0xd68d35, i * 0.442, 0.065, 1.817, 0.206, 0.029, 0.308, 0, 0.357)
   for (const x of [-3.1, 0]) {
     table(b, x, 0.611, 2.351, 1.108, 0.905)
     b.box(dark, x, 0.763, 0.623, 2.194, 0.206, 1.147)
-    b.box(0x477784, x, 0.936, 0.604, 1.932, 0.054, 0.78)
+    b.box(0xc78555, x, 0.936, 0.604, 1.932, 0.054, 0.78)
     for (const s of [-1, 1]) {
       b.box(0x646976, x + s * 0.865, 0.354, 0.572, 0.119, 0.639, 0.488)
       l.box(0x79f5dc, x + s * 0.953, 0.777, 1.205, 0.108, 0.073, 0.021)
@@ -452,7 +452,7 @@ function workshop(parent, b, l) {
   for (const s of [-1, 1]) {
     for (let j = 0; j < 2; j++)
       b.tube(
-        j ? green : brass,
+        j ? apricot : brass,
         1.692 * s + j * 0.201,
         0.061,
         -1.785,
@@ -467,7 +467,7 @@ function workshop(parent, b, l) {
   }
   for (let i = 0; i < 3; i++) {
     const x = 2.131 + i * 0.675
-    b.cyl(0x274551, x, 0.74, -1.39, 0.293, 0.293, 1.365, 12)
+    b.cyl(0x574142, x, 0.74, -1.39, 0.293, 0.293, 1.365, 12)
     l.cyl(i === 1 ? 0x64fff2 : 0xff9a5c, x, 0.717, -1.39, 0.306, 0.306, 0.865, 12)
     for (const j of [0, 1]) b.cyl(0x71879f, x, 1.151 + j * 0.119, -1.388, 0.317, 0.32, 0.073, 12)
   }

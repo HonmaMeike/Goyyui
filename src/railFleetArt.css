@@ -36,14 +36,14 @@
 }
 .fTheme {
   --gold: #ffd08c;
-  --soft: #abbfd1;
-  --teal: #7ce6ce;
-  --line: #bddffd27;
-  --panel: #101d2b;
+  --soft: var(--paint-wash);
+  --signal-ink: var(--paint-wash);
+  --line: rgba(var(--paint-milk-rgb), 0.153);
+  --panel: var(--paint-base);
   --bright: #ffdc9d;
   --shadow: 0 12px 40px #030c185c;
   --focus: #ffe8a6;
-  --edge-in: inset 0 1px 0 #e7fbff12;
+  --edge-in: inset 0 1px 0 rgba(var(--paint-paper-rgb), 0.071);
   --grain: repeating-linear-gradient(130deg, #d9e8ff06 0 1px, transparent 1px 8px);
   font-variant-numeric: tabular-nums;
   color: #f1f7ff;
@@ -64,8 +64,8 @@
   flex-shrink: 0;
 }
 .fTheme [data-rank='0'] {
-  --rarity: #8ee4ff;
-  --shine: #156489;
+  --rarity: #e5e7f3;
+  --shine: #565e76;
 }
 .fTheme [data-rank='1'] {
   --rarity: #dfacff;
@@ -106,14 +106,14 @@
   gap: 0.45em;
   min-height: 42px;
   padding: 0.64em 1.18em;
-  border: 1px solid #cfe7ff40;
+  border: 1px solid rgba(var(--paint-milk-rgb), 0.251);
   border-radius: 12px;
-  background: linear-gradient(160deg, #2c4257, #1c2f41);
+  background: linear-gradient(160deg, var(--paint-face), var(--paint-dark));
   box-shadow:
     var(--edge-in),
     0 3px 6px #0307123b;
   line-height: 1.25;
-  color: #eff8ff;
+  color: var(--paint-paper);
   letter-spacing: 0.025em;
 }
 .fCircle {
@@ -134,10 +134,10 @@
     0 5px 16px #fa9b4c29;
 }
 .fBtn.fMint {
-  color: #103435;
-  border-color: #c3ffe8;
-  background: linear-gradient(165deg, #beffe2, #78e0d1 72%, #65cdbd);
-  box-shadow: 0 3px #317b7c;
+  color: var(--paint-base);
+  border-color: var(--paint-milk);
+  background: linear-gradient(165deg, var(--paint-milk), var(--paint-wash) 72%, var(--paint-stripe));
+  box-shadow: 0 3px var(--paint-light);
 }
 .fBtn.fGhost {
   background: #121c2c6e;
@@ -168,8 +168,8 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 15px;
-  background: #12212e;
-  border: 1px solid #b2c7d280;
+  background: var(--paint-base);
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.502);
   box-shadow: 0 4px 11px #030a1540;
   text-align: left;
   color: #fff;
@@ -190,7 +190,12 @@
   inset: auto 0 0;
   padding: 2.9em 0.7em 0.68em;
   font-size: clamp(13px, 1vw, 17px);
-  background: linear-gradient(transparent, #07131db8 38%, #0a1422f5 70%, #10202e);
+  background: linear-gradient(
+    transparent,
+    rgba(var(--paint-deep-rgb), 0.722) 38%,
+    #0a1422f5 70%,
+    var(--paint-base)
+  );
   text-shadow: 0 1px 2px #172338;
 }
 .fLegend strong {
@@ -204,7 +209,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 0.81em;
-  color: #d4e5f7;
+  color: var(--paint-milk);
   font-weight: 450;
 }
 .fLegend small {
@@ -248,7 +253,7 @@
 .fFilters :is(select, .fSearch) {
   background: #0b1522b8;
   color: #e4edf8;
-  border: 1px solid #afc8e239;
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.224);
   border-radius: 11px;
   height: 42px;
   min-width: 0;
@@ -261,7 +266,7 @@
   padding-right: 6px;
 }
 .fFilters option {
-  background: #132231;
+  background: var(--paint-base);
 }
 .fSearch {
   display: flex;
@@ -445,7 +450,7 @@
 }
 .fSpec > span {
   display: block;
-  color: #bbcfe2;
+  color: var(--paint-glow);
   font-size: 0.91em;
   margin-top: 0.32em;
 }
@@ -454,11 +459,11 @@
   font-weight: 500;
 }
 .fAbility.known {
-  border-color: #77efd45c;
-  background: #103540;
+  border-color: rgba(var(--paint-wash-rgb), 0.361);
+  background: var(--paint-base);
 }
 .fAbility.known b {
-  color: #a5ffe9;
+  color: var(--paint-glow);
 }
 .fAbility b small {
   font-size: 0.77em;
@@ -473,13 +478,13 @@
   gap: 4px;
   padding: 4px 7px;
   border-radius: 8px;
-  background: #253546;
+  background: var(--paint-action);
 }
 .fNothing {
   grid-column: 1/-1;
   margin: 24px auto;
   text-align: center;
-  color: #c0d0e0;
+  color: var(--paint-glow);
 }
 @keyframes fEmerge {
   from {
@@ -588,7 +593,7 @@
     gap: 6px;
     margin: 12px -14px -14px;
     padding: 9px 12px 12px;
-    background: #132537f7;
+    background: rgba(var(--paint-base-rgb), 0.969);
     border-top: 1px solid var(--line);
   }
   .fDialog .fRecord ~ .fActions .fBtn {

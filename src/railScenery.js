@@ -2,14 +2,16 @@ import { Batch, PI, group, place, random, rand } from './scene.js'
 import { seaBridge, stormWeather } from './railStorm.js'
 import { TILE, desert, tracks } from './railArt.js'
 const sides = [-1, 1],
-  steel = 0x404359,
-  night = 0x292a3e
+  steel = 0x68504b,
+  night = 0x443739
 const pick = (r, p) => p[Math.floor(r(0, p.length))]
 const surface = {
+  dunes: [0xde9157, 0xc5704c, 0xe6a562, 0xb95a42],
+  port: [0x207993, 0x47bbcb, 0x2586a0, 0x268baa],
   lake: [0x78c2d6, 0x66b6d0, 0x9dd6e0, 0xb5dfe0],
   forge: [0x65454a, 0x573942, 0x79504b, 0x7c584b],
   hive: [0x975257, 0xa85050, 0x914650, 0xb56459],
-  wind: [0x798798, 0x737f90, 0x91a1a9, 0x838999],
+  wind: [0xb89e83, 0xb4967b, 0xc6b392, 0xc0a486],
   marsh: [0x346561, 0x45796f, 0x46766a, 0x42686c],
   city: [0x655d6c, 0x565569, 0x746877, 0x695c6c],
 }
@@ -92,7 +94,7 @@ function lake(b, l, r, index) {
     l.box(0xff6c52, 0, 2.88, -11.81, 0.92, 0.26, 0.09)
   }
 }
-function forge(b, l, r, index) {
+function forge(b, l, r, index, root, skyline = false) {
   for (const s of sides) {
     const z = s * 12.5
     b.box(night, 0, 0.131, z, TILE, 0.33, 4.23)
@@ -115,7 +117,7 @@ function forge(b, l, r, index) {
       b.box(steel, x, 0.64, z, 0.38, 0.34, 4.51)
       b.box(0xffad3f, x, 0.84, z, 0.31, 0.12, 4.36)
     }
-    if (s > 0) continue
+    if (s > 0 || skyline) continue
     const x = r(-3.1, 2.5),
       h = r(8, 13),
       w = index % 2 === 0 ? 1.93 : 1.37,
@@ -184,37 +186,47 @@ function hive(b, l, r, index) {
     if (index % 2 === 1) b.tube(0xefd9a9, x, 0, -12, x - 1, 6, -11.2, 0.42, 0.08)
   }
 }
-function wind(b, l, r, index, root) {
+function wind(b, l, r, index, root, skyline = false) {
   for (const s of sides) {
     const z = 10.3 * s
-    b.box(steel, 0, -0.35, z, TILE, 1.13, 0.62)
-    l.box(0x68ebec, 0, 0.26, z, TILE, 0.1, 0.29)
-    b.box(night, 0, -0.08, z + s * 0.24, TILE, 0.73, 0.34)
-    b.box(0xffc343, 0, 0.08, z - s * 1.6, TILE, 0.072, 0.11)
+    const pearl = 0xf6ead7,
+      brass = 0xe6ad65
+    b.box(pearl, 0, -0.35, z, TILE, 1.13, 0.62)
+    l.box(0xffe68c, 0, 0.26, z, TILE, 0.1, 0.29)
+    b.box(0xc95c35, 0, -0.08, z + s * 0.24, TILE, 0.73, 0.34)
+    b.box(0x68504b, 0, 0.027, z - s * 1.29, TILE, 0.048, 1.04)
+    b.box(brass, 0, 0.08, z - s * 1.86, TILE, 0.072, 0.11)
+    b.box(0xffedd8, 0, 0.08, z - s * 1.49, TILE, 0.044, 0.044)
     for (let i = -2; i <= 2; i++) {
       const x = i * 2.87
-      b.box(steel, x, 0.56, z, 0.23, 1.18, 0.24)
-      b.box(0xe9efff, x, 1.22, z, 0.34, 0.25, 0.34)
-      b.box(0x515d75, x, 0.05, z - s * 0.69, 0.77, 0.02, 0.19, 0, 0.39)
-      b.box(0x444c63, x, 0.027, z * 0.55, 0.085, 0.018, 8.75)
+      b.box(pearl, x, 0.56, z, 0.23, 1.18, 0.24)
+      b.box(brass, x, 1.19, z, 0.34, 0.24, 0.34)
+      if (i % 2 === 0) {
+        l.box(0xffec94, x, 1.44, z, 0.25, 0.3, 0.25)
+        b.cyl(0xd74a20, x, 1.66, z, 0.083, 0.32, 0.17, 6)
+      }
+      b.box(0xe78442, x, 0.077, z - s * 1.06, 0.87, 0.035, 0.2, 0, 0.39)
+      b.box(0x8d6855, x, 0.027, z * 0.55, 0.047, 0.018, 7.1)
+      b.box(0xffe1a0, x + 0.055, 0.027, z * 0.55, 0.05, 0.018, 7.1)
     }
-    b.box(0x313c55, 0, 0.91, z, TILE, 0.108, 0.12)
+    b.box(0xd65a2e, 0, 0.91, z, TILE, 0.108, 0.12)
+    b.box(brass, 0, 0.984, z, TILE, 0.042, 0.14)
     for (let i = 0; i < 4; i++) {
       b.ball(0xe3f3ff, r(-7, 7), r(-8, -4), s * r(14, 24), r(5, 9), r(3, 5), r(4, 8))
     }
-    if (s > 0) continue
+    if (s > 0 || skyline) continue
     const x = r(-2, 2),
       w = index % 2 ? 0.93 : 1.23
-    b.cyl(0xb1c7d9, x, -3, -16.6, 0.32, 1.06, 20, 10)
-    b.box(0xabc7dd, x, 7.1, -16.6, 1.4, 1.65, 2.9)
-    b.box(0x406676, x, 7.39, -17.6, 1.52, 0.79, 1.13)
+    b.cyl(0xefdfce, x, -3, -16.6, 0.32, 1.06, 20, 10)
+    b.box(0xffefdc, x, 7.1, -16.6, 1.4, 1.65, 2.9)
+    b.box(0xa16a4e, x, 7.39, -17.6, 1.52, 0.79, 1.13)
     const rot = new Batch()
-    rot.cyl(0x285775, 0, 0, 0, 0.63, 0.66, 0.67, 8, 0, 0, PI / 2)
+    rot.cyl(0x8f5e43, 0, 0, 0, 0.63, 0.66, 0.67, 8, 0, 0, PI / 2)
     rot.cyl(0xd64b2a, 0, 0, 0.43, 0.33, 0.35, 0.44, 8, 0, 0, PI / 2)
     for (let i = 0; i < 3; i++) {
       const a = ((PI * 2) / 3) * i,
         pt = (d, q) => [Math.sin(a) * d + Math.cos(a) * q, Math.cos(a) * d - Math.sin(a) * q, 0]
-      rot.bar(0x768fab, ...pt(0.25, 0), ...pt(1, 0), 0.34)
+      rot.bar(0xd0a67c, ...pt(0.25, 0), ...pt(1, 0), 0.34)
       rot.quad(0xf1f4fc, pt(0.94, -0.23), pt(0.94, 0.44), pt(4.51, 0.072), pt(4.51, -0.38))
       rot.quad(0xec522d, pt(4.51, -0.38), pt(4.51, 0.072), pt(5.39, 0.066), pt(5.39, -0.25))
     }
@@ -335,7 +347,7 @@ const styles = { lake, forge, hive, wind, marsh, city }
 function hinterland(parent, key, seed, length) {
   const b = new Batch()
   const bridge = key === 'wind' || key === 'storm'
-  const water = key === 'storm' || key === 'lake'
+  const water = key === 'storm' || key === 'lake' || key === 'port'
   const colors =
     surface[key] || (water ? [0x195776, 0x21617f, 0x204e71] : [0xd88b59, 0xc57a51, 0xe59a68, 0xb36a4e])
   const base = key === 'wind' ? -9 : key === 'storm' ? -2.63 : -0.14
@@ -390,7 +402,43 @@ function hinterland(parent, key, seed, length) {
   mesh.castShadow = mesh.receiveShadow = false
 }
 
-export function corridor(scene, key, seed) {
+// Keep the middle distance open for the moving skyline. The foreground
+// sleepers, rivets and chevrons still move at the exact speed of the wheels.
+function routeBed(b, l, r, key, i, root) {
+  if (key === 'wind') return wind(b, l, r, i, root, true)
+  if (key === 'forge') return forge(b, l, r, i, root, true)
+  const coast = key === 'port'
+  if (coast) {
+    b.box(surface.port[0], 0, -0.16, 0, TILE, 0.24, 76)
+    b.box(0x444861, 0, -0.3, 0, TILE, 0.6, 17.6)
+    tracks(b, r)
+  }
+  for (const side of sides) {
+    if (coast) {
+      for (let n = 0; n < 42; n++) {
+        const x = r(-7, 7),
+          z = side * r(9, 31)
+        b.tri(pick(r, surface.port), [x, -0.02, z], [x + r(0, 1), -0.02, z + 0.19], [x + r(1, 3), -0.02, z])
+      }
+      b.box(night, 0, 0.09, side * 8.7, TILE, 0.34, 0.42)
+      l.box(0xffb060, 0, 0.27, side * 8.7, TILE, 0.06, 0.09)
+    }
+    for (let n = 0; n < 7; n++) {
+      const x = n * 2.03 - 6
+      b.box(steel, x, 0.073, side * 2.1, 1.9, 0.14, 0.36)
+      l.box(n % 3 ? 0xffce77 : 0x79fff8, x, 0.15, side * 2.1, 0.8, 0.04, 0.1)
+      if (!coast) {
+        const z = r(9.5, 17) * side,
+          h = r(0.18, 0.77)
+        b.rock(pick(r, surface[key]), x, h * 0.25, z, 1.48, h, 1.26)
+        if (key === 'lake') b.rock(0xebffff, x, h * 0.62, z, 1.37, h * 0.78, 1.17)
+        if (key === 'marsh') b.rock(0x82a749, x, h * 0.75, z, 1.21, h, 1.34)
+      }
+    }
+  }
+}
+
+export function corridor(scene, key, seed, skyline = false) {
   const tiles = Array.from({ length: 7 }, (_, i) => {
     if (key === 'rust') return desert(scene, i, seed)
     const root = group(scene),
@@ -399,8 +447,9 @@ export function corridor(scene, key, seed) {
       r = random(seed + i * 3943)
     if (key === 'storm') seaBridge(b, l, r, i, root)
     else {
-      ground(b, r, key)
-      styles[key](b, l, r, i, root)
+      if (key !== 'port') ground(b, r, key)
+      if (skyline) routeBed(b, l, r, key, i, root)
+      else styles[key](b, l, r, i, root)
     }
     const base = place(root, b.build())
     base.castShadow = false
@@ -414,6 +463,7 @@ export function corridor(scene, key, seed) {
 // Geometry belongs to each moving strip. Materials are shared by the scene.
 export function removeScenery(root) {
   root.removeFromParent()
+  root.userData.beacon?.material.dispose()
   root.traverse((m) => m.geometry?.dispose())
 }
 
@@ -430,7 +480,7 @@ export function weather(game, dt) {
     return
   }
   if (key === 'wind') {
-    for (const tile of game.tiles) tile.userData.rotor.rotation.z -= dt * 1.15
+    for (const tile of game.tiles) if (tile.userData.rotor) tile.userData.rotor.rotation.z -= dt * 1.15
     return
   }
   game.skyTimer -= dt

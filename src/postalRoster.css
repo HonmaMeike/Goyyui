@@ -1,0 +1,435 @@
+/* Duty slip in the crew album. Keep the sort control outside the preview button. */
+.fMain .fRoster {
+  grid-template-rows: repeat(4, auto) minmax(0, 1fr);
+}
+.cpEntry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cpEntry button {
+  white-space: nowrap;
+  border-radius: 11px;
+  border: 1px solid #99471e;
+  min-height: 40px;
+  font-weight: 800;
+  box-shadow: var(--post-brass);
+}
+.cpEntry [data-f='crewPlan'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 58px;
+  padding: 6px 10px;
+  text-align: left;
+  color: var(--paint-paper);
+  background:
+    linear-gradient(
+      108deg,
+      var(--paint-dark),
+      rgba(var(--paint-action-rgb), 0.94) 42%,
+      rgba(var(--paint-base-rgb), 0.8)
+    ),
+    var(--rr-cabin) center 42% / cover;
+  font: 900 clamp(15px, 1.4vw, 19px)/1.25 var(--pc-serif);
+  text-shadow: 0 2px var(--paint-base);
+}
+.cpEntry button small {
+  display: block;
+  margin-top: 2px;
+  font:
+    600 11px system-ui,
+    sans-serif;
+  color: var(--paint-milk);
+}
+.cpEntry button b {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  min-height: 34px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  text-shadow: none;
+  box-shadow: var(--post-brass);
+  font:
+    900 clamp(13px, 1.1vw, 16px) system-ui,
+    sans-serif;
+}
+.cpEntry [data-f='crewSort'] {
+  padding-inline: 12px;
+  background: var(--pc-button);
+  color: var(--pc-ink);
+  font-size: 13px;
+}
+.cpEntry [aria-pressed='true'] {
+  background: var(--pc-action);
+  color: var(--paint-milk);
+  border-color: var(--paint-action);
+}
+.cpFaces {
+  display: flex;
+}
+.cpFaces .fArt {
+  width: 42px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--paint-glow);
+  box-shadow: 0 1px 4px #4c1006;
+}
+.cpFaces .fArt + .fArt {
+  margin-left: -12px;
+}
+.cpScore {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  color: var(--paint-milk);
+  background: #4c260de6;
+  border-radius: 6px;
+  padding: 2px 5px;
+  font:
+    bold 12px system-ui,
+    sans-serif;
+  border: 1px solid var(--paint-glow);
+}
+.cpRating {
+  margin-top: 6px;
+  font-size: 0.93em;
+  line-height: 1.6;
+}
+.cpRating strong {
+  color: var(--post-link);
+}
+.cpRating > div:last-child {
+  color: var(--soft);
+  font-size: 0.93em;
+}
+.cpGrades {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+#fModal[data-kind='person'] .cpRating .cpGrades b {
+  color: var(--grade-ink);
+}
+#fModal .cpGrades b,
+.cpPost [data-grade] {
+  display: inline-block;
+  font:
+    800 11px/1.4 system-ui,
+    sans-serif;
+  border-radius: 5px;
+  padding: 1px 5px;
+  --grade-ink: var(--grade-r-ink);
+  color: var(--grade-ink);
+  background: var(--grade-r);
+}
+#fModal .cpGrades [data-grade='1'],
+.cpPost [data-grade='1'] {
+  --grade-ink: var(--grade-sr-ink);
+  background: var(--grade-sr);
+}
+#fModal .cpGrades [data-grade='2'],
+.cpPost [data-grade='2'] {
+  --grade-ink: var(--grade-ssr-ink);
+  background: var(--grade-ssr);
+}
+
+/* Only the proposed posts scroll. The title and actions stay in reach. */
+#fModal[data-kind='crewPlan'][open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 580px;
+  overflow: hidden;
+  padding: 0;
+}
+#fModal[data-kind='crewPlan'] .fDialogTop {
+  margin: 0;
+  position: relative;
+  top: auto;
+  padding: 8px 14px;
+}
+.cpBody {
+  padding: 14px;
+  scrollbar-color: #ba763d8a transparent;
+}
+.cpStats {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  text-align: center;
+  align-items: center;
+  font-size: 13px;
+  padding: 12px 3px;
+  background:
+    linear-gradient(
+      108deg,
+      rgba(var(--paint-dark-rgb), 0.961),
+      rgba(var(--paint-action-rgb), 0.902) 60%,
+      rgba(var(--paint-dark-rgb), 0.788)
+    ),
+    var(--rr-cabin) center 42% / cover;
+  border-radius: 12px;
+  color: var(--paint-paper);
+  box-shadow:
+    inset 0 0 0 2px var(--paint-dark),
+    inset 0 0 0 3px rgba(var(--paint-wash-rgb), 0.467);
+}
+.cpStats > div + div {
+  border-left: 1px dashed rgba(var(--paint-glow-rgb), 0.431);
+}
+.cpStats strong {
+  display: block;
+  font-size: 1.65em;
+  font-variant-numeric: tabular-nums;
+}
+.cpStats > div:first-child strong {
+  color: var(--paint-wash);
+}
+.cpStats small {
+  display: block;
+  color: var(--paint-milk);
+  line-height: 1.4;
+}
+.cpCaption,
+.cpActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+}
+.cpCaption {
+  margin: 12px 0 8px;
+  font-size: 14px;
+}
+.cpCaption span {
+  font-size: 0.9em;
+  color: var(--post-soft);
+}
+.cpPairs {
+  color: var(--post-verm);
+  line-height: 1.55;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.cpList {
+  display: grid;
+  gap: 6px;
+}
+.cpPost {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  padding: 8px;
+  background: rgba(var(--paint-paper-rgb), 0.667);
+  border: 1px solid var(--post-edge);
+  border-radius: 11px;
+  font-size: 13px;
+}
+.cpPost.cpChange {
+  border-color: #d3812d;
+  background: linear-gradient(110deg, var(--paint-glow), var(--paint-paper));
+  box-shadow: inset 3px 0 #d47221;
+}
+.cpPost .fArt {
+  width: 56px;
+  aspect-ratio: 1;
+  border: 1px solid #b16329;
+  border-radius: 9px;
+}
+.cpPost span,
+.cpPost small {
+  display: block;
+  color: var(--post-soft);
+  line-height: 1.5;
+}
+.cpPost strong {
+  font-size: 1.22em;
+  line-height: 1.5;
+}
+.cpPost s {
+  font-weight: 500;
+  color: var(--post-soft);
+  text-decoration: none;
+}
+.cpEff {
+  text-align: right;
+  color: var(--post-link);
+}
+.cpPost em {
+  color: var(--post-link);
+  font-weight: bold;
+  font-style: normal;
+}
+.cpPost small {
+  font-size: 12px;
+}
+.cpBody p {
+  color: var(--post-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 10px 0;
+}
+.cpActions {
+  border-top: 1px solid var(--post-edge);
+  padding: 10px 14px 14px;
+  background: var(--paint-milk);
+}
+#fModal .cpActions .fBtn {
+  flex: 1;
+  padding: 6px;
+  min-height: 43px;
+}
+@media (max-width: 540px) {
+  .cpEntry [data-f='crewPlan'] {
+    gap: 6px;
+    padding: 5px 7px;
+    min-height: 52px;
+  }
+  .cpEntry [data-f='crewSort'] {
+    padding-inline: 8px;
+  }
+  .cpEntry button b {
+    padding-inline: 6px;
+    gap: 0;
+  }
+  .cpFaces .fArt {
+    width: 35px;
+  }
+  .cpStats {
+    font-size: 12px;
+  }
+  .cpPost {
+    gap: 7px;
+    padding: 7px;
+    font-size: 12px;
+  }
+  .cpPost .fArt {
+    width: 45px;
+  }
+  .cpPost small {
+    font-size: 11px;
+  }
+  .cpCaption {
+    font-size: 13px;
+  }
+  #fModal .cpActions .fBtn {
+    font-size: 14px;
+  }
+}
+@media (max-width: 369px) {
+  .cpEntry [data-f='crewSort'] {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .cpEntry button b svg {
+    display: none;
+  }
+  .cpFaces .fArt:first-child {
+    display: none;
+  }
+  .cpFaces .fArt:nth-child(2) {
+    margin: 0;
+  }
+  .cpBody {
+    padding: 9px;
+  }
+  .cpStats {
+    font-size: 11px;
+  }
+  .cpPost {
+    gap: 5px;
+    padding: 6px;
+  }
+  .cpPost .fArt {
+    width: 39px;
+  }
+  .cpCaption {
+    font-size: 12px;
+  }
+  .cpActions {
+    padding-inline: 8px;
+  }
+  #fModal .cpActions .fBtn {
+    padding: 4px;
+    font-size: 13px;
+  }
+  .cpScore {
+    font-size: 10px;
+    padding: 2px 3px;
+  }
+}
+@media (max-width: 340px) {
+  .cpFaces .fArt:not(:last-child) {
+    display: none;
+  }
+  .cpFaces .fArt:last-child {
+    margin: 0;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .fMain .fRoster {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: repeat(3, auto) minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  .fMain .fRoster :is(.fFilters, .fRosterCount, #fCrewGrid) {
+    grid-column: 1/-1;
+  }
+  .cpEntry {
+    margin-bottom: 5px;
+    gap: 5px;
+  }
+  .cpEntry button small,
+  .cpEntry .cpFaces {
+    display: none;
+  }
+  .cpEntry [data-f='crewPlan'],
+  .cpEntry [data-f='crewSort'] {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 3px 6px;
+    gap: 6px;
+  }
+  .cpEntry button b {
+    font-size: 12px;
+    min-height: 26px;
+    padding: 3px 4px;
+  }
+  .cpEntry button b svg {
+    display: none;
+  }
+  #fModal[data-kind='crewPlan'] .fDialogTop {
+    padding-block: 4px;
+  }
+  .cpActions {
+    padding-block: 5px 8px;
+  }
+  #fModal .cpActions .fBtn {
+    min-height: 36px;
+  }
+  .cpStats {
+    padding-block: 8px;
+  }
+  .cpBody {
+    padding-block: 8px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 690px) {
+  .fMain .fRoster .fHeading > span:first-child {
+    display: none;
+  }
+  .fMain .fRoster .fInline .fBtn {
+    padding-inline: 6px;
+  }
+}

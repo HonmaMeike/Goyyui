@@ -112,7 +112,7 @@
 .winline span,
 .pauseSave .inline {
   margin-left: auto;
-  color: #d7e0e1;
+  color: var(--paint-milk);
   letter-spacing: 0;
 }
 .savedRun strong {
@@ -286,16 +286,21 @@
   font-size: 13px;
   height: 43px;
   border-radius: 5px;
-  color: #d0d8da;
-  border: 1px dashed #d8ecf750;
-  background: #030d1226;
+  color: var(--paint-glow);
+  border: 1px dashed rgba(var(--paint-milk-rgb), 0.314);
+  background: rgba(var(--paint-deep-rgb), 0.149);
 }
 .token svg {
   opacity: 0.6;
   width: 19px;
 }
 .rail .token {
-  background-image: linear-gradient(90deg, transparent 6%, #d8ecf725 6% 8%, transparent 8%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 6%,
+    rgba(var(--paint-milk-rgb), 0.145) 6% 8%,
+    transparent 8%
+  );
   border-radius: 1px;
   padding-left: 5px;
 }
@@ -317,7 +322,7 @@
 #markHint {
   font-size: 13px;
   line-height: 1.55;
-  color: #d8e5e8;
+  color: var(--paint-milk);
   margin-top: 8px;
   min-height: 1.55em;
 }
@@ -428,7 +433,7 @@
   color: #ffe09d;
 }
 #veil.rail .token:last-child {
-  color: #99f5da;
+  color: var(--paint-glow);
 }
 @media (max-width: 480px), (max-height: 580px) {
   #veil.rail .token {

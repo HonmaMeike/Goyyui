@@ -92,6 +92,29 @@ export function browserStorage() {
   }
 }
 
+// A missing primary may mean a brand new run OR a recovered .bak file.
+// Compare a device-local generation as well as the raw data so an old
+// tab cannot repopulate a deliberately cleared slot. Never export this key.
+export const epochKey = 'goyyui.rail.epoch'
+export const resetJournal = 'goyyui.rail.reset'
+export function readEpoch(storage) {
+  if (storage.getItem(resetJournal) !== null) throw Error('reset in progress')
+  return storage.getItem(epochKey)
+}
+
+// localStorage has no compare-and-swap. If a reset completes while
+// setItem is running, clean up only a matching late write.
+export function writeProgress(storage, epoch, key, value) {
+  if (readEpoch(storage) !== epoch) return false
+  storage.setItem(key, value)
+  if (storage.getItem(epochKey) === epoch) {
+    if (storage.getItem(key) !== value) throw Error('progress write failed')
+    return true
+  }
+  if (storage.getItem(key) === value) storage.removeItem(key)
+  return false
+}
+
 export class SaveSlot {
   constructor(game, validate, storage = browserStorage()) {
     this.key = 'goyyui.' + game + '.progress'
@@ -112,8 +135,11 @@ export class SaveSlot {
     if (!this.storage) return
     let back
     try {
-      this.raw = this.storage.getItem(this.key)
+      const epoch = readEpoch(this.storage)
+      const raw = this.storage.getItem(this.key)
       back = this.storage.getItem(this.backup)
+      this.epoch = epoch
+      this.raw = raw
     } catch {
       this.localOnly = true
       return
@@ -130,6 +156,14 @@ export class SaveSlot {
         this.status = 'recovered'
       } else this.status = prior.problem === 'newer' ? 'newer' : 'bad'
     }
+  }
+  // Called only after a verified reset. Don't re-read a stale fallback.
+  forgetProgress(epoch) {
+    this.epoch = epoch
+    this.value = empty(this.game)
+    this.status = ''
+    this.raw = null
+    this.localOnly = !this.storage
   }
   get playable() {
     return this.status !== 'newer'
@@ -152,12 +186,15 @@ export class SaveSlot {
     if (!this.storage || this.status === 'conflict') return true
     try {
       // A second tab may own the same game. Never silently replace its run.
-      if (this.storage.getItem(this.key) !== this.raw) {
+      const rotate = this.raw !== null && this.parse(this.raw).value
+      if (
+        this.storage.getItem(this.key) !== this.raw ||
+        (rotate && !writeProgress(this.storage, this.epoch, this.backup, this.raw)) ||
+        !writeProgress(this.storage, this.epoch, this.key, raw)
+      ) {
         this.status = 'conflict'
         return true
       }
-      if (this.raw !== null && this.parse(this.raw).value) this.storage.setItem(this.backup, this.raw)
-      this.storage.setItem(this.key, raw)
       this.raw = raw
       this.localOnly = false
       this.status = ''

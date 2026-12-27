@@ -301,15 +301,15 @@ test('suggested routes visit every station and honor a manually selected stop an
   assert(travel(s, 1))
   beginLine(s)
   const b = new Expedition(s)
-  for (let j = 0; j < 25; j++) {
+  for (let j = 0; j < 90; j++) {
     assert(validPath(s.network.lines, s.network.plan.path))
     until(b, () => b.result || b.ride.incoming)
     if (b.ride.incoming) assert(crossing(b, 1, true))
     complete(b)
-    if (j !== 24) next(b)
+    if (j !== 89) next(b)
   }
-  assert.equal(explored(s.network.lines), 255)
-  assert(s.network.lines < 1 << tracks.length)
+  assert.equal(explored(s.network.lines), 2 ** 40 - 1)
+  assert.equal(s.network.lines, 2 ** tracks.length - 1)
   const here = s.network.at,
     there = suggestion(s)
   assert(setItinerary(s, [here, there], false, true, true))

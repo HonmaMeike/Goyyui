@@ -48,7 +48,7 @@
 }
 .st-drawer .rrDispatch small,
 .vTestTop.rrDispatch small {
-  color: #c2ecfc;
+  color: var(--paint-milk);
   font-size: max(12px, 0.88em);
   font-weight: 650;
 }
@@ -71,9 +71,9 @@
   padding: 0 10px;
 }
 .st-drawer header.rrDispatch .st-quick {
-  background: linear-gradient(115deg, #b7f6e1, #78dfd9);
+  background: linear-gradient(115deg, var(--paint-glow), var(--paint-wash));
   border: 0;
-  color: #102932;
+  color: var(--paint-base);
   box-shadow: none;
   text-shadow: none;
 }
@@ -95,15 +95,15 @@
   padding: 0 3px;
   font-size: max(12px, 0.91em);
   background: none;
-  color: #dfeffe;
+  color: var(--paint-milk);
 }
 .st-drawer .ct-inline button:nth-child(2) {
   flex: 1.2;
-  color: #9cf0dd;
+  color: var(--paint-glow);
   border-radius: 0;
   box-shadow:
-    inset 1px 0 #94bac43d,
-    inset -1px 0 #94bac43d;
+    inset 1px 0 rgba(var(--paint-wash-rgb), 0.239),
+    inset -1px 0 rgba(var(--paint-wash-rgb), 0.239);
 }
 .st-drawer .ct-inline button:nth-child(2) svg {
   color: inherit;
@@ -119,8 +119,8 @@
 .st-depot .st-order {
   gap: 10px;
   padding-block: 3px 6px;
-  scrollbar-color: #647e96 transparent;
-  background: linear-gradient(transparent 45%, #6c8dac4a 45% 47%, transparent 47%);
+  scrollbar-color: var(--paint-hot) transparent;
+  background: linear-gradient(transparent 45%, rgba(var(--paint-hot-rgb), 0.29) 45% 47%, transparent 47%);
 }
 .st-depot .st-order button {
   position: relative;
@@ -136,7 +136,7 @@
   background: radial-gradient(ellipse at 50% 0%, #93502b, #39333a 83%);
 }
 .st-depot .st-order button.st-hover {
-  border-color: #85ffdc;
+  border-color: var(--paint-glow);
 }
 .st-depot .st-order button.rrCoupled::before {
   content: '';
@@ -145,8 +145,8 @@
   left: -12px;
   width: 12px;
   height: 3px;
-  background: #86ffe2;
-  box-shadow: 0 0 7px #63ead1;
+  background: var(--paint-glow);
+  box-shadow: 0 0 7px var(--paint-stripe);
 }
 .rrDuty > b {
   color: var(--rr-gold);
@@ -167,12 +167,12 @@
 }
 .st-drawer .rrCost {
   padding-block: 3px;
-  border-top: 1px solid #b7d6ed24;
+  border-top: 1px solid rgba(var(--paint-glow-rgb), 0.141);
 }
 .st-drawer .rrCost .st-ice {
   font-size: max(12px, 0.91em);
   min-height: 34px;
-  background: #19314a;
+  background: var(--paint-action);
   border: 0;
   padding-inline: 11px;
 }
@@ -238,7 +238,7 @@
     border-radius: 20px 0 0 20px;
     align-content: end;
     background:
-      linear-gradient(0deg, #0d1f33, #0b192cba 34%, transparent 68%),
+      linear-gradient(0deg, var(--paint-base), #0b192cba 34%, transparent 68%),
       var(--rr-dispatch) 77% 43% / cover no-repeat;
   }
   .st-drawer header.rrDispatch span:not(:empty) {
@@ -298,7 +298,7 @@
     padding: 6px;
   }
   .st-drawer .rrDispatch div {
-    text-shadow: 0 2px 4px #001226;
+    text-shadow: 0 2px 4px var(--paint-deep);
   }
 }
 @media (max-height: 382px) {
@@ -345,10 +345,10 @@
   font-size: max(12px, 0.9em);
   margin: 0;
   white-space: normal;
-  color: #eff8ff;
+  color: var(--paint-paper);
 }
 .vFleetTrial .rrDispatch {
-  --rr-fade: #152537;
+  --rr-fade: var(--paint-base);
   border: 0;
   border-radius: 0;
   margin: 0;
@@ -374,7 +374,7 @@
   margin: 0;
 }
 .vFleetTrial .vPlan {
-  background: linear-gradient(180deg, #162c41, #102034);
+  background: linear-gradient(180deg, var(--paint-dark), #102034);
   border: 0;
   box-shadow: inset 0 2px var(--local);
   border-radius: 0 0 12px 12px;

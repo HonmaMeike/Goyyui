@@ -1,3 +1,7 @@
+import { mountAtlas } from './railAtlas.js'
+import { playArrival, switchShow, warmShow } from './arrival.js'
+import { consolePages } from './railConsole.js'
+import { selectLivery } from './livery.js'
 import { quickCommand } from './quickUpgradeUI.js'
 import { beginLine, carryMemories } from './line.js'
 import { rideSummary } from './lineBattle.js'
@@ -9,6 +13,7 @@ import { dormCommand, dormDialog, DecorDrag, showDesign } from './dormEditor.js'
 import { attachJournal, journalCommand, journalKey } from './companionDesk.js'
 import { updateSupport, castFlash } from './supportUI.js'
 import { callSupport } from './crewSupport.js'
+import { crewPlanCommand } from './crewPlanUI.js'
 import { lineCommand, railMap } from './fleetNetwork.js'
 import { networkPin } from './networkUI.js'
 import { stations, weatherTypes, clockAt } from './railNetwork.js'
@@ -119,6 +124,7 @@ function remember(el) {
     scroll: [...el.querySelectorAll('.fScroll,.fRailTabs')].map((n) => [n.scrollLeft, n.scrollTop]),
     at: el.scrollTop,
     focus: button?.dataset.f,
+    ui: button?.dataset.ui,
     id: button?.dataset.id,
     car: button?.dataset.car,
   }
@@ -127,7 +133,9 @@ function restore(el, old) {
   if (!old) return
   el.scrollTop = old.at
   el.querySelectorAll('.fScroll,.fRailTabs').forEach((n, i) => n.scrollTo(...(old.scroll[i] || [0, 0])))
-  if (old.focus) {
+  if (old.ui)
+    [...el.querySelectorAll('[data-ui]')].find((b) => b.dataset.ui === old.ui)?.focus({ preventScroll: true })
+  else if (old.focus) {
     const same = [...el.querySelectorAll('[data-f]')].find(
       (n) => n.dataset.f === old.focus && n.dataset.id === old.id && n.dataset.car === old.car,
     )
@@ -226,6 +234,7 @@ export class Fleet {
     return this.stack.at(-1)
   }
   get paused() {
+    if (this.reel) return true
     if (this.hunt) return !!this.modal || !!this.suspended
     return (
       this.page === 'range' ||
@@ -329,6 +338,7 @@ export class Fleet {
       page = this.page,
       s = this.s
     $('.fShell').dataset.page = page
+    if (page === 'draw' && this.pool === 'crew') warmShow()
     const back = $('.fHome')
     const label =
       page === 'fight'
@@ -460,12 +470,14 @@ export class Fleet {
     this.drawModal()
   }
   drawModal(keep = false) {
+    this.reel?.stop()
     if (!this.modal) return
     const m = this.modal
     const old = keep ? remember(this.box) : m.at
     this.orderDrag.cancel()
     this.decorDrag.cancel()
     this.box.dataset.kind = m.kind
+    this.box.classList.toggle('cxSheet', consolePages.has(m.kind))
     this.box.innerHTML = m.kind === 'dmEdit' ? dormDialog(this.s, m.plan) : content(this, m)
     enlarge(this.box, !!m.zoom)
     if (!this.box.open) this.box.showModal()
@@ -475,25 +487,52 @@ export class Fleet {
     showDesign(this, m.kind === 'dmEdit' ? m.plan : null)
     attachJournal(this)
     this.frozenMap = null
+    this.fitAtlas = null
+    if (m.kind === 'netAtlas') mountAtlas(this, m)
     if (m.kind === 'netMap') {
       this.fitPlan()
     }
     if (m.kind === 'idle') this.idleUI()
     if (m.kind === 'trips') this.tripUI()
   }
+  // Native dialogs sit above the web sheet. Keep the settings stack and
+  // scroll position while a shared sheet is visible.
+  hideSettings() {
+    if (this.modal?.kind !== 'settings') return
+    this.modal.at = remember(this.box)
+    this.settingsStack = this.stack
+    this.close()
+  }
+  restoreSettings() {
+    if (!this.settingsStack) return this.open('settings')
+    this.stack = this.settingsStack
+    this.settingsStack = null
+    this.drawModal()
+  }
   close() {
+    this.reel?.stop()
     this.orderDrag.cancel()
     this.decorDrag.cancel()
+    this.fitAtlas = null
     this.stack = []
     if (this.box.open) this.box.close()
     this.box.replaceChildren()
     showDesign(this, null)
   }
   back() {
+    if (this.reel) return this.reel.stop()
     if (this.rewards?.locked) return
     if (this.modal?.kind === 'htEnd') return leaveHunt(this)
     if (this.stationDoor === 'network' && this.stack.length === 1) return this.host.menu()
     if (this.stack.length > 1) {
+      // Back from the local chart retains a draft until closing the world.
+      if (this.modal?.kind === 'netMap' && this.stack.at(-2)?.kind === 'netWorld') {
+        const draft = { ...this.modal }
+        delete draft.kind
+        delete draft.at
+        this.stack.at(-2).draft = draft
+        this.stack.at(-2).realm = draft.realm
+      }
       this.stack.pop()
       this.drawModal()
     } else this.close()
@@ -550,25 +589,23 @@ export class Fleet {
   reveal(only) {
     const m = this.modal
     if (m?.kind !== 'results') return
-    let order = 0,
-      rare = false
+    const revealed = []
     const rows = this.box.querySelectorAll('.fLetterCard')
     for (const [i, r] of m.drawn.entries()) {
       if ((only !== undefined && only !== i) || m.seen.has(i)) continue
       m.seen.add(i)
       const el = rows[i]
-      el.style.setProperty('--order', order++)
+      el.style.setProperty('--order', revealed.length)
+      revealed.push(r)
       el.classList.remove('wrapped')
       el.querySelector('.fTicketBack')?.remove()
       if (passengers[r.id].rank === 2) {
-        rare = true
         const signal = this.box.querySelector('[data-wave="' + i + '"]')
-        signal.style.setProperty('--order', order - 1)
+        signal.style.setProperty('--order', revealed.length - 1)
         signal.hidden = false
       }
     }
-    if (!order) return
-    audio.fx(rare ? 'rare' : only === undefined ? 'arrive' : 'ding')
+    if (!revealed.length) return
     const left = m.drawn.length - m.seen.size
     if (left) {
       this.box.querySelector('[data-f="revealAll"]').innerHTML = icon('ticket', 18) + '全部揭晓 · ' + left
@@ -578,9 +615,10 @@ export class Fleet {
       this.box.querySelector('.fGatherResults').hidden = false
       this.box.querySelector('.fGatherResults [data-f="close"]').focus({ preventScroll: true })
     }
+    playArrival(this, revealed)
   }
   click(e) {
-    if (this.rewards?.locked) return
+    if (this.rewards?.locked || this.reel) return
     const button = e.target.closest('[data-f]')
     if (!button || button.disabled || !this.hud.contains(button)) return
     if (e.detail > 0 && this.pressed !== button) return
@@ -659,6 +697,8 @@ export class Fleet {
         this.close()
         this.savePoint()
         return host.sprint()
+      case 'livery':
+        return selectLivery(id)
       case 'picture': {
         const saved = changeDetail(this.view, id)
         this.resize()
@@ -671,7 +711,7 @@ export class Fleet {
         return this.drawModal(true)
       case 'updates':
         this.savePoint()
-        this.close()
+        this.hideSettings()
         return host.updates()
       case 'full':
         return host.full()
@@ -722,6 +762,7 @@ export class Fleet {
         const data = this.slot.snapshot()
         Object.assign(s, data)
         this.fitChange = null
+        this.crewChange = null
         // A portable backup restores its settled battles, never replays the
         // time the file has spent on disk as new unattended combat.
         accrue(s)
@@ -1086,6 +1127,11 @@ export class Fleet {
       case 'toGarage':
         if (!this.have(this.car)) this.car = 'engine'
         return this.go('garage')
+      case 'crewPlan':
+      case 'crewSort':
+      case 'crewDeploy':
+      case 'crewUndo':
+        return crewPlanCommand(this, f)
       case 'toCrew':
         this.filters = { status: '已招募' }
         return this.go('crew')
@@ -1100,6 +1146,8 @@ export class Fleet {
         })
         return
       }
+      case 'ticketShow':
+        return switchShow(button)
       case 'reveal':
         return this.reveal(n)
       case 'revealAll':
@@ -1111,11 +1159,9 @@ export class Fleet {
           this.go('market')
           return this.toast('招募券不足，可以领补给或兑换')
         }
-        this.mutated({
-          model: false,
-          song: n === 10 ? 'draw' : drawn.some((r) => passengers[r.id].grade === 'SSR') ? 'rare' : 'arrive',
-        })
+        this.mutated({ model: false, song: null })
         this.open('results', { drawn, seen: new Set(n === 1 ? [0] : []) })
+        playArrival(this, drawn, true)
         return
       }
       case 'market':
@@ -1154,6 +1200,7 @@ export class Fleet {
     )
   }
   keyboard(e, code) {
+    if (this.reel) return
     if (e.repeat && ['Space', 'Enter'].includes(code)) {
       e.preventDefault()
       return
@@ -1407,7 +1454,7 @@ export class Fleet {
     $('.fHealth').classList.toggle('fLow', b.hp / b.kit.hp < 0.35)
     meter('#fHPbar', b.hp / b.kit.hp)
     meter('#fShield', b.shield / b.kit.hp)
-    meter('#fProgress', b.defeated / b.wave.length)
+    meter('#fProgress', leg ? b.voyage.progress : b.defeated / b.wave.length)
     text(
       '#fClock',
       b.waiting
@@ -1418,7 +1465,9 @@ export class Fleet {
             ? b.result.win
               ? '胜利'
               : '整备中'
-            : '剩余 ' + Math.max(0, Math.ceil(b.limit - b.time)) + ' 秒',
+            : leg && b.voyage.progress < 1
+              ? Math.floor(b.voyage.distance * b.voyage.progress) + '/' + b.voyage.distance + ' km'
+              : '剩余 ' + Math.max(0, Math.ceil(b.limit - b.time)) + ' 秒',
     )
     text('#fTip', currentTip(s, b))
     text('#fBank', activeHint(s))
@@ -1527,6 +1576,7 @@ export class Fleet {
     // Activity and WebView notifications can arrive in either order. The
     // first one closes the earning interval, even if pagehide follows later.
     if (this.suspended) return
+    this.reel?.stop()
     this.savePoint(now)
     this.suspended = true
   }
@@ -1632,10 +1682,12 @@ export class Fleet {
   resize() {
     this.frozenMap = null
     this.fitPlan()
+    this.fitAtlas?.()
     this.live?.resize()
     this.world.resize()
   }
   draw(dt) {
+    if (this.reel) return this.reel.draw()
     // The full-screen dispatcher covers a frozen scene. Keep one composite
     // while browsing stops instead of drawing the blurred 3D world every frame.
     const book = this.modal?.kind === 'cmBook'

@@ -21,8 +21,8 @@
   min-height: 100%;
   padding: clamp(16px, 3vh, 46px) max(5vw, var(--inset));
   background:
-    linear-gradient(90deg, #081422f0 0%, #101e34c9 32%, transparent 66%),
-    linear-gradient(0deg, #081323d4, transparent 24%),
+    linear-gradient(90deg, #fff4cea3 0%, #fffbd175 33%, transparent 58%),
+    linear-gradient(0deg, #60270c4d, transparent 27%),
     var(--rr-radio) 63% 38% / cover no-repeat;
 }
 .rrHeading {
@@ -35,7 +35,7 @@
   gap: 8px;
   font-size: 13px;
   font-weight: bold;
-  color: #9fe9ee;
+  color: var(--paint-glow);
   letter-spacing: 0.12em;
 }
 .rrHeading h2 {
@@ -43,7 +43,7 @@
   margin: 8px 0 clamp(10px, 2vh, 22px);
   font-size: clamp(32px, min(4.3vw, 7.4vh), 68px);
   color: #fffbf0;
-  text-shadow: 0 3px 16px #09121a;
+  text-shadow: 0 3px 16px var(--paint-deep);
   line-height: 1.22;
 }
 .rrHeading em {
@@ -196,7 +196,7 @@
   line-height: 1.4;
   margin: 0;
   text-align: center;
-  color: #c3d2e2;
+  color: var(--paint-glow);
 }
 .rrWelcome,
 .rrAlbum {
@@ -223,22 +223,6 @@
   color: #ffe3ae;
   font-size: 13px;
 }
-#fModal .fTicketBack {
-  background:
-    linear-gradient(156deg, #2c4766bc, #0d1930ab 43%, #7a452cf2),
-    var(--rr-radio) 11% center / cover;
-  border: 1px solid #e6c183aa;
-  color: #fff3cf;
-}
-#fModal .fTicketBack span {
-  color: #ffe399;
-  background: #142239b5;
-  border-color: #f8bf72;
-}
-#fModal .fTicketBack:hover {
-  border-color: #fff2be;
-  box-shadow: inset 0 0 26px #ffad554d;
-}
 @media (max-width: 499px),
   (max-width: 760px) and (min-height: 481px),
   (max-aspect-ratio: 4/5) and (min-height: 760px) {
@@ -250,10 +234,12 @@
     padding: 0 max(var(--inset), 4vw) 15px;
     --art-height: clamp(170px, min(40vh, 83vw), 425px);
     background:
-      linear-gradient(0deg, #101c2c, transparent 35%) top/100% var(--art-height) no-repeat,
-      linear-gradient(90deg, #08142388, transparent 60%) top/100% var(--art-height) no-repeat,
-      var(--rr-radio) 62% top/auto var(--art-height) no-repeat,
-      linear-gradient(#101c2c 50%, #0a1625);
+      linear-gradient(0deg, #59220bdd, #69250d36 20%, transparent 45%) top/100% var(--art-height) no-repeat,
+      linear-gradient(90deg, #fff4c5dd 1%, #fff8cc54 33%, transparent 54%) top/100% var(--art-height)
+        no-repeat,
+      var(--rr-radio) 65% top/auto var(--art-height) no-repeat,
+      var(--lt-paper) center/430px auto,
+      #fff0cf;
   }
   .rrHeading {
     position: absolute;
@@ -449,10 +435,10 @@
 }
 #fModal[data-kind='cmBook'] {
   border: 1px solid #e9b56a59;
-  background: #0e2033;
+  background: var(--paint-base);
 }
 #fModal[data-kind='cmBook'] .fDialogTop {
-  background: linear-gradient(97deg, #243044, #112133);
+  background: linear-gradient(97deg, #243044, var(--paint-base));
   border-bottom: 1px solid #efc07847;
 }
 #fModal .cmSpread {
@@ -478,7 +464,7 @@
 }
 #fModal .cmTabs {
   gap: 0;
-  border-bottom: 1px solid #98b9db29;
+  border-bottom: 1px solid rgba(var(--paint-wash-rgb), 0.161);
 }
 #fModal .cmTabs button.cmBtn {
   background: none;
@@ -486,7 +472,7 @@
   box-shadow: none;
   border-radius: 0;
   border-bottom: 3px solid transparent;
-  color: #b0c7dd;
+  color: var(--paint-glow);
 }
 #fModal .cmTabs button[aria-pressed='true'] {
   color: #ffdd9e;
@@ -496,7 +482,7 @@
 #fModal .cmEarn,
 #fModal .cmGear,
 #fModal .cmChapter {
-  background: linear-gradient(100deg, #293c52bd, #18324824);
+  background: linear-gradient(100deg, #293c52bd, rgba(var(--paint-dark-rgb), 0.141));
   border: 0;
   border-left: 2px solid #e8bc79;
   border-radius: 0;
@@ -540,7 +526,7 @@
   bottom: 50%;
   height: 100%;
   width: 2px;
-  background: #879ca958;
+  background: rgba(var(--paint-stripe-rgb), 0.345);
 }
 #fModal .cmSkills .next {
   background: linear-gradient(90deg, transparent, #edac5926, transparent);
@@ -551,7 +537,7 @@
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  border: 1px solid #96b2d155;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.333);
 }
 #fModal .cmSkills .next i {
   color: #452517;
@@ -559,15 +545,15 @@
   box-shadow: 0 0 15px #ffb25955;
 }
 #fModal .cmSkills .done i {
-  color: #103a37;
-  background: #7be2be;
+  color: var(--paint-base);
+  background: var(--paint-wash);
 }
 #fModal .cmGift {
   background-image: radial-gradient(ellipse at 50% 90%, #ffb64619, transparent 78%);
   border-radius: 10px;
 }
 #fModal .cmIndex button {
-  background: linear-gradient(90deg, #254158, transparent);
+  background: linear-gradient(90deg, var(--paint-face), transparent);
   border: none;
   border-radius: 2px;
 }
@@ -582,7 +568,7 @@
   border: none;
   border-left: 2px solid #ffcd7955;
   border-radius: 0;
-  background: linear-gradient(95deg, #25445c85, transparent);
+  background: linear-gradient(95deg, rgba(var(--paint-face-rgb), 0.522), transparent);
 }
 #fModal .fRecord .fQuote {
   color: #ffdfad;
@@ -593,7 +579,7 @@
 #fModal .cmLine {
   color: #ffdc93;
   background:
-    linear-gradient(90deg, #163146d6, #152333bf),
+    linear-gradient(90deg, rgba(var(--paint-dark-rgb), 0.839), #152333bf),
     var(--rr-cabin) center 44% / cover;
 }
 #game .fShell[data-page='crew'] {
@@ -608,7 +594,7 @@
   #fModal .cmPortrait:before {
     background:
       linear-gradient(90deg, transparent 27%, #0b1729b5 53%, #0c192df0),
-      linear-gradient(0deg, #17283a, transparent 22%);
+      linear-gradient(0deg, var(--paint-base), transparent 22%);
   }
   #fModal .cmTabs {
     padding-top: 0;
@@ -633,8 +619,8 @@
 }
 #game .rrPanorama {
   background:
-    linear-gradient(90deg, #09162bf0, #0e2034ac 43%, transparent 79%),
-    linear-gradient(0deg, #0f1e33a6, transparent 60%),
+    linear-gradient(90deg, #451b0df0, #5d2a12ac 43%, transparent 79%),
+    linear-gradient(0deg, #281009a6, transparent 60%),
     var(--rr-scene) 60% 43% / cover;
   padding: clamp(13px, 3vh, 30px) clamp(14px, 3vw, 34px);
   min-height: clamp(128px, 26vh, 265px);
@@ -667,7 +653,7 @@
   font-weight: 700;
 }
 #game .ar-total.rrPanorama p {
-  color: #99ffe2;
+  color: var(--paint-glow);
 }
 #game .ar-total.rrPanorama p span {
   color: #fff8e7;
@@ -680,8 +666,8 @@
 }
 #game .rrLog {
   background:
-    linear-gradient(100deg, #091831ee, #11223abf 58%, #12253a55),
-    linear-gradient(0deg, #132236 1%, #132236d6 31%, transparent 83%),
+    linear-gradient(100deg, #3e190dee, #58280fbf 58%, #78340f55),
+    linear-gradient(0deg, #391609 1%, #381609d6 31%, transparent 83%),
     var(--rr-scene) center / cover;
   border: none;
   color: #fff;
@@ -693,16 +679,25 @@
 #game.fleet #fResult,
 #game.fleet #fResult.nwArrival {
   background:
-    linear-gradient(90deg, #0b192ef5, #102036d9 44%, #08162860 79%, #081628ab),
+    var(--post-rail) left top / 6px 100% no-repeat,
+    linear-gradient(105deg, #fff6d6 7%, #ffedc4fa 56%, #ffda9099 83%, #ffd18986),
     var(--rr-scene) center 43% / cover;
-  color: var(--rr-accent);
-  border: 0;
-  border-left: 3px solid var(--rr-accent);
+  color: var(--post-verm);
+  border: 1px solid #ac5924;
   border-radius: 3px 12px 12px 3px;
   text-shadow:
-    0 2px 3px #061020,
-    0 0 6px #050d1a;
-  box-shadow: 0 6px 18px #050c1855;
+    0 1px #fff5c9,
+    0 0 4px #fff9dc;
+  box-shadow:
+    inset 0 0 0 1px #fff8d1,
+    0 3px #85411a,
+    0 6px 18px #3a1a1255;
+}
+#game.fleet #fResult > span {
+  color: var(--post-ink);
+}
+#game.fleet #fResult .fCash {
+  color: var(--post-link);
 }
 #game.fleet #fResult:not(.nwArrival) {
   text-align: left;
@@ -717,7 +712,9 @@
 }
 #game.fleet #fResult.nwArrival button {
   color: #332617;
-  background: linear-gradient(110deg, #ffe6aa, #f4b457);
+  background: var(--post-gold);
+  border-color: #b86524;
+  box-shadow: var(--post-brass);
   text-shadow: none;
   font-weight: 800;
 }

@@ -14,7 +14,7 @@ const sizes = [
   [1080, 660],
   [1440, 900],
 ]
-const { p, dir, wait, ui, key, errors, select, browser } = await play({ actionTimeout: 20000 })
+const { p, dir, wait, ui, key, errors, select, browser } = await play({ actionTimeout: 45000 })
 const cmd = (name, id) => select(`[data-f="${name}"]` + (id != null ? `[data-id="${id}"]` : ''))
 const issues = []
 async function check(where, selectors) {
@@ -30,6 +30,17 @@ async function check(where, selectors) {
         const faults = []
         const label = (b) => (b.dataset.ui || b.dataset.f) + (b.dataset.id ?? '')
         if (!buttons.length) return ['no controls']
+        // The preset lens adds a recenter key. A route choice must stay
+        // tappable beside it, with dark ink on the first gold ticket.
+        for (const button of list('#lineRadio button')) {
+          const ink = getComputedStyle(button).color
+          for (const text of button.querySelectorAll('strong,small'))
+            if (getComputedStyle(text).color !== ink) faults.push([label(button), 'inconsistent ink'])
+          const rect = button.getBoundingClientRect()
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+          if (!button.contains(hit)) faults.push([label(button), 'inaccessible route'])
+          if (button.scrollWidth > button.clientWidth + 1) faults.push([label(button), 'clipped route'])
+        }
         for (const n of [
           root,
           ...list(
@@ -88,6 +99,13 @@ async function check(where, selectors) {
 try {
   await p.goto('http://127.0.0.1/?inspect')
   await ui('network')
+  await wait('s.dialog==="netWorld"', 65000)
+  assert.equal(await p.locator('.mdPin').count(), 5)
+  await check('world', '.fDialogTop button,.mdPin,.mdOpenAll,.mdGold')
+  await cmd('netRealm', 0)
+  await wait('s.dialog==="netMap"')
+  assert.equal(await p.locator('#fTitle').innerText(), '旧路腹地')
+  assert.equal(await p.locator('.nwPin').count(), 8)
   await cmd('netStation', 7)
   await cmd('netAlt')
   await cmd('netRisk', 1)
@@ -95,7 +113,8 @@ try {
   await cmd('netLoop')
   await check('chart', '.fDialogTop button,.nwPin,.nwFooter button')
   await cmd('netBook')
-  await check('book', '.fDialogTop button,.nwJournal nav button')
+  assert.equal(await p.locator('.mdChapters button').count(), 5)
+  await check('book', '.fDialogTop button,.mdChapters button,.nwJournal nav button')
   await cmd('back')
   await cmd('netGuide')
   await check('guide', '.fDialogTop button')
@@ -104,7 +123,7 @@ try {
   await cmd('netRisk', 0)
   await cmd('netCrew', 0)
   await cmd('netGo')
-  await wait('s.waiting', 40000)
+  await wait('s.waiting', 85000)
   await check('radio', '.fDialogTop button,.nwOptions button')
   await cmd('close')
   const controls =
@@ -114,7 +133,7 @@ try {
   await cmd('netReply', 0)
   await wait('s.answered')
   await cmd('speed')
-  await wait('s.result', 75000)
+  await wait('s.result', 265000)
   await cmd('pause')
   await wait('s.result?.arrival && s.paused')
   await check('arrival', controls)

@@ -10,8 +10,9 @@
   --gap: clamp(12px, 1.4vw, 25px);
   --inset: max(var(--gap), env(safe-area-inset-left), env(safe-area-inset-right));
   --sky:
-    radial-gradient(ellipse at 75% -15%, #325679, transparent 71%), linear-gradient(130deg, #162638, #0a1422);
-  --sheet: linear-gradient(110deg, #223749, #142637);
+    radial-gradient(ellipse at 75% -15%, var(--paint-light), transparent 71%),
+    linear-gradient(130deg, var(--paint-base), #0a1422);
+  --sheet: linear-gradient(110deg, var(--paint-action), var(--paint-base));
   --glass: #121f2ee6;
 }
 .fShell {
@@ -41,8 +42,8 @@
   gap: clamp(8px, 2.4vw, 44px);
   justify-content: space-between;
   padding: max(9px, env(safe-area-inset-top)) max(2.4vw, var(--inset)) 9px;
-  background: linear-gradient(173deg, #192d41f7, #0d1828f5);
-  border-bottom: 1px solid #dfeefa29;
+  background: linear-gradient(173deg, rgba(var(--paint-dark-rgb), 0.969), #0d1828f5);
+  border-bottom: 1px solid rgba(var(--paint-milk-rgb), 0.161);
   box-shadow: 0 6px 26px #050e1926;
   position: relative;
   z-index: 3;
@@ -73,7 +74,7 @@
   height: 39px;
   min-height: 39px;
   border-radius: 12px;
-  border-color: #94beda42;
+  border-color: rgba(var(--paint-wash-rgb), 0.259);
   position: relative;
 }
 .fDot::after,
@@ -87,7 +88,7 @@
   border-radius: 8px;
   background: #ff654b;
   border: 1.5px solid #ffb181;
-  box-shadow: 0 0 0 2px #18283a;
+  box-shadow: 0 0 0 2px var(--paint-dark);
 }
 .fWallet {
   gap: clamp(6px, 1vw, 18px);
@@ -104,7 +105,7 @@
 .fWallet .fCash {
   min-width: clamp(87px, 8.35vw, 160px);
   padding: 7px 14px 7px 10px;
-  background: #060f198c;
+  background: rgba(var(--paint-deep-rgb), 0.549);
   border-radius: 22px;
   border: 1px solid var(--line);
   box-shadow: inset 0 2px 6px #0001;
@@ -129,7 +130,7 @@
   justify-content: center;
   padding: 7px var(--inset) max(env(safe-area-inset-bottom), 7px);
   border-top: 1px solid var(--line);
-  background: linear-gradient(#142536f2, #091626fa);
+  background: linear-gradient(rgba(var(--paint-base-rgb), 0.949), #091626fa);
   box-shadow: 0 -4px 20px #0001;
 }
 .fNav {
@@ -142,7 +143,7 @@
 }
 .fNav button {
   position: relative;
-  color: #b6cadd;
+  color: var(--paint-glow);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -189,7 +190,7 @@
   overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom;
   overflow: auto;
-  scrollbar-color: #98b5d35e transparent;
+  scrollbar-color: rgba(var(--paint-wash-rgb), 0.369) transparent;
   scrollbar-width: thin;
   min-height: 0;
   min-width: 0;
@@ -242,7 +243,7 @@
   gap: 8px;
 }
 .fNote {
-  color: #bbcedf;
+  color: var(--paint-glow);
   font-size: 0.94em;
   line-height: 1.65;
   margin: 10px 0;
@@ -256,7 +257,7 @@
 }
 .fSubtle {
   font-size: 0.81em;
-  color: #a6bbce;
+  color: var(--paint-wash);
 }
 .fToast {
   position: absolute;
@@ -268,7 +269,7 @@
   width: max-content;
   padding: 11px 22px;
   background: #101b2af5;
-  box-shadow: 0 6px 35px #06101a6e;
+  box-shadow: 0 6px 35px rgba(var(--paint-deep-rgb), 0.431);
   border: 1px solid #e4c07c8c;
   border-radius: 12px;
   font-size: 0.98em;
@@ -302,7 +303,7 @@
   .fRow button:hover,
   .fShell .fRailTabs button:hover,
   .fDialog .fListItem:is(button):hover {
-    background-color: #edf6ff17;
+    background-color: rgba(var(--paint-paper-rgb), 0.09);
     color: #fff4d9;
   }
 }

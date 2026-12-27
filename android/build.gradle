@@ -64,6 +64,7 @@ if (active) {
 def bundled = layout.buildDirectory.dir('railAssets')
 def collectGame = tasks.register('collectGame', Sync) {
     from('../dist/Rail.html')
+    from('../assets/rail-skyport.webp')
     from('../src/rewardPolicy.json')
     if (active) {
         from('ads/notices') { into 'notices' }

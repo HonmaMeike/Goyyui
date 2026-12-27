@@ -9,8 +9,8 @@ import { deviceDetail } from '../graphics.js'
 // The platform, skyline and rolling track live in the station's WebGL
 // context. The selected cars and both platform staff come from FleetSlot.
 export function createDepot(el, film, s, focus = 0) {
-  const low = softwareRendering(),
-    detail = deviceDetail()
+  const low = softwareRendering()
+  let detail = deviceDetail()
   const soft = matchMedia('(prefers-reduced-motion: reduce)').matches
   const shadows = !low && detail !== 'lite'
   const renderer = new T.WebGLRenderer({
@@ -1090,6 +1090,12 @@ export function createDepot(el, film, s, focus = 0) {
     low,
     soft,
     resize,
+    setDetail(value) {
+      detail = value
+      renderer.shadowMap.enabled = !low && detail !== 'lite'
+      renderer.shadowMap.needsUpdate = true
+      resize()
+    },
     frameDispatch,
     reset,
     destroy,

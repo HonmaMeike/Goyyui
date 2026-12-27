@@ -8,10 +8,10 @@ button.quLink,
   gap: 4px;
   min-height: 34px;
   padding: 6px 10px;
-  border: 1px solid #8ff4d47d;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.49);
   border-radius: 9px;
-  background: linear-gradient(132deg, #244756, #183641);
-  color: #9bffe1;
+  background: linear-gradient(132deg, var(--paint-action), var(--paint-dark));
+  color: var(--paint-glow);
   font-size: 14px;
   line-height: 1.15;
   white-space: nowrap;
@@ -51,8 +51,8 @@ button.quLink,
   flex: 1;
 }
 #hud .quTray button.quLink:first-child {
-  background: linear-gradient(118deg, #aff4db, #72dfd6);
-  color: #103339;
+  background: linear-gradient(118deg, var(--paint-glow), var(--paint-wash));
+  color: var(--paint-base);
 }
 .geHeading,
 .cmIndexHead,
@@ -70,7 +70,7 @@ button.quLink,
 #veil[data-panel='rapid'] #sheet,
 #fModal[data-kind='rapid'][open] {
   --qu-sp: clamp(12px, 2.5vmin, 22px);
-  --qu-ice: #93f7db;
+  --qu-ice: var(--paint-glow);
   --qu-line: #aecffd24;
   display: flex;
   flex-direction: column;
@@ -80,8 +80,8 @@ button.quLink,
   padding: 0;
   border-radius: 18px;
   border: 1px solid #b1cff23d;
-  color: #eff7ff;
-  background: linear-gradient(120deg, #172f47, #101e31 50%, #0c192a);
+  color: var(--paint-paper);
+  background: linear-gradient(120deg, var(--paint-dark), #101e31 50%, #0c192a);
   box-shadow: 0 24px 64px #01091799;
 }
 #fModal[data-kind='rapid'][open] {
@@ -122,7 +122,7 @@ button.quLink,
 }
 .quBody button {
   justify-content: center;
-  color: #c0d8eb;
+  color: var(--paint-glow);
   border-radius: 8px;
   min-height: 36px;
   font-size: inherit;
@@ -131,7 +131,7 @@ button.quLink,
   white-space: nowrap;
 }
 .quBody button:enabled:hover {
-  background-color: #c8e4ff0e;
+  background-color: rgba(var(--paint-milk-rgb), 0.055);
   color: #fff7e1;
 }
 .quBody button:focus-visible {
@@ -145,7 +145,7 @@ button.quLink,
   flex: none;
   margin: 0;
   padding: 7px var(--qu-sp);
-  background: linear-gradient(108deg, #203a53, #111e30);
+  background: linear-gradient(108deg, var(--paint-action), #111e30);
   border-bottom: 1px solid var(--qu-line);
   box-shadow: none;
 }
@@ -193,7 +193,7 @@ button.quLink,
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #92bbd270 transparent;
+  scrollbar-color: rgba(var(--paint-wash-rgb), 0.439) transparent;
 }
 .quWork:focus-visible {
   outline: 2px solid var(--qu-ice);
@@ -213,8 +213,8 @@ button.quLink,
   color: #f9fbff;
   padding: var(--qu-sp);
   background:
-    linear-gradient(90deg, #081523f5, #0b182bbe 36%, transparent 70%),
-    linear-gradient(0deg, #13283d, transparent 20%),
+    linear-gradient(90deg, rgba(var(--paint-deep-rgb), 0.961), #0b182bbe 36%, transparent 70%),
+    linear-gradient(0deg, var(--paint-base), transparent 20%),
     var(--rr-forge) 69% 47% / cover no-repeat;
   text-shadow: 0 2px 6px #030b16;
 }
@@ -222,7 +222,7 @@ button.quLink,
   font-size: 12px;
   letter-spacing: 0.14em;
   font-weight: bold;
-  color: #9be8eb;
+  color: var(--paint-glow);
 }
 .quForecast > strong {
   font-size: clamp(22px, 3.3vw, 32px);
@@ -252,7 +252,7 @@ button.quLink,
 }
 .quForecast b {
   font-size: clamp(14px, 2.1vmin, 18px);
-  color: #bdd5e8;
+  color: var(--paint-glow);
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
@@ -264,24 +264,24 @@ button.quLink,
 }
 .quLocal {
   padding: 6px var(--qu-sp) 0;
-  color: #d0e8fc;
+  color: var(--paint-milk);
   gap: 10px;
 }
 .quLocal button {
   flex: none;
   padding: 6px 12px;
-  border: 1px solid #94d9c653;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.325);
 }
 .quReserve button[aria-pressed='true'],
 .quLocal button[aria-pressed='true'] {
   color: var(--qu-ice);
-  background: #144449;
-  box-shadow: inset 0 0 0 1px #8bf6d69f;
+  background: var(--paint-dark);
+  box-shadow: inset 0 0 0 1px rgba(var(--paint-wash-rgb), 0.624);
 }
 .quHelp {
   padding: 8px var(--qu-sp) var(--qu-sp);
   margin: 0;
-  color: #c3d7ec;
+  color: var(--paint-glow);
   line-height: 1.65;
 }
 .quChanged {
@@ -299,7 +299,7 @@ button.quLink,
   flex-wrap: wrap;
 }
 .quBalance {
-  color: #bcd1e5;
+  color: var(--paint-glow);
   font-size: 0.95em;
   margin-bottom: 9px;
 }
@@ -350,7 +350,7 @@ button.quLink,
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #bdd3e8;
+  color: var(--paint-glow);
   font-size: 0.92em;
   margin-top: 3px;
   flex-wrap: wrap;
@@ -399,7 +399,7 @@ button.quLink,
 }
 .quNote {
   font-size: 12px;
-  color: #a7bfd9;
+  color: var(--paint-wash);
   margin-top: 12px;
 }
 .quNote svg {
@@ -408,8 +408,8 @@ button.quLink,
 .quBuy {
   flex: none;
   flex-wrap: nowrap;
-  background: linear-gradient(105deg, #1b334c, #18283f);
-  border-top: 1px solid #c6e2f630;
+  background: linear-gradient(105deg, var(--paint-action), #18283f);
+  border-top: 1px solid rgba(var(--paint-milk-rgb), 0.188);
   padding: 12px var(--qu-sp);
 }
 .quBuy b,
@@ -426,7 +426,7 @@ button.quLink,
   max-width: 100%;
 }
 .quBuy small {
-  color: #c8daee;
+  color: var(--paint-glow);
   margin-top: 3px;
   font-size: 0.95em;
 }
@@ -450,7 +450,7 @@ button.quLink,
 .quBuy button:disabled {
   opacity: 0.8;
   box-shadow: none;
-  background: #243c54;
+  background: var(--paint-action);
   border-color: transparent;
   color: #d4e2f6;
 }

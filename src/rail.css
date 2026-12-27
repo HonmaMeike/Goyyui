@@ -71,14 +71,14 @@
   transform: translate(-50%, -90%);
 }
 #game.rail [data-act='arc'] {
-  --arc: #90fcff;
+  --arc: var(--paint-glow);
   isolation: isolate;
-  border-color: #80eef866;
+  border-color: rgba(var(--paint-wash-rgb), 0.4);
 }
 #game.rail [data-act='arc'] .cool {
   transform: none;
   width: var(--volt);
-  background: linear-gradient(0deg, #285f6d, #1e343f);
+  background: linear-gradient(0deg, var(--paint-face), var(--paint-dark));
   transition: width 0.15s;
   z-index: -1;
   border-bottom: 3px solid var(--arc);
@@ -88,18 +88,18 @@
   color: var(--arc);
 }
 #game.rail [data-act='arc'].charged {
-  border-color: #a6faff;
-  color: #0b2635;
-  box-shadow: 0 0 18px #3ae4fd88;
+  border-color: var(--paint-glow);
+  color: var(--paint-base);
+  box-shadow: 0 0 18px rgba(var(--paint-stripe-rgb), 0.533);
   text-shadow: none;
-  --arc: #062831;
+  --arc: var(--paint-base);
 }
 #game.rail [data-act='arc'].charged kbd {
   color: inherit;
-  border-color: #06283177;
+  border-color: rgba(var(--paint-base-rgb), 0.467);
 }
 #game.rail [data-act='arc'].charged .cool {
-  background: linear-gradient(160deg, #c3fcff, #64eaf1);
+  background: linear-gradient(160deg, var(--paint-milk), var(--paint-wash));
   border: none;
 }
 #game.rail:has(#raid:not([hidden])) .railRoute {
@@ -111,10 +111,10 @@
   padding: 10px 14px 13px;
 }
 #game.rail #raid.weak .meter i {
-  background: #91f4ff;
+  background: var(--paint-glow);
 }
 #game.rail #raid.weak {
-  color: #91f4ff;
+  color: var(--paint-glow);
 }
 #game.rail #railAlert {
   position: absolute;
@@ -287,7 +287,7 @@
 }
 #game.rail .rpRoster button[aria-pressed='true'] {
   background: var(--role);
-  color: #16201e;
+  color: var(--paint-base);
   font-weight: 800;
 }
 #game.rail .rpSummary {
@@ -357,7 +357,7 @@
   margin-left: auto;
 }
 #game.rail .rpPath .done {
-  color: #83efc4;
+  color: var(--paint-wash);
 }
 #game.rail .rpPath .now {
   color: var(--accent);

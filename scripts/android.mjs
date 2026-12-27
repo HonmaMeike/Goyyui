@@ -101,6 +101,7 @@ try {
   } else {
     for (const d of ['assets', 'bytecode', 'dex']) mkdirSync(file(d))
     copyFileSync(input, file('assets/Rail.html'))
+    copyFileSync(join(root, 'assets/rail-skyport.webp'), file('assets/rail-skyport.webp'))
     copyFileSync(join(root, 'src/rewardPolicy.json'), file('assets/rewardPolicy.json'))
     let manifest = readFileSync(join(src, 'AndroidManifest.xml'), 'utf8')
       .replace('<manifest ', `<manifest package="${app}" `)
@@ -190,6 +191,8 @@ try {
   const permissions = Array.from(info.matchAll(/^uses-permission: name='([^']+)'/gm), (m) => m[1]).sort()
   const policy = execFileSync('unzip', ['-p', file(name), 'assets/rewardPolicy.json'])
   assert(policy.equals(readFileSync(join(root, 'src/rewardPolicy.json'))))
+  const skyport = execFileSync('unzip', ['-p', file(name), 'assets/rail-skyport.webp'])
+  assert(skyport.equals(readFileSync(join(root, 'assets/rail-skyport.webp'))))
   const expected = ['android.permission.INTERNET']
   if (!play) expected.push('android.permission.REQUEST_INSTALL_PACKAGES')
   if (mode !== 'off') {

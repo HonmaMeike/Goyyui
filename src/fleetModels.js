@@ -1,7 +1,7 @@
 import { fittedTrim } from './steelModels.js'
 import { Batch, group, PI } from './scene.js'
 import { chassis, weapons, bodyForm, gunStage } from './fleetCatalog.js'
-import { fitStock, detachStock } from './foundry.js'
+import { fitStock, detachStock, liveries } from './foundry.js'
 const sides = [-1, 1]
 const ink = 0x17222f,
   carbon = 0x354357,
@@ -16,6 +16,9 @@ const coats = [
   [0x12876d, 0x8cffe5],
   [0x94bbd2, 0xecfff8],
 ]
+// Keep the existing gun finishes separate from the carriage paint cycle.
+const carCoats = coats.slice()
+carCoats[4] = [0xd88345, 0xffe6aa]
 function trim(b, l, top, level, color, light) {
   const { count, cycle } = bodyForm(level)
   if (count < 2) return
@@ -130,12 +133,15 @@ const decks = [
 export function trainModel(scene, c, x, refit = 0, lab = {}, rigs = {}) {
   const root = group(scene, x, 0, 0)
   const { count, cycle } = bodyForm(c.lv)
-  const [paint, light] = cycle ? coats[(cycle - 1) % coats.length] : [chassis[c.id].paint, warm]
+  const model = c.model || c.id
+  const key = 'car-' + model
+  const [paint, light] = cycle
+    ? carCoats[(cycle - 1) % carCoats.length]
+    : [liveries[key]?.[1] ?? liveries[key]?.[0] ?? chassis[c.id].paint, warm]
   const b = new Batch(),
     l = new Batch(),
     towers = new Map()
-  const model = c.model || c.id
-  const stock = fitStock(root, 'car-' + model, 4.28, cycle ? [paint] : [])
+  const stock = fitStock(root, key, 4.28, cycle ? [paint] : [])
   if (stock.joints.Roof) stock.joints.Roof.visible = c.mounts.length === 0
   const top = (model === 'cargo' || model === 'volt' ? 2.54 : model === 'sky' ? 1.87 : 2.24) + 0.15
   trim(b, l, top, c.lv, paint, light)

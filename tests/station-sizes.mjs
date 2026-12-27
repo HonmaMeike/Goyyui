@@ -104,7 +104,13 @@ async function check(name, profile) {
       const problems = []
       if (help) {
         const tips = root.querySelector('.tiplist')
-        if (buttons.length !== 3 || tips.clientHeight < 40) problems.push('incomplete guide')
+        const jumpCount = buttons.filter((b) => b.closest('.guideJump')).length
+        if (
+          jumpCount !== (innerHeight > 420 ? 4 : 0) ||
+          buttons.length !== jumpCount + 3 ||
+          tips.clientHeight < 40
+        )
+          problems.push('incomplete guide')
         for (const node of [root, tips, ...buttons])
           if (node.scrollWidth > node.clientWidth + 1) problems.push([ids(node), 'clipped guide'])
       }

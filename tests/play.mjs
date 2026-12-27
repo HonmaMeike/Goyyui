@@ -13,24 +13,31 @@ export async function play({ actionTimeout = 16000 } = {}) {
   const browser = await chromium.launch({ executablePath: exe, args: ['--enable-unsafe-swiftshader'] })
   const errors = []
   const touch = process.argv.includes('--touch')
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: touch ? { width: 390, height: 844 } : { width: 1080, height: 660 },
     offline: true,
     hasTouch: touch,
     isMobile: touch,
   })
+  const page = await context.newPage()
   const p = page
-  page.on('pageerror', (e) => errors.push(String(e.stack)))
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
-  page.on('requestfailed', (r) => errors.push('request failed ' + r.url().slice(0, 85)))
-  // Serve a single HTML response from disk. Fail any attempt to fetch other assets.
-  await page.route('**/*', (route) => {
-    if (route.request().url() === 'http://127.0.0.1/?inspect')
-      return route.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
-    return route.abort()
-  })
+  async function connect(page) {
+    page.on('pageerror', (e) => errors.push(String(e.stack)))
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text())
+    })
+    page.on('requestfailed', (r) => errors.push('request failed ' + r.url().slice(0, 85)))
+    // Serve a single HTML response from disk. Fail any attempt to fetch other assets.
+    await page.route('**/*', (route) => {
+      if (route.request().url() === 'http://127.0.0.1/?inspect')
+        return route.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
+      return route.abort()
+    })
+    return page
+  }
+  await connect(page)
+  // A second isolated tab shares this test's origin, never a real profile.
+  const newTab = async () => connect(await context.newPage())
   const state = () => p.evaluate(() => window.inspectGame())
   const wait = async (expr, t = 10000) =>
     p.waitForFunction('(()=>{const s=window.inspectGame();return ' + expr + '})()', null, { timeout: t })
@@ -57,6 +64,7 @@ export async function play({ actionTimeout = 16000 } = {}) {
       await ui('log-rail')
     if (id === 'hunt') {
       await ui('network')
+      await select('[data-f="netRealm"][data-id="0"]')
       return select('.nwDetails [data-f="htBoard"]')
     }
     await select('[data-ui="' + id + '"]')
@@ -135,6 +143,7 @@ export async function play({ actionTimeout = 16000 } = {}) {
 
   return {
     browser,
+    newTab,
     p,
     dir,
     errors,

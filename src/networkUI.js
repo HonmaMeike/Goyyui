@@ -1,3 +1,7 @@
+import { realms } from './meridian.js'
+import { worldPanel, journalHead, tripDistance } from './meridianUI.js'
+import { atlasView } from './railAtlas.js'
+import { railDistance } from './voyage.js'
 import { stormLoot } from './cataclysm/hud.js'
 import { nextCaption, suggestion } from './line.js'
 import { specialists } from './railRescue.js'
@@ -5,7 +9,9 @@ import { icon } from './icons.js'
 import {
   stations,
   tracks,
-  mainTracks,
+  hasBit,
+  siding,
+  stampsFor,
   accessible,
   pathsBetween,
   explored,
@@ -48,20 +54,22 @@ function mapSheet(f, m) {
   const hour = clockAt(s.wins)
   const tracksUI = tracks
     .map(([a, b, curve], i) => {
+      if (stations[a].realm !== m.realm || stations[b].realm !== m.realm) return ''
       const u = stations[a],
         v = stations[b],
         lit = edge(path, a, b),
-        built = n.lines & (1 << i)
+        built = hasBit(n.lines, i)
       const d = `M${u.x} ${u.y}${curve} ${v.x} ${v.y}`
       if (!accessible(n.lines, i)) return `<path class="nwGap" d="${d}"/>`
-      return `<g class="nwEdge ${lit ? 'lit' : built ? 'built' : ''} ${i >= mainTracks ? 'side' : ''}"><path d="${d}"/><path d="${d}"/><path d="${d}"/>${lit ? `<path d="${d}" class="nwSweep ${path.indexOf(a) > path.indexOf(b) ? 'nwReverse' : ''}"/>` : ''}</g>`
+      return `<g class="nwEdge ${lit ? 'lit' : built ? 'built' : ''} ${siding(i) ? 'side' : ''}"><path d="${d}"/><path d="${d}"/><path d="${d}"/>${lit ? `<path d="${d}" class="nwSweep ${path.indexOf(a) > path.indexOf(b) ? 'nwReverse' : ''}"/>` : ''}</g>`
     })
     .join('')
   const pins = stations
     .map(({ name, x, y, icon: sym, ink }, i) => {
+      if (stations[i].realm !== m.realm) return ''
       const order = path.indexOf(i),
         isHere = i === here,
-        known = seen & (1 << i),
+        known = hasBit(seen, i),
         active = order > 0
       const cls = [
         isHere ? 'here' : '',
@@ -74,11 +82,11 @@ function mapSheet(f, m) {
        <i>${isHere ? icon('train', 18) : active ? order : icon(sym, 16)}</i><b>${name}${known && !isHere ? icon('check', 12) : ''}</b></button>`
     })
     .join('')
-  return `<section class="nwAtlas">
+  return `<section class="nwAtlas" data-land="${realms[m.realm].key}">
      <div class="nwPaper ${night(hour) ? 'dusk' : ''}">
        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${tracksUI}</svg>${pins}
        <div class="nwTime">${stampText(hour)}</div>
-       <div class="nwCount">${icon('flag', 14)} ${visited(s)} / 8</div>
+       <div class="nwCount">${icon('flag', 14)} ${countBits(stampsFor(n.lines, m.realm))} / 8</div>
        <div class="nwLegend">${icon('train', 15)}<span>${stations[here].name} · </span>${m.edit ? '点相邻车站' : n.plan ? '行驶中' : '点选终点'}</div>
        <div class="nwLines">${icon('route', 14)} ${countBits(n.lines)} / ${tracks.length}</div>
      </div>
@@ -131,6 +139,7 @@ function timetable(f, m) {
       route
         ? `<div class="nwItinerary">${segments(s, m)}
        ${!active && !m.edit && offers.length > 1 ? button('netAlt', `换线 ${alt + 1}/${offers.length}`, 'switch', 'plain') : ''}</div>
+     <div class="mdMileage"><span>${m.path.length - 1} 段 · ${tripDistance(n, m.path)} km</span><span>第 ${m.step} 段 · ${railDistance(e.leg)} km · ${railDistance(e.leg) / 6} 波</span></div>
      <article class="nwForecast" style="--ink:${dest.ink}">
        <div><b>${icon(sky[2], 19)}${dest.name} · ${sky[0]}</b><span>${stampText(clockAt(s.wins + m.step - 1))}</span></div>
        <p>${sky[1]}</p>
@@ -151,7 +160,7 @@ function timetable(f, m) {
        'netRisk',
        m.risk,
      )}
-     <p>${m.risk ? '敌人耐久 +28% · 攻击 +20% · 铆币 +45%' : '常规敌群 · 铆币 +8% · 首次到站送招募券'}</p>
+     <p>${m.risk ? '敌人耐久 +28% · 攻击 +20% · 铆币 +105%' : '常规敌群 · 铆币 +68% · 首次到站送招募券'}</p>
      ${strip(
        [
          ['手动应答', 'radio'],
@@ -213,16 +222,13 @@ function radio(f) {
   </div>`
 }
 function journal(s, m) {
-  const n = s.network,
-    seen = explored(n.lines),
-    station = stations[m.id]
+  const n = s.network
   return `<div class="nwJournal">
-   <nav aria-label="车站印记">${stations.map((a, i) => `<button data-f="netPage" data-id="${i}" aria-pressed="${m.id === i}" ${seen & (1 << i) ? '' : 'disabled'}>${tablet(i, 20)}${a.short}</button>`).join('')}</nav>
-   <div class="nwLetter"><small>站台来信 · ${station.name}</small><p>${station.letter}</p></div>
+   ${journalHead(s, m)}
    <div class="nwMetrics">${[
-     ['抵达车站', visited(s) + '/8'],
-     ['走过线路', countBits(n.lines) + '/13'],
-     ['高风险线路', countBits(n.danger) + '/13'],
+     ['抵达车站', visited(s) + '/' + stations.length],
+     ['走过线路', countBits(n.lines) + '/' + tracks.length],
+     ['高风险线路', countBits(n.danger) + '/' + tracks.length],
      ['行驶区间', compact(n.legs)],
    ]
      .map(([label, value]) => `<span>${label}<b>${value}</b></span>`)
@@ -266,9 +272,24 @@ function manual() {
       '点经停站查看预报。预计余血按当前装备、值守技能与免费首选方案实战估算，不含换队、手动技能和额外挑战。雷达车可提前识别未知信号。',
     ],
     [
+      'chart',
+      '五境远行',
+      '从世界地图进入地区路网或全线图。拖动全线图看沿线，双指或滚轮缩放。每段 66 到 90 公里，共 11 到 15 波敌人。每一境集齐 8 封站台来信后，在手记查看回信和增益。',
+    ],
+    [
+      'radio',
+      '途中支援',
+      '抢修回复 22% 耐久并补至至少 18% 护盾。超载使主炮就绪，18 秒内增伤 25%。未选择时，耐久不足 72% 则自动抢修，其他情况自动超载。',
+    ],
+    [
+      'journal',
+      '沿线夺邮',
+      '进站前 6 秒内击破三个金标追兵，胜利多拿 25% 基础铆币。未抢到邮袋也能正常到站收信。',
+    ],
+    [
       'gift',
       '抵达后入仓',
-      '每条线路首次通行送 1 合金，每座新车站送 1 招募券和站台来信。安全线额外获得 8% 铆币，高风险额外获得 45%。结束行程会放弃当前路段的到站奖励，已完成的交易保留。',
+      '每条线路首次通行送 1 合金，每座新车站送 1 招募券和站台来信。安全线额外获得 68% 铆币，高风险额外获得 105%。结束行程会放弃当前路段的到站奖励，已完成的交易保留。',
     ],
     [
       'flame',
@@ -284,9 +305,20 @@ function manual() {
   return `<div class="nwGuide">${rules.map(([sym, name, desc]) => `<h3>${icon(sym, 18)}${name}</h3><p>${desc}</p>`).join('')}${button('back', '返回铁路图', 'back', 'primary')}</div>`
 }
 export function netTools(kind) {
-  if (kind === 'route') return button('netMap', '荒原铁路', 'route', 'nwTool')
+  if (kind === 'route') return button('netMap', '世界地图', 'route', 'nwTool')
+  if (kind === 'netWorld')
+    return (
+      button('netSeven', '调整难度', 'formation', 'nwTool') +
+      button('netBook', '手记', 'journal', 'nwTool') +
+      '<button class="nwHelp" aria-label="行车指南" data-f="netGuide">' +
+      icon('help', 20) +
+      '</button>'
+    )
   if (kind !== 'netMap') return ''
   return (
+    '<button type="button" class="nwBtn nwTool mdSwitch" data-f="netWorld" aria-label="切换地区">' +
+    icon('chart', 18) +
+    '<span>切换地区</span></button>' +
     button('netSeven', '调整难度', 'formation', 'nwTool') +
     button('netBook', '手记', 'journal', 'nwTool') +
     '<button class="nwHelp" aria-label="行车指南" data-f="netGuide">' +
@@ -296,8 +328,12 @@ export function netTools(kind) {
 }
 export function networkDialog(f, m) {
   switch (m.kind) {
+    case 'netWorld':
+      return ['世界地图', worldPanel(f.s, m)]
+    case 'netAtlas':
+      return ['全线图 · 40 站', atlasView(f.s, m)]
     case 'netMap':
-      return ['荒原铁路', `<div class="nwBoard">${mapSheet(f, m)}${timetable(f, m)}</div>`]
+      return [realms[m.realm].name, `<div class="nwBoard">${mapSheet(f, m)}${timetable(f, m)}</div>`]
     case 'netBook':
       return ['行车手记', journal(f.s, m)]
     case 'netGuide':
@@ -338,6 +374,10 @@ export function arrivalRibbon(b) {
     sum = { ...loot }
   for (const [k, v] of Object.entries(reward)) sum[k] = (sum[k] || 0) + v
   const p = b.s.network.plan
+  const read = row.first
+    ? `<button class="mdRead" data-f="netBook" data-id="${row.to}">${icon('journal', 16)}读信</button>`
+    : ''
+  const bonus = arrival.mail ? ' · 夺邮 +25%' : ''
   const story = arrival.story
   if (story) {
     const crew = specialists.find((_, i) => story.collected & (1 << i))
@@ -353,10 +393,10 @@ export function arrivalRibbon(b) {
               ? '首次抵达'
               : '抵达'
     const next = b.s.line.standby ? '到站停车' : stations[suggestion(b.s)].short + ' · ' + nextCaption(b.s)
-    return `${story.storm ? stormLoot(story.storm) : `<strong>${note} · ${stations[row.to].short}</strong>`}<span>${lootText(sum)}</span>
+    return `${story.storm ? stormLoot(story.storm) : `<strong>${note} · ${stations[row.to].short}</strong>`}<span>${lootText(sum)}${bonus}</span>${read}
       <button data-f="netMap">${icon('route', 15)}${next}${arrow}</button>`
   }
   return `<strong>${row.first ? '首达' : '抵达'}${stations[row.to].name} · ${p ? '下一站 ' + stations[p.path[p.index]].short : '行程完成'}</strong>
- <span>${lootText(sum)}</span>
+ <span>${lootText(sum)}${bonus}</span>${read}
  <button data-f="netMap">${icon('route', 15)}${p ? '查看行程' : '规划下一程'}${arrow}</button>`
 }

@@ -1,3 +1,5 @@
+import { regionalStops } from './radioStories.js'
+import { realms, landmarks, greetings } from './meridian.js'
 // The original seven patrol biomes still own the enemies and the old station
 // stories. A destination chooses the biome; the patrol counter owns difficulty.
 export const stations = [
@@ -90,8 +92,56 @@ export const stations = [
     letter: '黑塔每晚广播一次末日警报。今夜，收音机里传来了另一座城市的早安。',
   },
 ]
-// Stable edge ids for the save file. The last four are reopened when the
-// player has physically reached both ends via the main line.
+// Local coordinates leave a row under each pin for its caption. The old
+// eight stops and thirteen rail numbers must stay in their original order.
+const positions = [
+  [14, 18],
+  [48, 12],
+  [85, 18],
+  [73, 43],
+  [22, 49],
+  [15, 79],
+  [50, 73],
+  [84, 80],
+]
+const regionBenefits = [
+  '临时停靠 · 发车护盾 12%',
+  '风轮储能 · 炮塔射速 +12%',
+  '工房校准 · 炮击伤害 +12%',
+  '低温蓄力 · 主炮冷却 −20%',
+  '生态修复 · 每秒恢复 0.6% 耐久',
+  '蓄能熔芯 · 主炮威力 +40%',
+  '防线加固 · 承伤 −15%',
+  '通信引导 · 集火伤害额外 +30%',
+]
+for (const [id, stop] of stations.entries())
+  Object.assign(stop, {
+    profile: id,
+    realm: 0,
+    landmark: landmarks[id],
+    call: greetings[id],
+  })
+for (const [index, [name, short, profile, call, letter]] of regionalStops.entries()) {
+  const realm = 1 + Math.floor(index / 8),
+    [x, y] = positions[index % 8]
+  const { icon, zone } = stations[profile]
+  stations.push({
+    name,
+    short,
+    profile,
+    landmark: landmarks[8 + index],
+    call,
+    letter,
+    realm,
+    zone,
+    x,
+    y,
+    icon,
+    ink: realms[realm].color,
+    boon: regionBenefits[profile],
+  })
+}
+export const gateways = [2, 3, 6, 7]
 export const tracks = [
   [0, 1, 'C47 30 55 21'],
   [0, 2, 'C39 39 29 30'],
@@ -107,27 +157,77 @@ export const tracks = [
   [4, 7, 'C19 77 40 72'],
   [6, 7, 'C81 79 62 70'],
 ]
-export const mainTracks = 9
-export const lineId = (a, b) => tracks.findIndex(([u, v]) => (a === u && b === v) || (a === v && b === u))
+export const mainTracks = 9 // Length of the original contiguous core.
+export const crossings = new Set()
+const sidings = new Set([9, 10, 11, 12])
+for (const [idx, from] of gateways.entries()) {
+  const first = 8 * (idx + 1)
+  crossings.add(tracks.length)
+  tracks.push([from, first])
+  const curves = [
+    'C24 8 39 16',
+    'C64 11 74 22',
+    'C89 31 77 27',
+    'C57 40 42 54',
+    'C11 57 18 66',
+    'C29 86 36 71',
+    'C64 75 72 85',
+  ]
+  for (const [i, c] of curves.entries()) tracks.push([first + i, first + i + 1, c])
+}
+for (const start of [8, 16, 24, 32]) {
+  sidings.add(tracks.length)
+  tracks.push([start, start + 4, 'C22 28 11 40'])
+}
+for (const [a, b] of [
+  [15, 20],
+  [23, 24],
+  [31, 39],
+]) {
+  crossings.add(tracks.length)
+  sidings.add(tracks.length)
+  tracks.push([a, b])
+}
+export const siding = (i) => sidings.has(i)
+// JS bitwise ops truncate to 32 bits. Arithmetic on our <=52-bit integers
+// stays exact in existing JSON saves, including the new high rail numbers.
+export const hasBit = (mask, i) => i >= 0 && Math.floor(mask / 2 ** i) % 2 === 1
+export const setBit = (mask, i) => (hasBit(mask, i) ? mask : mask + 2 ** i)
 export function countBits(mask) {
   let n = 0
-  for (let x = mask; x; x &= x - 1) n++
+  for (let part of [mask >>> 0, Math.floor(mask / 4294967296)]) for (; part; part &= part - 1) n++
   return n
 }
+export const allLines = 2 ** tracks.length - 1
+const isStop = (i) => Number.isInteger(i) && i >= 0 && i < stations.length
+const lookup = stations.map(() => new Int16Array(stations.length).fill(-1))
+const neighbors = stations.map(() => [])
+for (const [i, [u, v]] of tracks.entries()) {
+  lookup[u][v] = lookup[v][u] = i
+  neighbors[u].push([v, i])
+  neighbors[v].push([u, i])
+}
+export const lineId = (a, b) => lookup[a]?.[b] ?? -1
+let previousMask = null,
+  previousStamps
 export function explored(lines) {
+  if (lines === previousMask) return previousStamps
   let bits = 1
-  for (const [i, [u, v]] of tracks.entries()) if (lines & (1 << i)) bits |= (1 << u) | (1 << v)
+  for (const [i, [u, v]] of tracks.entries()) if (hasBit(lines, i)) bits = setBit(setBit(bits, u), v)
+  previousMask = lines
+  previousStamps = bits
   return bits
 }
 export const visited = (s) => countBits(explored(s.network.lines))
+export const stampsFor = (lines, realm) => Math.floor(explored(lines) / 2 ** (realm * 8)) % 256
+export const completed = (lines, realm) => stampsFor(lines, realm) === 255
 export function accessible(lines, index) {
-  if (index < 0 || index >= tracks.length) return false
-  if (index < mainTracks) return true
-  const bits = explored(lines)
-  const [a, b] = tracks[index]
-  return !!(bits & (1 << a) && bits & (1 << b))
+  if (!Number.isInteger(index) || index < 0 || index >= tracks.length) return false
+  if (!siding(index)) return true
+  const bits = explored(lines),
+    [a, b] = tracks[index]
+  return hasBit(bits, a) && hasBit(bits, b)
 }
-const isStop = (i) => Number.isInteger(i) && i >= 0 && i < stations.length
 export function validPath(lines, path) {
   return (
     Array.isArray(path) &&
@@ -137,29 +237,88 @@ export function validPath(lines, path) {
     path.every((id, i) => isStop(id) && (!i || accessible(lines, lineId(path[i - 1], id))))
   )
 }
-// Breadth-first in declared track order. For a direct route show a scenic
-// alternative too. Editing a path manually is not limited to those suggestions.
-export function pathsBetween(lines, start, end) {
-  if (!isStop(start) || !isStop(end) || start === end) return []
-  const queue = [[start]],
-    found = []
-  for (let i = 0; i < queue.length && found.length < 3; i++) {
-    const path = queue[i],
-      here = path.at(-1)
-    if (here === end) {
-      found.push(path)
-      continue
-    }
-    for (const [j, [u, v]] of tracks.entries()) {
-      if (here !== u && here !== v) continue
-      const next = here === u ? v : u
-      if (!path.includes(next) && accessible(lines, j)) queue.push([...path, next])
+let priorLines = -1,
+  graph
+function railway(lines) {
+  if (lines !== priorLines) {
+    priorLines = lines
+    graph = neighbors.map((list) => list.filter(([, rail]) => accessible(lines, rail)))
+  }
+  return graph
+}
+// A single BFS supplies all 40 previews. The station's automatic route uses
+// the same tie-breaker as the full map, even for routes over several borders.
+export function shortestPaths(lines, from) {
+  const open = railway(lines),
+    result = [],
+    queue = [from]
+  result[from] = [from]
+  for (let i = 0; i < queue.length; i++) {
+    const at = queue[i]
+    for (const [next] of open[at])
+      if (!result[next]) {
+        result[next] = [...result[at], next]
+        queue.push(next)
+      }
+  }
+  return result
+}
+function spur(open, start, end, blocked, omitted) {
+  const parent = new Int8Array(stations.length).fill(-1)
+  for (const avoiding of blocked) parent[avoiding] = -2
+  const queue = [start]
+  parent[start] = start
+  for (let i = 0; i < queue.length; i++) {
+    const here = queue[i]
+    for (const [next, rail] of open[here]) {
+      if (parent[next] !== -1 || omitted.includes(rail)) continue
+      parent[next] = here
+      if (next === end) {
+        const out = [end]
+        for (let u = here; u !== start; u = parent[u]) out.push(u)
+        out.push(start)
+        return out.reverse()
+      }
+      queue.push(next)
     }
   }
-  return found
 }
-// Stateless streams keep the forecast independent of camera, effects, crew
-// draws and button presses. The same rail and completed-leg index replay.
+// Yen's loopless k-shortest paths, k=3. A breadth-first walk of every
+// partial itinerary would explode after unlocking the transcontinental links.
+export function pathsBetween(lines, start, end) {
+  if (!isStop(start) || !isStop(end) || start === end) return []
+  const open = railway(lines),
+    first = spur(open, start, end, [], [])
+  if (!first) return []
+  const paths = [first],
+    queue = [],
+    seen = new Set([first.join()])
+  while (paths.length < 3) {
+    const path = paths.at(-1),
+      root = []
+    for (let j = 0; j < path.length - 1; j++) {
+      const at = path[j]
+      const remove = paths
+        .filter((p) => p[j] === at && root.every((n, i) => p[i] === n))
+        .map((p) => lineId(at, p[j + 1]))
+      const branch = spur(open, at, end, root, remove)
+      if (branch) {
+        const candidate = root.concat(branch),
+          key = candidate.join()
+        if (!seen.has(key)) {
+          seen.add(key)
+          queue.push(candidate)
+        }
+      }
+      root.push(at)
+    }
+    if (!queue.length) break
+    queue.sort((a, b) => a.length - b.length)
+    paths.push(queue.shift())
+  }
+  return paths
+}
+
 export function drawSeed(seed, serial, line, stream) {
   let x =
     (seed ^
@@ -215,10 +374,13 @@ const scenes = [
 export function forecastLeg(net, from, to, risk, offset = 0) {
   const line = lineId(from, to),
     serial = net.legs + offset
-  const draw = (stream) => drawSeed(net.seed, serial, from * 8 + to, stream)
-  let sky = skies[to][draw(0) % 5]
-  let event = scenes[to][draw(1) % 5]
-  if (!risk && serial === 0 && from === 0) {
+  // Preserve the old stream for every original leg, including journals.
+  const channel = from < 8 && to < 8 ? from * 8 + to : 64 + from * 40 + to
+  const { profile, realm } = stations[to]
+  const draw = (stream) => drawSeed(net.seed, serial, channel, stream)
+  let sky = skies[[profile, 1, 3, 6, 4][realm]][draw(0) % 5]
+  let event = scenes[profile][draw(1) % 5]
+  if (!risk && serial === 0 && from === 0 && to < 8) {
     event = [0, 0, 2, 4, 3, 5, 1, 3][to]
     sky = ['clear', 'rain', 'sand', 'snow', 'mist', 'storm', 'sand', 'storm'][to]
   }
@@ -226,7 +388,7 @@ export function forecastLeg(net, from, to, risk, offset = 0) {
     const roll = draw(2) % 12
     if (to === 7 || (to !== 6 && serial >= 6 && roll === 0)) event = 7
     else if (to === 6 || roll < 4) event = 6
-    if (sky === 'clear') sky = to === 3 ? 'snow' : to === 6 ? 'sand' : 'storm'
+    if (sky === 'clear') sky = realm === 2 || to === 3 ? 'snow' : realm === 3 || to === 6 ? 'sand' : 'storm'
   }
   if (event === 5 && sky !== 'sand' && sky !== 'snow') sky = 'storm'
   if (event === 7) sky = 'storm'
@@ -274,8 +436,8 @@ export function cancelItinerary(s) {
 export function moveTrain(net, leg) {
   const p = net.plan
   net.at = leg.to
-  net.lines |= 1 << leg.line
-  if (p.risk) net.danger |= 1 << leg.line
+  net.lines = setBit(net.lines, leg.line)
+  if (p.risk) net.danger = setBit(net.danger, leg.line)
   net.signals |= 1 << leg.event
   net.legs = Math.min(Number.MAX_SAFE_INTEGER, net.legs + 1)
   p.pick = -2
@@ -308,10 +470,10 @@ export function validNetwork(s, exact, whole) {
   if (
     !['legs', 'lines', 'signals', 'danger', 'saved', 'victories', 'guards'].every((key) => whole(n[key])) ||
     n.legs > s.wins ||
-    n.lines >= 1 << tracks.length ||
+    n.lines > allLines ||
     n.signals > 255 ||
-    n.danger >= 1 << tracks.length ||
-    n.danger & ~n.lines ||
+    n.danger > allLines ||
+    (n.danger && tracks.some((_, i) => hasBit(n.danger, i) && !hasBit(n.lines, i))) ||
     n.saved + n.victories + n.guards > n.legs ||
     (n.saved && !(n.signals & 1)) ||
     (n.victories && !(n.signals & 64)) ||
@@ -322,13 +484,15 @@ export function validNetwork(s, exact, whole) {
   const bits = explored(n.lines)
   // Reopened sidings cannot have been used to discover either end.
   let reached = 1
-  for (let turn = 0; turn < stations.length; turn++)
-    for (let i = 0; i < mainTracks; i++) {
-      const [a, b] = tracks[i],
-        pair = (1 << a) | (1 << b)
-      if (n.lines & (1 << i) && reached & pair) reached |= pair
+  const queue = [0]
+  for (let i = 0; i < queue.length; i++) {
+    for (const [next, index] of neighbors[queue[i]]) {
+      if (siding(index) || !hasBit(n.lines, index) || hasBit(reached, next)) continue
+      reached = setBit(reached, next)
+      queue.push(next)
     }
-  if (reached !== bits || !(bits & (1 << n.at))) return false
+  }
+  if (reached !== bits || !hasBit(bits, n.at)) return false
   const p = n.plan
   if (p !== null) {
     if (
@@ -341,7 +505,7 @@ export function validNetwork(s, exact, whole) {
       (p.loop && !p.crew)
     )
       return false
-    for (let i = 1; i < p.index; i++) if (!(n.lines & (1 << lineId(p.path[i - 1], p.path[i])))) return false
+    for (let i = 1; i < p.index; i++) if (!hasBit(n.lines, lineId(p.path[i - 1], p.path[i]))) return false
     if (p.pick !== -2 && !(p.pick === -1 && !p.crew) && !validPick(currentLeg(s).event, p.pick, p.crew))
       return false
   }
@@ -370,29 +534,29 @@ export function validNetwork(s, exact, whole) {
     if (i === n.log.length - 1) {
       if (n.legs <= journalSize && r.from !== 0) return false
       end = r.from
-      stops |= 1 << end
+      stops = setBit(stops, end)
     }
-    const edge = 1 << line
+
     if (
       line < 0 ||
       r.from !== end ||
-      !(n.lines & edge) ||
+      !hasBit(n.lines, line) ||
       !(n.signals & (1 << event)) ||
-      (r.risk && !(n.danger & edge)) ||
+      (r.risk && !hasBit(n.danger, line)) ||
       !validPick(event, r.pick, r.crew) ||
-      (r.opened && links & edge) ||
-      (r.first && (!r.opened || stops & (1 << r.to) || line >= mainTracks))
+      (r.opened && hasBit(links, line)) ||
+      (r.first && (!r.opened || hasBit(stops, r.to) || siding(line)))
     )
       return false
     if (
       n.legs <= journalSize &&
-      (r.first === !!(stops & (1 << r.to)) || r.opened === !!(links & edge) || !accessible(links, line))
+      (r.first === !!hasBit(stops, r.to) || r.opened === !!hasBit(links, line) || !accessible(links, line))
     )
       return false
-    links |= edge
-    stops |= 1 << r.to
+    links = setBit(links, line)
+    stops = setBit(stops, r.to)
     events |= 1 << event
-    if (r.risk) risky |= edge
+    if (r.risk) risky = setBit(risky, line)
     if (event === 0 && r.pick === 1) saved++
     if (event === 6 && r.pick === 2) victories++
     if (event === 7 && r.pick === 1) guards++

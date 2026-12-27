@@ -30,7 +30,7 @@
   background: linear-gradient(112deg, #583d25, #48353b);
 }
 .rigDock [data-f='htBoard'] {
-  color: #9fe0ff;
+  color: var(--paint-glow);
 }
 .rigAccess {
   width: 100%;
@@ -72,8 +72,8 @@
   align-items: center;
   min-height: 66px;
   padding: 0 8px 0 0;
-  background: linear-gradient(120deg, #193047, #102133);
-  border: 1px solid #91bfda33;
+  background: linear-gradient(120deg, var(--paint-dark), var(--paint-base));
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.2);
   border-left: 3px solid var(--ink);
   border-radius: 12px;
   position: relative;
@@ -88,8 +88,8 @@
   cursor: grab;
   flex-direction: column;
   gap: 4px;
-  background: #bfdff409;
-  color: #cee7fa;
+  background: rgba(var(--paint-glow-rgb), 0.035);
+  color: var(--paint-milk);
   touch-action: none;
   user-select: none;
   font-size: 14px;
@@ -97,15 +97,15 @@
 .rigHandle i {
   width: 18px;
   height: 12px;
-  background: radial-gradient(circle, #8da9c0 1.65px, transparent 1.95px) 0 0 / 6px 6px;
+  background: radial-gradient(circle, var(--paint-stripe) 1.65px, transparent 1.95px) 0 0 / 6px 6px;
 }
 .rigUnit.guarded {
-  box-shadow: inset 4px 0 30px #4bd7dc23;
-  border-color: #6bf2e772;
+  box-shadow: inset 4px 0 30px rgba(var(--paint-stripe-rgb), 0.137);
+  border-color: rgba(var(--paint-wash-rgb), 0.447);
 }
 .rigUnit small {
   display: block;
-  color: #bbcddd;
+  color: var(--paint-glow);
   font-size: 13px;
   margin-top: 4px;
   line-height: 1.45;
@@ -113,7 +113,7 @@
 .rigUnit b + svg {
   vertical-align: middle;
   margin-left: 4px;
-  color: #4ce1df;
+  color: var(--paint-stripe);
 }
 .rigUnit strong {
   grid-column: span 2;
@@ -122,10 +122,10 @@
   font-size: 14px;
 }
 .rigUnit button {
-  border: 1px solid #acceee45;
-  background: #203b52;
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.271);
+  background: var(--paint-action);
   border-radius: 10px;
-  color: #e5f7ff;
+  color: var(--paint-paper);
   align-self: center;
   min-height: 42px;
 }
@@ -144,14 +144,14 @@
   opacity: 0.72;
 }
 .rigUnit.landing {
-  border-color: #6afbdc;
-  background: linear-gradient(110deg, #296568, #1b4142);
-  box-shadow: inset 0 0 10px #79efd644;
+  border-color: var(--paint-wash);
+  background: linear-gradient(110deg, var(--paint-face), var(--paint-dark));
+  box-shadow: inset 0 0 10px rgba(var(--paint-wash-rgb), 0.267);
 }
 .rigHint {
   gap: 7px;
   margin: 12px 0 0;
-  color: #a6e8f1;
+  color: var(--paint-glow);
 }
 .rigHint svg {
   flex-shrink: 0;
@@ -188,8 +188,8 @@
 .rigPaths > button,
 .rigParts > button {
   color: #e7f2ff;
-  background: linear-gradient(120deg, #1e3549, #16273b);
-  border: 1px solid #a9d8fa40;
+  background: linear-gradient(120deg, var(--paint-action), #16273b);
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.251);
   border-radius: 12px;
   text-align: left;
   min-height: 40px;
@@ -202,7 +202,7 @@
   font-size: 14px;
 }
 .rigGun {
-  background: linear-gradient(120deg, #0d1b2b, #1a3347);
+  background: linear-gradient(120deg, #0d1b2b, var(--paint-action));
   display: grid;
   grid-template-columns: 154px minmax(0, 1fr) auto;
   align-items: center;
@@ -211,7 +211,7 @@
   padding: 4px 12px;
   border-radius: 14px;
   min-height: 80px;
-  border: 1px solid #95b9de23;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.137);
   border-left: 4px solid var(--ink);
 }
 .rigGun > svg {
@@ -233,12 +233,12 @@
 .rigTip span,
 .rigParts small {
   display: block;
-  color: #adc4d7;
+  color: var(--paint-glow);
   font-size: 13px;
   line-height: 1.52;
 }
 .rigGun span {
-  color: #d8e6f4;
+  color: var(--paint-milk);
   font-size: 14px;
 }
 .rigSheet .fBtn {
@@ -256,7 +256,7 @@
   font-size: 17px;
 }
 .rigHeading small {
-  color: #bacfe1;
+  color: var(--paint-glow);
 }
 .rigHeading button {
   margin-left: auto;
@@ -284,7 +284,7 @@
   font-size: 16px;
 }
 .rigPaths > button:nth-child(2) strong {
-  color: #83daff;
+  color: var(--paint-wash);
 }
 .rigPaths > button:nth-child(3) strong {
   color: #ff9968;
@@ -311,19 +311,19 @@
   top: -8px;
   height: 10px;
   width: 1px;
-  background: #92adc37a;
+  background: rgba(var(--paint-wash-rgb), 0.478);
 }
 .rigNodes span.unlocked {
   color: #f3f8ff;
 }
 .rigNodes span.unlocked svg,
 .rigPaths strong svg:nth-child(2) {
-  color: #7edec3;
+  color: var(--paint-wash);
 }
 .rigPaths > button:disabled,
 .rigParts > button:disabled {
   opacity: 1;
-  background: #10223499;
+  background: rgba(var(--paint-base-rgb), 0.6);
   border-color: #b7d0f222;
 }
 .rigPaths > button:disabled strong {
@@ -340,7 +340,7 @@
 }
 .rigParts > button {
   gap: 10px;
-  color: #adc4d7;
+  color: var(--paint-glow);
   font-size: 13px;
 }
 .rigParts > button > svg {
@@ -348,26 +348,26 @@
   flex-shrink: 0;
 }
 .rigParts b {
-  color: #eaf7ff;
+  color: var(--paint-paper);
   font-size: 15px;
 }
 .rigParts em {
   margin-left: auto;
   font-size: 13px;
   font-style: normal;
-  color: #83e5d6;
+  color: var(--paint-wash);
   white-space: nowrap;
 }
 .rigParts button:disabled em {
-  color: #adc4d7;
+  color: var(--paint-glow);
 }
 .rigParts button[aria-pressed='true'] em {
   color: #ffcf80;
 }
 .rigSheet [aria-pressed='true'] {
-  background: linear-gradient(120deg, #17494f, #15313d);
-  border-color: #7be0cd;
-  box-shadow: inset 0 0 15px #8df9fd10;
+  background: linear-gradient(120deg, var(--paint-action), var(--paint-dark));
+  border-color: var(--paint-wash);
+  box-shadow: inset 0 0 15px rgba(var(--paint-glow-rgb), 0.063);
 }
 .rigSheet p.fNote {
   margin-bottom: 0;
@@ -376,7 +376,7 @@
   .rigAccess:hover,
   .rigUnit button:enabled:hover,
   .rigSheet button:enabled:hover {
-    background-color: #355466;
+    background-color: var(--paint-face);
     border-color: #f8da9b;
   }
 }
@@ -508,7 +508,7 @@
   }
 }
 .htThreat > div:last-child > small {
-  color: #a7bece;
+  color: var(--paint-wash);
   font-size: 12px;
   max-width: 15em;
   line-height: 1.45;
@@ -522,7 +522,7 @@
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: #0f2235aa;
+  background: rgba(var(--paint-base-rgb), 0.667);
 }
 .rigGraphics > span {
   font-size: 15px;
@@ -532,7 +532,7 @@
 }
 .rigGraphics small {
   grid-column: 1/-1;
-  color: #b1c8de;
+  color: var(--paint-glow);
   font-size: 13px;
 }
 .rigGraphics .fBtn.fSmall {
@@ -542,15 +542,15 @@
   line-height: 1.3;
 }
 .rigGraphics .fBtn[aria-pressed='true'] {
-  color: #a1ffe9;
-  border-color: #98ffeaa8;
-  background: #15504d;
+  color: var(--paint-glow);
+  border-color: rgba(var(--paint-glow-rgb), 0.659);
+  background: var(--paint-action);
 }
 .htBreak .rigGraphics {
   margin: 12px 0;
 }
 .rigDelta[data-gain='1'] {
-  color: #86e8c9;
+  color: var(--paint-wash);
 }
 .rigDelta[data-gain='-1'] {
   color: #ffb698;

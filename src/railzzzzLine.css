@@ -6,8 +6,8 @@
   gap: clamp(5px, 0.7vw, 12px);
   padding: 6px 12px;
   text-align: left;
-  background: linear-gradient(115deg, #102235ed, #113148de);
-  border-color: #96dec77a;
+  background: linear-gradient(115deg, rgba(var(--paint-base-rgb), 0.929), rgba(var(--paint-dark-rgb), 0.871));
+  border-color: rgba(var(--paint-wash-rgb), 0.478);
 }
 .st-line span {
   display: grid;
@@ -35,10 +35,10 @@
 }
 .st-line small {
   font-size: 0.84em;
-  color: #97e9d0;
+  color: var(--paint-wash);
 }
 .st-line svg {
-  color: #8ff6dc;
+  color: var(--paint-glow);
 }
 .st-depot button.st-dock[data-ui='boss'] strong {
   font-size: 0.88em;
@@ -47,12 +47,16 @@
 .fBattleTop .vWayTools .storyJump[aria-pressed='false'] {
   background: #172b43e8;
   color: #c5dcf7;
-  border-color: #91bfe066;
+  border-color: rgba(var(--paint-wash-rgb), 0.4);
 }
 .fArena .htEntry[aria-pressed='false'] {
-  background: linear-gradient(110deg, #19344be6, #0a1b2adc);
-  color: #e0f3ff;
-  border-color: #9db9d485;
+  background: linear-gradient(
+    110deg,
+    rgba(var(--paint-action-rgb), 0.902),
+    rgba(var(--paint-base-rgb), 0.863)
+  );
+  color: var(--paint-milk);
+  border-color: rgba(var(--paint-wash-rgb), 0.522);
 }
 #game.fleet #lineRadio:not([hidden]),
 .htRejoin:not([hidden]) {
@@ -74,23 +78,23 @@
   color: #f6faff;
   font-size: clamp(13px, 1.07vw, 17px);
   font-weight: 680;
-  background: linear-gradient(103deg, #12263df5 30%, #0a202feb);
-  border: 1px solid #79d5dc94;
+  background: linear-gradient(103deg, #12263df5 30%, rgba(var(--paint-base-rgb), 0.922));
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.58);
   border-radius: 16px;
   box-shadow:
-    0 6px 18px #04132233,
-    inset 3px 0 0 #7be3e1;
+    0 6px 18px rgba(var(--paint-deep-rgb), 0.2),
+    inset 3px 0 0 var(--paint-wash);
 }
 #lineRadio .radioFace {
   flex: 0 0 43px;
   width: 43px;
   height: 43px;
   border-radius: 50%;
-  background-color: #31506a;
+  background-color: var(--paint-face);
 }
 #lineRadio > svg,
 .lr-fork {
-  color: #8ff1da;
+  color: var(--paint-wash);
 }
 .lr-fork {
   display: grid;
@@ -110,20 +114,20 @@
   white-space: nowrap;
 }
 .lr-copy small {
-  color: #cbe4f8;
+  color: var(--paint-milk);
   font-weight: 550;
   font-size: 0.9em;
 }
 .lr-copy em {
-  color: #95e6dd;
+  color: var(--paint-wash);
   font-size: 0.85em;
   font-style: normal;
 }
 #game.fleet #lineRadio button {
   pointer-events: auto;
   min-height: 43px;
-  background: #213e56;
-  border: 1px solid #beedff61;
+  background: var(--paint-action);
+  border: 1px solid rgba(var(--paint-milk-rgb), 0.38);
   font: inherit;
   padding: 4px 12px;
   border-radius: 10px;
@@ -290,14 +294,14 @@
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: #6193bd transparent;
+  scrollbar-color: var(--paint-stripe) transparent;
   scroll-snap-type: x proximity;
   padding: 2px 1px 4px;
   touch-action: pan-x;
 }
 .ar-consist .ar-car {
-  background: radial-gradient(ellipse at 66% 10%, #365775, #102137 85%);
-  border: 1px solid #83b1d577;
+  background: radial-gradient(ellipse at 66% 10%, var(--paint-light), #102137 85%);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.467);
   border-radius: 14px;
   overflow: hidden;
   min-width: 110px;
@@ -321,7 +325,7 @@
 }
 .ar-car:enabled:hover,
 .ar-car:focus-visible {
-  box-shadow: inset 0 0 0 2px #7addff;
+  box-shadow: inset 0 0 0 2px var(--paint-wash);
 }
 .ar-car > .ar-unit {
   height: clamp(58px, 11vh, 143px);
@@ -337,7 +341,7 @@
   white-space: nowrap;
 }
 .ar-car > span:last-child {
-  color: #bdd8ef;
+  color: var(--paint-glow);
   font-size: 0.85em;
   margin-top: 3px;
 }
@@ -347,7 +351,7 @@
 .ar-car .ac-lead {
   display: flex;
   width: 100%;
-  color: #e9f9ff;
+  color: var(--paint-paper);
   font-size: 12px;
   font-weight: 650;
   align-items: center;
@@ -366,7 +370,7 @@
   top: 9px;
   right: 9px;
   font-size: 12px;
-  color: #bcd7ed96;
+  color: rgba(var(--paint-glow-rgb), 0.588);
   font-style: normal;
   font-weight: 820;
 }
@@ -380,8 +384,8 @@
   min-width: 82px;
 }
 .ar-helm button[data-ar='repair']:enabled {
-  color: #94ffd1;
-  background: linear-gradient(160deg, #175f58, #11394a);
+  color: var(--paint-glow);
+  background: linear-gradient(160deg, var(--paint-action), var(--paint-dark));
 }
 .ar-helm [data-ar='repair']:disabled {
   opacity: 0.72;
@@ -515,7 +519,7 @@
   justify-content: space-between;
   color: #ffdb98;
   background: #152538;
-  border: 1px solid #52718e77;
+  border: 1px solid rgba(var(--paint-light-rgb), 0.467);
   border-radius: 10px;
   padding: 4px 6px 4px 10px;
   margin: 9px 0 4px;

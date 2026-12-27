@@ -40,7 +40,13 @@ const bundle = await build({
   target: ['es2020'],
 })
 const rights = await Promise.all(['node_modules/three/LICENSE', 'assets/fflate-license.txt'].map(text))
-const textCss = await text(folder + 'guide.css')
+// Embed the same painted surfaces and controls as the station. Both the
+// site and the downloadable copy must work without any sibling assets.
+let textCss = await text(folder + 'guide.css')
+for (const id of ['roundhouse', 'controls', 'parchment']) {
+  const image = await payload('rail-' + id + '.webp')
+  textCss = textCss.replace('asset:rail-' + id, 'data:image/webp;base64,' + image)
+}
 let template = await text(folder + 'page.html')
 if (process.argv.includes('--offline-game')) {
   template = template.replace(

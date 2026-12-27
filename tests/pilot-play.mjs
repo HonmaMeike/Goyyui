@@ -1,8 +1,9 @@
+import { expanded } from './catalog-fixture.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { journey } from './journey-ui.mjs'
 import { catchUp } from '../src/fleetPilot.js'
-import { capacity, hour, newFleet, clearStage, install, errandPay } from '../src/fleetState.js'
+import { capacity, hour, newFleet, clearStage, assign, errandPay } from '../src/fleetState.js'
 
 await journey(
   async ({ p, ui, key, cmd, touch, backup, load, send, stamp, advance, data, modal, state, wait, shot }) => {
@@ -18,11 +19,11 @@ await journey(
     assert.match(await p.locator('#fModal').innerText(), /0\.5 版/)
     await cmd('accept')
     await cmd('pause')
-    const before = JSON.parse(old).run.data
+    const before = expanded(JSON.parse(old).run.data)
     let s = await data()
     for (const k of ['plans', 'visits', 'bookmarks', 'cars', 'mail']) assert.deepEqual(s[k], before[k])
     assert.equal(s.pilot.on, false)
-    assert.equal(s.format, 12)
+    assert.equal(s.format, 13)
 
     await load(newFleet(stamp))
     await open()
@@ -44,16 +45,19 @@ await journey(
     s = await data()
     assert.equal(s.pilot.away.wins, 9)
     assert.equal(s.pilot.away.losses, 1)
-    assert.equal(s.pilot.loss.stage, 10)
-    assert.equal(s.pilot.retryIn, 3)
-    assert.equal(s.stage, 9)
+    // On this fixed 1.4 itinerary the eighth duty fails. The two remaining
+    // duties clear at seven, leaving one more win before the next attempt.
+    assert.equal(s.pilot.loss.stage, 8)
+    assert.equal(s.pilot.retryIn, 1)
+    assert.equal(s.stage, 7)
+    assert.equal(s.best, 7)
     assert.equal(s.coins, 1650 + s.pilot.away.coins)
     assert.match(await p.locator('#fModal .pLog').innerText(), /已到账/)
     await shot('away')
     await cmd('pilot', 'report', 'dialog ')
     await modal('pilot')
     await shot('loss')
-    assert.match(await p.locator('.pLoss').innerText(), /难度 10/)
+    assert.match(await p.locator('.pLoss').innerText(), /难度 8/)
     await cmd('review')
     await modal('formations')
     assert((await p.locator('.vTrial').count()) >= 3)
@@ -72,14 +76,14 @@ await journey(
     s = await data()
     assert.equal(s.coins, saved.coins)
     assert.deepEqual(s.pilot.away, saved.pilot.away)
-    assert.equal(s.pilot.retryIn, 3)
+    assert.equal(s.pilot.retryIn, 1)
     await cmd('tactics')
     await cmd('push')
     assert.equal((await data()).pilot.retryIn, 0)
 
-    // The duty captain now staffed the sixth post on the failed frontier.
-    // Release that worker through the actual garage before testing errands.
-    assert.equal((await data()).cars.find((c) => c.id === 'cargo').work, 3)
+    // The cargo worker is also reserved by the previous formation. Resting
+    // that worker must leave the unreserved passenger (3) next for errands.
+    assert.equal((await data()).cars.find((c) => c.id === 'cargo').work, 1)
     await cmd('tab', 'garage')
     await cmd('car', 'cargo')
     await cmd('pick', -1)
@@ -120,7 +124,9 @@ await journey(
     assert.equal(settled.coins, expected.coins)
     assert(settled.coins >= 5000)
     assert.equal(report.wins + report.losses, 144)
-    assert(report.upgrades > 0 && report.letters === 1 && report.returned > 1)
+    assert(report.upgrades > 0 && report.returned > 1)
+    assert.equal(report.letters, settled.mail.length - posted.mail.length)
+    assert(report.letters > 0)
     await shot('full-watch')
     await cmd('pilot', 'report', 'dialog ')
     await modal('pilot')
@@ -163,10 +169,10 @@ await journey(
     assert.deepEqual((await data()).pilot.away, posted.pilot.away)
 
     const weak = newFleet(stamp + total + hour)
-    for (const id of ['guard', 'cargo']) assert(install(weak, id, 0, null))
-    // A lone turret and the cab gun can still clear the third difficulty.
-    // The first boss needs the automatic switch to an equipped formation.
-    for (let i = 0; i < 4; i++) clearStage(weak)
+    // The cargo car has no mount. Leave the guard's installed gun without
+    // its operator. A crew change is required to win this stage.
+    assert(assign(weak, 'guard', 0, null))
+    for (let i = 0; i < 3; i++) clearStage(weak)
     Object.assign(weak.pilot, { on: true, priority: 'engine' })
     await load(weak)
     assert.equal((await data()).pilot.stats.swaps, 1)

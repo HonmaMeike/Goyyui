@@ -18,7 +18,10 @@ const wires = [...document.querySelectorAll('#wires path')]
 // alignment. The line ends at the mesh even if the badge has to move.
 function project(pair, width, height) {
   const pad = width < 440 ? 25 : 32
-  const xy = pair.map(({ x, y }) => [clamp(x, pad, width - pad), clamp(y, 71, height - 68)])
+  // Keep the full hit areas clear of the hull plate, tools and roar key,
+  // even at the high and low ends of the drag orbit.
+  const margin = height < 380 ? 79 : 88
+  const xy = pair.map(({ x, y }) => [clamp(x, pad, width - pad), clamp(y, margin, height - margin)])
   if (Math.hypot(xy[0][0] - xy[1][0], xy[0][1] - xy[1][1]) < 58) {
     const middle = clamp((xy[0][0] + xy[1][0]) * 0.5, pad + 33, width - pad - 33)
     const swap = xy[0][0] > xy[1][0] ? -1 : 1
@@ -68,23 +71,23 @@ export function model(el, controls, lost) {
   render.setPixelRatio(min(window.devicePixelRatio, 2))
   const camera = new T.PerspectiveCamera(29, 1, 0.2, 190)
   const scene = new T.Scene()
-  scene.add(new T.HemisphereLight(0xfff1ff, 0x8cbeed, 1.35))
+  scene.add(new T.HemisphereLight(0xfff2d6, 0xc5bacf, 1.58))
   const lamp = (color, level, x, y, z) => {
     const l = new T.DirectionalLight(color, level)
     l.position.set(x, y, z)
     scene.add(l)
     return l
   }
-  lamp(0xffe2b4, 2.55, 4, 6, 3)
-  lamp(0x83dfff, 2.1, -5, 2, 2)
-  const rim = lamp(0x57ffff, 5.87, 1, 4, -6)
-  lamp(0xff7149, 1.3, 2, -2, 4)
+  lamp(0xffecd2, 2.7, 4, 6, 3)
+  lamp(0xcbd9ff, 1.81, -5, 2, 2)
+  const rim = lamp(0xffcf92, 4.28, 1, 4, -6)
+  lamp(0xff9a5c, 1.18, 2, -2, 4)
   const arc = new T.PointLight(0xff9d55, 0, 13, 2)
   scene.add(arc)
   const sprays = Array.from({ length: 32 }, (_, i) => {
     const geometry = new T.OctahedronGeometry(0.08 + 0.065 * sin(134 * i), 0)
     const material = new T.MeshBasicMaterial({
-      color: i % 3 === 0 ? 0xffe8b1 : i % 3 === 1 ? 0xf76531 : 0x89ffff,
+      color: i % 3 === 0 ? 0xffe8b1 : i % 3 === 1 ? 0xf76531 : 0xe4c6ff,
     })
     const mesh = new T.Mesh(geometry, material)
     mesh.visible = false

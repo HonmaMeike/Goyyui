@@ -1,6 +1,6 @@
 import { earn, plus } from './fleetState.js'
 import { receiveSupplies } from './fleetSupply.js'
-import { currentLeg, explored, moveTrain, journalSize, signalTime } from './railNetwork.js'
+import { stations, hasBit, currentLeg, explored, moveTrain, journalSize, signalTime } from './railNetwork.js'
 
 // Index zero is always a free, non-interactive response. The dispatcher
 // never buys a supply pack or initiates a duel on the player's behalf.
@@ -207,7 +207,7 @@ export function weatherAt(leg, time) {
   return leg.sky
 }
 export function frontierPower(b, e, kind, heavy) {
-  const { to } = b.leg,
+  const { profile: to } = stations[b.leg.to],
     sky = weatherAt(b.leg, b.time)
   let v = 1
   if (kind === 'pulse') {
@@ -227,16 +227,16 @@ export function frontierPower(b, e, kind, heavy) {
 }
 export function frontierSpeed(b) {
   return (
-    (b.leg.to === 1 ? 1.12 : 1) *
+    (stations[b.leg.to].profile === 1 ? 1.12 : 1) *
     (favor(b, 2, 0) ? 1.25 : 1) *
     (weatherAt(b.leg, b.time) === 'snow' ? 0.9 : 1)
   )
 }
 export function frontierDamage(b) {
-  return (b.leg.risk ? 1.2 : 1) * (b.leg.to === 6 ? 0.85 : 1) * (favor(b, 4, 0) ? 0.85 : 1)
+  return (b.leg.risk ? 1.2 : 1) * (stations[b.leg.to].profile === 6 ? 0.85 : 1) * (favor(b, 4, 0) ? 0.85 : 1)
 }
 export function frontierRegen(b) {
-  return b.kit.hp * ((b.leg.to === 4 ? 0.006 : 0) + (favor(b, 3, 0) ? 0.012 : 0))
+  return b.kit.hp * ((stations[b.leg.to].profile === 4 ? 0.006 : 0) + (favor(b, 3, 0) ? 0.012 : 0))
 }
 export function roadLoot({ event, pick, first, opened, bonus }) {
   const loot = { coins: bonus }
@@ -256,13 +256,16 @@ export function roadLoot({ event, pick, first, opened, bonus }) {
   }
   return loot
 }
-export function settleLeg(s, leg, stage, coins) {
+export function settleLeg(s, leg, stage, coins, mail = false) {
   if (!leg || leg.pick < 0 || !match(s, leg)) return null
   const n = s.network
   const { from, to, risk, crew, pick, event, line } = leg
-  const first = !(explored(n.lines) & (1 << to)),
-    opened = !(n.lines & (1 << line))
-  const bonus = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.floor(coins * (risk ? 0.45 : 0.08))))
+  const first = !hasBit(explored(n.lines), to),
+    opened = !hasBit(n.lines, line)
+  const bonus = Math.min(
+    Number.MAX_SAFE_INTEGER,
+    Math.max(1, Math.floor(coins * ((risk ? 1.05 : 0.68) + (mail ? 0.25 : 0)))),
+  )
   const row = { from, to, risk, crew, pick, stage, first, opened, bonus }
   const loot = roadLoot({ ...row, event })
   earn(s, loot)
@@ -273,5 +276,5 @@ export function settleLeg(s, leg, stage, coins) {
   if (event === 0 && pick === 1) n.saved = plus(n.saved, 1)
   if (event === 6 && pick === 2) n.victories = plus(n.victories, 1)
   if (event === 7 && pick === 1) n.guards = plus(n.guards, 1)
-  return { leg, row, loot, terminus: !n.plan }
+  return { leg, row, loot, mail, terminus: !n.plan }
 }

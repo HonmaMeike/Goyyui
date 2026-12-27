@@ -1,8 +1,6 @@
-import { stormDefaults } from '../src/cataclysm/records.js'
-import { freshLeague } from '../src/arena/league.js'
+import { expanded } from './catalog-fixture.mjs'
 // Let the previous official HTML write the actual complete backup file.
 // Hand that download to a new, empty profile through the file picker.
-import { lineDefaults } from '../src/line.js'
 import { play } from './play.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -10,11 +8,13 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { homeDefaults } from '../src/companions.js'
 
-const workshop = process.argv.includes('--workshop')
+const meridian = process.argv.includes('--meridian')
+const workshop = meridian || process.argv.includes('--workshop')
 const tempest = process.argv.includes('--tempest')
 const station = workshop || tempest || process.argv.includes('--station')
-const version = workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
+const version = meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
 const releaseHashes = {
+  '1.3.3': 'dcfa4767ce00b9ede4eb703fec6b6f2f7023898e472512e6bca0a2e8f19a2076',
   '1.3.2': '1239b8a1184326cafce6175b0663b3fcfce8679f2e053067b27f44c3c3fc20d6',
   '1.2.0': 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827',
   '1.0.1': 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477',
@@ -45,7 +45,7 @@ try {
       if (rail) localStorage.setItem('goyyui.rail.fleet.progress', rail)
       localStorage.setItem('goyyui.rail.rush.best', '717')
     },
-    // Have 1.3.2 create its own fresh train, with no older refit refunds.
+    // Have each recent build create its own fresh train, with no older refit refunds.
     [story, workshop ? null : rail],
   )
   await old.p.goto(root, { timeout: 85000 })
@@ -129,26 +129,11 @@ try {
   const original = JSON.parse(exported)
   assert.deepEqual(rebuilt.story.run, original.story.run)
   assert.equal(rebuilt.best, 717)
-  if (workshop) assert.deepEqual(rebuilt.fleet.run, original.fleet.run)
-  else if (station)
-    assert.deepEqual(rebuilt.fleet.run, {
-      ...original.fleet.run,
-      data: {
-        ...original.fleet.run.data,
-        format: 12,
-        tempest: stormDefaults(),
-        line: tempest ? original.fleet.run.data.line : lineDefaults(original.fleet.run.data.network.legs),
-      },
-    })
-  else
-    assert.deepEqual(rebuilt.fleet.run.data, {
-      ...original.fleet.run.data,
-      format: 12,
-      tempest: stormDefaults(),
-      line: lineDefaults(original.fleet.run.data.network.legs),
-      home: homeDefaults(),
-      arena: freshLeague(),
-    })
+  const run = original.fleet.run
+  const expected = workshop ? run.data : expanded(run.data)
+  if (tempest && !workshop) expected.line = run.data.line
+  assert.equal(rebuilt.fleet.run.data.format, 13)
+  assert.deepEqual(rebuilt.fleet.run, { ...run, data: expected })
   await p.screenshot({ path: dir + '/bundle-current.jpg', quality: 94 })
   assert.deepEqual(now.errors, [])
   console.log(

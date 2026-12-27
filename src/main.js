@@ -1,3 +1,7 @@
+import { recoverReset } from './resetProgress.js'
+import { startLivery } from './livery.js'
+import { resetDialog } from './resetUI.js'
+import { consolePages, stationConsole } from './railConsole.js'
 import { editUpgrade, upgradePage, upgradeMarkup, upgradedText } from './quickUpgradeUI.js'
 import { activePlacement, hasLedger, adState } from './gameRewards.js'
 import { writable } from './fleetSupply.js'
@@ -5,6 +9,7 @@ import { lineMarks } from './line.js'
 import { Arena } from './arena/controller.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
+import { softwareRendering } from './scene.js'
 import { Fleet } from './fleet.js'
 import { railMap } from './fleetNetwork.js'
 import { finishedNotes, finishes } from './dormPlan.js'
@@ -28,8 +33,8 @@ import {
   photoButton,
 } from './home.js'
 import { awardsFor } from './mementos.js'
-import { backupFile, readBackup, restoreBackup, recoverBackup, MAX_BACKUP_SIZE } from './campaign.js'
-import { SaveSlot, downloadSave, browserStorage, MAX_SAVE_SIZE } from './saves.js'
+import { backupFile, stationBackup, restoreBackup, recoverBackup, MAX_BACKUP_SIZE } from './campaign.js'
+import { SaveSlot, downloadSave, browserStorage, MAX_SAVE_SIZE, resetJournal } from './saves.js'
 import { completeTeam } from './railRescue.js'
 import { showPortrait } from './railRadio.js'
 import { RushRecords } from './railRush.js'
@@ -43,8 +48,14 @@ import { bootUpdates, updatePanel, updateAction } from './gameUpdates.js'
 
 const gameId = 'rail',
   homeTitle = document.title
-const rushRecords = new RushRecords(browserStorage())
-const fleetSlot = new FleetSlot()
+// Never autosave over a partially restored journal if the device is
+// still unable to write. The next launch can retry the original recovery.
+const storage = browserStorage()
+const progressStorage = recoverReset(storage) ? storage : null
+const rushRecords = new RushRecords(progressStorage)
+const fleetSlot = new FleetSlot(progressStorage)
+let controls
+let resetting
 let inspection
 let returnToMix = false
 let depot
@@ -54,7 +65,7 @@ function showHome() {
     launch(gameId, null, false, true, false, 'depart'),
   )
 }
-const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data))
+const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data), progressStorage)
 recoverBackup(slotData, fleetSlot)
 let current = null
 let quickPage = null
@@ -96,7 +107,7 @@ function modal(id, tag, title, content, buttons, kind) {
   blurKeys()
   panel = kind
   panelId = id
-  $('#veil').className = id
+  $('#veil').className = id + (consolePages.has(kind) ? ' cxSheet' : '')
   $('#veil').dataset.panel = kind
   const sheet = $('#sheet')
   sheet.innerHTML = `<div class="eyebrow">${escapeText(tag)}</div><h2 id="panelTitle">${escapeText(title)}</h2>${content}${buttons ? `<div class="dialogBtns">${buttons}</div>` : ''}`
@@ -106,10 +117,12 @@ function modal(id, tag, title, content, buttons, kind) {
   sheet.scrollTop = 0
   game.inert = true
   $('#library').inert = true
-  const focus = sheet.querySelector('.option, .dialogBtns button')
+  const focus = sheet.querySelector('.option, .mixLevels input, .cxLedger button, .dialogBtns button')
   focus?.focus({ preventScroll: true })
 }
 function close() {
+  resetting = null
+  controls = null
   if (inspection) {
     inspection.destroy()
     inspection = null
@@ -125,7 +138,13 @@ function close() {
   $('#library').inert = false
   $('#sheet').replaceChildren()
   blurKeys()
-  if (!current && opener?.isConnected) opener.focus({ preventScroll: true })
+  if (!current && opener) {
+    // Tools rebuild after toggling. Find the same action in the new toolbar.
+    const trigger = opener.isConnected
+      ? opener
+      : [...document.querySelectorAll('#library [data-ui]')].find((b) => b.dataset.ui === opener.dataset.ui)
+    trigger?.focus({ preventScroll: true })
+  }
   opener = null
 }
 function resetStage() {
@@ -259,8 +278,32 @@ function pause() {
     'pause',
   )
 }
+function graphicsError(id) {
+  modal(
+    id,
+    '末日列车',
+    '无法启动 3D 场景',
+    '<p class="copy">请开启硬件加速，使用支持 WebGL 2 的新版浏览器或更新系统 WebView 后重新打开游戏。车站仍可管理编组、调整设置和备份存档。</p>',
+    btn(depot ? 'resume' : 'menu', controls ? '返回设置' : '返回车站', 'back') +
+      (depot ? btn('log-' + id, '备份与导出', 'exportFile', 'secondary') : ''),
+    'error',
+  )
+}
 function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation = false, route = '') {
   if (waiting || id !== gameId) return
+  // A shortcut can beat the first station frame. Reuse the renderer's
+  // cached check before dropping the only view with a static fallback.
+  if (depot && !depot.world && !depot.failed) {
+    try {
+      softwareRendering()
+    } catch {
+      depot.fallback()
+    }
+  }
+  if (depot?.failed) {
+    depot.sync()
+    return graphicsError(id)
+  }
   waiting = true
   depot?.destroy()
   depot = null
@@ -344,14 +387,7 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
     console.error(error)
     current?.destroy()
     current = null
-    modal(
-      id,
-      'GOYYUI',
-      '无法启动 3D 场景',
-      '<p class="copy">请使用开启硬件加速、支持 WebGL 2 的新版浏览器打开完整的 HTML 文件。原来的存档仍可在菜单中导出。</p>',
-      btn('menu', '返回', 'back'),
-      'error',
-    )
+    graphicsError(id)
   } finally {
     waiting = false
     previous = performance.now()
@@ -398,19 +434,21 @@ $('#importFile').addEventListener('change', async (e) => {
     return
   }
   if (panel !== 'log' || id !== panelId) return
-  const bundle = readBackup(raw, slotData, fleetSlot)
+  const bundle = stationBackup(raw, slotData, fleetSlot)
   if (bundle.value) {
     const { story, fleet, best } = bundle.value,
       profile = fleet?.run?.data
-    pendingSave = raw
+    pendingSave = bundle.raw
     return modal(
       id,
       info[id].title,
-      '恢复完整备份？',
+      bundle.trainOnly ? '仅恢复列车？' : '恢复完整备份？',
       (story
         ? savedRun(story, '旧线 · 通关 ' + story.wins + ' 次') +
           (!story.run ? `<p class="copy">旧线已通关 ${story.wins} 次，当前没有进行中的旅程。</p>` : '')
-        : '<p class="copy">不改变本机旧线</p>') +
+        : bundle.trainOnly
+          ? ''
+          : '<p class="copy">不改变本机旧线</p>') +
         (profile
           ? savedRun(
               fleet,
@@ -420,13 +458,17 @@ $('#importFile').addEventListener('change', async (e) => {
                 stations[profile.network.at].name +
                 ' ' +
                 visited(profile) +
-                '/8 站 · 珍藏 ' +
+                '/' +
+                stations.length +
+                ' 站 · 珍藏 ' +
                 finishedNotes(profile) +
                 ' 篇 · 宿舍 ' +
                 finishes[profile.home.room.finish][0],
             )
           : '<p class="copy">不改变本机巡航和追猎</p>') +
-        `<p class="copy">急援最高分 ${best}，保留较高纪录。确认后将替换备份中包含的进度，无法合并资源。请先备份本机进度。</p>`,
+        (bundle.trainOnly
+          ? '<p class="copy">仅替换本机列车及其乘客、物资、铁路行程、竞技与值守记录。旧线回忆和急援最高分保留。资源无法合并，请先备份本机进度。</p>'
+          : `<p class="copy">急援最高分 ${best}，保留较高纪录。确认后将替换备份中包含的进度，无法合并资源。请先备份本机进度。</p>`),
       btn('log-' + id, '取消', 'back', 'secondary') + btn('restore-' + id, '确认恢复', 'importFile'),
       'import',
     )
@@ -447,12 +489,57 @@ $('#importFile').addEventListener('change', async (e) => {
   )
 })
 
+function beginReset() {
+  const train = current?.modal?.kind === 'settings'
+  const parent = panel
+  if (!train && parent !== 'settings' && parent !== 'log') return
+  const top = $('#sheet').scrollTop
+  if (train) current.hideSettings()
+  else if (parent === 'settings') controls.remember()
+  const cancel = () => {
+    resetting = null
+    if (train) {
+      close()
+      current.restoreSettings()
+    } else if (parent === 'settings') controls.back()
+    else {
+      book(gameId)
+      $('#sheet').scrollTop = top
+      $('#sheet [data-ui="reset-open"]').focus({ preventScroll: true })
+    }
+  }
+  const done = () => {
+    // Leave the old train without letting menu capture or destroy write
+    // its checkpoint back into the freshly emptied slots.
+    if (train) {
+      current.closed = true
+      current.stationDoor = ''
+    }
+    menu()
+    depot.notify('存档已重置，欢迎回到中央车站')
+    $('[data-ui="settings"]')?.focus({ preventScroll: true })
+  }
+  resetting = resetDialog(modal, slotData, fleetSlot, rushRecords, cancel, done)
+}
+
 function ui(action) {
   audio.unlock()
-  if (action !== 'sound') audio.fx('tap')
+  if (action !== 'sound' && !action.startsWith('console-')) audio.fx('tap')
   const [a, id] = action.split('-')
   if (depot?.leaving && action !== 'st-skip') return
   switch (a) {
+    case 'reset':
+      if (id === 'open') return beginReset()
+      if (panel === 'reset') return resetting?.(id)
+      return
+    case 'settings':
+      if (depot && !panel) controls = stationConsole(() => depot, modal)
+      return
+    case 'console':
+      if (!controls || !['settings', 'pilot', 'notice'].includes(panel)) return
+      if (!['sound', 'close', 'back', 'full', 'log', 'help', 'updates'].includes(id)) audio.fx('tap')
+      if (id === 'exit') return close()
+      return controls.command(id, action.split('-').slice(2).join('-'), ui)
     case 'rapid': {
       if (!depot || depot.slot.message || (panel && panel !== 'rapid')) return
       if (!id) {
@@ -490,13 +577,18 @@ function ui(action) {
     }
     case 'unview': {
       if (panel !== 'inspection') return
+      const parent = controls
       close()
-      if (returnToMix) ui('mix')
+      if (returnToMix) {
+        controls = parent
+        ui('mix')
+      }
       break
     }
     case 'mix':
-      if (panel || (current?.arena && current.phase === 'run')) return
-      if (current?.fleet && !current.arena && current.modal?.kind === 'settings') current.close()
+      if ((panel && panel !== 'settings') || (current?.arena && current.phase === 'run')) return
+      if (panel === 'settings') controls.remember()
+      if (current?.fleet && !current.arena) current.hideSettings()
       audio.preview = themeFor(current)
       modal(
         gameId,
@@ -515,7 +607,7 @@ function ui(action) {
       }
       break
     case 'updates':
-      if (!panel && (!current || current.fleet)) {
+      if ((!panel || panel === 'settings') && (!current || current.fleet)) {
         const unsaved = [slotData, fleetSlot].some(
           (slot) => slot.value.run && (slot.localOnly || ['bad', 'conflict', 'newer'].includes(slot.status)),
         )
@@ -640,9 +732,14 @@ function ui(action) {
       pause()
       break
     case 'resume': {
+      if (controls && panel !== 'settings') {
+        if (panel === 'mix') audio.preview = ''
+        pendingSave = null
+        return controls.back()
+      }
       const settings = (panel === 'updates' || panel === 'mix') && current?.fleet && !current.arena
       close()
-      if (settings) current.open('settings')
+      if (settings) current.restoreSettings()
       break
     }
     case 'sprint':
@@ -745,6 +842,15 @@ function ui(action) {
     case 'fresh':
       launch(id)
       break
+    case 'chapter': {
+      if (panel !== 'help') return
+      const list = $('#sheet .tiplist')
+      const header = list?.querySelector('[data-section="' + id + '"]')
+      if (!header) return
+      list.scrollTop += header.getBoundingClientRect().top - list.getBoundingClientRect().top - 8
+      list.focus({ preventScroll: true })
+      return
+    }
     case 'coach':
       if (panel === 'help' && depot) {
         close()
@@ -761,7 +867,7 @@ function ui(action) {
           ? btn('resume', '继续游戏')
           : btn('coach', '车站实操引导', 'formation') +
               btn('fleet', '沿铁路出发', 'play', 'secondary') +
-              btn('resume', '返回车站', 'back', 'inline'),
+              btn('resume', controls ? '返回设置' : '返回车站', 'back', 'inline'),
         'help',
       )
       break
@@ -787,12 +893,16 @@ function ui(action) {
 }
 
 function dismiss() {
+  if (panel === 'reset') return ui('reset-cancel')
   if (panel === 'rapid') return close()
   if (panel === 'inspection') return ui('unview')
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
-  else if (['pause', 'help', 'log', 'sprint', 'updates', 'mix'].includes(panel)) ui('resume')
-  else if (panel === 'error') ui('menu')
+  else if (
+    ['pause', 'help', 'log', 'sprint', 'updates', 'mix', 'settings', 'pilot', 'notice'].includes(panel)
+  )
+    ui('resume')
+  else if (panel === 'error') ui(depot ? 'resume' : 'menu')
 }
 if (device) {
   window.railSave = capture
@@ -811,7 +921,7 @@ if (device) {
     if (document.hidden) return
     if (current?.rewards?.locked) return current.rewards.sync()
     audio.blur(false)
-    if (current?.fleet) current.returned(panel === 'updates')
+    if (current?.fleet) current.returned(['updates', 'mix', 'inspection', 'reset'].includes(panel))
     previous = performance.now()
   }
   window.railBack = () => {
@@ -895,21 +1005,17 @@ gallery.addEventListener('lostpointercapture', () => {
   swipe = null
 })
 
-function focusNext(e, code) {
+function focusNext(e, code, scope = panel ? $('#sheet') : $('#library')) {
   const buttons = [
-    ...document.querySelectorAll(
-      panel
-        ? '#sheet button:enabled, #sheet input:enabled, #sheet [tabindex="0"]'
-        : '#library button:enabled',
-    ),
-  ].filter((button) => button.getClientRects().length)
+    ...scope.querySelectorAll('button:enabled, input:enabled:not([type="hidden"]), [tabindex="0"]'),
+  ].filter((button) => button.getClientRects().length && getComputedStyle(button).visibility !== 'hidden')
   const from = buttons.indexOf(document.activeElement)
   if (!buttons.length) return
   e.preventDefault()
   const dir = e.shiftKey || code === 'ArrowLeft' || code === 'ArrowUp' ? -1 : 1
   const i = from === -1 ? (dir > 0 ? 0 : buttons.length - 1) : (from + dir + buttons.length) % buttons.length
   buttons[i].focus({ preventScroll: true })
-  if (panel) buttons[i].scrollIntoView({ block: 'nearest' })
+  if (panel || scope !== $('#library')) buttons[i].scrollIntoView({ block: 'nearest' })
 }
 window.addEventListener('keydown', (e) => {
   if (current?.rewards?.locked) return e.preventDefault()
@@ -925,8 +1031,15 @@ window.addEventListener('keydown', (e) => {
   if (inspection && !e.target.matches('input') && !(e.repeat && k === 'Space') && inspection.key(k))
     return e.preventDefault()
   if (camera.key(e, k)) return
-  if (current?.fleet && !panel) return current.keyboard(e, k)
-  if (panel === 'mix' && e.target.matches('input[type="range"]') && k !== 'Escape') return
+  if (current?.fleet && !panel) {
+    if (
+      (k === 'Tab' || (k.startsWith('Arrow') && current.modal?.kind === 'settings')) &&
+      current.box?.matches('.cxSheet[open]')
+    )
+      return focusNext(e, k, current.box)
+    return current.keyboard(e, k)
+  }
+  if (panel === 'mix' && e.target.matches('input[type="range"]') && !['Tab', 'Escape'].includes(k)) return
   if (panel === 'help' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(k)) {
     const list = $('#sheet .tiplist')
     if (list) {
@@ -950,7 +1063,7 @@ window.addEventListener('keydown', (e) => {
       return
     }
     if (depot.photo && k !== 'KeyX' && k !== 'KeyZ' && k !== 'Tab' && !k.startsWith('Arrow')) return
-    if (k === 'KeyX' && !depot.sheet) return depot.act('camera')
+    if (k === 'KeyX' && !depot.sheet && !depot.failed) return depot.act('camera')
     if (k === 'KeyZ') return depot.act('reset')
     if (k === 'BracketLeft' || k === 'BracketRight') return depot.act(k === 'BracketLeft' ? 'left' : 'right')
   }
@@ -1043,11 +1156,21 @@ document.addEventListener('visibilitychange', () => {
       capture()
       pause()
     }
-  } else if (current?.fleet) current.returned(panel === 'updates')
+  } else if (current?.fleet) current.returned(['updates', 'mix', 'inspection', 'reset'].includes(panel))
   previous = performance.now()
 })
 window.addEventListener('storage', (event) => {
   if (current || panel) return
+  if (event.key === resetJournal && event.newValue === null) {
+    // Empty slots receive no removal event. Reload only idle saved sessions.
+    if ([slotData, fleetSlot].some((slot) => slot.localOnly || slot.status === 'conflict')) return
+    slotData.load()
+    fleetSlot.load()
+    rushRecords.load()
+    showHome()
+    return
+  }
+  if (event.newValue === null) return
   if (
     event.key === fleetSlot.key &&
     !fleetSlot.localOnly &&
@@ -1106,6 +1229,7 @@ function frame(t) {
   requestAnimationFrame(frame)
 }
 function boot() {
+  startLivery(storage)
   wireMixer($('#sheet'))
   $('#library').addEventListener('pointerdown', () => audio.unlock())
   try {
@@ -1117,6 +1241,7 @@ function boot() {
   tools()
   bootUpdates()
   requestAnimationFrame(frame)
+  requestAnimationFrame(() => $('#firstPlatform')?.remove())
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({
       panel,

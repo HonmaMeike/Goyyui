@@ -81,16 +81,42 @@ try {
   await cmd('import')
   await deliver(Buffer.from(save.value))
   await wait('s.dialog==="import"')
+  // Snapshot the accepted backup before the next simulation frame. The
+  // enabled pilot can use the main gun both here and on the next launch.
+  await p.evaluate(() => {
+    window.addEventListener(
+      'click',
+      () => {
+        window.justImported = structuredClone(window.inspectGame().profile)
+      },
+      { once: true },
+    )
+  })
   await cmd('accept')
-  await p.evaluate(() => window.railSave())
+  assert.deepEqual(await p.evaluate(() => window.justImported), data)
+  // Freeze the wave before comparing the explicit save to the pagehide save.
+  await cmd('pause')
+  const saved = await p.evaluate(() => {
+    window.railSave()
+    return JSON.parse(localStorage.getItem('goyyui.rail.fleet.progress')).run.data
+  })
   await p.reload()
+  assert.deepEqual(
+    await p.evaluate(() => JSON.parse(localStorage.getItem('goyyui.rail.fleet.progress')).run.data),
+    saved,
+  )
   await ui('fleet')
   await wait('s.fleet&&s.time>.1', 18000)
   await cmd('pause')
-  // The train can already have fired in the resumed wave.
+  // Only battle counters may advance once the train is moving again.
   const resumed = (await state()).profile
-  assert(resumed.kills >= data.kills)
-  assert.deepEqual(resumed, { ...data, kills: resumed.kills })
+  assert(resumed.kills >= saved.kills && saved.kills >= data.kills)
+  assert(resumed.pilot.stats.pulses >= saved.pilot.stats.pulses)
+  assert(saved.pilot.stats.pulses >= data.pilot.stats.pulses)
+  const expected = structuredClone(data)
+  expected.kills = resumed.kills
+  expected.pilot.stats.pulses = resumed.pilot.stats.pulses
+  assert.deepEqual(resumed, expected)
   await cmd('pause')
   const departure = resumed.lastAt
   await p.evaluate((at) => window.railSuspend(at), departure)
@@ -146,8 +172,14 @@ try {
   await ui('menu')
   await ui('log-rail')
   await ui('import-rail')
-  await deliver(Buffer.from(save.value))
+  await deliver(Buffer.from(JSON.stringify({ ...JSON.parse(save.value), game: 'unrelated' })))
   await p.getByText(/属于另一款游戏/).waitFor()
+  await ui('import-rail')
+  await deliver(Buffer.from(save.value))
+  await wait('s.panel==="import"')
+  assert.match(await p.locator('#sheet').innerText(), /仅恢复列车/)
+  assert.match(await p.locator('#sheet').innerText(), /旧线回忆和急援最高分保留/)
+  await back()
   await ui('import-rail')
   await deliver(Buffer.from(story.value))
   await wait('s.panel==="import"')

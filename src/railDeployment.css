@@ -13,17 +13,17 @@
 }
 .rgSwitch {
   padding: 4px;
-  background: #0b1f34;
+  background: var(--paint-base);
   border-radius: 12px;
 }
 .rgSwitch button,
 .rgToolsHead button,
 .rgDeploy [data-f='deckDrop'],
 .rgTools button {
-  color: #d5e4f3;
-  border: 1px solid #90abbe56;
+  color: var(--paint-milk);
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.337);
   border-radius: 10px;
-  background: #1a3148;
+  background: var(--paint-action);
   font-size: 14px;
   min-height: 40px;
 }
@@ -46,7 +46,7 @@
 .rgToolsHead {
   justify-content: space-between;
   margin: 9px 0;
-  color: #e0eefa;
+  color: var(--paint-milk);
   font-size: 15px;
 }
 .rgToolsHead button {
@@ -104,15 +104,15 @@
   display: grid;
   grid-template-columns: 132px 1fr;
   align-items: center;
-  background: linear-gradient(105deg, #142c40, #0c192a);
+  background: linear-gradient(105deg, var(--paint-dark), #0c192a);
   padding: 9px;
   gap: 8px;
-  border: 1px solid #aac2d53b;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.231);
   border-radius: 13px;
 }
 .rgLine > b {
   padding-left: 6px;
-  color: #cadff2;
+  color: var(--paint-milk);
   font-size: 15px;
 }
 .rgLine > div {
@@ -139,7 +139,7 @@
 }
 .rgDeploy [data-f='deckDrop'] small {
   font-size: 12px;
-  color: #afc4db;
+  color: var(--paint-glow);
   line-height: 1.3;
 }
 .rgDeploy [data-f='deckDrop'] em {
@@ -150,8 +150,8 @@
   font-weight: 700;
   line-height: 1.5;
   padding: 0 4px;
-  color: #8ef9d4;
-  background: #071e2be8;
+  color: var(--paint-glow);
+  background: rgba(var(--paint-deep-rgb), 0.91);
   border-radius: 5px;
   font-style: normal;
   pointer-events: none;
@@ -175,7 +175,7 @@
 .rgLine .fArt > .fPrint {
   --crop: 25%;
   width: 118%;
-  left:-9%;
+  left: -9%;
 }
 .rgDeploy button.lifting,
 .rgDeploy button[aria-pressed='true'] {
@@ -183,9 +183,9 @@
   background: #5c4335;
 }
 .rgDeploy [data-f='deckDrop'].landing {
-  border-color: #8effdb;
-  background: #196051;
-  box-shadow: 0 0 0 2px #8dfede;
+  border-color: var(--paint-glow);
+  background: var(--paint-action);
+  box-shadow: 0 0 0 2px var(--paint-glow);
 }
 .rgDeploy p {
   margin-bottom: 0;
@@ -258,7 +258,6 @@
   .rgGuns .rgLine > div {
     grid-template-columns: repeat(auto-fit, minmax(63px, 1fr));
   }
-
 }
 @media (max-height: 500px) {
   #game #fModal[data-kind='order']:has(.rgDeploy) {

@@ -1,27 +1,75 @@
-# 末日列车 · 机械天灾
-
-<a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Preview.mp4">
-  <picture>
-    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/preview/storm-live.webp">
-    <img alt="桥墩站了起来。点开有声实录，看巨兽拆甲与机车觉醒" width="100%" src="docs/preview/storm-bridge.jpg">
-  </picture>
-</a>
+# 末日列车 · 五境回响
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk">下载 Android 正式版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-Play.zip">下载离线网页版</a></strong>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Preview.mp4">有声实录</a><br>
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3">1.3.3 更新说明</a>　·
-  <a href="试玩说明.md">玩法指南</a>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-preview.apk">安卓并装预览版</a></strong>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk">安卓正式版 1.3.3</a>
+</p>
+
+[![五境回响实机画面，点击播放 30 秒实录](docs/preview/meridian-atlas.jpg)](https://honmameike.github.io/media/meridian.mp4)
+
+<p align="center">
+  <a href="https://honmameike.github.io/media/meridian.mp4">30 秒有声实录</a>　·
+  <a href="https://honmameike.github.io/media/boarding.mp4">20 秒招募实录</a>　·
+  <a href="https://honmameike.github.io/play/gallery/">120 张实机图册</a>　·
+  <a href="docs/preview/meridian-rails.pdf">五境全线图 A3 PDF</a>　·
+  <a href="docs/MERIDIAN.md">1.4.0 指南</a>　·
+  <a href="试玩说明.md">列车长手册</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf">战术图鉴 PDF</a>　·
-  <a href="docs/CATACLYSM.md">机械天灾实测</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.4.0-preview.1">发布说明</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
 《末日列车》是一款能放置游玩的 3D 列车塔防游戏。一台星火号、两节车厢、六名乘客。你来编排车队，沿途的炮手负责开火。遇到难缠的对手，可以随时接管主炮。
+
+## 1.4.0 · 五境回响
+
+十七年前，五座钟楼一起停在六点整。今天，中央车站在六点零一分收到了第一封回信。
+
+**第一次远行，去雪山看极光。** 打开「世界地图 → 全线图」，点「霜冠山脊」，向左拖动地图找到「极光星台」。点「规划到此」查看从中央车站出发的 9 段铁路，共 684 公里。准备好后再发车。
+
+| [![在全线图上选择极光星台](docs/preview/meridian-full.jpg)](docs/preview/meridian-full.jpg) | [![九段长途的天气与路线预告](docs/preview/meridian-frost.jpg)](docs/preview/meridian-frost.jpg) |
+| :---: | :---: |
+| 40 座车站，52 条双向线 | 查看分段天气、里程与敌情 |
+
+- **每程 66 至 90 公里**，沿途有 11 至 15 波敌人。支援到达时可以抢修补盾，也可以立即装填主炮，获得 18 秒的超载增伤。
+- **金标追兵**会带着邮袋出现。在 6 秒内全部击破，胜利到站时多得 25% 基础铆币。错过也能进站。
+- **五境手记**收录 40 封站台来信。每走完一境的八站，就能收到通信员的回信，解锁一项增益。全部走完后打开终章「六点零一分」。
+
+[![手机界面，车站、五境地图和车长控制室](docs/preview/meridian-mobile.jpg)](docs/preview/meridian-mobile.jpg)
+
+**给列车换个颜色**　在车站或巡航中点齿轮，进「设置与存档 → 界面配色」。默认珍珠白配日落橙，另外两套是樱花粉配紫晶、瓷白配炭黑。点选即生效，本机记住选择。[对照三套设置、战斗和招募实拍](docs/preview/meridian-liveries.jpg)。
+
+[![三套战斗界面，左起为日落橙、紫晶和炭黑](docs/preview/meridian-themes.jpg)](docs/preview/meridian-themes.jpg)
+
+**车站里的新面孔**　沿着手绘徽章找到广播台，挑一位心愿乘客。在钟楼前迎接进站的列车，拿到十张烫金车票。逐张翻开，或点「全部揭晓」，就能看到这一趟有谁上车。新票面不改变概率和保底。
+
+[![广播招募、星火号车票、乘客揭晓](docs/preview/meridian-tickets.jpg)](https://honmameike.github.io/media/boarding.mp4)
+
+**把合适的人派到合适的车厢**　单张、未培养时，R、SR、SSR 分别有 112%、118%、124% 的基础岗位效能。专长匹配能再加 30 个百分点。招募结束点「推荐上阵」，或在「乘务 → 强度推荐」先看岗位、秒伤、耐久和铆币收入的变化。点「一键上阵」确认，刚排完也可以撤销。
+
+[![乘务排班、补给与宿舍](docs/preview/meridian-service.jpg)](docs/preview/meridian-service.jpg)
+
+**让两节战车一起开火**　每次带一台车头和最多七节车厢。车头只装一门专属主炮。把铁壁战车和游隼天台排在一起，分别给蜂群机炮和日冕激光配好炮手，其中一节达到六星，就能触发「激光指引」。[查看游隼天台同时联动两侧的实拍](docs/preview/meridian-pairs.jpg)。辅助车厢没有炮位。想先跑一趟，可以在车库点「一键最佳配装」。
+
+| [![车站编组](docs/preview/meridian-assembly.jpg)](docs/preview/meridian-assembly.jpg) | [![车库与主炮](docs/preview/meridian-garage.jpg)](docs/preview/meridian-garage.jpg) | [![升级前的预览](docs/preview/meridian-forecast.jpg)](docs/preview/meridian-forecast.jpg) |
+| :---: | :---: | :---: |
+| 车站编组 | 车库与主炮 | 一键升级与余额预览 |
+
+[![巡航、追猎、环轨首领与战斗结算](docs/preview/meridian-battle.jpg)](docs/preview/meridian-battle.jpg)
+
+打开「设置与存档」就能调节电台、画质、战斗特效与值守。想从头开始，可以先导出完整备份，再选「重置存档」。重置前需要继续、勾选并最终确认。[查看清除范围及恢复步骤](docs/MERIDIAN.md#重置前先给旧列车留一张车票)
+
+> **安卓版本怎么选？** 1.4.0 预览包与 1.3.3 正式版可以并装，各自保存。想接着玩，请在旧版「行车日志」导出完整备份，再把副本导入预览版。不要卸载原版。1.4.0 的正式覆盖安装包待原签名恢复后提供。
+
+## 玩法与历次更新
+
+以下保留各版本发布时的画面。当前界面可看上方的 1.4.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
+
+<details>
+<summary>1.3 系列 · 车库、编组、乘务、巨兽与环轨挑战</summary>
 
 ## 1.3.3 · 黄昏机务段
 
@@ -111,7 +159,7 @@
 
 [**七页战术与装备图鉴**](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf)　·　[六组车厢搭配和八招觉醒](试玩说明.md#相邻联动和觉醒)　·　[80 位乘客手册](docs/CREW.md)　·　[后续计划](docs/ROADMAP.md)
 
-> **升级请先备份，再覆盖安装。** 1.2.0 和更早版本的进度可以直接沿用。安卓在车站点「存档 → 完整备份」，再点右上角「更新」或安装新版 APK，请勿先卸载。离线网页版解压到新目录后打开 `Rail.html`，换目录或设备时可导入备份。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
+> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。安卓正式版之间更新可覆盖安装。1.4.0 并装预览包需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
 
 ## 用同一列车挑战 60 秒
 
@@ -122,6 +170,8 @@
 **环轨世界 BOSS**　熔炉巨像耐久无限，限时 60 秒。等预警出现「现在加速」再冲刺，趁炉心打开时集火。主炮命中和闪避都能充能，满后按 `S` 发动机车觉醒。车头等级越高，巨像攻击越强，奖励也越高。每天按最高收益补差。
 
 **竞技场**　并轨排位统一等级、总耐久和炮塔基础火力，巅峰争霸计入个人养成。两种模式都带上你实际编排的车厢、武器和乘客。点敌方车厢集火，先拆武装车再打车头。对手由本机生成，战绩存在本地。前两次完成任意挑战各得一次车头图纸抽取机会。
+
+</details>
 
 <details>
 <summary>普通巡航和一键升级 · 新手前五程</summary>
@@ -209,16 +259,16 @@
 | :---: | :---: |
 | [![宿舍布置界面，支持拖放和撤销](docs/preview/home-decor.jpg)](docs/preview/home-decor.jpg) | [![小乘客在星河卧铺睡着了](docs/preview/home-night.jpg)](docs/preview/home-night.jpg) |
 
-[查看 1.3.3 试玩步骤和突破表](试玩说明.md#车厢生活) · [1.0.1 车厢生活与竞技场测试记录](docs/ARENA_TESTS.md)
+[查看试玩步骤和突破表](试玩说明.md#车厢生活) · [1.0.1 车厢生活与竞技场测试记录](docs/ARENA_TESTS.md)
 
 </details>
 
 <details>
-<summary>七区铁路、天气与沿途来信</summary>
+<summary>五境铁路、天气与沿途来信</summary>
 
 ## 也可以自己选目的地
 
-这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在 1.3.3 里可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
+这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在当前版本可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
 
 [![游戏实录。选择线路、雨中牵引客车、穿过暴风雪，夜战归零日轮](docs/preview/frontier.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Preview.mp4)
 
@@ -228,11 +278,11 @@
 | :---: | :---: | :---: |
 | [![安卓铁路行车图](docs/preview/frontier-chart.png)](docs/preview/frontier-chart.png) | [![幸存者的求救信号](docs/preview/frontier-radio.png)](docs/preview/frontier-radio.png) | [![幸存者都市的来信和车站印记](docs/preview/frontier-letter.png)](docs/preview/frontier-letter.png) |
 
-**8 座车站，13 条双向线。** 直接点终点自动寻路，或用「自选经停」逐站连接。先抵达灰线两端的车站，就能开通近路。每一段打当前巡航关卡，可选逐关前进或原地练级。一条线路首次通行送 1 份合金，一座新站送 1 张招募券。
+**40 座车站，52 条双向线。** 直接点终点自动寻路，或用「自选经停」逐站连接。先抵达灰线两端的车站，就能开通近路。每一段打当前巡航关卡，可选逐关前进或原地练级。一条线路首次通行送 1 份合金，一座新站送 1 张招募券。
 
 | 想怎么玩 | 发车前的选择 | 沿途会遇到什么 |
 | --- | --- | --- |
-| 轻松开图 | 安全巡航，额外 8% 铆币 | 求援、商人、军火库、地下实验室、塌桥和风暴中继站 |
+| 轻松开图 | 安全巡航，额外 68% 铆币 | 求援、商人、军火库、地下实验室、塌桥和风暴中继站 |
 | 并轨反击 | 高风险 → 荒原要塞 | 追猎获胜后回到原路段，炮伤提高 25%，到站另得 2 信章 |
 | 挑战隐藏首领 | 高风险 → 终焉之城 | 先拆两只翼卫，解除归零日轮的护盾。第 12 秒雷暴会重新充满脉冲 |
 | 放置收获 | 列车长托管 → 往返运行 | 电台只选免费方案。再开值守和离线战斗，离开后每 5 分钟结算一战，最多 12 小时 |
@@ -331,12 +381,15 @@
 
 ## 安装和更新
 
-- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.3.3/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.3.3/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **安卓并装预览版 1.4.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Android15.zip)。打开「末日列车·预览」。包名 `io.github.honmameike.lasttrain.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **安卓正式版 1.3.3**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.4.0-preview.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.4.0-preview.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
 - **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.3 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 版本与验证
+
+[1.4.0 五境回响与存档管理](docs/MERIDIAN.md) · [Android 15 及离线网页验证](https://github.com/HonmaMeike/Goyyui/actions/runs/52098213689)
 
 [1.3.0 验证记录](docs/CATACLYSM.md)　·　[Android 15 覆盖安装实测](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Android-15.zip)　·　[Android 16 独立预览包实测](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Android-16-Preview-Screens.zip)　·　[离线图册](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Test-Screens.zip)　·　[全部校验值](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-SHA256SUMS.txt)
 

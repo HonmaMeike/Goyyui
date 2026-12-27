@@ -12,7 +12,7 @@ export function rematch(id = 5, depth = 0, size = 15) {
   for (let i = 0; i < 4; i++) {
     if (!s.network.plan) beginLine(s)
     const b = new Expedition(s)
-    for (let f = 0; f < 4500 && !b.result; f++) {
+    for (let f = 0; f <= 60 * (b.limit + 1) && !b.result; f++) {
       if (b.waiting) b.choose(0)
       if (b.ride?.incoming) crossing(b, 1, true)
       b.tick(1 / 60)

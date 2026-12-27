@@ -1,0 +1,206 @@
+/* The express service. Paper, lacquer and the two rail colours are shared
+   by tickets, the booking office and the equipment counter. */
+:root {
+  --post-ink: var(--paint-ink);
+  --post-soft: var(--paint-soft);
+  --post-verm: var(--paint-label);
+  --post-link: var(--paint-action);
+  --post-edge: #a6602b50;
+  --post-stock: var(--paint-milk);
+  --post-paper:
+    linear-gradient(120deg, rgba(var(--paint-paper-rgb), 0.9), rgba(var(--paint-glow-rgb), 0.7)),
+    var(--lt-paper) center / 430px auto, var(--post-stock);
+  --post-red:
+    linear-gradient(
+      135deg,
+      transparent 0 76%,
+      rgba(var(--paint-glow-rgb), 0.137) 76% 79%,
+      transparent 79% 81%,
+      rgba(var(--paint-glow-rgb), 0.094) 81% 84%,
+      transparent 84%
+    ),
+    var(--paint-button);
+  --post-action: var(--paint-button);
+  --post-gold: linear-gradient(170deg, var(--paint-glow), #ffcc46 48%, #ff9e22);
+  --post-brass: inset 0 0 0 1px rgba(var(--paint-glow-rgb), 0.733), 0 2px 0 #783211, 0 3px 5px #51200c38;
+  --post-rail: repeating-linear-gradient(
+    -48deg,
+    var(--paint-pin) 0 9px,
+    var(--paint-milk) 9px 14px,
+    var(--paint-face) 14px 23px,
+    var(--paint-milk) 23px 28px
+  );
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'], [data-kind='route'])),
+.fShell:where([data-page='draw'], [data-page='market']) .fMain {
+  --gold: var(--paint-label);
+  --soft: var(--post-soft);
+  --signal-ink: var(--post-link);
+  --bright: var(--paint-label);
+  --line: var(--post-edge);
+  --edge-in: inset 0 1px var(--paint-paper);
+  --panel: var(--paint-milk);
+  --sheet: linear-gradient(165deg, var(--paint-paper), var(--paint-glow));
+  --focus: #d34e24;
+  color: var(--post-ink);
+  color-scheme: light;
+  scrollbar-color: #b26440 transparent;
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'], [data-kind='route'])) {
+  background: var(--post-paper);
+  border-color: var(--paint-soft);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 2px var(--paint-glow),
+    inset 0 0 0 3px #ac663f,
+    0 0 0 2px #602c18,
+    0 15px 46px #33150d88;
+}
+#fModal::backdrop {
+  background: radial-gradient(ellipse at center, #341d105c, #260f08b3);
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'], [data-kind='route'])) .fDialogTop {
+  --soft: var(--paint-milk);
+  background: var(--post-red);
+  border-color: var(--paint-soft);
+  color: var(--paint-milk);
+  box-shadow:
+    inset 0 -2px #ffbd55,
+    inset 0 1px rgba(var(--paint-milk-rgb), 0.631),
+    0 1px #f6b252,
+    0 4px 10px #6a291330;
+  text-shadow: 0 2px rgba(var(--paint-base-rgb), 0.76);
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'], [data-kind='route'])) .fDialogTop > strong {
+  color: var(--paint-paper);
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'], [data-kind='route'])) .fDialogTop .fCircle {
+  color: var(--paint-paper);
+  background: linear-gradient(rgba(var(--paint-dark-rgb), 0.66), rgba(var(--paint-base-rgb), 0.73));
+  border-color: var(--paint-wash);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px rgba(var(--paint-milk-rgb), 0.314),
+    0 2px rgba(var(--paint-base-rgb), 0.6);
+}
+#game.fleet :where(.fMain, #fModal:not(.cxSheet)) .fBtn,
+#fModal:where(:not(.cxSheet)) .fBtn {
+  border-color: #af6338;
+  box-shadow:
+    inset 0 1px var(--paint-milk),
+    0 2px #995132;
+  background: linear-gradient(var(--paint-paper), var(--paint-wash));
+  color: var(--paint-ink);
+}
+#game.fleet :where(.fMain, #fModal:not(.cxSheet)) .fBtn.fGhost,
+#fModal:where(:not(.cxSheet)) .fBtn.fGhost {
+  background: var(--paint-milk);
+  color: var(--paint-soft);
+}
+#game.fleet :where(.fMain, #fModal:not(.cxSheet)) .fBtn.fGold,
+#fModal:where(:not(.cxSheet)) .fBtn.fGold {
+  background: var(--post-gold);
+  border-color: #ad581f;
+  box-shadow: var(--post-brass);
+  color: var(--paint-ink);
+  text-shadow: 0 1px var(--paint-wash);
+}
+#game.fleet :where(.fMain, #fModal:not(.cxSheet)) .fBtn.fMint,
+#fModal:where(:not(.cxSheet)) .fBtn.fMint {
+  background: var(--post-action);
+  border-color: var(--paint-action);
+  box-shadow:
+    inset 0 1px rgba(var(--paint-milk-rgb), 0.737),
+    0 2px var(--paint-base),
+    0 2px 4px #582a152f;
+  color: var(--paint-paper);
+  text-shadow: 0 1px var(--paint-dark);
+}
+#fModal:where(:not(.cxSheet)) .fBtn small,
+#game.fleet .fMain .fBtn small {
+  color: inherit;
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'], [data-kind='route'])) :is(.fMetric, .fListItem) {
+  background:
+    linear-gradient(100deg, rgba(var(--paint-paper-rgb), 0.62), rgba(var(--paint-glow-rgb), 0.302)),
+    var(--paint-milk);
+  border-color: var(--post-edge);
+  color: var(--post-ink);
+  box-shadow:
+    inset 0 1px #ffffda,
+    0 2px 2px #8b492216;
+}
+#fModal:where(:not(.cxSheet)) .fListItem strong {
+  color: var(--post-verm);
+}
+#fModal:where(:not(.cxSheet)) .fMetric > b {
+  color: var(--post-link);
+}
+#fModal:where(:not(.cxSheet)) :is(.fListItem, .fMetric) small {
+  color: var(--post-soft);
+}
+#fModal:where(:not(.cxSheet)) :is(.fNote, .fH3, .fDesc, .fCopy) {
+  color: var(--paint-ink);
+}
+#fModal:where(:not(.cxSheet)) :is(.fH3, .fHeading, .fListItem, .fMetric, .fRewards) .fCash {
+  color: var(--post-link);
+}
+#fModal:where(:not(.cxSheet)) .fListItem:where(button):enabled:hover {
+  background-color: var(--paint-milk);
+  border-color: #dc6d39;
+}
+#fModal:where(:not(.cxSheet, [data-kind^='net'])) .fCircle:not(.fDialogTop *) {
+  color: var(--post-ink);
+  border-color: #b16f3e;
+  background: linear-gradient(var(--paint-paper), var(--paint-wash));
+  box-shadow:
+    inset 0 1px var(--paint-milk),
+    0 2px #a05630;
+}
+#fModal:where(:not(.cxSheet)) :is(input:not([type='range']), select) {
+  background-color: var(--paint-paper);
+  color: var(--post-ink);
+  border-color: #a05829ab;
+}
+#fModal:where(:not(.cxSheet)) input::placeholder {
+  color: var(--paint-soft);
+}
+#game .fToast {
+  color: var(--paint-milk);
+  border-color: #ffc657;
+  background:
+    linear-gradient(125deg, #78391ae8, #522717f5),
+    var(--lt-wood) center/460px;
+  box-shadow:
+    0 3px 18px #460e0f5c,
+    inset 0 0 0 1px rgba(var(--paint-glow-rgb), 0.376);
+}
+
+/* The loading screen leaves on the game's first frame. No decorative delay. */
+#firstPlatform {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 6px;
+  background:
+    linear-gradient(transparent 46%, #34130533 62%, #3d1709f2),
+    var(--ar-sky) center/cover no-repeat,
+    var(--paint-action);
+  color: var(--paint-milk);
+  padding: 24px 12px max(24px, env(safe-area-inset-bottom));
+  text-shadow: 0 2px 5px #411509;
+  font-weight: bold;
+  font-size: 18px;
+  pointer-events: none;
+}
+#firstPlatform b {
+  letter-spacing: 0.08em;
+  font-size: 1.18em;
+}
+#firstPlatform span {
+  font-size: 0.87em;
+  font-weight: 600;
+}

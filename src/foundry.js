@@ -4,6 +4,14 @@
 import * as T from 'three'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 
+// Default enamel only. The normal finish shader keeps baked shadows, lamps
+// and any level-specific body paint independent of these accent colours.
+export const liveries = {
+  'car-cargo': [0xfff6e2, 0xf0b05e],
+  'car-carrier': [0xb1a6e6],
+  'car-medic': [0xffc194],
+  'head-6': [0xe8efea, 0xd19658],
+}
 const cache = new Map()
 const linear = new Uint16Array(256)
 for (let i = 0; i < 256; i++) {
@@ -31,6 +39,13 @@ function stock(key, close) {
   let at = view.getUint32(0, true) + 4
   const manifest = JSON.parse(new TextDecoder().decode(data.subarray(4, at)))
   if (manifest.v !== 1) throw Error('Bad rolling stock format')
+  // These two packages baked the central crate and Dawn enamel as fixed
+  // colours, unlike the other paintable panels. Tag those faces once per
+  // tier, using their original swatches as the shader's reference colours.
+  const cargo = key === 'car-cargo'
+  const dawn = key === 'head-6'
+  if (cargo) manifest.paint[1] = '14866b'
+  if (dawn) manifest.paint = ['21b594', '086474']
   const parts = manifest.nodes.map(([name, parent, x, y, z, n, count, act]) => {
     const part = { name, parent: manifest.nodes[parent]?.[0], x, y, z, act }
     if (!n) return part
@@ -45,6 +60,15 @@ function stock(key, close) {
       color[j++] = linear[data[at++]]
       color[j++] = linear[data[at++]]
       codes[i] = data[at++]
+      if ((cargo || dawn) && !codes[i]) {
+        const r = data[at - 4],
+          g = data[at - 3],
+          b = data[at - 2]
+        // Occlusion scales each swatch. Compare channel ratios to keep
+        // the mint fittings (43ffb5) and the dark running gear untouched.
+        if (g > 5 * r && b > 0.75 * g && b < 0.85 * g) codes[i] = cargo ? 3 : 2
+        else if (dawn && g > 5 * r && b > g && b < 1.25 * g) codes[i] = 3
+      }
     }
     const indices = new Uint16Array(count)
     for (let i = 0; i < count; i++, at += 2) indices[i] = view.getUint16(at, true)
@@ -177,7 +201,11 @@ export function fitStock(parent, key, span, colors = []) {
     span,
     energy,
     buffers: sceneBuffers(parent),
-    mat: lacquer(stock(key, false).paint, colors, energy),
+    mat: lacquer(
+      stock(key, false).paint,
+      liveries[key] ? liveries[key].map((v, i) => colors[i] ?? v) : colors,
+      energy,
+    ),
     joints: Object.create(null),
     levels: {},
     motion: [],

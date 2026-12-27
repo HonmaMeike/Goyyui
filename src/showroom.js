@@ -19,21 +19,24 @@ function platform(scene) {
   scene.add(base)
   const solid = new Batch(),
     lit = new Batch()
-  const steel = 0x243854,
-    brass = 0x9e6c42
-  solid.cyl(0x111d32, 0, -0.237, 0, 3.71, 3.58, 0.48, 72)
-  solid.cyl(steel, 0, -0.108, 0, 3.648, 3.64, 0.242, 72)
-  solid.cyl(0x14253e, 0, 0.012, 0, 3.365, 3.365, 0.033, 72)
+  // A brass measuring rim, enamel drafting surface and scale marks, to
+  // match the physical turntable visible through the roundhouse windows.
+  const grid = 0xb9a082,
+    brass = 0xddab70
+  solid.cyl(0x844329, 0, -0.237, 0, 3.71, 3.58, 0.48, 72)
+  solid.cyl(brass, 0, -0.108, 0, 3.648, 3.64, 0.242, 72)
+  lit.cyl(0xff9143, 0, -0.327, 0, 3.716, 3.707, 0.035, 72)
+  solid.cyl(0xe6dac7, 0, 0.012, 0, 3.365, 3.365, 0.033, 72)
   for (let j = 0; j < 72; j++) {
     const q = (j * Math.PI) / 36
     const x = 3.48 * Math.cos(q),
       z = 3.48 * Math.sin(q)
     const groove = j % 6 === 0
     const b = groove ? lit : solid
-    b.box(groove ? 0xffce76 : 0x788aaa, x, 0.021, z, groove ? 0.246 : 0.108, 0.039, 0.032, 0, -q)
+    b.box(groove ? 0xfff1c5 : 0x995537, x, 0.021, z, groove ? 0.246 : 0.108, 0.039, 0.032, 0, -q)
     if (j % 6 === 0) {
       lit.box(
-        j % 12 ? 0x5fe7ff : 0xffba52,
+        j % 12 ? 0xffedbc : 0xff8a45,
         3.701 * Math.cos(q),
         -0.12,
         3.701 * Math.sin(q),
@@ -44,12 +47,13 @@ function platform(scene) {
         -q,
       )
       solid.box(brass, x, -0.186, z, 0.43, 0.071, 0.581, 0, -q)
+      solid.cyl(0xfcdeb8, x * 0.93, 0.042, z * 0.93, 0.054, 0.064, 0.036, 6)
     }
   }
   for (let j = -4; j <= 4; j++) {
     const l = 2 * Math.sqrt(3.3 ** 2 - (j * 0.69) ** 2)
-    solid.box(steel, j * 0.69, 0.03, 0, 0.018, 0.006, l)
-    solid.box(steel, 0, 0.031, j * 0.69, l, 0.006, 0.017)
+    solid.box(grid, j * 0.69, 0.03, 0, 0.018, 0.006, l)
+    solid.box(grid, 0, 0.031, j * 0.69, l, 0.006, 0.017)
   }
   base.add(
     solid.build(new T.MeshPhongMaterial({ vertexColors: true, shininess: 29 })),
@@ -58,8 +62,8 @@ function platform(scene) {
   // Short inset rails sit at the stock wheel contact height.
   const track = new Batch()
   for (const s of [-1, 1]) {
-    track.box(0x5f7491, 0, 0.073, s * 1.041, 6.26, 0.068, 0.195)
-    track.box(0x9daad0, 0, 0.111, s * 1.041, 6.25, 0.017, 0.148)
+    track.box(0x63483d, 0, 0.073, s * 1.041, 6.26, 0.068, 0.195)
+    track.box(0xc4854b, 0, 0.111, s * 1.041, 6.25, 0.017, 0.148)
     for (let i = -5; i <= 5; i++) track.box(brass, i * 0.551, 0.061, s * 1.154, 0.068, 0.077, 0.153)
   }
   const rails = track.build(new T.MeshPhongMaterial({ vertexColors: true, shininess: 31 }))
@@ -72,9 +76,9 @@ function shadow(scene) {
   c.width = c.height = 128
   const ctx = c.getContext('2d')
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(2,7,18,.98)')
-  g.addColorStop(0.54, 'rgba(2,7,18,.85)')
-  g.addColorStop(1, 'rgba(2,7,18,0)')
+  g.addColorStop(0, 'rgba(49,27,15,.98)')
+  g.addColorStop(0.54, 'rgba(49,27,15,.85)')
+  g.addColorStop(1, 'rgba(49,27,15,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, 128, 128)
   const mesh = new T.Mesh(
@@ -104,12 +108,12 @@ export class Showroom {
     })
     const sun = new T.DirectionalLight(0xffdeb8, 2.535)
     sun.position.set(5, 9, 5)
-    const rim = new T.DirectionalLight(0x74caff, 3.291)
+    const rim = new T.DirectionalLight(0xfff3e0, 2.795)
     rim.position.set(-3, 6, -5)
     const side = new T.DirectionalLight(0xff9b58, 1.58)
     side.position.set(-6, 4, 6)
     this.flash = new T.PointLight(0xffcf92, 0, 5.4, 1.67)
-    this.scene.add(new T.HemisphereLight(0xfff9f1, 0x8ca6ed, 1.572), sun, rim, side, this.flash)
+    this.scene.add(new T.HemisphereLight(0xfff9f1, 0xcf9674, 1.572), sun, rim, side, this.flash)
     this.support = platform(this.scene)
     this.shadow = shadow(this.scene)
     this.ordnance = new WeaponFx(this.scene, this.soft)

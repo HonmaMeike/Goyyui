@@ -2,7 +2,7 @@
   color: #ff977c;
 }
 #game.rush .railRoute #station {
-  color: #9ffbdf;
+  color: var(--paint-glow);
 }
 #game.rush .railRoute .routeText {
   gap: 15px;
@@ -16,7 +16,7 @@
 }
 #game.rush #track b.reached,
 #game.rush #track i {
-  background: #9df2df;
+  background: var(--paint-glow);
 }
 #game.rush .stores span:first-child svg {
   color: #ffda8a;
@@ -34,7 +34,7 @@
   margin-top: 9px;
 }
 .rushInstructions svg {
-  color: #86e5e9;
+  color: var(--paint-wash);
   margin-top: 3px;
 }
 .rushCrew {
@@ -61,7 +61,7 @@
   text-align: center;
 }
 .rushBest {
-  color: #a7f3e5;
+  color: var(--paint-glow);
   text-align: center;
   font-size: 13px;
   margin: 12px 0 2px;
@@ -77,11 +77,11 @@
   width: 66px;
   display: grid;
   place-items: center;
-  background: linear-gradient(140deg, #ceffe1, #6bcbd6);
-  color: #102031;
+  background: linear-gradient(140deg, var(--paint-milk), var(--paint-stripe));
+  color: var(--paint-base);
   font: italic 1000 43px/1 Arial;
   border-radius: 9px;
-  box-shadow: 0 0 22px #73f5f127;
+  box-shadow: 0 0 22px rgba(var(--paint-wash-rgb), 0.153);
 }
 .rushResult b {
   display: block;
@@ -91,7 +91,7 @@
 }
 .rushResult span {
   font-size: 13px;
-  color: #e4eedf;
+  color: var(--paint-milk);
 }
 #veil[data-panel='rushOver'] .copy {
   font-size: 14px;

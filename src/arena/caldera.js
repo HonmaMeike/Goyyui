@@ -1,4 +1,4 @@
-import { T, PI, TAU, vec, Batch, group, random, glow, clamp, mix } from '../scene.js'
+import { T, PI, TAU, vec, Batch, group, random, glow } from '../scene.js'
 import { slagPit } from './pit.js'
 import { foundry } from './furnace.js'
 import { radius, cruise, nose } from './track.js'
@@ -12,20 +12,20 @@ function deck(root) {
     target.box(c, Math.sin(u) * r, y, Math.cos(u) * r, 2 * r * Math.tan(PI / n) * skip, h, w, 0, u)
   for (let j = 0; j < 144; j++) {
     const a = (j * TAU) / 144
-    rail(b, 0x303045, radius, 4.27, 0.76, -0.558, a, 144)
-    rail(b, 0x625969, radius, 3.773, 0.14, -0.211, a, 144, 0.977)
+    rail(b, 0x87452f, radius, 4.27, 0.76, -0.558, a, 144)
+    rail(b, 0xb6815c, radius, 3.773, 0.14, -0.211, a, 144, 0.977)
     for (const s of sides) {
-      rail(b, 0x27293d, radius + 1.888 * s, 0.31, 0.22, -0.163, a, 144)
-      rail(b, 0x888394, radius + 1.866 * s, 0.234, 0.073, -0.026, a, 144, 0.98)
-      rail(b, 0x222538, radius + 1.022 * s, 0.265, 0.145, -0.044, a, 144)
-      rail(b, 0xb5b2b3, radius + 1.022 * s, 0.14, 0.068, 0.058, a, 144)
+      rail(b, 0xb45331, radius + 1.888 * s, 0.31, 0.22, -0.163, a, 144)
+      rail(b, 0xffdb9e, radius + 1.866 * s, 0.234, 0.073, -0.026, a, 144, 0.98)
+      rail(b, 0x503837, radius + 1.022 * s, 0.265, 0.145, -0.044, a, 144)
+      rail(b, 0xfff2d6, radius + 1.022 * s, 0.14, 0.068, 0.058, a, 144)
       if (j % 3 === 0) {
         rail(l, j % 6 ? 0xff8933 : 0xffcf64, radius + 2.166 * s, 0.061, 0.122, -0.398, a, 144, 0.683)
         rail(b, 0x1c2337, radius + 2.154 * s, 0.097, 0.242, -0.402, a, 144, 0.766)
       }
     }
     for (const e of [-0.249, 0.249])
-      rail(b, 0x4c3940, radius, 3.061, 0.124, -0.084, a + (e * TAU) / 144, 144, 0.231)
+      rail(b, 0x71493d, radius, 3.061, 0.124, -0.084, a + (e * TAU) / 144, 144, 0.231)
     if (j % 6 === 0) {
       const tower = (r, col, w, h, d, y) => b.box(col, r * Math.sin(a), y, r * Math.cos(a), w, h, d, 0, a)
       tower(radius, 0x252538, 2.163, 1.898, 4.1, -1.224)
@@ -62,10 +62,10 @@ function factory(root) {
       x = r * Math.sin(a),
       z = r * Math.cos(a),
       h = rnd(15, 38)
-    b.rock(0x3e4d72, x, -11, z, rnd(9, 18), h, rnd(8, 18), rnd(-0.27, 0.27), a)
+    b.rock(0x9d5643, x, -11, z, rnd(9, 18), h, rnd(8, 18), rnd(-0.27, 0.27), a)
   }
   const smoke = []
-  const colors = [0x312e45, 0x394660, 0x264060, 0x45394f]
+  const colors = [0x6f4244, 0x984731, 0xddab81, 0x434951]
   for (let i = 0; i < 73; i++) {
     const a = (TAU * i) / 73,
       r = rnd(radius + 12, radius + 33),
@@ -88,7 +88,7 @@ function factory(root) {
         b.tube(0xaf6946, x + w * 0.938, h - 3.476, z + k * 0.53, x + w * 1.131, h - 19, z + k * 0.53, 0.133)
     } else {
       b.box(hue, x, y - 10, z, width, 20, width * 0.86, 0, a)
-      b.box(0x23364f, x, y, z, width + 0.278, 0.507, width * 0.931, 0, a)
+      b.box(0x5e453d, x, y, z, width + 0.278, 0.507, width * 0.931, 0, a)
       b.box(0x30334a, x + 0.3, y + 0.528, z, width * 0.62, 1.152, width * 0.46, 0, a)
       if (i % 6 === 0) {
         b.tube(0x15203b, x, y + 0.47, z, x, y + 4.17, z, 0.157, 0.047)
@@ -126,14 +126,14 @@ function factory(root) {
       h = rnd(-7, -1.786)
     const x = r * Math.sin(a),
       z = r * Math.cos(a)
-    b.box(i % 2 ? 0x232132 : 0x162338, x, h - 10, z, 3.467, 20, rnd(2.6, 4), 0, a)
-    b.box(0x3a394e, x, h, z, 3.623, 0.92, 3.285, 0, a)
+    b.box(i % 2 ? 0x4b343b : 0xc59063, x, h - 10, z, 3.467, 20, rnd(2.6, 4), 0, a)
+    b.box(0x82503a, x, h, z, 3.623, 0.92, 3.285, 0, a)
     if (i % 4 === 0) l.box(0xff8830, x, h + 0.672, z, 1.494, 0.371, 0.34, 0, a)
   }
   root.add(b.build(), l.build('light'))
   const cloud = new T.InstancedMesh(
     new T.IcosahedronGeometry(1),
-    new T.MeshLambertMaterial({ color: 0x6280a3, transparent: true, opacity: 0.396, depthWrite: false }),
+    new T.MeshLambertMaterial({ color: 0xffcba0, transparent: true, opacity: 0.396, depthWrite: false }),
     smoke.length * 5,
   )
   cloud.frustumCulled = false
@@ -199,15 +199,15 @@ function danger(root) {
 
 export function caldera(view) {
   const { scene, key, ambient } = view
-  scene.background = new T.Color(0x325685)
-  scene.fog = new T.FogExp2(0x3664a4, 0.00655)
+  scene.background = new T.Color(0xffb670)
+  scene.fog = new T.FogExp2(0xffac73, 0.0053)
   key.position.set(-22, 29, 17)
   key.intensity = 3.3
-  key.color.setHex(0xffdfbd)
-  ambient.color.setHex(0xd8dfff)
-  ambient.groundColor.setHex(0xa184b9)
-  ambient.intensity = 1.683
-  const rim = new T.DirectionalLight(0x84bdff, 3.524)
+  key.color.setHex(0xffedc6)
+  ambient.color.setHex(0xffe9cf)
+  ambient.groundColor.setHex(0xff9074)
+  ambient.intensity = 2.16
+  const rim = new T.DirectionalLight(0xffddae, 2.65)
   rim.position.set(9, 13, -19)
   scene.add(rim)
   const sky = new T.Mesh(
@@ -218,9 +218,9 @@ export function caldera(view) {
       vertexShader: `varying vec3 star; void main(){star=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec3 star;void main(){
     vec3 p=normalize(star);float y=smoothstep(-.22,.26,p.y);
-    vec3 tint=mix(vec3(.35,.54,.74),vec3(.047,.111,.234),y);
+    vec3 tint=mix(vec3(1.,.71,.42),vec3(.68,.235,.225),y);
     float d=length(p-normalize(vec3(.098,.104,-1.)));
-    tint+=vec3(.239,.437,.61)*exp(-d*21.)+vec3(.574,.841,.947)*(1.-smoothstep(.025,.026,d));
+    tint+=vec3(.55,.29,.18)*exp(-d*21.)+vec3(.574,.841,.947)*(1.-smoothstep(.025,.026,d));
     gl_FragColor=vec4(tint,1.);
    }`,
     }),

@@ -100,6 +100,7 @@ export function rehearsal(s, cars = s.cars, head = s.arena.owned.head) {
     bosses: b.drive.bosses,
     dodges: b.drive.dodges,
     ultimates: b.drive.ultimates,
+    mail: b.voyage.delivered,
     storm: siegeOutcome(b),
     switches: b.ride?.storm ? b.s.line.forks.slice() : null,
     loss: b.result.win ? null : diagnosis(b),
@@ -324,7 +325,7 @@ export function catchUp(s, now = Date.now(), allow = true) {
         const p = s.network.plan
         if (p.pick < 0) p.pick = 0
         if (f.switches) s.line.forks = f.switches.slice()
-        const arrival = settleLeg(s, currentLeg(s), stage, reward.coins)
+        const arrival = settleLeg(s, currentLeg(s), stage, reward.coins, f.mail)
         if (arrival && s.line.active) {
           settleJourney(s, arrival, reward, s.line.escort ? 1 << (s.line.escort - 1) : 0, f.storm)
           if (arrival.story?.storm?.final) detail.giants++

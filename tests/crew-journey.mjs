@@ -1,10 +1,12 @@
+import { expanded } from './catalog-fixture.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { journey } from './journey-ui.mjs'
 import { firstCircuit } from './journey-fixture.mjs'
+import { unlock } from './gear-fixture.mjs'
 import { greetings, replies } from '../src/fleetGreetings.js'
 import { dutyOf } from '../src/fleetState.js'
-import { layout } from '../src/fleetFormations.js'
+import { layout, reorder } from '../src/fleetFormations.js'
 
 await journey(
   async ({
@@ -172,10 +174,10 @@ await journey(
     await cmd('close')
     const old = await readFile(new URL('./fixtures/rail-fleet-0.4.json', import.meta.url), 'utf8')
     const s = await load(old)
-    assert.equal(s.format, 12)
+    assert.equal(s.format, 13)
     assert.deepEqual(s.mail, [2, 1, 0])
     assert.equal(s.trips[0].id, 4)
-    assert.deepEqual(s.cars, JSON.parse(old).run.data.cars)
+    assert.deepEqual(s.cars, expanded(JSON.parse(old).run.data).cars)
     await cabin()
     await cmd('episodes')
     await cmd('episodeDetail', 1)
@@ -184,19 +186,37 @@ await journey(
     restored(await load(portable))
     console.log('real 0.4 save imported, 3 cabins, stories, off-duty and rollback')
     const full = firstCircuit(stamp + 60001)
+    // A staffed sky car can link both neighbours. The engine has no ordinary mounts.
+    assert(unlock(full, 'car', 'arcCar'))
+    assert(reorder(full, 'guard', 'volt'))
+    assert.deepEqual(
+      full.cars.slice(-3).map((c) => c.id),
+      ['guard', 'sky', 'arcCar'],
+    )
     await load(full)
     await cmd('tab', 'garage')
     await cmd('car', 'engine')
+    assert.equal(await p.locator('[data-f="combos"]').count(), 0)
+    await cmd('car', 'sky')
     await cmd('combos')
     await modal('combos')
     await shot('pairs')
     assert.equal(await p.locator('.fComboCards article[data-ready=true]').count(), 1)
-    await cmd('fitPair', 1)
+    await cmd('fitPair', 2)
     await modal('')
     const linked = await data()
     assert.equal(linked.coins, full.coins)
-    assert.deepEqual(linked.cars.slice(1), full.cars.slice(1))
-    assert.equal((await state()).kit.turrets.filter((t) => t.car === 'engine' && t.link).length, 4)
+    assert.deepEqual(linked.cars.slice(0, -1), full.cars.slice(0, -1))
+    assert.notEqual(linked.cars.at(-1).mounts[0].op, null)
+    const turrets = (await state()).kit.turrets
+    assert.deepEqual(
+      turrets
+        .filter((t) => t.car === 'sky' && t.link)
+        .map((t) => t.link)
+        .sort(),
+      ['arc', 'arc', 'burst', 'burst'],
+    )
+    assert(turrets.some((t) => t.car === 'arcCar' && t.link === 'arc'))
     await cmd('combos')
     assert.equal(await p.locator('.fComboCards article[data-ready=true]').count(), 2)
     await shot('two-pairs')

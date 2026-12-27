@@ -87,6 +87,23 @@ try {
   await shot('station')
   await ui('garage')
   assert.deepEqual((await current()).cars, after.cars)
+  // A compatible replacement from the supply counter should keep the
+  // operator and upgrades on the socket. No support car can be selected.
+  const socket = (s) => s.cars.find((c) => c.id === 'guard').mounts[0]
+  const replace = socket(after).gun === 'burst' ? 'saw' : 'burst'
+  await cmd('tab', 'draw')
+  await cmd('gearTab', 'gun')
+  await cmd('gearFocus', replace)
+  await cmd('gearUse', replace)
+  await wait('s.dialog==="gearEquip"')
+  assert.equal(await p.locator('[data-f="gearInstall"]:not([data-car="guard"])').count(), 0)
+  await select('[data-f="gearInstall"][data-car="guard"][data-id="0"]')
+  await wait('s.dialog==="gun"')
+  const fitted = await current()
+  assert.equal(socket(fitted).gun, replace)
+  assert.match(await p.locator('.fGunGrid .rigDelta').first().innerText(), /全列 .+ \/ 秒/)
+  assert.equal(socket(fitted).op, socket(after).op)
+  assert.deepEqual(fitted.gear.levels, after.gear.levels)
   console.log('PASS', touch ? 'touch' : 'mouse', stats(before).dps, stats(after).dps)
 } catch (e) {
   console.error(errors.slice(0, 2))

@@ -1,3 +1,4 @@
+import { readEpoch, writeProgress } from './saves.js'
 import { initial } from './railJourney.js'
 import { specialists } from './railRescue.js'
 
@@ -69,7 +70,16 @@ export class RushRecords {
   best = 0
   constructor(storage) {
     this.storage = storage
-    this.read()
+    this.load()
+  }
+  load() {
+    try {
+      this.epoch = this.storage ? readEpoch(this.storage) : null
+      this.best = 0
+      this.read()
+    } catch {
+      this.storage = null
+    }
   }
   read() {
     try {
@@ -82,12 +92,13 @@ export class RushRecords {
   }
   record(report) {
     if (!report.survived || this.read() >= report.score) return false
-    this.best = report.score
     try {
-      this.storage?.setItem(rushKey, String(this.best))
+      if (this.storage && !writeProgress(this.storage, this.epoch, rushKey, String(report.score)))
+        return false
     } catch {
       this.storage = null
     }
+    this.best = report.score
     return true
   }
 }

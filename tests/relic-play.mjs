@@ -2,10 +2,10 @@
 // real pointer actions. Only the cancellation race needs one synchronous turn.
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
-import { watchTrain } from './relic-fixture.mjs'
+import { trialTrain } from './relic-fixture.mjs'
 import { archiveFleet } from './journey-fixture.mjs'
 
-const s = watchTrain()
+const s = trialTrain()
 const { p, dir, ui, wait, state, browser, errors, touch } = await play({ actionTimeout: 50000 })
 const kind = touch ? 'phone' : 'desk'
 const btn = (name) => p.locator('[data-ui="st-' + name + '"]:visible').first()
@@ -80,7 +80,7 @@ try {
   assert.equal(await ready('normal'), 'st-item4')
   await shot('normal')
   await ui('st-trybeacon')
-  await ready('beacon')
+  assert.equal(await ready('beacon'), 'st-item5')
   await ui('st-tryabyss')
   assert.equal(await ready('abyss'), 'st-item3')
   await shot('abyss')

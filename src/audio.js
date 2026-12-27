@@ -1,5 +1,6 @@
 import { Soundtrack, loadMixer, saveMixer, fxLevel, musicLevel } from './soundtrack.js'
 
+import { arrivalSound } from './arrivalSound.js'
 import { createMaster, EffectDeck } from './effectDeck.js'
 
 // The previous oscillator score and procedural effects remain a fallback
@@ -12,7 +13,7 @@ const scales = {
   ],
   library: [57, 64, 69, 71, 72, 67, 64, 60, 55, 62, 67, 69, 71, 67, 62, 59],
 }
-let ctx, master, effects, music, noiseBuffer, deck
+let ctx, master, effects, music, noiseBuffer, deck, arrivalCue
 const samples = new WeakMap()
 const voices = new Set()
 export const audio = {
@@ -62,7 +63,18 @@ export const audio = {
     voices.add(source)
     source.start()
   },
+  arrival(cue, rank = 0) {
+    if (!this.audible() || ctx.state !== 'running') return
+    if (!['departure', 'punch', 'reveal'].includes(cue)) return
+    this.stopArrival()
+    arrivalCue = arrivalSound(ctx, effects, noiseBuffer, cue, rank)
+  },
+  stopArrival() {
+    arrivalCue?.stop(this.held || this.mutedWindow || ctx.state !== 'running')
+    arrivalCue = null
+  },
   stopSamples() {
+    this.stopArrival()
     deck?.stop()
     for (const source of voices) source.stop()
     voices.clear()
@@ -83,7 +95,7 @@ export const audio = {
       held: this.held,
       mix: this.mix,
       preview: this.preview,
-      active: voices.size + (deck?.voices.size || 0),
+      active: voices.size + (deck?.voices.size || 0) + (arrivalCue?.active ? 1 : 0),
       effects: deck?.snapshot(),
       ...music?.snapshot(),
     }

@@ -21,9 +21,8 @@ export class ArenaStage {
     this.lens = 0
     this.t = match.t
     this.view.renderer.shadowMap.enabled = false
-    this.world = this.ring ? caldera(view) : bridge(view)
-    if (!this.ring && view.scene.fog)
-      view.scene.fog.density = 0.0106 * Math.min(1, 5 / this.match.us.hp.length)
+    this.world = this.ring ? caldera(view) : bridge(view, match.ticket.mode === 'peak')
+    if (!this.ring && view.scene.fog) view.scene.fog.density *= Math.min(1, 5 / this.match.us.hp.length)
     this.deck = match.sides.map((u) => engineTrain(view.scene, u.p, this.ring, u.slot, u.slot ? 0 : honor))
     this.effects = salvos(view)
     this.core = vec()

@@ -107,6 +107,33 @@ async function bundle(name, entry, page, styles) {
   console.log(output, (Buffer.byteLength(complete) / 1048576).toFixed(2) + ' MiB')
 }
 await mkdir(resolve(root, 'dist'), { recursive: true })
-await bundle('Rail.html', 'main.js', 'page.html', ['game.css', 'home.css', ...levels])
-await bundle('Crew-80.html', 'atlas.js', 'atlas.html', ['railFleetArt.css'])
+// Shared controls precede map-specific overrides. Keep the cascade independent of filename prefixes.
+const overlays = [
+  'postalCommon.css',
+  'postalBooking.css',
+  'console.css',
+  'wayfinding.css',
+  'worldAtlas.css',
+  'meridian.css',
+  'postalGarage.css',
+  'postalCrew.css',
+  'postalArena.css',
+  'postalDispatch.css',
+  'postalRoster.css',
+  'postalIcons.css',
+  'postalCinema.css',
+  'postalCarriage.css',
+  'postalLegacy.css',
+  'postalCockpit.css',
+  'postalBattle.css',
+  'livery.css',
+]
+await bundle('Rail.html', 'main.js', 'page.html', [
+  'palette.css',
+  'game.css',
+  'home.css',
+  ...levels,
+  ...overlays,
+])
+await bundle('Crew-80.html', 'atlas.js', 'atlas.html', ['palette.css', 'railFleetArt.css'])
 await writeFile(resolve(root, 'dist/Crew-80.csv'), rosterCsv())

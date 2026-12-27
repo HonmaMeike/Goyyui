@@ -9,9 +9,9 @@
   position: relative;
   border: 1px solid var(--beam);
   border-radius: 14px;
-  background: linear-gradient(145deg, #304254, #101d2f);
+  background: linear-gradient(145deg, var(--paint-face), #101d2f);
   box-shadow:
-    inset 0 1px 2px #c0ebff55,
+    inset 0 1px 2px rgba(var(--paint-milk-rgb), 0.333),
     0 4px 8px #030c1d66;
   padding: 4px 7px;
   min-height: 58px;
@@ -21,7 +21,7 @@
   pointer-events: auto;
 }
 #game #hud button.cmAssist:enabled {
-  background: linear-gradient(155deg, #453a36, #132537);
+  background: linear-gradient(155deg, #453a36, var(--paint-base));
   box-shadow:
     inset 0 0 12px #fff3,
     0 0 10px var(--beam);
@@ -32,8 +32,8 @@
 }
 #game #hud button.cmAssist.used {
   opacity: 0.72;
-  color: #bfd0de;
-  border-color: #94afc8;
+  color: var(--paint-glow);
+  border-color: var(--paint-wash);
   filter: saturate(0.6);
 }
 #game .cmAssist strong {
@@ -64,7 +64,7 @@
   right: -3px;
   padding: 3px;
   line-height: 1;
-  background: #0d1a26;
+  background: var(--paint-deep);
   border: 1px solid var(--beam);
   border-radius: 4px;
   color: var(--beam);
@@ -100,7 +100,12 @@
   content: '';
   position: absolute;
   inset: 8% 0;
-  background: linear-gradient(100deg, #071525, #163456f5 77%, #12355700);
+  background: linear-gradient(
+    100deg,
+    #071525,
+    rgba(var(--paint-action-rgb), 0.961) 77%,
+    rgba(var(--paint-action-rgb), 0)
+  );
   clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%);
   z-index: -1;
   border-block: 2px solid var(--beam);
@@ -329,13 +334,13 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid #b5905b;
-  background: #102131;
+  background: var(--paint-base);
   box-shadow: 0 25px 82px #010811ab;
   --blush: #ff98a0;
   --gold: #ffda90;
   --dawn: #ffb16b;
-  --stem: #5cddd0;
-  --muted: #a9c1d5;
+  --stem: var(--paint-stripe);
+  --muted: var(--paint-wash);
 }
 #fModal[data-kind='cmBook'][open] {
   display: grid;
@@ -347,7 +352,7 @@
   margin: 0;
   padding: 7px 14px;
   min-height: 52px;
-  background: linear-gradient(108deg, #22293b, #162a40 44%, #122437);
+  background: linear-gradient(108deg, #22293b, var(--paint-dark) 44%, var(--paint-base));
   border-bottom-color: #ffdbaa42;
   box-shadow: none;
 }
@@ -376,7 +381,13 @@
   grid-template-columns: 42% minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  background: radial-gradient(ellipse at 60% 0%, #30405188, #12243500 81%), #0f2030;
+  background:
+    radial-gradient(
+      ellipse at 60% 0%,
+      rgba(var(--paint-face-rgb), 0.533),
+      rgba(var(--paint-base-rgb), 0) 81%
+    ),
+    var(--paint-base);
 }
 .cmPortrait {
   isolation: isolate;
@@ -605,9 +616,9 @@
   font-size: 14px;
   line-height: 1.3;
   font-weight: 700;
-  background: #263e54;
-  border: 1px solid #b3d1f24d;
-  color: #eef8ff;
+  background: var(--paint-action);
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.302);
+  color: var(--paint-paper);
   border-radius: 11px;
   box-shadow: inset 0 1px #fffaef0f;
   white-space: nowrap;
@@ -635,9 +646,9 @@
   box-shadow: 0 3px 0 #92542f;
 }
 .cmBtn.teal {
-  background: #185356;
-  border-color: #7bead0;
-  color: #a6f9e3;
+  background: var(--paint-action);
+  border-color: var(--paint-wash);
+  color: var(--paint-glow);
 }
 .cmBtn.wide {
   width: 100%;
@@ -645,8 +656,8 @@
   font-size: 16px;
 }
 #game .cmBtn:disabled {
-  background: #2b3d4c;
-  color: #afbfcb;
+  background: var(--paint-action);
+  color: var(--paint-wash);
   border-color: #99acc435;
   opacity: 1;
   cursor: default;
@@ -655,9 +666,9 @@
 .cmTabs .cmBtn {
   font-size: 16px;
   min-height: 43px;
-  background: #1021319e;
-  color: #a7bfd4;
-  border-color: #62809c44;
+  background: rgba(var(--paint-base-rgb), 0.62);
+  color: var(--paint-wash);
+  border-color: rgba(var(--paint-hot-rgb), 0.267);
 }
 .cmTabs .cmBtn[aria-pressed='true'] {
   color: #ffe0a6;
@@ -676,7 +687,7 @@
   height: 100%;
   display: block;
   border-radius: inherit;
-  background: linear-gradient(90deg, #33b6bb, #78efca);
+  background: linear-gradient(90deg, var(--paint-hot), var(--paint-wash));
 }
 .cmGauge.pink i {
   background: linear-gradient(90deg, #ff728b, #ffc38c);
@@ -688,7 +699,7 @@
   padding: 11px 15px;
   border-radius: 14px;
   background: #0b182c88;
-  border: 1px solid #83aabe42;
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.259);
 }
 .cmChapter {
   background: linear-gradient(105deg, #62403f91, #46314c68);
@@ -718,15 +729,15 @@
   display: block;
   aspect-ratio: 1/1;
   flex-shrink: 0;
-  background: #102332 url(asset:keepsakes.webp) 0 0/600% 300% no-repeat;
+  background: var(--paint-base) url(asset:keepsakes.webp) 0 0/600% 300% no-repeat;
   border-radius: 11px;
 }
 .cmGift {
   position: relative;
   flex-direction: column;
   gap: 3px;
-  background: #0e2230;
-  border-color: #8abae535;
+  background: var(--paint-base);
+  border-color: rgba(var(--paint-wash-rgb), 0.208);
   padding: 6px 1px;
   min-width: 0;
 }
@@ -806,10 +817,10 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #293c51;
+  background: var(--paint-action);
   font-style: normal;
   font-size: 16px;
-  color: #b1ccdf;
+  color: var(--paint-glow);
 }
 .cmSkills .next {
   background: #43363778;
@@ -822,7 +833,7 @@
   color: #ffd98e;
 }
 .cmSkills .done {
-  color: #81ecc6;
+  color: var(--paint-wash);
 }
 .cmGear {
   gap: 12px;
@@ -838,10 +849,10 @@
   flex: 1;
 }
 .cmMove {
-  background: radial-gradient(ellipse at 10% 100%, #39496488, #0d1d23bb);
+  background: radial-gradient(ellipse at 10% 100%, #39496488, rgba(var(--paint-deep-rgb), 0.733));
   border-radius: 16px;
   padding: 16px;
-  border: 1px solid #557394;
+  border: 1px solid var(--paint-hot);
 }
 .cmMove p,
 .cmMove h3,
@@ -880,7 +891,7 @@
   padding: 14px 16px;
   gap: 13px;
   justify-content: flex-start;
-  background: #20384f;
+  background: var(--paint-action);
   border-color: #ffdf9166;
   font-size: 16px;
   text-align: left;
@@ -913,8 +924,8 @@
   gap: 10px;
   align-items: center;
   text-align: left;
-  background: #122637;
-  border: 1px solid #82bee238;
+  background: var(--paint-base);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.22);
   border-radius: 12px;
   padding: 10px;
   color: #fff;
@@ -1323,7 +1334,7 @@
   border-radius: 0;
   background: linear-gradient(180deg, #0c10265e, transparent 58%, #070d1d8f);
   box-shadow: none;
-  color: #e7f3ff;
+  color: var(--paint-paper);
   overflow: hidden;
   animation: none;
   --tile: clamp(35px, 3.8vw, 56px);
@@ -1350,7 +1361,7 @@
 }
 .dmTop {
   padding: 10px 24px;
-  background: linear-gradient(110deg, #22384f, #0d1b2b);
+  background: linear-gradient(110deg, var(--paint-action), #0d1b2b);
   border-bottom: 1px solid #e5bf793a;
 }
 .dmTop strong {
@@ -1365,9 +1376,9 @@
   border-radius: 11px;
   padding: 8px 14px;
   font-size: 14px;
-  color: #e3f0fa;
-  background: #23394f;
-  border: 1px solid #7295ad66;
+  color: var(--paint-milk);
+  background: var(--paint-action);
+  border: 1px solid rgba(var(--paint-stripe-rgb), 0.4);
   white-space: nowrap;
 }
 #fModal[data-kind='dmEdit'] button:disabled {
@@ -1459,7 +1470,7 @@
 }
 .dmBase > div > span {
   font-size: 13px;
-  color: #aec4d9;
+  color: var(--paint-glow);
   margin-right: 5px;
 }
 #fModal[data-kind='dmEdit'] .dmBase button {
@@ -1469,9 +1480,9 @@
   min-height: 0;
   padding: 0;
   border-radius: 8px;
-  border: 1px solid #aac2d954;
-  background: #0a1a29;
-  color: #7597ac;
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.329);
+  background: var(--paint-deep);
+  color: var(--paint-stripe);
   touch-action: none;
   overflow: hidden;
 }
@@ -1487,7 +1498,7 @@
   flex-direction: column;
   gap: 16px;
   min-height: 0;
-  background: radial-gradient(ellipse at 68% 0%, #283e56, transparent 75%), #102030;
+  background: radial-gradient(ellipse at 68% 0%, var(--paint-face), transparent 75%), var(--paint-base);
   border-left: 1px solid #9cacdd36;
   padding: clamp(14px, 1.8vw, 28px);
 }
@@ -1496,7 +1507,7 @@
 }
 .dmShop small {
   font-size: 13px;
-  color: #a9bfd5;
+  color: var(--paint-wash);
   line-height: 1.55;
 }
 .dmLine > b {
@@ -1538,7 +1549,7 @@
   border-radius: 12px;
   min-width: 0;
   min-height: 70px;
-  background: #102332;
+  background: var(--paint-base);
   font-size: 13px;
   line-height: 1.4;
   padding: 6px 0;
@@ -1548,7 +1559,7 @@
 }
 #fModal[data-kind='dmEdit'] .dmShop button[aria-pressed='true'] {
   border-color: var(--tone, #ffca77);
-  background: #1e3443;
+  background: var(--paint-action);
   color: var(--tone, #ffdd9d);
   box-shadow: inset 0 0 0 1px var(--tone, #ffca77);
 }
@@ -1642,7 +1653,7 @@
     padding: 10px 12px;
     gap: 10px;
     border: 0;
-    border-top: 1px solid #a9c5e33b;
+    border-top: 1px solid rgba(var(--paint-glow-rgb), 0.231);
   }
   .dmTints,
   .dmTray {
@@ -1880,9 +1891,9 @@
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  background: #203f50;
-  color: #97f2dc;
-  border: 1px solid #86ddc565;
+  background: var(--paint-action);
+  color: var(--paint-glow);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.396);
   padding: 5px 10px;
   border-radius: 12px;
   font-size: 13px;

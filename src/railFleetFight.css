@@ -9,7 +9,7 @@
 .fGlass,
 .fSkill,
 .fSpeedTip {
-  background: linear-gradient(130deg, #172b3de8, #0e1625eb);
+  background: linear-gradient(130deg, rgba(var(--paint-dark-rgb), 0.91), #0e1625eb);
   border: 1px solid #fff3;
   box-shadow:
     0 6px 16px #08162826,
@@ -53,7 +53,7 @@
 }
 .fHealth {
   width: min(27%, 375px);
-  --fill: #69eaca;
+  --fill: var(--paint-wash);
 }
 .fHealth.fLow {
   --fill: #ff7358;
@@ -79,7 +79,7 @@
 }
 .fGauge > span small {
   font-size: 0.87em;
-  color: #d9e7f2;
+  color: var(--paint-milk);
   font-weight: 600;
 }
 .fLoc {
@@ -88,9 +88,9 @@
   border-radius: 11px;
   justify-content: center;
   flex-shrink: 0;
-  background: #74e9cf26;
-  color: var(--fill, #8ce4ef);
-  border: 1px solid #84ebcd29;
+  background: rgba(var(--paint-wash-rgb), 0.149);
+  color: var(--fill, var(--paint-wash));
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.161);
 }
 .fBar {
   display: block;
@@ -98,14 +98,14 @@
   overflow: hidden;
   border-radius: 12px;
   margin-top: 8px;
-  background: #020c16a6;
+  background: rgba(var(--paint-deep-rgb), 0.651);
   box-shadow: 0 1px 0 #ffffff17;
 }
 .fBar i {
   display: block;
   height: 100%;
   width: 100%;
-  background: var(--fill, #85f1d2);
+  background: var(--fill, var(--paint-wash));
   transform-origin: left;
   border-radius: inherit;
   transition: transform 0.22s;
@@ -116,8 +116,8 @@
 #fShield {
   position: absolute;
   inset: 0;
-  background: #92d2ff;
-  box-shadow: 0 0 7px 1px #b4e1ff;
+  background: var(--paint-glow);
+  box-shadow: 0 0 7px 1px var(--paint-glow);
 }
 .fLive .fSpark > small {
   display: flex;
@@ -192,16 +192,16 @@
   font-weight: 750;
 }
 .fSpeedTip small {
-  color: #eff7ff;
+  color: var(--paint-paper);
   white-space: nowrap;
 }
 .fSkill {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  color: #e4fffa;
-  background: linear-gradient(135deg, #127065f5, #264449);
-  border-color: #b3ffdbc7;
+  color: var(--paint-paper);
+  background: linear-gradient(135deg, rgba(var(--paint-face-rgb), 0.961), var(--paint-action));
+  border-color: rgba(var(--paint-glow-rgb), 0.78);
   padding: 15px;
   min-height: 60px;
   gap: 8px;
@@ -213,14 +213,14 @@
 }
 .fTheme .fSkill:disabled {
   opacity: 0.89;
-  background: #1a2934e6;
-  color: #c5d1d9;
+  background: rgba(var(--paint-base-rgb), 0.902);
+  color: var(--paint-glow);
   border-color: #94a3b8;
 }
 .fSkill > i {
   position: absolute;
   inset: 0;
-  background: #27757ba1;
+  background: rgba(var(--paint-face-rgb), 0.631);
   transform-origin: bottom;
   z-index: -1;
 }
@@ -275,7 +275,7 @@
   background: #ff6354;
 }
 .fEnemy.cold i {
-  background: #5ef1ff;
+  background: var(--paint-wash);
 }
 .fEnemy.hot i {
   background: #ffc54e;
@@ -753,7 +753,7 @@
   transform: translate(-50%, -50%);
   border: 1px solid var(--hue);
   border-radius: 11px;
-  background: #0f2030e8;
+  background: rgba(var(--paint-base-rgb), 0.91);
   color: white;
   padding: 4px 8px 4px 4px;
   font-size: 12px;
@@ -766,7 +766,7 @@
 }
 .fBadge small {
   display: block;
-  color: #b8d3e6;
+  color: var(--paint-glow);
   font-size: 10px;
   font-weight: 450;
 }
@@ -813,7 +813,7 @@
   padding: 5px;
   border-radius: 15px;
   background: #0c1928eb;
-  border: 1px solid #d1f6ff42;
+  border: 1px solid rgba(var(--paint-milk-rgb), 0.259);
   box-shadow: 0 5px 16px #0e162844;
 }
 .fDutyList {
@@ -831,9 +831,9 @@
 }
 .fDutyStrip > button {
   flex: 0 0 34px;
-  background: #253e53;
-  color: #b7eee8;
-  border: 1px solid #97c6eb5c;
+  background: var(--paint-action);
+  color: var(--paint-glow);
+  border: 1px solid rgba(var(--paint-wash-rgb), 0.361);
   border-radius: 10px;
 }
 .fDutyStrip > button:disabled {
@@ -851,11 +851,11 @@
   gap: 5px;
   padding: 4px 5px;
   border-radius: 10px;
-  background: linear-gradient(110deg, #25394c, #122131);
+  background: linear-gradient(110deg, var(--paint-action), var(--paint-base));
 }
 .fDutyList .fBadge:enabled:active {
   transform: none;
-  background: #325572;
+  background: var(--paint-face);
 }
 .fDutyList .fBadge::before {
   content: none;
@@ -911,11 +911,11 @@
   color: var(--gold);
 }
 .fToggles button[data-f='duty'] {
-  color: #e1f3ff;
+  color: var(--paint-paper);
 }
 .fToggles button[data-f='duty'][aria-pressed='true'] {
-  color: var(--teal);
-  border-color: var(--teal);
+  color: var(--signal-ink);
+  border-color: var(--signal-ink);
 }
 @media (max-width: 1100px) {
   .fToggles button[data-f='duty'] span {

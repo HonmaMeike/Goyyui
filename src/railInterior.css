@@ -34,7 +34,7 @@
   background: #091320b3;
 }
 .vRoomTabs button {
-  color: #c3d4e4;
+  color: var(--paint-glow);
   font-size: 1.04em;
   padding: 9px clamp(15px, 2.1vw, 38px);
   white-space: nowrap;
@@ -147,7 +147,7 @@
   border-color: #fff6e2;
 }
 .vMeetAside {
-  background: linear-gradient(162deg, #1d3044f5, #0d1628fa);
+  background: linear-gradient(162deg, rgba(var(--paint-action-rgb), 0.961), #0d1628fa);
   box-shadow: -18px 0 42px #04122628;
   border-left: 1px solid var(--line);
   padding: clamp(14px, 1.5vw, 25px);
@@ -166,12 +166,12 @@
 }
 .vCorner strong {
   font: 700 0.94em system-ui;
-  color: #b1ccdf;
+  color: var(--paint-glow);
 }
 .vChat {
   padding: 14px;
   border: 1px solid var(--line);
-  background: linear-gradient(126deg, #233d56, #182638);
+  background: linear-gradient(126deg, var(--paint-action), #182638);
   border-radius: 16px;
   box-shadow: 0 5px 15px #09152845;
 }

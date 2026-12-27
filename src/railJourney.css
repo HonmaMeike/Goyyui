@@ -28,7 +28,7 @@
   border: 1px solid #ffd99780;
   box-shadow: 0 6px 15px #030e243d;
   background:
-    linear-gradient(105deg, #091723e8, #0a2030a1),
+    linear-gradient(105deg, rgba(var(--paint-deep-rgb), 0.91), rgba(var(--paint-base-rgb), 0.631)),
     var(--itinerary) center/cover;
 }
 .vDifficulty,
@@ -41,18 +41,18 @@
   justify-content: space-between;
   font-weight: bold;
   padding: 0 4px 4px;
-  text-shadow: 0 1px 2px #052131;
+  text-shadow: 0 1px 2px var(--paint-base);
 }
 .vStop {
   width: 100%;
   min-height: clamp(37px, 5vh, 49px);
   padding: 6px clamp(8px, 1.5vw, 16px);
-  color: #daf8fc;
+  color: var(--paint-milk);
   line-height: 1.1;
   font-size: clamp(12px, 1.6vw, 16px);
   border-radius: 10px;
-  border: 1px solid #a2e2f351;
-  background: #0b2133d9;
+  border: 1px solid rgba(var(--paint-glow-rgb), 0.318);
+  background: rgba(var(--paint-base-rgb), 0.851);
   font-variant-numeric: tabular-nums;
 }
 .vStop b {
@@ -71,18 +71,18 @@
   flex: 1;
   height: 9px;
   border-radius: 3px;
-  background: #85a6c955;
+  background: rgba(var(--paint-stripe-rgb), 0.333);
   transform: skew(-18deg);
 }
 .vStop em.passed {
-  background: #79dfc9;
+  background: var(--paint-wash);
 }
 .vStop.locked {
-  color: #b4ccdc;
-  background: #152532bc;
+  color: var(--paint-glow);
+  background: rgba(var(--paint-base-rgb), 0.737);
 }
 .vStop.here {
-  color: #9bfff5;
+  color: var(--paint-glow);
 }
 .vStop:hover {
   border-color: #ffe6a8;
@@ -147,7 +147,7 @@
   padding: 0 9px;
 }
 .vJump {
-  color: var(--sub, #bfcedf);
+  color: var(--sub, var(--paint-glow));
   white-space: nowrap;
   font-size: 0.88em;
 }
@@ -170,7 +170,7 @@
 .vEast > small,
 .vPlan small,
 .vTestTop small {
-  color: #bed0e2;
+  color: var(--paint-glow);
 }
 .vEast {
   display: flex;
@@ -197,11 +197,11 @@
   background: #0614267a;
   border: 1px solid var(--line);
   border-radius: 11px;
-  color: #c0d0e2;
+  color: var(--paint-glow);
 }
 .vStopList button[aria-pressed='true'] {
   color: var(--local);
-  background: #3450657d;
+  background: rgba(var(--paint-face-rgb), 0.49);
   border-color: var(--local);
 }
 .vStopList span {
@@ -238,7 +238,7 @@
 }
 .vWeather small {
   display: block;
-  color: #b1c6d9;
+  color: var(--paint-glow);
   font-size: 0.9em;
 }
 .vPack {
@@ -250,7 +250,7 @@
   border-radius: 7px;
   font-size: 0.9em;
   background: #a4baff13;
-  color: #c6d7ea;
+  color: var(--paint-glow);
 }
 .vPack b,
 .vBoss b {
@@ -295,14 +295,14 @@
 .vTestTop,
 .vPlan,
 .vPlansDetail section {
-  background: linear-gradient(145deg, #193043, #0c1a2bee);
+  background: linear-gradient(145deg, var(--paint-dark), #0c1a2bee);
   border-radius: 16px;
   border: 1px solid var(--line);
   padding: 14px;
 }
 .vTestTop {
-  background: linear-gradient(90deg, #173b43, #1e394c);
-  border-color: #b1ffed42;
+  background: linear-gradient(90deg, var(--paint-dark), var(--paint-action));
+  border-color: rgba(var(--paint-glow-rgb), 0.259);
   flex-wrap: wrap;
 }
 .vTestTop b,
@@ -375,15 +375,15 @@
   line-height: 1.55;
 }
 .vTrial.good {
-  color: #8df3d9;
+  color: var(--paint-wash);
 }
 .vTrial span {
-  color: #d2e0ed;
+  color: var(--paint-milk);
   font-size: 0.86em;
 }
 .vStaff {
   margin: 3px 0;
-  color: #d0dfec;
+  color: var(--paint-milk);
   font-size: 0.93em;
 }
 .vDanger {
@@ -594,7 +594,7 @@
   gap: 6px;
   align-items: center;
   padding: 8px 12px;
-  color: #e4f2ff;
+  color: var(--paint-paper);
   font-size: 0.95em;
   min-height: 37px;
   border-radius: 12px;
@@ -603,9 +603,9 @@
   color: #ffda8b;
 }
 #vWeatherPin.active {
-  background: #12444cde;
-  color: #8cffea;
-  border-color: #76dfcc;
+  background: rgba(var(--paint-dark-rgb), 0.871);
+  color: var(--paint-glow);
+  border-color: var(--paint-wash);
 }
 .vWayTools button:hover {
   border-color: var(--gold);

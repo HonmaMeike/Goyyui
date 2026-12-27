@@ -2,7 +2,10 @@
 // character list, map position or cleared-stage counter is kept here.
 import {
   stations,
-  pathsBetween,
+  shortestPaths,
+  hasBit,
+  tracks,
+  accessible,
   lineId,
   explored,
   setItinerary,
@@ -85,32 +88,52 @@ export function validLine(s, exact, whole) {
       ['trail', 'active', 'won', 'gone'].includes(d.state))
   )
 }
-// Choose a real next stop. Never assume a shortcut is open. Once the eight
-// stations are known, survey untravelled rails, then revisit the oldest stop.
+// Visit an unseen platform first, then cross each unused open link.
+// Choosing a specific target edge guarantees that the train will not orbit
+// the hub indefinitely when only a distant shortcut remains.
 export function suggestion(s) {
   const { at, lines, plan, log } = s.network
   if (plan) return plan.path[plan.index]
-  const seen = explored(lines)
-  const choices = stations.flatMap((_, i) => {
-    const path = pathsBetween(lines, at, i)[0]
-    if (!path) return []
-    const to = path[1],
-      link = lineId(at, to)
-    const fresh = !(seen & (1 << i))
-    const age = log.findIndex((row) => row.to === i)
-    return [
-      {
-        to,
-        score:
-          (fresh ? 0 : 100) +
-          (lines & (1 << link) ? 12 : 0) +
-          path.length * 4 +
-          (log[0]?.from === to ? 2 : 0) +
-          (age === -1 ? 0 : 8 - age),
-      },
-    ]
-  })
-  return choices.sort((a, b) => a.score - b.score)[0].to
+  const seen = explored(lines),
+    paths = shortestPaths(lines, at)
+  let best = Infinity,
+    choice
+  for (const id of stations.keys()) {
+    if (hasBit(seen, id)) continue
+    const path = paths[id],
+      to = path[1]
+    const score = path.length * 4 + (log[0]?.from === to ? 2 : 0)
+    if (score < best) {
+      best = score
+      choice = to
+    }
+  }
+  if (choice !== undefined) return choice
+  for (const [i, [a, b]] of tracks.entries()) {
+    if (hasBit(lines, i) || !accessible(lines, i)) continue
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const route = paths[from],
+        cost = route.length
+      if (cost < best) {
+        best = cost
+        choice = from === at ? to : route[1]
+      }
+    }
+  }
+  if (choice !== undefined) return choice
+  for (const id of stations.keys()) {
+    if (paths[id].length !== 2) continue
+    const age = log.findIndex((row) => row.to === id)
+    const score = (age < 0 ? 0 : 8 - age) + (log[0]?.from === id ? 2 : 0)
+    if (score < best) {
+      choice = id
+      best = score
+    }
+  }
+  return choice
 }
 export function nextLeg(s) {
   return currentLeg(s) || forecastLeg(s.network, s.network.at, suggestion(s), false)

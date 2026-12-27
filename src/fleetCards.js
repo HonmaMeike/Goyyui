@@ -29,9 +29,10 @@ export function portrait(id, style = '') {
   const { sheet, nx, ny, x, y } = artFrame(id)
   return `<span class="fArt ${style}" aria-hidden="true"><i class="fPrint ${sheet ? '' : 'radioFace'}" data-sheet="${sheet}" style="background-size:${nx * 100}% ${ny * 100}%;background-position:${(x * 100) / (nx - 1)}% ${y * 100}%"></i></span>`
 }
-export function tile(p, label = '', action = 'person', extras = '') {
-  return `<button type="button" class="fTile ${extras}" data-f="${action}" data-id="${p.id}" data-rank="${p.rank}" aria-label="${p.name} · ${p.grade} · ${p.job} ${label}">
-  ${portrait(p.id)}<i class="fTag">${p.grade}</i><span class="fLegend">${label ? `<small>${label}</small>` : ''}<strong>${p.name}</strong><span>${p.job}</span></span></button>`
+export function tile(p, label = '', action = 'person', extras = '', score = 0) {
+  const strength = score ? '本车最高岗位效能 ' + score + '%' : ''
+  return `<button type="button" class="fTile ${extras}" data-f="${action}" data-id="${p.id}" data-rank="${p.rank}" aria-label="${p.name} · ${p.grade} · ${p.job} ${label}${strength ? ' · ' + strength : ''}">
+  ${portrait(p.id)}<i class="fTag">${p.grade}</i>${score ? `<b class="cpScore" title="${strength}">${score}%</b>` : ''}<span class="fLegend">${label ? `<small>${label}</small>` : ''}<strong>${p.name}</strong><span>${p.job}</span></span></button>`
 }
 export function shortButton(cmd, sym, label, disabled = false) {
   return `<button class="fCircle" data-f="${cmd}" title="${label}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(sym)}</button>`
@@ -53,6 +54,7 @@ export function profile(p, copies = 0, active = null, unlocked = false, growth =
  <p class="fQuote">「${p.quote}」</p>
  <div class="fSpec">
  <b>${icon('gear', 17)} 岗位专长</b>
+ ${growth.rating || ''}
  <span>任意岗位效能 +${bonus}% · 以下专长再 +${affinity + (growth.special || 0)}%</span>
  <div class="fCert">${[chassis[p.car], weapons[p.gun]].map((it) => `<span style="color:${tint(it.paint)}">${icon(it.icon, 16)}${it.name}</span>`).join('')}</div>
  </div>

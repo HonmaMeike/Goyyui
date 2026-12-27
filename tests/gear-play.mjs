@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
 import { validFleet } from '../src/fleetSave.js'
-import { gearTickets } from '../src/fleetGear.js'
+import { gearOdds, gearTickets } from '../src/fleetGear.js'
+import { gunCar } from '../src/loadout.js'
 
-const { browser, p, dir, errors, touch, ui, wait, select, state } = await play()
+const { browser, p, dir, errors, touch, ui, wait, select, state } = await play({ actionTimeout: 45000 })
 const root = 'http://127.0.0.1/?inspect'
 const cmd = (name, id, from = '') =>
   select(from + '[data-f="' + name + '"]' + (id === undefined ? '' : '[data-id="' + id + '"]'))
@@ -22,7 +23,7 @@ const profile = async () => {
 }
 const modal = (name) => wait('s.dialog==="' + name + '"')
 try {
-  await p.goto(root)
+  await p.goto(root, { timeout: 90000 })
   await ui('fleet')
   await wait('s.fleet&&s.time>.15')
   await cmd('pause')
@@ -43,9 +44,15 @@ try {
   await cmd('gearUse', gun, '.geManifest ')
   await modal('gearEquip')
   await shot('choose')
-  await select('[data-f="gearInstall"][data-car="guard"][data-id="0"]')
+  // None of the new guns in the initial pool fits the starter train.
+  // The workshop must point at the matching body, never mount it on the guard.
+  assert.equal(await p.locator('[data-f="gearInstall"]').count(), 0)
+  assert.notEqual(gunCar(gun), 'guard')
+  await cmd('gearChassis', gunCar(gun))
+  await cmd('car', 'guard')
+  await cmd('gun', 0)
   await modal('gun')
-  assert.equal((await profile()).cars[1].mounts[0].gun, gun)
+  assert.equal((await profile()).cars[1].mounts[0].gun, 'burst')
   await shot('before')
   await cmd('slotRaise', 0, '.fDialog ')
   await modal('traction')
@@ -60,7 +67,8 @@ try {
   const after = await profile()
   assert.equal(after.gear.levels.guard[0], 2)
   assert.equal(after.coins, before.coins - 120 - 70)
-  await cmd('install', 'rocket', '.fDialog ')
+  assert.equal(await p.locator('.fDialog [data-f="install"][data-id="rocket"]').count(), 0)
+  await cmd('close', undefined, '.fDialog ')
   await modal('')
   assert.equal((await profile()).gear.levels.guard[0], 2)
   await shot('garage')
@@ -70,8 +78,13 @@ try {
   await cmd('gearPull', 1)
   await modal('gearResults')
   const withCar = await profile()
-  assert.equal(withCar.cars[3].id, 'forge')
-  assert.equal(withCar.cars[3].mounts[0].gun, withCar.lab.ember ? 'ember' : 'burst')
+  const firstCar = withCar.cars[3]
+  assert(gearOdds(after, 'car').ids.includes(firstCar.id))
+  if (firstCar.id === 'forge') assert.deepEqual(firstCar.mounts, [])
+  else {
+    assert.equal(firstCar.id, 'sprayer')
+    assert.equal(firstCar.mounts[0].gun, 'frost')
+  }
   assert.deepEqual(withCar.lab, after.lab)
   await cmd('close')
   await cmd('gearFocus', 'guard')

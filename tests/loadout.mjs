@@ -145,7 +145,7 @@ test('free and simulated crystals can fund either equipment pool without spendin
 test('escort waves are bounded, reproducible and do not multiply stage income', () => {
   for (const n of [1, 3, 5, 8, 12, 20, 32, 100]) {
     const table = wave(n)
-    assert(table.length >= 33 && table.length <= 60)
+    assert(table.length >= 75 && table.length <= 127)
     assert.deepEqual(wave(n), table)
     assert(table.every((e, i) => !i || e.at >= table[i - 1].at))
     assert(table.some((e) => e.side === 1 && e.escort) && table.some((e) => e.side === -1 && e.escort))

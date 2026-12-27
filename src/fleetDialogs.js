@@ -1,10 +1,11 @@
 import { allowedGuns, gunCar } from './loadout.js'
 import { upgradeMarkup, upgradeLink } from './quickUpgradeUI.js'
-import { pictureSettings } from './graphics.js'
+import { crewPlanSheet, ratingDetails } from './crewPlanUI.js'
+import { settings } from './railConsole.js'
 import { rigDialog } from './fleetRigUI.js'
 import { fieldAdvice, couplerGuide } from './cataclysm/briefing.js'
-import { autoOptions, effectOptions } from './cataclysm/preferences.js'
-import { settingsEntry, supplyDialog } from './fleetSupplyUI.js'
+import { autoOptions } from './cataclysm/preferences.js'
+import { supplyDialog } from './fleetSupplyUI.js'
 import { activePlacement } from './gameRewards.js'
 import { offerFor } from './fleetSupply.js'
 import { gearDialog } from './fleetGearUI.js'
@@ -23,7 +24,6 @@ import {
   storyCredit,
 } from './fleetProgress.js'
 import { stats } from './fleetState.js'
-import { audio } from './audio.js'
 import { portrait, shortButton, profile, tile, talentCard } from './fleetCards.js'
 import { passengers, byGrade } from './fleetCast.js'
 import { letters } from './fleetLetters.js'
@@ -35,6 +35,7 @@ import {
   starBonus,
   weapons,
   grades,
+  gradeGuide,
   compact,
   chassis,
   exchangeCost,
@@ -288,7 +289,7 @@ function picker(s, m) {
        const duty = workers.get(p.id),
          match = specialty(p, to)
        return `<button class="fListItem" data-f="assign" data-id="${p.id}">
-    ${portrait(p.id)}<span><b>${p.name} ${match ? ' · 专长' : ''}</b><small>${duty ? slotLabel(duty) : '待命 · ' + p.job}</small>${s.mail.includes(p.id) ? `<small>★ ${p.talent}</small>` : ''}</span>
+    ${portrait(p.id)}<span><b>${p.name} · ${p.grade}${match ? ' · 专长' : ''}</b><small>${duty ? slotLabel(duty) : '待命 · ' + p.job}</small>${s.mail.includes(p.id) ? `<small>★ ${p.talent}</small>` : ''}</span>
     <strong>${efficiency(s, to, p.id)}%</strong><em>${duty ? '调岗' : '上岗'}</em></button>`
      })
      .join('') || '<p class="fNothing">暂无可用乘客，去招募更多伙伴吧。</p>'
@@ -310,7 +311,7 @@ function choosePost(s, id) {
            (
              t,
            ) => `<button class="fListItem" data-f="moveTo" data-car="${t.car}" data-id="${t.slot}" ${t.person === id ? 'disabled' : ''}>
-   ${face(t.person)}<span><b>${t.name}</b><small>${t.person === null ? '空岗' : passengers[t.person].name} · ${efficiency(s, t)}%</small></span>
+   ${face(t.person)}<span><b>${t.name}${specialty(p, t) ? ' · 专长' : ''}</b><small>${t.person === null ? '空岗' : passengers[t.person].name} · ${efficiency(s, t)}%</small></span>
    <strong>${efficiency(s, t, id)}%</strong><em>${t.person === id ? '当前' : duty && t.person !== null ? '换岗' : '上岗'}</em></button>`,
          )
          .join('')
@@ -324,7 +325,7 @@ function profilePanel(s, id) {
     away = tripOf(s, id)
   const base = memberBonus(s, id, false)
   return `${s.copies[id] ? homeLine(s, id) : ''}
-  ${profile(p, s.copies[id], lineCounts(s)[lineIndex(id)], s.mail.includes(id), { base, special: memberBonus(s, id, true) - base, quick: quickMind(s, id) })}
+  ${profile(p, s.copies[id], lineCounts(s)[lineIndex(id)], s.mail.includes(id), { base, special: memberBonus(s, id, true) - base, quick: quickMind(s, id), rating: ratingDetails(s, p) })}
  ${t ? `<div class="fAssigned">${icon('check', 16)} ${slotLabel(t)} · 效能 ${efficiency(s, t)}% ${action('rest', '休息', '', 'fSmall')}</div>` : ''}
  ${!s.copies[id] ? notice(`尚未招募 · 已有 ${s.medals} 信章，也可以用信章直接邀请。`) : ''}
  ${s.mail.includes(id) ? `<button class="fReadLink" data-f="letter" ${code(id)}>${icon('journal', 17)} 来信《${letters[id][0]}》</button>` : ''}
@@ -358,6 +359,12 @@ function tasks(s, records) {
        branch: 'hangNext',
        full: 'hangNext',
        arsenal: 'hangNext',
+       region1: 'netMap',
+       region2: 'netMap',
+       region3: 'netMap',
+       region4: 'netMap',
+       meridian: 'netMap',
+       spectrum: 'netMap',
        traverse: 'netMap',
        siding: 'netMap',
        letters: 'netMap',
@@ -402,6 +409,15 @@ function idle(s, m) {
  ${actions(action('pilot', s.pilot.away ? '值守战报' : '智能值守', 'pilot', '', code(s.pilot.away ? 'report' : 'tactics')), action('collect', '领取收益', 'chest', 'fGold'))}`
 }
 function instructions() {
+  const covers = {0:'battle',4:'station',7:'cabin',9:'garage',12:'crew',16:'records'}
+  const groups = {
+    0: '行车与战斗',
+    4: '视角与行程',
+    7: '车内生活',
+    9: '车库整备',
+    12: '乘务与招募',
+    16: '离线与存档',
+  }
   return `<div class="fHelp">${[
     [
       'train',
@@ -431,7 +447,7 @@ function instructions() {
     [
       'route',
       '铁路图 · N',
-      '在铁路图选下一站，天气和敌群随路线变化。难度可以随胜利提升，也能固定在熟悉的强度反复巡航。',
+      '在世界地图选下一站。跨区行驶时，天气和敌群随路线变化。难度可随胜利提升，也能固定在熟悉的强度反复巡航。',
     ],
     [
       'formation',
@@ -466,7 +482,7 @@ function instructions() {
     [
       'people',
       '给每一座炮找人',
-      '工作岗强化车厢特性。基础托管只有 50% 伤害，派炮手可超过 100%。优先安排擅长该车或该炮的乘客。补齐空岗不会改动已有安排。',
+      '乘务里点「强度推荐」看秒伤、耐久和铆币变化，再选「一键上阵」。外勤乘客不调岗。只想给空岗补人，选「补齐空岗」。',
     ],
     [
       'route',
@@ -481,7 +497,7 @@ function instructions() {
     [
       'ticket',
       '招募与邀请',
-      '心愿可选一位 SSR，抽到其他 SSR 后下次 SSR 必得心愿乘客。点乘务图鉴里的未招募乘客，可用信章定向邀请。',
+      `单张未培养时的岗位效能为 ${gradeGuide}心愿没中时，下次 SSR 必得心愿乘客。图鉴可用信章邀请新人。`,
     ],
     ['chest', '离线巡航', '在线与离线都能累计铆币和招募券。领取前最多积攒 12 小时，双倍速只影响战斗。'],
     [
@@ -492,32 +508,15 @@ function instructions() {
     [
       'save',
       '自动存档',
-      '列车、线路、车票和竞技共用列车存档。行驶中退出，下次从当前路段出发。已结算的并轨和电台交易不会重发。',
+      '行驶中退出，下次从当前路段出发。已结算的并轨和电台交易不会重发。换设备或重置前，先在「行车日志」导出完整备份。',
     ],
   ]
     .map(
-      ([i, title, detail]) => `<article>${icon(i, 23)}<div><b>${title}</b><p>${detail}</p></div></article>`,
+      ([i, title, detail], n) =>
+        `${groups[n] ? `<h3 data-cover="${covers[n]}">${groups[n]}</h3>` : ''}<article>${icon(i, 23)}<div><b>${title}</b><p>${detail}</p></div></article>`,
     )
     .join('')}</div>
  ${actions(action('toGarage', '去车库', 'gear', 'fGold'))}`
-}
-function settings(s, slot, issue, view) {
-  const warn = issue || slot.message
-  return `<div class="fSettings">
- <div>${action('help', '玩法说明', 'help')}${action('sound', audio.on ? '声音开' : '声音关', audio.on ? 'sound' : 'mute')}${document.fullscreenEnabled ? action('full', '全屏切换', 'full') : ''}</div>
- <div><button class="fBtn" data-ui="mix">${icon('note', 18)} 列车电台与音量</button></div>
- ${pictureSettings(view)}
- ${effectOptions(s)}
- ${titleRow('列车巡航 · 本机存档', slot.protected || slot.localOnly || slot.status === 'conflict' ? '仅暂存' : '自动保存')}
- <div class="fNumbers">${infoRow('已通关', s.best)}${infoRow('累计胜场', s.wins)}${infoRow('乘客', countCrew(s) + '/80')}</div>
- ${warn ? `<p class="fWarn">${warn}</p>` : notice('这里导出列车和行程。换设备时可从车站的行车日志导出完整备份，包含旧版回忆。')}
- <div>${action('export', '导出列车', 'exportFile')}${action('import', '导入列车', 'importFile', '', '', !slot.playable || slot.status === 'conflict')}</div>
- <div>${action('pilot', '智能值守 · ' + (s.pilot.on ? '已开启' : '已关闭'), 'pilot')}${action('pilot', '作战分析', 'journal', '', code('report'))}</div>
- ${titleRow('驾驶列车', '保留远征进度')}
- <div>${action('netMap', '铁路行程', 'route')}${action('htBoard', '指定敌车', 'shot')}</div>
- <div>${action('updates', '检查更新', 'exportFile')}${action('supply', '物资仓', 'chest', '', code('daily'))}</div>
- ${settingsEntry()}
- </div>${actions(action('home', '返回车站', 'home'), action('close', '返回列车', 'play', 'fGold'))}`
 }
 function wallet(s) {
   return `<div class="fList">${Object.entries(units)
@@ -593,7 +592,7 @@ function results(s, m) {
       revealed
         ? ''
         : `<button type="button" class="fTicketBack" data-f="reveal" ${code(i)} aria-label="揭晓第 ${i + 1} 位乘客">
-      <small>星火号</small><span>${icon('train', 34)}</span><b>NO. ${String(i + 1).padStart(2, '0')}</b></button>`
+      <b>NO. ${String(i + 1).padStart(2, '0')}</b></button>`
     }
     </div>`
     })
@@ -613,7 +612,7 @@ function results(s, m) {
     <span>轻点车票，逐张揭晓</span>${action('revealAll', `全部揭晓 · ${pending}`, 'ticket', 'fGold')}</div>
   <div class="fGatherResults" ${pending ? 'hidden' : ''}>
    <div class="fRow fEarned"><span>新乘客 ${m.drawn.filter((a) => a.first).length} · 信章 +${m.drawn.reduce((a, b) => a + b.medals, 0)}</span>${currency('tickets', s.tickets)}</div>
-   ${actions(action('close', '收下', 'check'), action('toCrew', '去排班', 'people', 'fGold'))}</div>`
+   ${actions(action('close', '收下', 'check'), action('toCrew', '去排班', 'people'), action('crewPlan', '推荐上阵', 'star', 'fGold'))}</div>`
 }
 function offer(s, id) {
   const item = bundles.find((b) => b.id === id)
@@ -723,6 +722,8 @@ function board(f, m) {
       return ['炮塔工坊', gunList(s, m)]
     case 'pick':
       return ['安排乘客', picker(s, m)]
+    case 'crewPlan':
+      return crewPlanSheet(s, m)
     case 'place':
       return ['选择岗位', choosePost(s, m.id)]
     case 'confirmMove': {

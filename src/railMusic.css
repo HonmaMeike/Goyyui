@@ -1,6 +1,6 @@
 #veil[data-panel='mix'] #sheet {
   max-width: min(530px, 100%);
-  background: linear-gradient(152deg, #1d3548 0%, #142634 50%, #101a2b);
+  background: linear-gradient(152deg, var(--paint-action) 0%, var(--paint-base) 50%, #101a2b);
   --accent: #ffd390;
 }
 .mixDesk {
@@ -45,16 +45,16 @@
 }
 .mixList button,
 .mixNow button {
-  border: 1px solid #d8efff26;
+  border: 1px solid rgba(var(--paint-milk-rgb), 0.149);
   border-radius: 9px;
   min-height: 40px;
-  background: #0a1827b3;
-  color: #ecfbff;
+  background: rgba(var(--paint-deep-rgb), 0.702);
+  color: var(--paint-paper);
   padding: 5px 13px;
   text-align: left;
 }
 .mixList button > svg {
-  color: #96b9d8;
+  color: var(--paint-wash);
 }
 .mixList button[aria-pressed='true'] {
   background: linear-gradient(126deg, #855129ab, #b453219c);
@@ -67,7 +67,7 @@
   border-color: #ffcf9a;
 }
 .mixList small {
-  color: #c9e0f7;
+  color: var(--paint-milk);
   margin-left: auto;
   font-size: 12px;
 }

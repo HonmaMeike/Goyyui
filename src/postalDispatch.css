@@ -1,0 +1,253 @@
+/* Interception orders use the same paper and keys as the booking office.
+   Keep all status colours inside the modal so combat HUD bars stay independent. */
+#fModal[data-kind^='ht'] {
+  --dispatch-border: #a05b2854;
+  --dispatch-key: linear-gradient(var(--paint-paper), var(--paint-glow));
+  --line: var(--dispatch-border);
+  --soft: var(--post-soft);
+  --signal-ink: var(--post-link);
+  color: var(--post-ink);
+}
+#fModal[data-kind='htBoard'] {
+  background: var(--post-paper);
+}
+#fModal[data-kind='htBoard'] .fDialogTop {
+  background: var(--post-red);
+  box-shadow:
+    inset 0 -2px #ffc443,
+    inset 0 -3px #93260b,
+    0 2px 5px #67270e38;
+}
+#fModal .htRailList button {
+  color: var(--post-ink);
+  border-radius: 6px;
+  background: rgba(var(--paint-paper-rgb), 0.667);
+  border: 1px dashed #b27847;
+  box-shadow: inset 0 1px var(--paint-paper);
+  font-weight: 800;
+}
+#fModal .htRailList :is(em, svg) {
+  color: var(--post-verm);
+}
+#fModal .htRailList button[aria-pressed='true'] {
+  background: var(--post-red);
+  color: var(--paint-paper);
+  border: 1px solid #aa3410;
+  box-shadow:
+    inset 0 0 0 1px #ffca74,
+    inset 0 -3px #a83b12,
+    0 2px 3px #83421444;
+}
+#fModal .htRailList button[aria-pressed='true'] :is(em, small, svg) {
+  color: var(--paint-milk);
+}
+#fModal .htRailList small {
+  font-weight: 500;
+  color: var(--post-soft);
+}
+#fModal .htBoard :is(.htRailList, .htSetup, .htOrder, .htBoardFoot) button:enabled:hover {
+  filter: brightness(1.04);
+  border-color: #d1471f;
+}
+/* Gold registration marks and grid lines on the train drawing. */
+#fModal .htPanorama {
+  background: radial-gradient(
+    ellipse at 68% 78%,
+    var(--paint-face),
+    var(--paint-action) 52%,
+    var(--paint-base)
+  );
+  color: var(--paint-milk);
+  border-radius: 8px;
+  border: 1px solid #75411f;
+  box-shadow:
+    inset 0 0 0 2px #fac660,
+    inset 0 0 0 6px var(--paint-dark),
+    0 2px 4px #68380850;
+}
+#fModal .htPanorama:before {
+  opacity: 0.31;
+  background: radial-gradient(ellipse at 70% 63%, var(--enemy), transparent 65%);
+}
+#fModal .htPanorama:after {
+  opacity: 0.46;
+  background-image:
+    linear-gradient(rgba(var(--paint-milk-rgb), 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--paint-milk-rgb), 0.22) 1px, transparent 1px);
+  background-size: 21px 21px;
+  mask-image: none;
+}
+#fModal .htTracks {
+  background: repeating-linear-gradient(90deg, #1b0f044f 0 8px, transparent 8px 43px);
+  border-color: rgba(var(--paint-wash-rgb), 0.412);
+}
+#fModal .htCaption {
+  text-shadow:
+    0 1px 2px var(--paint-deep),
+    0 0 5px var(--paint-deep);
+}
+#fModal .htCaption small {
+  color: var(--paint-glow);
+}
+#fModal .htCaption h2 {
+  color: var(--paint-paper);
+}
+#fModal .htStamp {
+  background: #55260f;
+  border: 1px solid #ffa135;
+  color: var(--paint-glow);
+  border-radius: 5px;
+}
+#fModal :is(.htIntel, .htScore details, .htGuide p, .htBreak p, .htCrew, .htAdvise) {
+  color: var(--post-ink);
+}
+#fModal :is(.htIntel b, .htGuide h2, .htGuide h3, .htBreakdown h3, .htLoot b, .htLevel strong) {
+  color: var(--post-verm);
+}
+#fModal :is(.htThreat, .htStrategy, .htBoardFoot) button {
+  background: var(--dispatch-key);
+  color: var(--post-ink);
+  border: 1px solid #ba7634;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 1px var(--paint-paper),
+    0 1px #ab5c22;
+}
+#fModal :is(.htThreat, .htStrategy) button[aria-pressed='true'],
+#fModal[data-kind='htPause'] .rigGraphics .fBtn[aria-pressed='true'] {
+  background: var(--post-action);
+  color: white;
+  border-color: var(--paint-action);
+  box-shadow:
+    inset 0 -2px var(--paint-action),
+    0 1px var(--paint-action);
+  text-shadow: 0 1px var(--paint-dark);
+}
+#htThreatPick option {
+  background: var(--paint-milk);
+  color: var(--post-ink);
+}
+#fModal .htFacts {
+  background: linear-gradient(
+    95deg,
+    rgba(var(--paint-wash-rgb), 0.439),
+    rgba(var(--paint-paper-rgb), 0.6),
+    rgba(var(--paint-wash-rgb), 0.439)
+  );
+  border-radius: 0;
+  border-block: 1px dashed #b36d2f;
+}
+#fModal .htFacts b {
+  color: var(--post-link);
+  font-weight: 900;
+}
+#fModal
+  :is(.htFacts small, .htThreat small, .htCrew small, .htAdvise small, .htBreakdown small, .htLegend small) {
+  color: var(--post-soft);
+}
+#fModal .htSpoils {
+  color: var(--paint-soft);
+  font-weight: 650;
+}
+#fModal :is(.htAdvise, .htCrew) {
+  background: rgba(var(--paint-paper-rgb), 0.6);
+  border: 1px dashed #ac622d;
+  border-radius: 5px;
+}
+#fModal :is(.htAdvise, .htCrew, .htScore) summary {
+  font-weight: 850;
+  color: var(--post-link);
+}
+#fModal :is(.htCrew b, .htAdvise > div > span) {
+  color: var(--post-ink);
+}
+#fModal .htBoardFoot {
+  border-top: 1px solid #bf865066;
+}
+#fModal .htBoardFoot [data-f='htStart'] {
+  background: var(--post-gold);
+  color: var(--paint-ink);
+  box-shadow: var(--post-brass);
+  border-color: #b25f22;
+}
+#fModal .htBoardFoot [data-f='htStart']:disabled {
+  background: var(--paint-wash);
+  color: var(--paint-soft);
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 1;
+}
+@media (max-height: 730px), (max-width: 380px) {
+  #fModal .htBoardFoot {
+    background: var(--post-paper);
+    box-shadow: 0 -4px 6px #ae601b24;
+  }
+}
+#fModal .htLegend > div {
+  border-radius: 5px;
+  border: 1px dashed #b88642;
+  background: linear-gradient(
+    140deg,
+    rgba(var(--paint-paper-rgb), 0.678),
+    rgba(var(--paint-glow-rgb), 0.478)
+  );
+  color: var(--post-ink);
+}
+#fModal .htLegend b {
+  color: var(--post-link);
+}
+#fModal .htBreak .rigGraphics {
+  background: #ebbd6140;
+  border: 1px solid #b66a3266;
+  border-radius: 7px;
+}
+#fModal .htBreak .rigGraphics > span {
+  color: var(--post-ink);
+}
+#fModal .htBreak .rigGraphics small {
+  color: var(--post-soft);
+}
+#fModal .htBreakdown > div {
+  background: rgba(var(--paint-paper-rgb), 0.667);
+  border-color: var(--dispatch-border);
+  border-radius: 5px;
+}
+#fModal .htBreakdown strong {
+  color: var(--post-link);
+}
+#fModal .htLoot {
+  background:
+    var(--post-rail) 0 0 / 100% 4px no-repeat,
+    var(--paint-paper);
+  color: var(--post-ink);
+  border-color: var(--dispatch-border);
+  border-radius: 6px;
+}
+#fModal .htLoot h3 {
+  color: var(--post-link);
+}
+#fModal .htLoot h3 small {
+  color: var(--post-soft);
+}
+#fModal .htLegend {
+  margin-block: 10px;
+}
+#fModal .htBreak .htOrder + p {
+  margin: 6px 0 9px;
+}
+@media (max-width: 378px) {
+  #fModal .htPlayRow .fBtn {
+    padding-inline: 3px;
+    font-size: 13px;
+  }
+  #fModal .htPlayRow .fBtn svg {
+    display: none;
+  }
+  #fModal .htLoot {
+    padding: 10px;
+    margin-block: 8px;
+  }
+  #fModal .htFacts small {
+    font-size: 11px;
+  }
+}
