@@ -1,6 +1,6 @@
 # 末日列车 1.5.0 · 铁道复兴
 
-[在线试玩](https://honmameike.github.io/play/)　·　[36 秒实录](https://honmameike.github.io/media/revival.mp4)　·　[安卓预览与离线包](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.5.0-preview.1)　·　[列车长手册](../试玩说明.md)
+[在线试玩](https://honmameike.github.io/play/)　·　[36 秒实录](https://honmameike.github.io/media/revival.mp4)　·　[安卓预览与离线包](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.5.0)　·　[列车长手册](../试玩说明.md)
 
 六点零一分，五座钟楼又开始走了。中央车站的时迁想问你，明天的第一班车能不能准时开过那座断桥？
 

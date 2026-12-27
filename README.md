@@ -2,8 +2,8 @@
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Play.zip">下载离线网页版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-preview.apk">安卓并装预览版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-preview.apk">安卓并装预览版</a></strong>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk">安卓正式版 1.3.3</a>
 </p>
 
@@ -19,8 +19,8 @@
   <a href="docs/REVIVAL.md">1.5.0 指南</a>　·
   <a href="试玩说明.md">列车长手册</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.5.0-preview.1">发布说明</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.5.0">发布说明</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
@@ -43,9 +43,9 @@
 
 [![Android 15 飞行模式下接轨、调度、查看桥头与通车纪念册](docs/preview/revival-android.jpg)](docs/preview/revival-android.jpg)
 
-[初始列车四程通车图](docs/preview/revival-first.jpg)　·　[五座桥的走法、建设费用与收益](docs/REVIVAL.md)　·　[含专线的五境全线图](docs/preview/revival-rails.pdf)　·　[Android 15 断网截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Android15.zip)
+[初始列车四程通车图](docs/preview/revival-first.jpg)　·　[五座桥的走法、建设费用与收益](docs/REVIVAL.md)　·　[含专线的五境全线图](docs/preview/revival-rails.pdf)　·　[Android 15 断网截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-Android15.zip)
 
-> **安卓版本怎么选？** 1.5.0 是独立签名的并装预览包，可与 1.4.0 预览版和 1.3.3 正式版同时保留。先在旧版「行车日志」导出完整备份，再将副本导入新版。安装不会自动搬运进度，旧版读不了新版的复兴存档。原签名恢复前，安卓正式版仍是 1.3.3。
+> **安卓版本怎么选？** 1.5.0 已在 GitHub 正式发布，安卓端提供独立签名的并装预览包，可与 1.4.0 预览版和 1.3.3 正式版同时保留。先在旧版「行车日志」导出完整备份，再将副本导入新版。安装不会自动搬运进度，旧版读不了新版的复兴存档。原签名恢复前，支持覆盖安装的安卓版本仍是 1.3.3。旧版检查更新时可能显示「新版附件尚未就绪」。
 
 ## 1.4.0 · 五境回响
 
@@ -404,10 +404,10 @@
 
 ## 安装和更新
 
-- **安卓并装预览版 1.5.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Android15.zip)。打开「末日列车 1.5.0 预览」。包名 `io.github.honmameike.lasttrain.v10500.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **安卓并装预览版 1.5.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-Android15.zip)。打开「末日列车 1.5.0 预览」。包名 `io.github.honmameike.lasttrain.v10500.preview`，签名和存档独立。更换或卸载预览包前务必导出。
 - **安卓正式版 1.3.3**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.5.0-preview.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.5.0-preview.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0/Last-Train-1.5.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.5.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.5.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
 - **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.3 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 版本与验证
