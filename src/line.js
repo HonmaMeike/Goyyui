@@ -4,7 +4,8 @@ import {
   stations,
   shortestPaths,
   hasBit,
-  tracks,
+  allTracks,
+  traversed,
   accessible,
   lineId,
   explored,
@@ -92,10 +93,10 @@ export function validLine(s, exact, whole) {
 // Choosing a specific target edge guarantees that the train will not orbit
 // the hub indefinitely when only a distant shortcut remains.
 export function suggestion(s) {
-  const { at, lines, plan, log } = s.network
+  const { at, lines, plan, log, bridges } = s.network
   if (plan) return plan.path[plan.index]
   const seen = explored(lines),
-    paths = shortestPaths(lines, at)
+    paths = shortestPaths(lines, at, bridges)
   let best = Infinity,
     choice
   for (const id of stations.keys()) {
@@ -109,8 +110,8 @@ export function suggestion(s) {
     }
   }
   if (choice !== undefined) return choice
-  for (const [i, [a, b]] of tracks.entries()) {
-    if (hasBit(lines, i) || !accessible(lines, i)) continue
+  for (const [i, [a, b]] of allTracks.entries()) {
+    if (traversed(s.network, i) || !accessible(lines, i, bridges)) continue
     for (const [from, to] of [
       [a, b],
       [b, a],

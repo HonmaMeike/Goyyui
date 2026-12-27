@@ -1,4 +1,4 @@
-import { crossings, stations } from './railNetwork.js'
+import { crossings, stations, isExpress } from './railNetwork.js'
 
 // First five packs retain the original rescue, duel, weather and boss timings.
 // Distance runs both ways. The rail fixes the timetable, never the frame rate.
@@ -11,7 +11,8 @@ const escorts = [
 ]
 export function railDistance(leg) {
   const rows = leg ? 6 + ((leg.line * 7) % 4) + Number(crossings.has(leg.line)) : 6
-  return (rows + 5) * 6
+  // Leave the full 25–36 second escort interval clear of the late mail run.
+  return leg && isExpress(leg.line) ? Math.max(13, rows + 5) * 6 : (rows + 5) * 6
 }
 export function voyageFor(leg) {
   const distance = railDistance(leg)

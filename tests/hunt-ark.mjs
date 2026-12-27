@@ -24,7 +24,10 @@ const snap = async (n) =>
 const cdp = await p.context().newCDPSession(p)
 const viewport = (width, height) => p.setViewportSize({ width, height })
 async function swipe(selector) {
-  const b = await p.locator(selector).boundingBox()
+  const bar = p.locator(selector)
+  const range = await bar.evaluate((el) => el.scrollWidth - el.clientWidth)
+  assert(range > 30, selector + ' must overflow at 320 px to exercise a real swipe')
+  const b = await bar.boundingBox()
   for (let i = 0; i < 6; i++)
     await cdp.send('Input.dispatchTouchEvent', {
       type: i ? 'touchMove' : 'touchStart',
@@ -101,6 +104,9 @@ try {
     }, withLead)
     assert.deepEqual(result, [], w + 'x' + h)
   }
+  // Eight cars can fit without scrolling at 390 px. The 320 px phone
+  // still has to expose both the last passenger car and the Ark's tail.
+  await viewport(320, 568)
   await p.evaluate(() => window.railResume())
   await wait('s.dialog==="htPause"')
   assert.equal((await state()).hunt.time, initial.time)
@@ -123,7 +129,13 @@ try {
   assert.equal(final.hunt.assistCast?.id, withLead ? 0 : undefined)
   console.log('PASS 10 Ark viewports and victory', withLead ? 'with automatic support' : 'without a lead')
   assert.equal(final.profile.hunt.records[5].wins, 1)
-  assert.equal(stats(final.profile).turrets.length, 46)
+  const mounts = stats(final.profile).turrets
+  assert.equal(mounts.length, 14)
+  assert.deepEqual(
+    mounts.map((t) => [t.car, t.slot, t.gun]),
+    stats(s).turrets.map((t) => [t.car, t.slot, t.gun]),
+  )
+  assert.deepEqual(mounts.filter((t) => t.slot === -2).map((t) => t.car).sort(), ['carrier', 'silo'])
   await snap('win')
   await go('Return')
   await go('Garage')

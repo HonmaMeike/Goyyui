@@ -188,6 +188,20 @@ for (const [a, b] of [
   sidings.add(tracks.length)
   tracks.push([a, b])
 }
+// These IDs participate in routing but have their own five-bit save masks.
+// Never shift them into lines or danger, which already occupy 52 bits.
+export const expressNames = ['晨钟高架', '追潮海桥', '极光天堑', '熔日飞梁', '云冠栈道']
+export const expressRoutes = [
+  [1, 5, 'C78 25 66 50'],
+  [8, 15, 'C42 25 39 60'],
+  [16, 23, 'C55 18 37 65'],
+  [24, 31, 'C31 38 65 48'],
+  [32, 39, 'C49 32 34 55'],
+]
+export const allTracks = tracks.concat(expressRoutes)
+export const isExpress = (i) => Number.isInteger(i) && i >= tracks.length && i < allTracks.length
+export const expressDefaults = () => ({ bridges: 0, express: 0, redExpress: 0 })
+const expressMask = 2 ** expressRoutes.length - 1
 export const siding = (i) => sidings.has(i)
 // JS bitwise ops truncate to 32 bits. Arithmetic on our <=52-bit integers
 // stays exact in existing JSON saves, including the new high rail numbers.
@@ -202,7 +216,7 @@ export const allLines = 2 ** tracks.length - 1
 const isStop = (i) => Number.isInteger(i) && i >= 0 && i < stations.length
 const lookup = stations.map(() => new Int16Array(stations.length).fill(-1))
 const neighbors = stations.map(() => [])
-for (const [i, [u, v]] of tracks.entries()) {
+for (const [i, [u, v]] of allTracks.entries()) {
   lookup[u][v] = lookup[v][u] = i
   neighbors[u].push([v, i])
   neighbors[v].push([u, i])
@@ -221,35 +235,54 @@ export function explored(lines) {
 export const visited = (s) => countBits(explored(s.network.lines))
 export const stampsFor = (lines, realm) => Math.floor(explored(lines) / 2 ** (realm * 8)) % 256
 export const completed = (lines, realm) => stampsFor(lines, realm) === 255
-export function accessible(lines, index) {
-  if (!Number.isInteger(index) || index < 0 || index >= tracks.length) return false
-  if (!siding(index)) return true
+export function traversed(net, line, risk = false) {
+  if (isExpress(line)) return hasBit(risk ? net.redExpress : net.express, line - tracks.length)
+  return Number.isInteger(line) && line < tracks.length && hasBit(risk ? net.danger : net.lines, line)
+}
+function markTraversal(net, line, risk) {
+  if (isExpress(line)) {
+    net.express = setBit(net.express, line - tracks.length)
+    if (risk) net.redExpress = setBit(net.redExpress, line - tracks.length)
+  } else {
+    net.lines = setBit(net.lines, line)
+    if (risk) net.danger = setBit(net.danger, line)
+  }
+}
+export function accessible(lines, index, bridges = 0) {
+  if (!Number.isInteger(index) || index < 0 || index >= allTracks.length) return false
+  if (isExpress(index)) {
+    if (!Number.isInteger(bridges) || bridges > expressMask || !hasBit(bridges, index - tracks.length))
+      return false
+  } else if (!siding(index)) return true
   const bits = explored(lines),
-    [a, b] = tracks[index]
+    [a, b] = allTracks[index]
   return hasBit(bits, a) && hasBit(bits, b)
 }
-export function validPath(lines, path) {
+export function validPath(lines, path, bridges = 0) {
   return (
     Array.isArray(path) &&
     path.length >= 2 &&
     path.length <= stations.length &&
+    !path.includes(undefined) &&
     new Set(path).size === path.length &&
-    path.every((id, i) => isStop(id) && (!i || accessible(lines, lineId(path[i - 1], id))))
+    path.every((id, i) => isStop(id) && (!i || accessible(lines, lineId(path[i - 1], id), bridges)))
   )
 }
 let priorLines = -1,
+  priorBridges = -1,
   graph
-function railway(lines) {
-  if (lines !== priorLines) {
+function railway(lines, bridges) {
+  if (lines !== priorLines || bridges !== priorBridges) {
+    priorBridges = bridges
     priorLines = lines
-    graph = neighbors.map((list) => list.filter(([, rail]) => accessible(lines, rail)))
+    graph = neighbors.map((list) => list.filter(([, rail]) => accessible(lines, rail, bridges)))
   }
   return graph
 }
 // A single BFS supplies all 40 previews. The station's automatic route uses
 // the same tie-breaker as the full map, even for routes over several borders.
-export function shortestPaths(lines, from) {
-  const open = railway(lines),
+export function shortestPaths(lines, from, bridges = 0) {
+  const open = railway(lines, bridges),
     result = [],
     queue = [from]
   result[from] = [from]
@@ -285,9 +318,9 @@ function spur(open, start, end, blocked, omitted) {
 }
 // Yen's loopless k-shortest paths, k=3. A breadth-first walk of every
 // partial itinerary would explode after unlocking the transcontinental links.
-export function pathsBetween(lines, start, end) {
+export function pathsBetween(lines, start, end, bridges = 0) {
   if (!isStop(start) || !isStop(end) || start === end) return []
-  const open = railway(lines),
+  const open = railway(lines, bridges),
     first = spur(open, start, end, [], [])
   if (!first) return []
   const paths = [first],
@@ -407,6 +440,7 @@ export function networkDefaults(now) {
     legs: 0,
     lines: 0,
     danger: 0,
+    ...expressDefaults(),
     signals: 0,
     saved: 0,
     victories: 0,
@@ -419,7 +453,7 @@ export function setItinerary(s, path, risk, crew, loop = false) {
   const net = s.network
   if (
     net.plan ||
-    !validPath(net.lines, path) ||
+    !validPath(net.lines, path, net.bridges) ||
     path[0] !== net.at ||
     ![risk, crew, loop].every((v) => typeof v === 'boolean') ||
     (loop && !crew)
@@ -436,8 +470,7 @@ export function cancelItinerary(s) {
 export function moveTrain(net, leg) {
   const p = net.plan
   net.at = leg.to
-  net.lines = setBit(net.lines, leg.line)
-  if (p.risk) net.danger = setBit(net.danger, leg.line)
+  markTraversal(net, leg.line, p.risk)
   net.signals |= 1 << leg.event
   net.legs = Math.min(Number.MAX_SAFE_INTEGER, net.legs + 1)
   p.pick = -2
@@ -469,6 +502,12 @@ export function validNetwork(s, exact, whole) {
     return false
   if (
     !['legs', 'lines', 'signals', 'danger', 'saved', 'victories', 'guards'].every((key) => whole(n[key])) ||
+    !['bridges', 'express', 'redExpress'].every((key) => whole(n[key]) && n[key] <= expressMask) ||
+    n.express & ~n.bridges ||
+    n.redExpress & ~n.express ||
+    expressRoutes.some(
+      (_, i) => hasBit(n.bridges, i) && !accessible(n.lines, tracks.length + i, n.bridges),
+    ) ||
     n.legs > s.wins ||
     n.lines > allLines ||
     n.signals > 255 ||
@@ -478,7 +517,7 @@ export function validNetwork(s, exact, whole) {
     (n.saved && !(n.signals & 1)) ||
     (n.victories && !(n.signals & 64)) ||
     (n.guards && !(n.signals & 128)) ||
-    Math.max(countBits(n.signals), countBits(n.lines)) > n.legs
+    Math.max(countBits(n.signals), countBits(n.lines) + countBits(n.express)) > n.legs
   )
     return false
   const bits = explored(n.lines)
@@ -487,7 +526,7 @@ export function validNetwork(s, exact, whole) {
   const queue = [0]
   for (let i = 0; i < queue.length; i++) {
     for (const [next, index] of neighbors[queue[i]]) {
-      if (siding(index) || !hasBit(n.lines, index) || hasBit(reached, next)) continue
+      if (isExpress(index) || siding(index) || !hasBit(n.lines, index) || hasBit(reached, next)) continue
       reached = setBit(reached, next)
       queue.push(next)
     }
@@ -497,7 +536,7 @@ export function validNetwork(s, exact, whole) {
   if (p !== null) {
     if (
       !exact(p, ['path', 'index', 'risk', 'crew', 'loop', 'pick']) ||
-      !validPath(n.lines, p.path) ||
+      !validPath(n.lines, p.path, n.bridges) ||
       !whole(p.index, 1) ||
       p.index >= p.path.length ||
       p.path[p.index - 1] !== n.at ||
@@ -505,16 +544,19 @@ export function validNetwork(s, exact, whole) {
       (p.loop && !p.crew)
     )
       return false
-    for (let i = 1; i < p.index; i++) if (!hasBit(n.lines, lineId(p.path[i - 1], p.path[i]))) return false
+    for (let i = 1; i < p.index; i++)
+      if (!traversed(n, lineId(p.path[i - 1], p.path[i]), p.risk)) return false
     if (p.pick !== -2 && !(p.pick === -1 && !p.crew) && !validPick(currentLeg(s).event, p.pick, p.crew))
       return false
   }
   if (!Array.isArray(n.log) || n.log.length !== Math.min(n.legs, journalSize)) return false
+  const history = { lines: 0, danger: 0, ...expressDefaults() }
+  // A first crossing inside the retained window rules out any earlier
+  // high-risk trip on that express, even when the older log has rolled off.
+  let openedExpress = 0
   let end = n.at,
-    links = 0,
     stops = 1,
     events = 0,
-    risky = 0,
     saved = 0,
     victories = 0,
     guards = 0
@@ -540,32 +582,37 @@ export function validNetwork(s, exact, whole) {
     if (
       line < 0 ||
       r.from !== end ||
-      !hasBit(n.lines, line) ||
+      !traversed(n, line) ||
       !(n.signals & (1 << event)) ||
-      (r.risk && !hasBit(n.danger, line)) ||
+      (r.risk && !traversed(n, line, true)) ||
       !validPick(event, r.pick, r.crew) ||
-      (r.opened && hasBit(links, line)) ||
-      (r.first && (!r.opened || hasBit(stops, r.to) || siding(line)))
+      (r.opened && traversed(history, line)) ||
+      (r.first && (!r.opened || hasBit(stops, r.to) || siding(line) || isExpress(line)))
     )
       return false
     if (
       n.legs <= journalSize &&
-      (r.first === !!hasBit(stops, r.to) || r.opened === !!hasBit(links, line) || !accessible(links, line))
+      (r.first === !!hasBit(stops, r.to) ||
+        r.opened === !!traversed(history, line) ||
+        !accessible(history.lines, line, n.bridges))
     )
       return false
-    links = setBit(links, line)
+    if (r.opened && isExpress(line)) openedExpress = setBit(openedExpress, line - tracks.length)
+    markTraversal(history, line, r.risk)
     stops = setBit(stops, r.to)
     events |= 1 << event
-    if (r.risk) risky = setBit(risky, line)
     if (event === 0 && r.pick === 1) saved++
     if (event === 6 && r.pick === 2) victories++
     if (event === 7 && r.pick === 1) guards++
     end = r.to
   }
+  if (openedExpress & n.redExpress & ~history.redExpress) return false
   if (
     n.legs <= journalSize &&
-    (links !== n.lines ||
-      risky !== n.danger ||
+    (history.lines !== n.lines ||
+      history.danger !== n.danger ||
+      history.express !== n.express ||
+      history.redExpress !== n.redExpress ||
       events !== n.signals ||
       saved !== n.saved ||
       victories !== n.victories ||

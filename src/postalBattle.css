@@ -835,9 +835,17 @@
   #game.fleet .fArena #lineRadio:not(:has(button)) strong {
     white-space: normal;
   }
+  /* Keep the countdown above the skill row, even on a short portrait
+     screen where the entire arena is shorter than the normal HUD. */
+  #game.fleet .fArena .fBattleBar {
+    position: relative;
+  }
   #game.fleet .fArena .fBattleBar .fSpeedTip {
     bottom: calc(100% + 5px);
     padding: 4px 8px;
+  }
+  #game.fleet .fShell[data-page='fight']:has(> .fToast:not([hidden])) .fBattleBar .fSpeedTip {
+    visibility: hidden;
   }
 }
 @media (min-width: 366px) and (max-width: 530px) and (min-height: 666px) {

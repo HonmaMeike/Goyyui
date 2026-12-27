@@ -903,6 +903,10 @@ svg.enamel {
 #game.fleet .fTop .fHome {
   color: var(--paint-milk);
 }
+#game.fleet .fTop .fHome[data-f='home'] span {
+  color: var(--paint-ink);
+  text-shadow: none;
+}
 #game.fleet .fHome[data-f='returnBattle'] {
   background: var(--paint-shine);
   border-radius: 12px;
@@ -1055,8 +1059,10 @@ svg.enamel {
 /* Short atlas windows keep the platform pins apart, with the timetable
    scrolling independently above the fixed departure row. */
 @media (max-width: 540px) and (max-height: 474px) {
-  #fModal[data-kind='netMap'] .fDialogTop .nwBtn.mdSwitch {
-    min-width: 34px;
+  /* The short layout lets the timetable shrink. Its header buttons still
+     need a finger-sized hit area, even with a narrow CJK fallback font. */
+  #fModal[data-kind='netMap'] .fDialogTop .nwBtn.nwTool {
+    min-width: 36px;
   }
   #fModal[data-kind='netMap'] .nwAtlas .nwPaper {
     height: clamp(190px, 44vw, 100%);

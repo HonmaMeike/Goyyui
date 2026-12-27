@@ -1,3 +1,5 @@
+import { startFreighter, stepFreighter } from './freightRun.js'
+import { departureAid, aidFor } from './railWorks.js'
 import { chargeFactor, voyageFor, longHaul, voyageTick, recoverMail } from './voyage.js'
 import { fireLine } from './cataclysm/catalog.js'
 import { linkedShot, linkHeal } from './cataclysm/links.js'
@@ -234,6 +236,10 @@ export class Expedition {
     this.dealt = this.taken = 0
     this.incoming = { air: 0, heavy: 0, boss: 0, hits: 0 }
     this.voyage = voyageFor(this.leg)
+    this.freighter = startFreighter(this.leg)
+    // Lock a departure benefit for this journey. Refitting or visiting the
+    // district office mid-battle may not grant another shield or another buff.
+    this.aid = departureAid(this.s, this.leg)
     this.wave = wave(this.stage, this.region, this.leg)
     this.stamps = Array.from({ length: 5 }, (_, i) => !!this.leg && completed(this.s.network.lines, i))
     this.time = 0
@@ -254,6 +260,7 @@ export class Expedition {
     this.refit()
     if (this.leg && stations[this.leg.to].profile === 0) this.shield = this.kit.hp * 0.12
     if (this.stamps[0]) this.shield += this.kit.hp * 0.05
+    this.shield += this.kit.hp * aidFor(this, 0)
     this.breakTime = 0
     this.result = null
     this.lastShot = null
@@ -272,7 +279,7 @@ export class Expedition {
     // Refitting during a wave cannot refill a depleted shield.
     this.field = was ? Math.min(this.field, this.kit.armorField) : this.kit.armorField
     this.hp = initial * this.kit.hp
-    this.shield = Math.min(this.shield, 0.18 * this.kit.hp)
+    this.shield = Math.min(this.shield, (0.18 + aidFor(this, 0)) * this.kit.hp)
     // Keep the reload on the hardpoint, even through a quick formation
     // change or a detach/reattach. Switching must not generate a free shot.
     for (const t of this.kit.turrets) {
@@ -351,6 +358,8 @@ export class Expedition {
       (1 + k.values.biolab) *
       lineDamage(this) *
       chargeFactor(this) *
+      (1 + aidFor(this, 1)) *
+      (kind === 'pulse' ? 1 + aidFor(this, 3) : 1) *
       (this.stamps[3] && kind === 'pulse' ? 1.08 : 1)
     value *= this.leg ? frontierPower(this, e, kind, armored(e)) : weatherPower(this.region, kind, this.time)
     if (e.kind === 'queen') {
@@ -417,6 +426,7 @@ export class Expedition {
         this.kit.pulseCd *
         (this.leg && stations[this.leg.to].profile === 3 ? 0.8 : 1) *
         (this.stamps[2] ? 0.95 : 1) *
+        (1 - aidFor(this, 2)) *
         (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
       if (interrupted) parry(this)
     } else {
@@ -493,6 +503,7 @@ export class Expedition {
       (1 + (e.rage || 0) * 0.3) *
       (this.leg ? frontierDamage(this) : 1) *
       (this.stamps[4] ? 0.96 : 1) *
+      (1 - aidFor(this, 4)) *
       (this.ride && this.s.line.forks[1] === 2 ? 0.8 : 1)
     )
   }
@@ -523,7 +534,9 @@ export class Expedition {
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
     const duty = win && !this.preview ? dutyExperience(this.s, Math.round(this.time * 10) / 10) : null
     const arrival =
-      win && this.leg ? settleLeg(this.s, this.leg, this.stage, reward.coins, this.voyage.delivered) : null
+      win && this.leg
+        ? settleLeg(this.s, this.leg, this.stage, reward.coins, this.voyage.delivered, this.freighter)
+        : null
     if (arrival && this.ride && !this.preview)
       settleJourney(this.s, arrival, reward, this.ride.pickup, siegeOutcome(this))
     if (!win) {
@@ -568,6 +581,7 @@ export class Expedition {
       }
     }
     voyageTick(this)
+    stepFreighter(this)
     this.advanceWave()
     watchTracks(this, dt)
     stormStep(this, dt)

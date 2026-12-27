@@ -25,7 +25,7 @@ export function chart(s, id) {
     }
   // Preview the same first leg that the station's departure button uses.
   const eclipse = id === 'eclipse' && n.at !== 7
-  const path = eclipse ? pathsBetween(n.lines, n.at, 7)[0] : [n.at, suggestion(s)]
+  const path = eclipse ? pathsBetween(n.lines, n.at, 7, n.bridges)[0] : [n.at, suggestion(s)]
   return {
     path,
     risk: eclipse,
@@ -53,6 +53,7 @@ export function estimate(s, m) {
     difficulty,
     s.wins,
     s.network.legs,
+    s.works.yards.map(y=>y.level[0]).join(''),
     s.pilot.on,
     s.pilot.pulse,
     s.pilot.repair,

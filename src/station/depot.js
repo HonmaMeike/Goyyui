@@ -62,7 +62,7 @@ function layout(s, best, story, faces) {
  <div class="st-ui">
  ${stationPins()}
  <button class="st-badge" data-ui="st-work" aria-label="列车总览与编组">${badge(s)}</button>
- <div class="st-name">${icon('route', 17)} <span>${station}</span></div>
+ <div class="st-name"><button type="button" data-ui="works" class="rvStation" aria-keyshortcuts="B" aria-label="铁道复兴 · ${station}，管理五境车站">${icon('lamp', 20)}<span>${station}</span><strong>复兴 ${icon('arrow', 12)}</strong></button></div>
  <nav class="st-port" aria-label="车站服务">
  ${rail('homeCar', '车厢', icon('car', 32), '车厢生活 · 同乘手记与宿舍')}
  ${rail('crew', '乘务', icon('cap', 32), '乘客与岗位')}

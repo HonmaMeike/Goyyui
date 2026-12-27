@@ -51,10 +51,21 @@ try {
   else await key('a')
   assert(!(await state()).profile.line.auto)
   if (resumed.paused) await cmd('pause')
-  await wait('s.targets.length>0', 30000)
-  if (touch) await cmd('skill', 'pulse')
-  else await key('q')
-  await wait('s.firing===s.locomotive && s.cool.pulse>0', 18000)
+  // A target can enter before the HUD refreshes, or die while the tap
+  // travels to the page. Never count an automatic shot as the manual one.
+  for (let i = 0; i < 3; i++) {
+    await wait(
+      `s.cool.pulse===0 && s.firing===undefined && s.targets.some(e=>e.hp>0) &&
+       document.querySelector('[data-f="skill"][data-id="pulse"]:enabled')`,
+      45000,
+    )
+    if (touch) await cmd('skill', 'pulse')
+    else await key('q')
+    const battle = await valid()
+    if (battle.cool.pulse > 0) break
+    assert(!battle.targets.some((e) => e.hp > 0), 'manual shot should fire at a living target')
+  }
+  await wait('s.locomotive!==undefined && s.firing===s.locomotive && s.cool.pulse>0', 18000)
   await shot('cannon')
   await wait('s.graphics.weapons.lightField.peak>0')
   if (touch) await radio('auto')

@@ -1,0 +1,1406 @@
+/* The sign above the train doubles as the station entrance. */
+#library .st-name button.rvStation {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 35px;
+  border-radius: 18px;
+  padding: 3px 4px 3px 10px;
+  color: var(--paint-ink);
+  background: linear-gradient(var(--paint-paper), var(--paint-glow));
+  border: 1px solid #ffc66c;
+  box-shadow:
+    inset 0 -2px 2px #9b541941,
+    0 2px 1px #4d2619,
+    0 3px 10px #3f140e55;
+  font-size: clamp(12px, 1.25vw, 16px);
+  letter-spacing: 0;
+  text-shadow: none;
+  font-weight: 900;
+}
+#library .st-name .rvStation span {
+  color: inherit;
+  padding: 0 2px;
+  box-shadow: none;
+  background: none;
+  text-shadow: none;
+  border: 0;
+}
+#library .st-name .rvStation strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 5px 4px 8px;
+  border-radius: 13px;
+  background: linear-gradient(120deg, var(--paint-face), var(--paint-dark));
+  color: white;
+  font-size: 0.92em;
+}
+#library .st-name .rvStation svg {
+  display: inline-block;
+  color: inherit;
+}
+#fModal .mdWorldMap .rvWorld {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  z-index: 2;
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  border: 1px solid #ffdb8a;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 900;
+  background: linear-gradient(140deg, var(--paint-face), var(--paint-dark));
+  color: #fff;
+  box-shadow:
+    0 2px 0 #491b16,
+    0 3px 7px #35140a7a;
+  min-height: 37px;
+  padding: 5px 11px;
+}
+.mdWorldMap:has(.rvWorld) .mdCompass {
+  top: 14%;
+  left: 2.5%;
+  width: 7%;
+}
+@media (max-width: 720px), (max-height: 490px) {
+  #fModal .mdWorldMap .rvWorld {
+    top: 6px;
+    left: 7px;
+    font-size: 12px;
+    min-height: 31px;
+    padding: 3px 8px;
+  }
+  .mdWorldMap:has(.rvWorld) .mdCompass {
+    display: none;
+  }
+}
+@media (max-height: 470px), (max-width: 370px) {
+  #library .st-name button.rvStation {
+    min-height: 28px;
+    font-size: 11px;
+    padding: 1px 3px 1px 6px;
+    gap: 3px;
+  }
+  #library .st-name button.rvStation > svg {
+    display: none;
+  }
+}
+/* On a small split screen the name, mailbox and storm ticket share one
+   row. Reserve each side of it so the station never covers an action. */
+@media (orientation: landscape) and (max-width: 480px), (max-height: 420px) and (orientation: portrait) {
+  #library .st-depot {
+    --rv-edge: calc(var(--st-x) + var(--st-side) + 9px);
+    --rv-inbox: 56px;
+    --rv-storm: 116px;
+  }
+  #library .st-depot:not(.st-manage) .st-name {
+    visibility: visible;
+  }
+  #library .st-depot .st-name {
+    top: calc(var(--st-t) + var(--st-face) + 7px);
+    height: 35px;
+    width: auto;
+    left: calc(var(--rv-edge) + var(--rv-inbox) + 4px);
+    right: calc(var(--rv-edge) + var(--rv-storm) + 4px);
+    padding: 0;
+    gap: 0;
+  }
+  #library .st-name::before,
+  #library .st-name::after {
+    display: none;
+  }
+  #library .st-name button.rvStation {
+    max-width: 100%;
+    min-height: 33px;
+    min-width: 0;
+    padding: 2px 4px;
+    font-size: 11px;
+    gap: 2px;
+  }
+  #library .st-name .rvStation strong {
+    flex: none;
+  }
+  #library .st-name .rvStation span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #library .st-name button.rvStation > svg {
+    display: none;
+  }
+}
+@media (max-width: 423px) and (orientation: landscape), (max-height: 420px) and (orientation: portrait) {
+  #library .st-depot {
+    --rv-storm: 67px;
+  }
+  #library .st-depot .ct-signal .ct-beast {
+    display: none;
+  }
+}
+@media (max-width: 370px) and (orientation: landscape), (max-width: 370px) and (max-height: 420px) {
+  #library .st-depot {
+    --rv-inbox: 35px;
+  }
+}
+@media (max-width: 321px) and (orientation: landscape), (max-width: 321px) and (max-height: 420px) {
+  #library .st-name .rvStation span {
+    display: none;
+  }
+}
+/* Once the sign returns to the toolbar row, the five buttons on the
+   right occupy more space than the engine badge at the left. */
+@media (orientation: landscape) and (min-width: 481px) and (max-width: 700px) {
+  #library .st-name {
+    padding-right: clamp(0px, 690px - 100vw, 116px);
+  }
+}
+@media (orientation: landscape) and (min-width: 481px) and (max-width: 532px) {
+  #library .st-name {
+    padding-right: 65px;
+  }
+}
+#fModal[data-kind^='rr']:not([data-kind='rrTable']) {
+  --rv-gap: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --rv-edge: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --rv-h: calc(100dvh - 2 * var(--rv-gap));
+  --rv-w: calc(100vw - 2 * var(--rv-edge));
+  --rv-side: clamp(330px, 31vw, 397px);
+  --rv-brown: #512a1b;
+  --rv-lip: 0 2px 0 #4a231b82, 0 4px 10px #521f1624;
+  --rv-warm: linear-gradient(125deg, var(--paint-face), var(--paint-dark) 72%);
+  width: min(510px, var(--rv-w));
+  max-width: var(--rv-w);
+  max-height: var(--rv-h);
+  padding: 0;
+  color: var(--paint-ink);
+  background: var(--post-paper);
+  font-size: 15px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 17px;
+  border: 2px solid #ffcb80;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#fModal[data-kind='rrTown']:not(.cxSheet) {
+  width: min(1230px, var(--rv-w), calc((var(--rv-h) - 174px) * 1.5 + var(--rv-side)));
+}
+#fModal[data-kind='rrPhoto']:not(.cxSheet) {
+  width: min(1440px, var(--rv-w), calc((var(--rv-h) - 132px) * 1.5));
+}
+#fModal[data-kind^='rr'] .fDialogTop.rvHead {
+  top: 0;
+  position: sticky;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0;
+  min-height: 52px;
+  gap: 8px;
+  padding: 6px 13px;
+  line-height: 1.1;
+  background:
+    linear-gradient(120deg, transparent 65%, #ffbc521e 65% 72%, transparent 72% 74%, #ffbc5226 74%),
+    var(--rv-warm);
+  color: white;
+  box-shadow:
+    0 1px #ffcc73,
+    inset 0 -2px #451d2133;
+  z-index: 6;
+}
+.rvHead #fTitle {
+  margin-right: auto;
+  font-size: clamp(16px, 1.7vw, 21px);
+  white-space: nowrap;
+  font-weight: 950;
+  letter-spacing: 0.045em;
+}
+.rvHead .rvMoney {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: white;
+  font-weight: 900;
+  padding: 5px 11px;
+  border: 1px solid #ffe6aa70;
+  border-radius: 20px;
+  background: #2e130f73;
+  font-variant-numeric: tabular-nums;
+}
+#fModal .rvHead button {
+  flex: 0 0 auto;
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+#fModal[data-kind^='rr'] button:focus-visible {
+  outline: 3px solid #ffdc68;
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px var(--paint-action);
+}
+#fModal[data-kind^='rr'] button:disabled {
+  cursor: default;
+}
+#fModal .rvTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+  min-height: 50px;
+  padding: 4px 7px 5px;
+  background: var(--post-paper);
+  border-bottom: 1px solid #61371965;
+}
+#fModal .rvTabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.1;
+  font-weight: 900;
+  color: var(--paint-base);
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  padding: 4px;
+  white-space: nowrap;
+}
+#fModal .rvTabs button[aria-pressed='true'] {
+  background: linear-gradient(125deg, var(--paint-face), var(--paint-dark));
+  color: #fff;
+  box-shadow:
+    0 2px 0 var(--paint-base),
+    inset 0 1px 0 #fff9;
+}
+.rvTabs button b {
+  font-size: 11px;
+  color: #f9b931;
+}
+.rvBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rv-side);
+  grid-template-rows: 1fr auto;
+  grid-template-areas: 'scene office' 'bank office';
+}
+.rvPicture {
+  grid-area: scene;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  background: var(--paint-base);
+  isolation: isolate;
+}
+.rvScene {
+  width: 100%;
+  aspect-ratio: 1.5;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.rvLand0 {
+  --plate: url(asset:works-steel.webp);
+  --site: url(asset:works-steel-old.webp);
+}
+.rvLand1 {
+  --plate: url(asset:works-tide.webp);
+  --site: url(asset:works-tide-old.webp);
+}
+.rvLand2 {
+  --plate: url(asset:works-frost.webp);
+  --site: url(asset:works-frost-old.webp);
+}
+.rvLand3 {
+  --plate: url(asset:works-ember.webp);
+  --site: url(asset:works-ember-old.webp);
+}
+.rvLand4 {
+  --plate: url(asset:works-canopy.webp);
+  --site: url(asset:works-canopy-old.webp);
+}
+.rvAfter,
+.rvOld {
+  position: absolute;
+  inset: 0;
+  background: var(--plate) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.rvOld {
+  background-image: var(--site);
+}
+.rvPatch0 {
+  clip-path: polygon(20% 0, 72% 0, 74% 20%, 81% 27%, 79% 38%, 70% 47%, 50% 54%, 34% 50%, 25% 35%);
+}
+.rvPatch1 {
+  clip-path: polygon(0 29%, 24% 29%, 30% 41%, 40% 50%, 44% 80%, 32% 87%, 0 86%);
+}
+.rvPatch2 {
+  clip-path: polygon(100% 21%, 82% 22%, 75% 34%, 70% 43%, 60% 50%, 57% 76%, 68% 80%, 100% 77%);
+}
+.rvPatch3 {
+  clip-path: polygon(70% 0, 100% 0, 100% 27%, 81% 30%, 73% 20%);
+}
+.rvScene[data-lit='0000'] .rvAfter {
+  background-image: var(--site);
+}
+.rvRepair {
+  animation: rvRefit 1.25s ease both;
+}
+@keyframes rvRefit {
+  0%,
+  14% {
+    opacity: 1;
+  }
+  40% {
+    filter: brightness(1.38);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.rvLight,
+.rvFire,
+.rvGleam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 9% 10% at 50% 19%, #ffe988aa, transparent);
+  mix-blend-mode: screen;
+  animation: rvLight 2.6s ease-in-out infinite alternate;
+}
+.rvFire {
+  background: radial-gradient(ellipse 5% 8% at 82% 63%, #ff981a, transparent);
+  animation-duration: 0.68s;
+}
+.rvGleam {
+  background: radial-gradient(ellipse 9% 3% at 85% 10%, #fffbdcee, transparent);
+  animation-duration: 1.8s;
+}
+@keyframes rvLight {
+  0% {
+    opacity: 0.26;
+  }
+  100% {
+    opacity: 0.86;
+  }
+}
+#fModal .rvScene .rvCamera {
+  position: absolute;
+  top: 3.8%;
+  left: 2.8%;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  padding: 0;
+  color: #fff1c1;
+  background: #3a170cc9;
+  border-radius: 50%;
+  border: 1px solid #ffdf98;
+  box-shadow: 0 2px 4px #340b0a4d;
+}
+#fModal .rvScene button.rvMark {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: none;
+  padding: 3px;
+  white-space: nowrap;
+  color: #fff;
+  text-align: center;
+  min-height: 44px;
+  font-weight: 950;
+  line-height: 1.12;
+  text-shadow: 0 1px 3px #350c07;
+  font-size: clamp(12px, 1.1vw, 15px);
+  filter: drop-shadow(0 2px 2px #260e08a1);
+  border-radius: 12px;
+}
+.rvPlace0 {
+  left: 50%;
+  top: 40%;
+}
+.rvPlace1 {
+  left: 18.4%;
+  top: 66%;
+}
+.rvPlace2 {
+  left: 81.3%;
+  top: 66%;
+}
+.rvPlace3 {
+  left: 84%;
+  top: 18%;
+}
+#fModal .rvScene .rvMark::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-top: 7px solid #ffe8b1;
+  border-bottom: none;
+}
+.rvMark > i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #ffdfa6;
+  border-radius: 50%;
+  margin-bottom: -4px;
+  position: relative;
+  background: linear-gradient(#765244, #3c2620);
+}
+.rvMark strong {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid #ffe8b1;
+  border-radius: 8px;
+  background: #412016ed;
+  box-shadow:
+    0 1px 0 #53271d,
+    inset 0 -3px #331e1859;
+}
+.rvMark small {
+  display: block;
+  color: #fff1ba;
+  font-size: 0.81em;
+}
+.rvMark.rvHot > i {
+  background: var(--rv-warm);
+}
+.rvMark.rvHot strong {
+  background: linear-gradient(105deg, var(--paint-action), var(--paint-dark));
+}
+.rvMark.rvOn strong {
+  background: var(--paint-base);
+}
+.rvMark[aria-pressed='true'] strong {
+  background: linear-gradient(180deg, #fff7cc, #ffd564 40%, #ffa641);
+  color: #4b200e;
+  text-shadow: 0 1px 0 #fff6da;
+  border-color: white;
+}
+.rvMark[aria-pressed='true'] small {
+  color: #6f2812;
+}
+.rvMark[aria-pressed='true'] > i {
+  background: var(--rv-warm);
+  border-color: white;
+}
+.rvMark[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #ffe891;
+  border-radius: 50%;
+  animation: rvPulse 2.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes rvPulse {
+  from {
+    opacity: 1;
+    transform: scale(0.78);
+  }
+  68%,
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.rvSpark {
+  position: absolute;
+  pointer-events: none;
+  width: 24%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  animation: rvShine 1.28s ease-out both;
+  background: repeating-conic-gradient(from 8deg, #ffd045ac 0deg 4deg, transparent 5deg 17deg);
+  mask-image: radial-gradient(black, transparent 70%);
+}
+@keyframes rvShine {
+  0% {
+    opacity: 0;
+    scale: 0.25;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.85;
+  }
+}
+.rvOffice {
+  grid-area: office;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  min-width: 0;
+  background: var(--post-paper);
+  border-inline-start: 1px solid #9d572b44;
+}
+#fModal .rvOffice .rvPost {
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+  border: none;
+  isolation: isolate;
+  text-align: left;
+  width: 100%;
+  background-position: 76% 30%;
+  padding: 0;
+  overflow: hidden;
+  min-height: 72px;
+  flex: 1;
+  max-height: 243px;
+  border-radius: 0;
+  box-shadow: inset 0 -2px #f8cb83;
+  color: #fff;
+}
+.rvSignature em {
+  font-style: normal;
+}
+.rvSignature {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+  padding: 7px 11px;
+  background: var(--rv-warm);
+  border: 1px solid #ffdb96;
+  border-left: 0;
+  border-radius: 0 18px 18px 0;
+  box-shadow: var(--rv-lip);
+  font-weight: 900;
+  margin: 0 0 11px;
+}
+.rvPaper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  flex: 1 0 auto;
+  padding: 18px 21px 20px;
+}
+.rvRegion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--paint-soft);
+  font-weight: 800;
+}
+.rvRegion strong {
+  color: var(--paint-action);
+  font-size: 15px;
+}
+.rvRegion span {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.rvOffice .rvPaper h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 25px;
+  color: var(--paint-ink);
+  margin: 0;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
+.rvOffice h2 b {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--paint-action);
+  color: white;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.rvWords,
+.rvSheet p,
+.rvSheet blockquote {
+  margin: 0;
+  line-height: 1.7;
+  font-weight: 650;
+  color: var(--paint-soft);
+}
+.rvWords {
+  font-size: 14px;
+}
+.rvEffect {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(110deg, var(--paint-glow), var(--paint-milk));
+  padding: 10px;
+  line-height: 1.45;
+  border-left: 3px solid var(--paint-face);
+  font-size: 14px;
+}
+.rvTip {
+  display: block;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--paint-soft);
+}
+.rvActs,
+.rvDepot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rvActs {
+  margin-top: auto;
+}
+#fModal .rvMain,
+#fModal .rvMinor,
+#fModal .rvCollect,
+#fModal .rvReturn {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 7px 12px;
+  line-height: 1.2;
+  box-shadow: var(--rv-lip);
+  border: 1px solid rgba(var(--paint-base-rgb), 0.38);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--paint-base);
+  background: linear-gradient(180deg, var(--paint-paper), var(--paint-glow));
+  white-space: nowrap;
+}
+#fModal .rvMain {
+  flex: 1;
+  min-height: 49px;
+  color: white;
+  background: var(--rv-warm);
+  font-size: 16px;
+  box-shadow:
+    var(--rv-lip),
+    inset 0 0 0 1px #fff6cd7a;
+  border-color: var(--paint-action);
+}
+#fModal .rvCollect {
+  color: #512915;
+  background: linear-gradient(#fff5b4, #ffc555 65%, #ffac4a);
+  border-color: #e9993d;
+}
+#fModal :is(.rvMain, .rvMinor, .rvCollect):disabled {
+  color: var(--paint-soft);
+  background: var(--paint-paper);
+  border-color: rgba(var(--paint-base-rgb), 0.35);
+  opacity: 0.82;
+  box-shadow: none;
+}
+.rvDepot {
+  grid-area: bank;
+  min-width: 0;
+  justify-content: space-between;
+  min-height: 65px;
+  background: var(--post-paper);
+  padding: 8px 13px 10px;
+  gap: 10px;
+  border-top: 1px solid #c0834455;
+}
+.rvBank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.rvBank small {
+  color: var(--paint-soft);
+  font-size: 13px;
+}
+.rvBank > div,
+.rvReceipt :is(b, span),
+.rvSeal,
+.rvSheet h3 {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.rvSheet {
+  padding: 19px 20px;
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  line-height: 1.45;
+}
+.rvSheet h3 {
+  font-weight: 900;
+  color: var(--paint-ink);
+  margin: 0;
+  font-size: 17px;
+}
+.rvSheet .rvDepot {
+  grid-area: auto;
+  padding: 11px 0 1px;
+  background: none;
+}
+
+.rvSeal {
+  font-size: 19px;
+  margin-bottom: 6px;
+}
+.rvReceipt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 15px;
+  border-bottom: 1px dashed var(--paint-edge);
+  font-weight: 850;
+}
+.rvReceipt small {
+  font-size: 13px;
+  color: var(--paint-soft);
+}
+.rvLetter .postArt {
+  display: flex;
+  min-height: 181px;
+  align-items: flex-end;
+  background-position: center 30%;
+  border-radius: 12px;
+}
+.rvLetter h2 {
+  margin: 0 0 12px;
+  color: #fff;
+  font-size: 18px;
+  background: var(--rv-warm);
+  padding: 6px 13px;
+  border-radius: 0 22px 22px 0;
+}
+.rvSheet blockquote {
+  padding: 12px 15px;
+  background: var(--paint-paper);
+  border-inline-start: 3px solid var(--paint-action);
+  font-weight: 800;
+}
+.rvLedger {
+  display: grid;
+  gap: 6px;
+}
+.rvEntry {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px;
+  border: 1px solid var(--paint-edge);
+  border-radius: 10px;
+  background: var(--paint-paper);
+  font-size: 13px;
+}
+#fModal .rvEntry .rvReturn {
+  border: 0;
+  box-shadow: none;
+  padding: 3px;
+  background: transparent;
+}
+.rvEntry > span {
+  font-weight: 750;
+  color: var(--paint-soft);
+}
+.rvEntry > span b {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: var(--paint-ink);
+}
+.rvEntry > span small {
+  font-size: 12px;
+}
+.rvEntry.rvPriority {
+  background: var(--paint-glow);
+  box-shadow: inset 3px 0 var(--paint-action);
+}
+#fModal .rvEntry.rvPriority .rvMinor {
+  opacity: 1;
+  color: #fff;
+  background: var(--rv-warm);
+}
+.rvPhotoTools {
+  padding: 10px 14px 12px;
+}
+#fModal .rvPhotoTools button[aria-pressed='true'] {
+  border-color: var(--paint-action);
+  box-shadow: inset 0 0 0 1px var(--paint-action);
+  color: var(--paint-action);
+}
+@media (hover: hover) {
+  #fModal[data-kind^='rr'] button:enabled:hover {
+    filter: brightness(1.08);
+  }
+  #fModal .rvTabs button[aria-pressed='false']:hover {
+    background: var(--paint-glow);
+  }
+}
+@media (max-height: 620px), (max-width: 900px) {
+  #fModal[data-kind='rrTown']:not(.cxSheet) {
+    --rv-side: 295px;
+    width: min(var(--rv-w), calc((var(--rv-h) - 143px) * 1.5 + var(--rv-side)));
+  }
+  #fModal[data-kind^='rr'] .rvHead.fDialogTop {
+    min-height: 44px;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .rvHead .rvMoney {
+    font-size: 13px;
+    padding: 4px 7px;
+  }
+  #fModal .rvHead button {
+    width: 34px;
+    height: 34px;
+  }
+  #fModal .rvTabs {
+    min-height: 39px;
+    padding: 3px 4px 4px;
+    gap: 2px;
+  }
+  #fModal .rvTabs button {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .rvPaper {
+    padding: 12px;
+    gap: 8px;
+  }
+  .rvOffice .rvPaper h2 {
+    font-size: 21px;
+  }
+  .rvWords {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .rvEffect {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  #fModal .rvMain {
+    min-height: 43px;
+    font-size: 14px;
+  }
+  #fModal .rvMinor,
+  #fModal .rvCollect {
+    min-height: 39px;
+    font-size: 13px;
+  }
+  .rvDepot {
+    min-height: 53px;
+    gap: 4px;
+    padding: 6px 8px 8px;
+  }
+  .rvBank {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .rvBank > div {
+    gap: 4px;
+  }
+}
+@media (max-height: 515px) and (orientation: landscape) {
+  #fModal[data-kind='rrTown']:not(.cxSheet) {
+    --rv-side: clamp(222px, 35vw, 293px);
+  }
+  .rvWords {
+    display: none;
+  }
+  .rvPaper {
+    gap: 7px;
+    padding: 9px 11px;
+  }
+  #fModal .rvOffice .rvPost {
+    min-height: 42px;
+    max-height: 137px;
+  }
+  .rvSignature {
+    font-size: 12px;
+    padding: 5px 8px;
+    margin-bottom: 6px;
+  }
+  .rvBank small {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 820px) {
+  #fModal[data-kind='rrTown']:not(.cxSheet) {
+    width: min(var(--rv-w), 610px, calc((var(--rv-h) - 340px) * 1.5));
+  }
+  .rvBody {
+    display: flex;
+    flex-direction: column;
+  }
+  .rvOffice {
+    display: block;
+    border: 0;
+  }
+  #fModal .rvOffice .rvPost {
+    min-height: 0;
+    height: clamp(60px, 12.4dvh, 132px);
+    background-position: center 31%;
+  }
+  .rvPaper {
+    gap: 9px;
+    padding: 12px 15px 13px;
+  }
+  .rvActs {
+    margin-top: 0;
+  }
+  .rvBank {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .rvBank small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 670px) {
+  #fModal .rvTabs button {
+    font-size: clamp(11px, 3.1vw, 14px);
+    padding: 4px 1px;
+  }
+  .rvTabs button svg,
+  .rvTabs button b {
+    display: none;
+  }
+  .rvHead #fTitle {
+    font-size: 16px;
+  }
+  .rvSignature {
+    margin-bottom: 8px;
+  }
+  .rvSheet {
+    padding: 14px;
+    gap: 11px;
+    font-size: 14px;
+  }
+  .rvReceipt {
+    font-size: 14px;
+  }
+  .rvReceipt :is(span, b) {
+    gap: 4px;
+  }
+  .rvReceipt small {
+    font-size: 12px;
+  }
+  .rvEntry {
+    font-size: 12px;
+    gap: 6px;
+    padding: 5px;
+  }
+  #fModal .rvEntry .rvReturn {
+    font-size: 13px;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .rvReturn svg {
+    width: 21px;
+    height: 21px;
+  }
+  .rvReturn strong svg {
+    display: none;
+  }
+  .rvEntry span small {
+    font-size: 11px;
+  }
+  #fModal .rvEntry .rvMinor {
+    font-size: 12px;
+    min-height: 42px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 640px), (max-height: 490px) {
+  #fModal .rvScene button.rvMark {
+    font-size: clamp(11px, 2.98vw, 13px);
+  }
+  .rvMark > i {
+    width: 26px;
+    height: 26px;
+  }
+  .rvMark > i svg {
+    width: 16px;
+    height: 16px;
+  }
+  .rvMark strong {
+    padding: 5px 6px;
+    gap: 3px;
+  }
+  .rvMark[aria-pressed='true']::before {
+    width: 30px;
+    height: 30px;
+  }
+  .rvPlace3 {
+    left: 82%;
+    top: 18%;
+  }
+  #fModal .rvScene .rvCamera {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  .rvWords {
+    display: none;
+  }
+  #fModal[data-kind='rrTown']:not(.cxSheet) {
+    width: var(--rv-w);
+  }
+  #fModal .rvOffice .rvPost {
+    height: clamp(42px, calc(100dvh - 580px), 74px);
+  }
+  .rvPaper {
+    gap: 6px;
+    padding: 8px 11px 10px;
+  }
+}
+@media (max-width: 360px), (max-height: 375px) {
+  #fModal .rvHead button {
+    width: 30px;
+    height: 30px;
+  }
+  .rvHead #fTitle {
+    font-size: 14px;
+  }
+  .rvHead .rvMoney {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .rvHead > svg {
+    display: none;
+  }
+  #fModal .rvMain {
+    font-size: 13px;
+    padding: 7px 8px;
+  }
+  #fModal .rvMinor,
+  #fModal .rvCollect {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .rvPaper {
+    padding: 6px 9px 9px;
+    gap: 5px;
+  }
+  .rvOffice .rvPaper h2 {
+    font-size: 18px;
+  }
+  .rvRegion,
+  .rvTip {
+    font-size: 12px;
+  }
+  .rvEffect {
+    padding: 5px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .rvActs {
+    gap: 6px;
+  }
+  .rvSheet {
+    padding: 11px 10px;
+    font-size: 13px;
+  }
+  .rvEntry {
+    padding: 4px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .rvEntry span small {
+    font-size: 10px;
+  }
+  .rvEntry span b svg {
+    width: 14px;
+  }
+  .rvReceipt {
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 375px) {
+  #fModal[data-kind='rrTown']:not(.cxSheet) {
+    --rv-gap: 5px;
+    --rv-side: clamp(211px, 38vw, 265px);
+    width: min(var(--rv-w), calc((var(--rv-h) - 129px) * 1.5 + var(--rv-side)));
+  }
+  #fModal[data-kind='rrTown'] .rvHead.fDialogTop {
+    min-height: 36px;
+    padding: 3px 8px;
+  }
+  #fModal .rvTabs {
+    min-height: 32px;
+  }
+  .rvDepot {
+    min-height: 48px;
+    padding: 4px 6px 6px;
+  }
+  #fModal .rvOffice .rvPost {
+    min-height: 30px;
+  }
+  #fModal .rvScene button.rvMark {
+    font-size: 11px;
+  }
+  .rvMark > i {
+    display: none;
+  }
+  .rvMark[aria-pressed='true']::before {
+    display: none;
+  }
+  .rvRegion {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .rvRegion strong {
+    font-size: 12px;
+  }
+  .rvRegion span svg {
+    display: none;
+  }
+  .rvSignature {
+    font-size: 11px;
+    margin-bottom: 4px;
+    padding: 3px 8px;
+  }
+  #fModal .rvDepot .rvMinor svg {
+    display: none;
+  }
+}
+/* The signed postcard remains full width on phones. Tight windows get
+   a floating mail tab, leaving the switches, station and wallet in reach. */
+@media (orientation: portrait) and (max-height: 610px) {
+  #fModal[data-kind='rrTown']:not(.cxSheet) {
+    --rv-gap: 5px;
+  }
+  #fModal[data-kind='rrTown'] .rvHead.fDialogTop {
+    min-height: 36px;
+    padding: 3px 8px;
+  }
+  #fModal .rvTabs {
+    min-height: 34px;
+  }
+  .rvBody .rvDepot {
+    min-height: 48px;
+    padding: 4px 6px 6px;
+  }
+  .rvPaper {
+    gap: 5px;
+    padding: 6px 10px 9px;
+  }
+  .rvOffice .rvPaper h2 {
+    font-size: 18px;
+  }
+  .rvEffect {
+    padding: 5px;
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (orientation: portrait) and (max-height: 550px),
+  (orientation: portrait) and (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) and (max-height: 690px) {
+  .rvBody {
+    position: relative;
+  }
+  #fModal .rvOffice .rvPost {
+    position: absolute;
+    top: 4px;
+    left: 54px;
+    width: auto;
+    height: 33px;
+    max-width: 30%;
+    border-radius: 18px;
+    background-position: right center;
+  }
+  .rvOffice {
+    isolation: auto;
+  }
+  .rvSignature {
+    font-size: 11px;
+    gap: 3px;
+    padding: 5px 8px;
+    margin: 0;
+    border-radius: 18px;
+    white-space: nowrap;
+  }
+  .rvSignature em {
+    display: none;
+  }
+  .rvRegion {
+    display: none;
+  }
+  .rvBody .rvScene {
+    max-height: max(145px, calc(100dvh - 291px));
+  }
+  .rvBody .rvPicture {
+    overflow: hidden;
+  }
+  .rvScene .rvMark > i {
+    display: none;
+  }
+  .rvScene .rvMark[aria-pressed='true']::before {
+    display: none;
+  }
+  .rvPlace3 {
+    top: 17%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fModal .rvScene .rvRepair {
+    display: none;
+  }
+  #fModal .rvScene * {
+    animation: none !important;
+  }
+  .rvRepair {
+    opacity: 0;
+  }
+}
+
+/* Escort timing is anchored to simulation time. The button has the same
+   dimensions in every phase, including when the train is automatically guarded. */
+#game.fleet .fArena #lineRadio[data-card='freight'] {
+  border-color: #ffdfa3;
+  padding: 7px 9px;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 19px;
+  background:
+    linear-gradient(
+      110deg,
+      transparent 56%,
+      #ffd26425 56% 61%,
+      transparent 61% 66%,
+      #ffd26415 66% 69%,
+      transparent 69%
+    ),
+    var(--paint-button);
+  box-shadow:
+    inset 0 -3px #50271650,
+    0 3px 9px #4620145c;
+}
+#game.fleet .fArena #lineRadio[data-card='freight'] .lr-copy {
+  width: clamp(148px, 18vw, 204px);
+  min-width: 0;
+  line-height: 1.15;
+  gap: 3px;
+}
+#game.fleet .fArena #lineRadio[data-card='freight'] button.lr-target {
+  align-self: stretch;
+  width: clamp(94px, 8.6vw, 127px);
+  border-radius: 14px;
+  font-size: inherit;
+  font-weight: 950;
+  padding: 3px;
+  color: #4c270a;
+  background: linear-gradient(#fff59c, #ffae2f);
+  border: 2px solid #fff0c3;
+  box-shadow:
+    inset 0 -3px #65321a3d,
+    0 2px 5px #41200569;
+  transition: none;
+}
+#game.fleet .fArena #lineRadio[data-card='freight'] button.lr-target[data-phase='approach'] {
+  background: #fff7dfdd;
+  border-color: transparent;
+  opacity: 0.83;
+  box-shadow: none;
+}
+#game.fleet .fArena #lineRadio[data-card='freight'] button.lr-target[data-phase='safe'] {
+  background: linear-gradient(150deg, #fffcee, #8ff9ff);
+  border-color: #ffe6bc;
+  opacity: 1;
+  box-shadow: 0 0 12px #74ffff;
+}
+#game.fleet .fArena #lineRadio[data-card='freight'] button.lr-target[data-phase='perfect'] {
+  background: linear-gradient(#f7fff5, #91ff93 55%, #4ee751);
+  color: #283414;
+  border-color: white;
+  box-shadow:
+    inset 0 -3px #327d1d4d,
+    0 0 14px #c6ff81;
+}
+.rvTrack {
+  display: block;
+  position: relative;
+  height: 8px;
+  margin: 3px 4px;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 2px #502319,
+    0 1px 0 2px #ffb859;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10px, #5a251838 10px 12px),
+    linear-gradient(90deg, #ffb64d 0 calc(100% - var(--pinpoint)), #83f878 calc(100% - var(--pinpoint)));
+}
+.rvTrack i {
+  position: absolute;
+  top: 50%;
+  height: 15px;
+  width: 6px;
+  border-radius: 5px;
+  transform: translate(-50%, -50%);
+  background: white;
+  border: 1px solid #522a0c;
+  box-shadow: 0 0 5px #281413;
+}
+#game.fleet .fArena #lineRadio.lr-ready .rvTrack {
+  box-shadow:
+    0 0 0 2px #5a3109,
+    0 0 7px 2px #b2ff80;
+}
+@media (max-width: 370px), (orientation: landscape) and (max-height: 560px) {
+  #game.fleet .fArena #lineRadio[data-card='freight'] {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  #game.fleet .fArena #lineRadio[data-card='freight'] button.lr-target {
+    width: 73px;
+    min-height: 37px;
+  }
+  #game.fleet .fArena #lineRadio[data-card='freight'] .lr-copy {
+    width: 127px;
+    gap: 2px;
+  }
+  .rvTrack {
+    height: 6px;
+    margin: 3px 3px;
+  }
+  .rvTrack i {
+    height: 12px;
+  }
+}
+#game.fleet #fModal[data-kind='rrTown'] .fToast,
+#game.fleet #fModal[data-kind='rrReport'] .fToast {
+  top: clamp(50px, 17%, 136px);
+  bottom: auto;
+  position: absolute;
+  pointer-events: none;
+}

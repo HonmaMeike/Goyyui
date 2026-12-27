@@ -1,3 +1,4 @@
+import { guardTrain, guardStatus, radioBusy, freightBonus, warning, pinpoint } from './freightRun.js'
 import { realms } from './meridian.js'
 import { inRange, support, targetCourier } from './voyage.js'
 import { offeredDepth, premium } from './cataclysm/abyss.js'
@@ -19,6 +20,7 @@ const boon = ['到站多回收 12% 铆币', '已接通随车护盾', '每 6 秒�
 // pointerdown and pointerup on a slow WebView may land on different nodes.
 function paint(el, kind, build) {
   if (el.dataset.card === kind) return
+  el.classList.remove('lr-ready')
   el.dataset.card = kind
   el.innerHTML = build()
   el.hidden = !kind
@@ -127,12 +129,75 @@ export function updateRadio(f) {
         '<i class="lr-deadline"></i>',
     )
     el.querySelector('.lr-deadline').style.transform = 'scaleX(' + Math.max(0, 1 - b.time / 6.5) + ')'
-  } else if (b.enemies.some((e) => e.special === 'titan' && e.mark)) {
+  } else if (convoyRadio(el, b)) return
+  else if (b.enemies.some((e) => e.special === 'titan' && e.mark)) {
     paint(el, 'strike', () => icon('shot', 25) + label('铁脊巨兽 · 蓄力', '发射主炮，打断重击并击穿装甲'))
   } else if (!f.showDuty && b.time < 2.85 && r.chapter === 0 && !r.started && f.s.network.legs === 0) {
     paint(el, 'first', () => icon('train', 23) + label('列车长已就位', '炮塔自动开火 · 点敌人集火'))
   } else if (!f.showDuty && voyageRadio(el, b)) return
   else paint(el, '', () => '')
+}
+function convoyRadio(el, b) {
+  const status = guardStatus(b)
+  if (!status || radioBusy(b)) return false
+  const f = b.freighter
+  const done = f.index >= 3
+  if (done) {
+    paint(
+      el,
+      'secured-' + f.crates + '-' + f.perfect,
+      () =>
+        icon('chest', 25) +
+        label(
+          '工务车脱险 · ' + f.crates + '/3 箱',
+          f.crates
+            ? '精准 ' + f.perfect + ' 次 · 到站铆币 +' + freightBonus(f) + '%'
+            : '按原计划到站，常规奖励保留',
+        ),
+    )
+    return true
+  }
+  paint(
+    el,
+    'freight',
+    () =>
+      icon('shield', 27) +
+      `<span class="lr-copy"><strong></strong><small></small>
+      <i aria-hidden="true" class="rvTrack" style="--pinpoint:${(100 * pinpoint) / warning}%"><i></i></i>
+    </span>` +
+      button('guard', '开盾 F', 'lr-target'),
+  )
+  const set = (sel, value) => {
+    const elem = el.querySelector(sel)
+    if (elem.textContent !== value) elem.textContent = value
+  }
+  set('strong', '护送工务车 · ' + f.crates + '/3 箱')
+  const next = '第 ' + (f.index + 1) + ' 击 · '
+  set(
+    'small',
+    f.guarded
+      ? f.aim
+        ? '精准拦截 · 额外 +5%'
+        : '本次有盾保护'
+      : status.open
+        ? next + (status.precise ? '精准窗口' : '等指针进绿区')
+        : status.automatic
+          ? '列车长掩护 · 可接管'
+          : '弹袭将至，准备开盾',
+  )
+  const buttonEl = el.querySelector('button')
+  buttonEl.disabled = !status.open
+  set('button', f.guarded ? '防护中' : status.precise ? '精准开盾' : status.open ? '开盾 F' : '准备')
+  const phase = f.guarded ? 'safe' : status.precise ? 'perfect' : status.open ? 'incoming' : 'approach'
+  if (buttonEl.dataset.phase !== phase) {
+    buttonEl.dataset.phase = phase
+    buttonEl.setAttribute('aria-keyshortcuts', 'F')
+    buttonEl.setAttribute('aria-label', next + buttonEl.textContent)
+  }
+  el.classList.toggle('lr-ready', status.precise || f.aim)
+  const pointer = el.querySelector('.rvTrack i')
+  pointer.style.left = 100 - 100 * Math.min(1, Math.max(0, status.left) / warning) + '%'
+  return true
 }
 function voyageRadio(el, b) {
   const v = b.voyage
@@ -216,6 +281,7 @@ export function rideCommand(f, id) {
     s.line.standby = !s.line.standby
     f.toast(s.line.standby ? '本程结束后回车站' : '列车将连续行驶')
   } else if (f.paused || !b.ride || b.result) return
+  else if (id === 'guard') return guardTrain(b)
   else if (id === 'tow') return grip(b)
   else if (id === 'seek') return targetCourier(b)
   else if (id === 'charge' || id === 'cover') {

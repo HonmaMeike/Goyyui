@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:revival": "node tests/revival-play.mjs && node tests/revival-play.mjs --touch && node tests/freight-play.mjs && node tests/freight-play.mjs --touch && node tests/skybridges.mjs && node tests/skybridges.mjs --touch && node tests/track-table-play.mjs && node tests/track-table-play.mjs --touch",
     "test:meridian": "node tests/meridian-play.mjs && node tests/meridian-play.mjs --touch && node tests/atlas-play.mjs && node tests/atlas-play.mjs --touch && node tests/voyage-play.mjs && node tests/voyage-play.mjs --touch && node tests/landmark-play.mjs",
-    "test:transfer": "node tests/home-backup.mjs --meridian && node tests/home-backup.mjs --meridian --touch",
+    "test:transfer": "node tests/home-backup.mjs --revival && node tests/home-backup.mjs --revival --touch && node tests/home-backup.mjs --meridian && node tests/home-backup.mjs --meridian --touch",
     "test:postal": "node tests/postal-play.mjs && node tests/postal-play.mjs --touch",
     "test:boarding": "node tests/arrival-sound.mjs && node tests/arrival-play.mjs && node tests/arrival-play.mjs --touch && node tests/crew-plan-play.mjs && node tests/crew-plan-play.mjs --touch",
     "test:colours": "node tests/livery-play.mjs && node tests/livery-play.mjs --touch && node tests/battle-colour.mjs && node tests/battle-colour.mjs --touch && node tests/cockpit-colour.mjs && node tests/cockpit-colour.mjs --touch && node tests/legacy-colour.mjs && node tests/legacy-colour.mjs --touch && node tests/carriage-colour.mjs && node tests/carriage-colour.mjs --touch",
@@ -14,8 +15,9 @@
     "test:guide": "npm run guide:giants && node tests/giant-guide.mjs && node tests/giant-guide.mjs --touch && node tests/giant-guide.mjs --still --touch",
     "pack:web": "npm run build && node scripts/pack-web.mjs",
     "apk": "npm run build && node scripts/android.mjs",
+    "apk:parallel": "npm run build && node scripts/android.mjs --parallel-preview",
     "apk:release": "npm run build && node scripts/android.mjs --release",
-    "test": "npm run build && npm run test:unit && npm run test:console && npm run test:meridian && npm run test:postal && npm run test:boarding && npm run test:colours && npm run test:loadout && npm run test:upgrade && npm run test:tempest && npm run test:tempest:touch && npm run test:tempest:abyss && npm run test:tempest:patrol && npm run test:tempest:gallery && npm run test:tempest:trial && npm run test:endless && npm run test:endless:touch && npm run test:station && npm run test:arena && npm run test:music && npm run test:inspection && npm run test:home && npm run test:home:touch && npm run test:network && npm run test:network:touch && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "test": "npm run build && npm run test:unit && npm run test:console && npm run test:revival && npm run test:meridian && npm run test:postal && npm run test:boarding && npm run test:colours && npm run test:loadout && npm run test:upgrade && npm run test:tempest && npm run test:tempest:touch && npm run test:tempest:abyss && npm run test:tempest:patrol && npm run test:tempest:gallery && npm run test:tempest:trial && npm run test:endless && npm run test:endless:touch && npm run test:station && npm run test:arena && npm run test:music && npm run test:inspection && npm run test:home && npm run test:home:touch && npm run test:network && npm run test:network:touch && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
@@ -34,7 +36,7 @@
     "test:lantern": "node tests/lantern-play.mjs && node tests/lantern-play.mjs --touch",
     "test:lantern:battle": "node tests/lantern-battle.mjs && node tests/lantern-battle.mjs --touch",
     "test:loadout": "node tests/loadout-play.mjs && node tests/loadout-play.mjs --touch",
-    "test:unit": "node --test tests/crew-plan.mjs tests/meridian.mjs tests/reset.mjs tests/loadout.mjs tests/storm-effects.mjs tests/tempest.mjs tests/upgrade.mjs tests/endless.mjs tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs tests/network.mjs tests/home.mjs tests/arena.mjs tests/foundry.mjs",
+    "test:unit": "node --test tests/rail-works.mjs tests/express-rails.mjs tests/track-table.mjs tests/crew-plan.mjs tests/meridian.mjs tests/reset.mjs tests/loadout.mjs tests/storm-effects.mjs tests/tempest.mjs tests/upgrade.mjs tests/endless.mjs tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs tests/network.mjs tests/home.mjs tests/arena.mjs tests/foundry.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
@@ -128,8 +130,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "1.4.0",
-  "description": "末日列车 · 无尽铁道 · Android 与离线网页版",
+  "version": "1.5.0",
+  "description": "末日列车 · 铁道复兴 · Android 与离线网页版",
   "engines": {
     "node": ">=20.10"
   }

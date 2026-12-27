@@ -1,6 +1,7 @@
+import { departureAid, supportLabel } from './railWorks.js'
 import { realms } from './meridian.js'
 import { worldPanel, journalHead, tripDistance } from './meridianUI.js'
-import { atlasView } from './railAtlas.js'
+import { atlasView, expressSign } from './railAtlas.js'
 import { railDistance } from './voyage.js'
 import { stormLoot } from './cataclysm/hud.js'
 import { nextCaption, suggestion } from './line.js'
@@ -9,6 +10,10 @@ import { icon } from './icons.js'
 import {
   stations,
   tracks,
+  allTracks,
+  expressNames,
+  isExpress,
+  traversed,
   hasBit,
   siding,
   stampsFor,
@@ -52,16 +57,17 @@ function mapSheet(f, m) {
     end = path.at(-1),
     seen = explored(n.lines)
   const hour = clockAt(s.wins)
-  const tracksUI = tracks
+  const tracksUI = allTracks
     .map(([a, b, curve], i) => {
       if (stations[a].realm !== m.realm || stations[b].realm !== m.realm) return ''
       const u = stations[a],
         v = stations[b],
         lit = edge(path, a, b),
-        built = hasBit(n.lines, i)
+        built = traversed(n, i),
+        type = isExpress(i) ? 'expressRail' : siding(i) ? 'side' : ''
       const d = `M${u.x} ${u.y}${curve} ${v.x} ${v.y}`
-      if (!accessible(n.lines, i)) return `<path class="nwGap" d="${d}"/>`
-      return `<g class="nwEdge ${lit ? 'lit' : built ? 'built' : ''} ${siding(i) ? 'side' : ''}"><path d="${d}"/><path d="${d}"/><path d="${d}"/>${lit ? `<path d="${d}" class="nwSweep ${path.indexOf(a) > path.indexOf(b) ? 'nwReverse' : ''}"/>` : ''}</g>`
+      if (!accessible(n.lines, i, n.bridges)) return `<path class="nwGap ${type}" d="${d}"/>`
+      return `<g class="nwEdge ${lit ? 'lit' : built ? 'built' : ''} ${type}"><path d="${d}"/><path d="${d}"/><path d="${d}"/>${lit ? `<path d="${d}" class="nwSweep ${path.indexOf(a) > path.indexOf(b) ? 'nwReverse' : ''}"/>` : ''}</g>`
     })
     .join('')
   const pins = stations
@@ -84,7 +90,7 @@ function mapSheet(f, m) {
     .join('')
   return `<section class="nwAtlas" data-land="${realms[m.realm].key}">
      <div class="nwPaper ${night(hour) ? 'dusk' : ''}">
-       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${tracksUI}</svg>${pins}
+       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${tracksUI}</svg>${expressSign(n, m.realm)}${pins}
        <div class="nwTime">${stampText(hour)}</div>
        <div class="nwCount">${icon('flag', 14)} ${countBits(stampsFor(n.lines, m.realm))} / 8</div>
        <div class="nwLegend">${icon('train', 15)}<span>${stations[here].name} · </span>${m.edit ? '点相邻车站' : n.plan ? '行驶中' : '点选终点'}</div>
@@ -97,7 +103,7 @@ const segments = (s, m) =>
     .slice(1)
     .map((to, i) => {
       const leg = forecastLeg(s.network, m.path[i], to, m.risk, i)
-      return `<button data-f="netSwitch" data-id="${i + 1}" aria-pressed="${m.step === i + 1}">${icon(weatherTypes[leg.sky][2], 16)}${i + 1} · ${stations[to].short}</button>`
+      return `<button data-f="netSwitch" data-id="${i + 1}" aria-pressed="${m.step === i + 1}">${icon(weatherTypes[leg.sky][2], 16)}${i + 1} · ${isExpress(leg.line) ? '专线 ' : ''}${stations[to].short}</button>`
     })
     .join(arrow)}</div>`
 function strip(opts, key, val) {
@@ -110,10 +116,11 @@ function timetable(f, m) {
   const to = m.path.at(-1),
     here = n.at,
     route = m.path.length > 1,
-    offers = pathsBetween(n.lines, here, to),
+    offers = pathsBetween(n.lines, here, to, n.bridges),
     alt = offers.findIndex((a) => String(a) === String(m.path))
   const place = stations[to]
   const e = route ? estimate(s, m) : null
+  const aid = departureAid(s, e?.leg)
   const dest = e && stations[e.leg.to],
     sky = e && weatherTypes[e.leg.sky]
   const hazard =
@@ -142,11 +149,13 @@ function timetable(f, m) {
      <div class="mdMileage"><span>${m.path.length - 1} 段 · ${tripDistance(n, m.path)} km</span><span>第 ${m.step} 段 · ${railDistance(e.leg)} km · ${railDistance(e.leg) / 6} 波</span></div>
      <article class="nwForecast" style="--ink:${dest.ink}">
        <div><b>${icon(sky[2], 19)}${dest.name} · ${sky[0]}</b><span>${stampText(clockAt(s.wins + m.step - 1))}</span></div>
-       <p>${sky[1]}</p>
+       <p>${isExpress(e.leg.line) ? `<strong>${expressNames[e.leg.line - tracks.length]}专线</strong> · ` : ''}${sky[1]}</p>
        <p class="nwBoon">${icon(dest.icon, 15)} ${dest.boon}</p>
+       ${aid ? `<p class="nwBoon">${icon('lamp', 15)} ${realms[aid.realm].name} · ${supportLabel(aid.realm, aid.level)}</p>` : ''}
+       ${isExpress(e.leg.line) ? `<p class="rvForecast">${icon('shield', 16)} 护送工务车 · 25 秒后开盾，铆币最高 +45%</p>` : ''}
        <div class="nwRisk"><span>难度 ${e.stage} · ${e.boss || step}</span><b class="${e.won && e.readout >= 30 ? '' : 'warn'}">${e.won ? '预计余血 ' + e.readout + '%' : '有战败风险'}</b></div>
      </article>`
-        : `<p class="nwHint">点选一座与始发站连通的车站。灰线需要先到访两端，点「完成」可切回自动寻路。</p>`
+        : `<p class="nwHint">点选一座与始发站连通的车站。联络线需到访两端，专线还要先修复。点「完成」切回自动寻路。</p>`
     }
    ${
      active
@@ -227,12 +236,13 @@ function journal(s, m) {
    ${journalHead(s, m)}
    <div class="nwMetrics">${[
      ['抵达车站', visited(s) + '/' + stations.length],
-     ['走过线路', countBits(n.lines) + '/' + tracks.length],
-     ['高风险线路', countBits(n.danger) + '/' + tracks.length],
+     ['常规线路', countBits(n.lines) + '/' + tracks.length],
+     ['常规高风险', countBits(n.danger) + '/' + tracks.length],
      ['行驶区间', compact(n.legs)],
    ]
      .map(([label, value]) => `<span>${label}<b>${value}</b></span>`)
      .join('')}</div>
+   <p class="nwHint">专线修复 ${countBits(n.bridges)}/5 · 通行 ${countBits(n.express)}/5 · 高风险 ${countBits(n.redExpress)}/5</p>
    <h3>沿途见闻 <small>${countBits(n.signals)} / 8</small></h3>
    <div class="nwStamps">${signals.map((ev, i) => `<div class="${n.signals & (1 << i) ? '' : 'unseen'}">${illustration(i)}<b>${n.signals & (1 << i) ? ev.name : ev.kind}</b></div>`).join('')}</div>
    <p class="nwHint">牵引救援 ${n.saved} · 反击成功 ${n.victories} · 击落日轮 ${n.guards}</p>
@@ -242,7 +252,7 @@ function journal(s, m) {
        .map((row, i) => {
          const leg = entryAt(n, i)
          return `<div class="nwRecord">${tablet(row.to, 19)}<div><b>${stations[row.from].short} → ${stations[row.to].short} · ${signals[leg.event].name}</b>
-      <p>${row.crew ? '托管 · ' : ''}${signalTitle(leg)} · ${lootText(roadLoot(leg))}</p></div><small>${row.first ? '首达' : row.risk ? '高风险' : weatherTypes[leg.sky][0]}</small></div>`
+      <p>${isExpress(leg.line) ? expressNames[leg.line - tracks.length] + ' · ' : ''}${row.crew ? '托管 · ' : ''}${signalTitle(leg)} · ${lootText(roadLoot(leg))}</p></div><small>${row.first ? '首达' : row.risk ? '高风险' : weatherTypes[leg.sky][0]}</small></div>`
        })
        .join('') || '<p class="nwHint">从中央车站出发，第一封站台来信已经寄到。</p>'
    }
@@ -254,7 +264,7 @@ function manual() {
     [
       'route',
       '选路与联络线',
-      '每段行程结算一次。点地图换终点，点「换线」浏览备选，或用「自选经停」逐站连接。灰色联络线在到访两端后开放。',
+      '每段行程结算一次。点地图换终点，点「换线」浏览备选，或用「自选经停」逐站连接。灰色联络线在到访两端后开放。带锁的专线还需在「铁道复兴」修复，通车后可直达另一端。',
     ],
     [
       'train',
@@ -377,7 +387,9 @@ export function arrivalRibbon(b) {
   const read = row.first
     ? `<button class="mdRead" data-f="netBook" data-id="${row.to}">${icon('journal', 16)}读信</button>`
     : ''
-  const bonus = arrival.mail ? ' · 夺邮 +25%' : ''
+  const bonus =
+    (arrival.mail ? ' · 夺邮 +25%' : '') +
+    (arrival.escort?.extra ? ' · 护航 +' + arrival.escort.extra + '%' : '')
   const story = arrival.story
   if (story) {
     const crew = specialists.find((_, i) => story.collected & (1 << i))

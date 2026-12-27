@@ -1,6 +1,17 @@
 import { earn, plus } from './fleetState.js'
+import { freightBonus } from './freightRun.js'
 import { receiveSupplies } from './fleetSupply.js'
-import { stations, hasBit, currentLeg, explored, moveTrain, journalSize, signalTime } from './railNetwork.js'
+import {
+  stations,
+  hasBit,
+  traversed,
+  isExpress,
+  currentLeg,
+  explored,
+  moveTrain,
+  journalSize,
+  signalTime,
+} from './railNetwork.js'
 
 // Index zero is always a free, non-interactive response. The dispatcher
 // never buys a supply pack or initiates a duel on the player's behalf.
@@ -256,15 +267,17 @@ export function roadLoot({ event, pick, first, opened, bonus }) {
   }
   return loot
 }
-export function settleLeg(s, leg, stage, coins, mail = false) {
+export function settleLeg(s, leg, stage, coins, mail = false, freight = null) {
   if (!leg || leg.pick < 0 || !match(s, leg)) return null
   const n = s.network
   const { from, to, risk, crew, pick, event, line } = leg
   const first = !hasBit(explored(n.lines), to),
-    opened = !hasBit(n.lines, line)
+    opened = !traversed(n, line)
+  const escort = isExpress(line) ? freight : null
+  const extra = freightBonus(escort)
   const bonus = Math.min(
     Number.MAX_SAFE_INTEGER,
-    Math.max(1, Math.floor(coins * ((risk ? 1.05 : 0.68) + (mail ? 0.25 : 0)))),
+    Math.max(1, Math.floor(coins * ((risk ? 1.05 : 0.68) + (mail ? 0.25 : 0) + extra / 100))),
   )
   const row = { from, to, risk, crew, pick, stage, first, opened, bonus }
   const loot = roadLoot({ ...row, event })
@@ -276,5 +289,12 @@ export function settleLeg(s, leg, stage, coins, mail = false) {
   if (event === 0 && pick === 1) n.saved = plus(n.saved, 1)
   if (event === 6 && pick === 2) n.victories = plus(n.victories, 1)
   if (event === 7 && pick === 1) n.guards = plus(n.guards, 1)
-  return { leg, row, loot, mail, terminus: !n.plan }
+  return {
+    leg,
+    row,
+    loot,
+    mail,
+    terminus: !n.plan,
+    ...(escort ? { escort: { crates: escort.crates, perfect: escort.perfect, extra } } : {}),
+  }
 }

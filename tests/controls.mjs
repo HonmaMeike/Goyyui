@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { gunIds } from '../src/fleetCatalog.js'
 import { play } from './play.mjs'
+import { newFleet } from '../src/fleetState.js'
+import { FleetSlot } from '../src/fleetSave.js'
+import { earnCopies } from './gear-fixture.mjs'
 
 const { browser, p, dir, errors, key, select, ui, act, state, wait, touch } = await play()
 const cmd = (f, id) => select(`[data-f="${f}"]` + (id === undefined ? '' : `[data-id="${id}"]`))
@@ -123,6 +126,19 @@ async function stationBounds() {
   }
 }
 try {
+  // Spend earned vouchers through the equipment pools so both upgrades are
+  // deterministic, even if the extra draw below produces a different gun.
+  const setup = newFleet()
+  earnCopies(setup, 'car', 'guard', 2)
+  earnCopies(setup, 'gun', 'burst', 2)
+  const slot = new FleetSlot(null)
+  assert(slot.persist(setup))
+  await p.addInitScript(
+    ({ key, raw }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, raw)
+    },
+    { key: slot.key, raw: slot.serialize() },
+  )
   await p.goto('http://127.0.0.1/?inspect')
   await ui('fleet')
   await cmd('pause')
@@ -131,31 +147,51 @@ try {
   await turn()
   await shot('orbit')
   assert.equal((await state()).focus, -1)
+  if (touch) {
+    // Sliding off the control after a pinch must not reset the camera.
+    const recenter = await p.locator('[data-ui="recenter"]:visible').boundingBox()
+    const x = recenter.x + recenter.width / 2
+    const y = recenter.y + recenter.height / 2
+    const pose = (await state()).camera
+    await gesture('Start', [[x, y]])
+    await gesture('Move', [[x - 54, y]])
+    await gesture('End')
+    assert.deepEqual((await state()).camera, pose)
+  }
   await ui('recenter')
   assert.deepEqual((await state()).camera, neutral)
   await tools()
 
   await cmd('tab', 'garage')
-  await cmd('expand', 2)
+  await cmd('car', 'engine')
+  await cmd('upgrade', 1)
+  await cmd('upgrade', 1)
+  assert.equal(await p.locator('.fGarage [data-f=gun]').count(), 0)
+  await cmd('refit')
+  await cmd('specialize', 2)
+  await cmd('car', 'guard')
+  for (let i = 0; i < 2; i++) await select('[data-f="gearRise"][data-id="guard"][data-n="1"]')
   const expanded = (await state()).profile
   assert.equal(expanded.coins, initial.profile.coins - 274)
-  assert.equal(expanded.cars[0].mounts[1].gun, null)
+  // The first equipment draw also awarded an unarmed forge.
+  assert.deepEqual(expanded.cars.map((c) => c.id), ['engine', 'guard', 'cargo', 'forge'])
+  assert.deepEqual(expanded.cars.map((c) => c.mounts.length), [0, 2, 0, 0])
+  assert.equal(expanded.cars[1].mounts[1].gun, null)
   await cmd('quickFit')
   const filled = (await state()).profile
-  assert(filled.cars[0].mounts[1].gun)
-  assert.notEqual(filled.cars[0].mounts[1].op, null)
-  assert.deepEqual(filled.cars[0].mounts[0], expanded.cars[0].mounts[0])
+  assert(filled.cars[1].mounts[1].gun)
+  assert.notEqual(filled.cars[1].mounts[1].op, null)
+  assert.deepEqual(filled.cars[1].mounts[0], expanded.cars[1].mounts[0])
   await cmd('undoFit')
   assert.deepEqual((await state()).profile.cars, expanded.cars)
   await cmd('quickFit')
-  await cmd('refit')
-  await cmd('specialize', 2)
   await cmd('gun', 0)
   await cmd('gearGo', 'burst')
-  await cmd('gearPull', 10)
+  await cmd('gearPull', 1)
   await cmd('close')
   await cmd('gearTab', 'crew')
   await cmd('tab', 'garage')
+  await cmd('car', 'guard')
   await cmd('gun', 0)
   await cmd('gearRise', 'burst')
   await cmd('gearRise', 'burst')
@@ -204,9 +240,9 @@ try {
   await wait('s.phase==="stop"')
   const stop = await state()
   assert.equal(stop.phase, 'stop')
-  assert.equal(stop.train.mounts.length, 4)
-  assert.equal(stop.train.mounts[1].gun, filled.cars[0].mounts[1].gun)
-  assert.equal(stop.train.mounts[1].person, filled.cars[0].mounts[1].op)
+  assert.equal(stop.train.mounts.length, 2)
+  assert.equal(stop.train.mounts[1].gun, filled.cars[1].mounts[1].gun)
+  assert.equal(stop.train.mounts[1].person, filled.cars[1].mounts[1].op)
   await turn()
   assert.equal((await state()).loot, stop.loot)
   await ui('recenter')

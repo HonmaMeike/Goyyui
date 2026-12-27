@@ -3,6 +3,12 @@ import { weapons, sockets, carIds } from '../src/fleetCatalog.js'
 // A pre-1.3.1 profile for simulations that start on an older format.
 export function legacyOf(original) {
   const s = structuredClone(original)
+  delete s.works
+  if (s.network) {
+    delete s.network.bridges
+    delete s.network.express
+    delete s.network.redExpress
+  }
   delete s.reserve
   delete s.vouchers
   for (const id of carIds.slice(15)) {
@@ -14,6 +20,9 @@ export function legacyOf(original) {
     while (c.mounts.length < sockets(c.lv)) c.mounts.push({ gun: null, op: null, aim: 'close' })
   return s
 }
+export function relayed(old) {
+  return { ...old, format:14, works: newFleet(1).works, network:{...networkDefaults(old.lastAt), ...old.network} }
+}
 import { networkDefaults } from '../src/railNetwork.js'
 import { newFleet } from '../src/fleetState.js'
 
@@ -22,13 +31,14 @@ import { newFleet } from '../src/fleetState.js'
 export function expanded(old) {
   const { line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 13
+  next.format = 14
   next.tempest = tempest
   next.line = { ...line, origin: old.network?.legs || 0 }
   next.arena ??= arena
   next.home ??= home
   next.hunt ??= hunt
-  next.network ??= networkDefaults(old.lastAt)
+  next.network = { ...networkDefaults(old.lastAt), ...next.network }
+  next.works = newFleet(1).works
   next.lab = Object.assign(Object.fromEntries(Object.keys(lab).map((id) => [id, 0])), old.lab)
   if (old.engineering) {
     for (const k of ['mods', 'refits']) next.engineering[k] = { ...engineering[k], ...old.engineering[k] }

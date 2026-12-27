@@ -4,7 +4,11 @@ const sizes = [
   [390, 844],
   [320, 568],
   [360, 640],
+  [320, 440],
+  [360, 460],
   [380, 460],
+  [390, 474],
+  [540, 380],
   [460, 320],
   [568, 320],
   [667, 375],
@@ -60,7 +64,9 @@ async function check(where, selectors) {
         for (const [i, n] of buttons.entries()) {
           const a = n.getBoundingClientRect()
           const r = root.getBoundingClientRect()
-          if (a.width < 30 || a.height < 28) faults.push([label(n), 'tiny', a.width, a.height])
+          const shortAtlas = where === 'chart' && innerWidth <= 540 && innerHeight <= 474
+          const min = shortAtlas && n.matches('.fDialogTop .nwTool') ? 36 : 30
+          if (a.width < min || a.height < 28) faults.push([label(n), 'tiny', a.width, a.height])
           if (a.x < r.x - 1 || a.right > r.right + 1) faults.push([label(n), 'outside panel'])
           // On very small screens the radio and book are scrolling pages.
           if (a.top >= r.top && a.bottom <= r.bottom) {

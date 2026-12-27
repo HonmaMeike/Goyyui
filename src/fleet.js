@@ -15,6 +15,9 @@ import { updateSupport, castFlash } from './supportUI.js'
 import { callSupport } from './crewSupport.js'
 import { crewPlanCommand } from './crewPlanUI.js'
 import { lineCommand, railMap } from './fleetNetwork.js'
+import { guardStatus } from './freightRun.js'
+import { revivalAction, refreshYards } from './revivalUI.js'
+import { tableCommand, tableKey } from './trackTableUI.js'
 import { networkPin } from './networkUI.js'
 import { stations, weatherTypes, clockAt } from './railNetwork.js'
 import { weatherAt, signalTitle } from './roadEvents.js'
@@ -245,7 +248,13 @@ export class Fleet {
       (!!this.battle.ride && (this.page !== 'fight' || !!this.modal)) ||
       this.battle.waiting ||
       (this.battle.leg && !this.battle.leg.crew && (this.page !== 'fight' || !!this.modal)) ||
-      this.stack.some((m) => m.kind === 'dmEdit' || m.kind.startsWith('net') || m.kind.startsWith('cm')) ||
+      this.stack.some(
+        (m) =>
+          m.kind === 'dmEdit' ||
+          m.kind.startsWith('net') ||
+          m.kind.startsWith('rr') ||
+          m.kind.startsWith('cm'),
+      ) ||
       this.stack.some((m) =>
         [
           'settings',
@@ -628,7 +637,8 @@ export class Fleet {
     const { s, battle: b, host, modal: m } = this
     accrue(s, Date.now(), b.kit.perMin)
     audio.unlock()
-    if (!['aimEnemy', 'skill', 'sound', 'taskTap'].includes(f)) audio.fx('tap')
+    if (f === 'tieTurn' || f === 'tieUndo') audio.fx('switchRail')
+    else if (!['aimEnemy', 'skill', 'sound', 'taskTap', 'rrLight', 'rrBuild'].includes(f)) audio.fx('tap')
     if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
     if (f === 'rapid') return quickCommand(this, button)
     if (f === 'giant' && !this.paused && this.page === 'fight') {
@@ -645,6 +655,8 @@ export class Fleet {
       callSupport(battle)
       return this.refresh()
     }
+    if (f.startsWith('tie')) return tableCommand(this, f, id, button)
+    if (f.startsWith('rr')) return revivalAction(this, f, id, button)
     if (f.startsWith('net')) return lineCommand(this, f, id)
     if (f.startsWith('ht')) return huntCommand(this, button, e)
     if (f.startsWith('deck')) return deckCommand(this, button)
@@ -1201,7 +1213,7 @@ export class Fleet {
   }
   keyboard(e, code) {
     if (this.reel) return
-    if (e.repeat && ['Space', 'Enter'].includes(code)) {
+    if (e.repeat && ['Space', 'Enter', 'KeyF'].includes(code)) {
       e.preventDefault()
       return
     }
@@ -1215,6 +1227,7 @@ export class Fleet {
     }
     if (journalKey(this, e, code) || storyKeys(this, e, code)) return
     if (this.modal) {
+      if (this.modal.kind === 'rrTable') return tableKey(this, e, code)
       if (this.modal.kind === 'person' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
         e.preventDefault()
         this.box.querySelector(code === 'ArrowLeft' ? '[data-f="prev"]' : '[data-f="next"]').click()
@@ -1234,7 +1247,8 @@ export class Fleet {
     }
     if (/^Digit[1-6]$/.test(code)) return this.go(navItems[Number(code.at(-1)) - 1][0])
     if (this.page === 'fight') {
-      if (code === 'KeyF') return rideCommand(this, 'tow')
+      if (code === 'KeyF')
+        return rideCommand(this, guardStatus(this.battle)?.open && !this.battle.ride?.call ? 'guard' : 'tow')
       if (code === 'KeyC') return this.toggleDuty()
       if (code === 'KeyG' && !this.paused) {
         if (!callSupport(this.battle) && this.s.home.lead !== null && !this.battle.usedSupport)
@@ -1264,6 +1278,8 @@ export class Fleet {
   }
   event(key, data) {
     this.world.event(key, data)
+    if (key === 'guardTrain') audio.fx('raiseGuard')
+    if (key === 'convoyHit') audio.fx(data ? 'deflect' : 'impact')
     if (this.page === 'fight' && this.s.tempest.fx.cinema && !this.world.still && !this.s.pilot.eco) {
       if (key === 'kill' && data.giant !== undefined && this.battle.siege?.final) this.hitStop = 0.48
       if (key === 'overload' && !data.index) this.hitStop = 0.18
@@ -1346,6 +1362,7 @@ export class Fleet {
     return b.lastTalent && b.time - b.lastTalent.at < 1.6 && !b.result ? b.lastTalent : null
   }
   refresh() {
+    if (this.modal?.kind === 'rrTown' || this.modal?.kind === 'rrReport') refreshYards(this)
     if (this.hunt) return instruments(this.hunt)
     if (this.modal?.kind === 'supply' && this.modal.refreshAt <= Date.now()) {
       delete this.modal.refreshAt
@@ -1614,6 +1631,8 @@ export class Fleet {
       paused: this.paused,
       profile: this.s,
       ride: rideSummary(b),
+      freightRun: b.freighter && { ...b.freighter, ...guardStatus(b) },
+      aid: b.aid,
       siege: siegeInfo(b),
       drive: driveInfo(b),
       beast: this.world.giant?.projected.map(({ x, y }) => ({ x, y })) || [],

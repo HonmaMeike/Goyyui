@@ -53,6 +53,7 @@ export function worldPanel(s, m) {
   return `<section class="mdWorld" style="--tone:${r.color}">
  <div class="mdWorldMap mdImage">
  ${compass}
+ <button class="rvWorld" data-f="rrOpen" data-id="${selected}" aria-label="铁道复兴 · ${r.name}">${icon('lamp', 18)} 铁道复兴</button>
  <button class="mdOpenAll" data-f="netAtlas">${icon('chart', 16)} 全线图</button>
  ${realms
    .map(
@@ -65,7 +66,7 @@ export function worldPanel(s, m) {
  </button>`,
    )
    .join('')}
- <div class="mdStatus">${icon('flag', 15)} ${visited(s)}/40 站 <span></span> ${icon('route', 16)} ${countBits(net.lines)}/${tracks.length} 线</div></div>
+ <div class="mdStatus">${icon('flag', 15)} ${visited(s)}/40 站 <span></span> ${icon('route', 16)} ${countBits(net.lines)}/${tracks.length} 线${net.bridges ? ' · 专线 ' + countBits(net.bridges) + '/5' : ''}</div></div>
  <aside class="mdWorldCopy"><div class="mdCopyScroll fScroll">
  <div class="postArt mdPortrait" data-land="${r.key}"><span>${r.faction} · ${r.host}</span>
  <h2>${r.name}</h2></div>

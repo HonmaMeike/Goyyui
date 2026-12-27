@@ -70,7 +70,10 @@ try {
   assert.equal(locked.contest.bot === null, touch)
   assert.equal(locked.standing.pending.mode, touch ? 'boss' : 'fair')
   assert.deepEqual(locked.standing.pending.convoy, before.plan)
-  assert.equal(locked.contest.us.mounted.length, 3)
+  // A fresh train has one combat car. Neither the engine's main gun nor
+  // the unarmed cargo car may contribute a turret to PvP or a boss fight.
+  assert.deepEqual(locked.plan.cars.map((c) => c.mounts.length), [0, 1, 0])
+  assert.deepEqual(locked.contest.us.mounted, ['guard-0'])
   assert.equal(locked.standing.serial, 1)
   await ar('engage')
   await fight('s.contest.time>.2')

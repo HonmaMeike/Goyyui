@@ -1,4 +1,4 @@
-import { tracks } from './railNetwork.js'
+import { allTracks } from './railNetwork.js'
 // All coordinates are percentages of the painted 1600 × 960 plate. The
 // printable atlas and the interactive one use the same locations and curves.
 export const points = [
@@ -44,7 +44,7 @@ export const points = [
   [73, 85],
 ]
 export function railPath(index) {
-  const [a, b] = tracks[index]
+  const [a, b] = allTracks[index]
   const [x, y] = points[a],
     [u, v] = points[b]
   const bends = {
@@ -64,6 +64,11 @@ export function railPath(index) {
     49: -2,
     50: 10,
     51: 2,
+    52: 8,
+    53: -5,
+    54: 18,
+    55: 1,
+    56: 5,
   }
   const bend = bends[index] ?? (index % 2 === 0 ? 2.8 : -2.8)
   const angle = Math.atan2((v - y) * 9.6, (u - x) * 16)

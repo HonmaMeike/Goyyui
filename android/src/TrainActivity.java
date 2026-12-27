@@ -113,7 +113,7 @@ public final class TrainActivity extends Activity {
         caption.setTypeface(Typeface.DEFAULT_BOLD);
         caption.setTextSize(18);
         caption.setLineSpacing(0, 1.5f);
-        caption.setText("末日列车 · 五境回响\n正在进入车站…");
+        caption.setText("末日列车 · 铁道复兴\n正在进入车站…");
         panel.addView(caption, new FrameLayout.LayoutParams(-1, -1));
         return panel;
     }

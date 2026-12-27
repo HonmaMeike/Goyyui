@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { stations, tracks, crossings, siding } from '../src/railNetwork.js'
+import { stations, tracks, crossings, siding, expressNames, expressRoutes } from '../src/railNetwork.js'
 import { realms } from '../src/meridian.js'
 import { points, railPath } from '../src/atlasLayout.js'
 
@@ -18,6 +18,8 @@ const { version } = JSON.parse(await readFile(resolve(project, 'package.json'), 
 const navy = '#0b1d2f',
   gold = '#ffd68c',
   bronze = '#c69356',
+  rose = '#ffb2ac',
+  ruby = '#a51f37',
   cream = '#fff4d8'
 const text = (x, y, copy, size, fill = cream, cls = '', anchor = 'middle') =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" class="${cls}" font-size="${size}">${copy}</text>`
@@ -89,8 +91,9 @@ const seals = [
   path('M-8 8Q-16-7 0-10Q10-11 13-15Q16 12-8 8ZM-14 15 5-4M-4 5V-3M0 2H7', 'currentColor', 2),
 ]
 function address(realm, i) {
-  const { color, name, host, faction } = realm
-  const start = i * 8 + 1
+  const { color, name } = realm
+  const [a, b] = expressRoutes[i]
+  const addressOf = (id) => String(id + 1).padStart(2, '0') + ' ' + stations[id].name
   return move(
     73 + i * 309,
     988,
@@ -101,17 +104,10 @@ function address(realm, i) {
       seals[i] +
       '</g>' +
       text(45, -4, name, 23, color, 'serif', 'start') +
-      text(
-        155,
-        -5,
-        String(start).padStart(2, '0') + ' – ' + (start + 7).toString().padStart(2, '0'),
-        15,
-        color,
-        'num',
-        'start',
-      ) +
-      text(45, 22, '收信人　' + host + ' · ' + faction, 16, cream, '', 'start') +
-      (i !== 4 ? path('M251-25V24', '#766951', 1) + diamond(251, 0, 3) : ''),
+      diamond(151, -12, 3, bronze) +
+      text(165, -5, expressNames[i], 18, rose, '', 'start') +
+      text(45, 22, addressOf(a) + ' ↔ ' + addressOf(b), 15, cream, 'pair', 'start') +
+      (i !== 4 ? path('M262-25V24', '#766951', 1) + diamond(262, 0, 3) : ''),
   )
 }
 // Label bearings keep the clock tower, bridges and adjoining tracks visible.
@@ -120,26 +116,26 @@ const offsets = [
   [62, 34],
   [0, -34],
   [0, -34],
-  [55, -34],
+  [71, -25],
   [-70, 0],
   [-67, 23],
   [55, 34],
   [67, 19],
-  [32, -37],
+  [-79, -23],
   [67, 0],
   [0, 34],
   [69, 8],
-  [55, -34],
+  [18, -48],
   [80, -16],
   [0, -34],
-  [0, 34],
+  [-80, 18],
   [55, -34],
   [-67, -23],
   [0, 34],
   [-67, 0],
   [-56, 41],
   [-55, 34],
-  [0, 34],
+  [-49, 25],
   [0, -34],
   [-66, -16],
   [0, -34],
@@ -149,7 +145,7 @@ const offsets = [
   [-67, 0],
   [67, 0],
   [55, 34],
-  [55, 34],
+  [0, -40],
   [0, -34],
   [0, -34],
   [55, -34],
@@ -189,15 +185,45 @@ function link(d, side, bridge) {
     (side ? '' : path(d, navy, 1.5, 'none', '2 5'))
   )
 }
+// A continuous double red rail crosses over older tracks. Each riveted plate
+// sits off the junctions, and the footer repeats both endpoint numbers.
+function expressLink(d) {
+  return path(d, navy, 14) + path(d, '#fff4d8', 10) + path(d, '#e32e48', 8) + path(d, rose, 2)
+}
+const plates = [
+  [43.6, 37.6],
+  [22.3, 26.5],
+  [68.3, 24.8],
+  [80.6, 61.8],
+  [63.7, 84.1],
+]
+function plate(name, i) {
+  const [x, y] = plates[i]
+  return move(
+    x * 16,
+    (y * mapHeight) / 100,
+    path('M-47 -15H47L56 0L47 15H-47L-56 0Z', navy, 5, ruby) +
+      path('M-47 -15H47L56 0L47 15H-47L-56 0Z', rose, 1.6) +
+      pair(diamond(46, 0, 3, cream)) +
+      text(0, 6, name, 18, '#fffaf3', 'bridge'),
+  )
+}
 const map =
   '<g transform="scale(1 ' +
   mapHeight / 960 +
   ')">' +
   tracks.map((_, i) => link(railPath(i), siding(i), crossings.has(i))).join('') +
+  expressRoutes.map((_, i) => expressLink(railPath(tracks.length + i))).join('') +
   '</g>' +
-  stations.map(caption).join('')
+  stations.map(caption).join('') +
+  expressNames.map(plate).join('')
 const key = (x, label, side, bridge) =>
-  move(x, 1075, link('M0 0H62', side, bridge) + text(78, 6, label, 17, cream, '', 'start'))
+  move(
+    x,
+    1076,
+    (side === 'express' ? expressLink('M0 0H52') : link('M0 0H52', side, bridge)) +
+      text(66, 6, label, 17, side === 'express' ? rose : cream, '', 'start'),
+  )
 const bar = pair(
   path('M-141 0H-367M-176 6H-298', bronze, 1) +
     diamond(-152, 0, 5) +
@@ -212,15 +238,18 @@ const title =
   text(151, 61, '末日列车', 32, cream, 'serif', 'start') +
   text(153, 86, 'G O Y Y U I    /    ' + version, 14, gold, 'num', 'start') +
   move(800, 57, bar) +
-  text(800, 67, '五境回响', 49, cream, 'title') +
+  text(800, 69, '铁道复兴', 44, cream, 'title') +
   text(800, 91, '五 境 铁 道 全 线 图', 17, gold) +
-  text(1359, 70, stations.length, 42, gold, 'display') +
-  text(1400, 68, '站', 21, cream) +
-  diamond(1430, 60, 5) +
-  text(1478, 70, tracks.length, 42, gold, 'display') +
-  text(1522, 68, '线', 21, cream)
+  text(1224, 70, stations.length, 38, gold, 'display') +
+  text(1266, 68, '站', 19, cream) +
+  diamond(1296, 60, 4) +
+  text(1340, 70, tracks.length, 38, gold, 'display') +
+  text(1393, 68, '原线', 19, cream) +
+  diamond(1434, 60, 4) +
+  text(1465, 70, expressRoutes.length, 38, rose, 'display') +
+  text(1508, 68, '专线', 19, rose)
 const art = `<!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><title>《末日列车》${version} · 五境回响 · 五境铁道全线图</title>
+<html lang="zh-CN"><meta charset="utf-8"><title>《末日列车》${version} · 铁道复兴 · 五境铁道全线图</title>
 <style>
 @page{size:420mm 297mm;margin:0}
 body{margin:0;background:${navy};-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -241,9 +270,10 @@ ${title}
 ${move(0, 87, map + compass)}
 <path d="M40 945H1560M40 1039H1560" stroke="${bronze}" fill="none"/>
 ${realms.map(address).join('')}
-${key(61, '境内线', false, false) + key(227, '跨境线', false, true) + key(393, '联络线', true, false)}
-${text(555, 1081, '抵达虚线两端的车站后，联络线才会开放。', 17, cream, '', 'start')}
-${text(1540, 1081, '走遍一境的 8 座车站，即可查收回信。', 17, gold, '', 'end')}
+${key(57, '境内线', false, false) + key(205, '跨境线', false, true) + key(353, '联络线', true, false) + key(501, '复兴专线', 'express')}
+${move(679, 1076, path('M0-23V23', bronze, 1) + diamond(0, 0, 4))}
+${text(710, 1069, '联络线', 17, gold, '', 'start') + text(806, 1069, '到访虚线两端的车站后自动开放。', 17, cream, '', 'start')}
+${text(710, 1096, '复兴专线', 17, rose, '', 'start') + text(806, 1096, '到访两端车站，让本境的主站、货场和工坊全部复工，再完成接轨即可通车。', 17, cream, '', 'start')}
 <rect x="18" y="15" width="1564" height="1101" fill="none" stroke="${bronze}" stroke-width="1.2"/>
 ${move(800, 0, corners) + move(800, 1131, turn(180, corners))}
 </svg></body></html>`
@@ -255,6 +285,35 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1131 }, deviceScaleFactor: 3.125 })
   await page.setContent(art, { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
+  // Measure the rendered Chinese labels with the actual print fonts. Catch
+  // missing names, substitutions that grow too wide, and occluded station IDs.
+  await page.evaluate(
+    ({ stations, expressNames }) => {
+      const errors = []
+      for (const [selector, expected] of [
+        ['.name', stations],
+        ['.bridge', expressNames],
+      ]) {
+        const actual = [...document.querySelectorAll(selector)].map((el) => el.textContent)
+        if (actual.join() !== expected.join()) errors.push('Missing label in ' + selector)
+      }
+      const boxes = []
+      for (const el of document.querySelectorAll('text')) {
+        const plate = el.matches('.name,.bridge') ? el.parentNode : el
+        const { left, top, right, bottom } = plate.getBoundingClientRect()
+        if (el.matches('.pair') && right - left > 210) errors.push('Footer too wide: ' + el.textContent)
+        const name = el.textContent
+        if (left < 18 || right > 1582 || top < 15 || bottom > 1116) errors.push('Outside border: ' + name)
+        if (el.classList.contains('title')) continue // Subtitle occupies the font's descender space.
+        for (const b of boxes)
+          if (left < b.right && right > b.left && top < b.bottom && bottom > b.top)
+            errors.push(name + ' overlaps ' + b.name)
+        boxes.push({ name, left, top, right, bottom })
+      }
+      if (errors.length) throw Error(errors.join(', '))
+    },
+    { stations: stations.map((s) => s.name), expressNames },
+  )
   await page.pdf({ path: file + '.pdf', preferCSSPageSize: true, printBackground: true })
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 95 })
   // Mark Chromium's JFIF output with its A3 print density, without re-encoding.
@@ -265,7 +324,17 @@ try {
     jpeg.writeUInt16BE(dpi, 16)
   }
   await writeFile(file + '.jpg', jpeg)
-  console.log('A3 · ' + stations.length + ' stations, ' + tracks.length + ' lines · ' + file + '.{jpg,pdf}')
+  console.log(
+    'A3 · ' +
+      stations.length +
+      ' stations, ' +
+      tracks.length +
+      ' regular + ' +
+      expressRoutes.length +
+      ' express · ' +
+      file +
+      '.{jpg,pdf}',
+  )
 } finally {
   await browser.close()
 }

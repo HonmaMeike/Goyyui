@@ -57,6 +57,49 @@ export function cameraTools(presets = true) {
   </div>`
 }
 
+// Chromium can suppress the first synthetic click after a two-finger orbit.
+// Accept an actual tap on one camera control. A slide, cancelled gesture,
+// second finger or release over another button must not operate the camera.
+function cameraTaps(game) {
+  let tap = null
+  game.addEventListener(
+    'touchstart',
+    (e) => {
+      const button = e.target.closest('.cameraTools button[data-ui]')
+      tap = button && e.touches.length === 1 ? { button, start: e.touches[0] } : null
+    },
+    { passive: true },
+  )
+  const cancel = () => (tap = null)
+  const moved = (point) =>
+    !point ||
+    point.identifier !== tap.start.identifier ||
+    Math.hypot(point.clientX - tap.start.clientX, point.clientY - tap.start.clientY) > 10
+  game.addEventListener('touchcancel', cancel, { passive: true })
+  game.addEventListener(
+    'touchmove',
+    (e) => {
+      if (tap && (e.touches.length !== 1 || moved(e.touches[0]))) cancel()
+    },
+    { passive: true },
+  )
+  game.addEventListener(
+    'touchend',
+    (e) => {
+      if (!tap) return
+      const { button } = tap
+      const end = e.changedTouches[0]
+      const valid = e.cancelable && !e.touches.length && !moved(end)
+      cancel()
+      if (!valid || button.disabled || !button.contains(document.elementFromPoint(end.clientX, end.clientY))) return
+      // Prevent a later compatibility click from toggling the lens twice.
+      e.preventDefault()
+      button.click()
+    },
+    { passive: false },
+  )
+}
+
 export class TrainCamera {
   lens = 0
   pose = neutral()
@@ -65,6 +108,7 @@ export class TrainCamera {
   constructor(game, getCurrent) {
     this.game = game
     this.getCurrent = getCurrent
+    cameraTaps(game)
     // Capture only direct gestures on the scene. The HUD, rescue timing,
     // lists, dialogs and the garage turntable all keep their own inputs.
     game.addEventListener('pointerdown', (e) => this.start(e), true)

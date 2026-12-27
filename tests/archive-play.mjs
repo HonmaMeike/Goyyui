@@ -85,7 +85,7 @@ try {
   ])
   for (const page of ['Rail.html', 'Crew-80.html'])
     assert((await readFile(join(dir, page))).equals(await readFile(join('dist', page))))
-  assert((await readFile(join(dir, 'Railway.pdf'))).equals(await readFile('docs/preview/meridian-rails.pdf')))
+  assert((await readFile(join(dir, 'Railway.pdf'))).equals(await readFile('docs/preview/revival-rails.pdf')))
   browser = await engines[engine].launch(options)
   note(engine + ' ' + browser.version() + ' offline ZIP ' + hash)
   p = await clean(1132, 700)
@@ -100,9 +100,11 @@ try {
   await p.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.equal(await p.locator('.index a[href^="Giants.html#"]').count(), 6)
-  assert.equal(await p.locator('.first a').count(), 3)
+  assert.equal(await p.locator('.first a').count(), 4)
   const lookup = p.getByRole('searchbox', { name: '搜索手册' })
   assert.equal(await p.locator('.cover a[href="Railway.pdf"]').count(), 1)
+  await lookup.fill('工务车 精准开盾')
+  assert.equal(await p.locator('#results a').first().getAttribute('href'), '#工务车来了怎么开盾')
   await lookup.fill('重置存档')
   assert.match(await p.locator('#results').innerText(), /重置存档/)
   await lookup.fill('双重封锁 50%')
@@ -166,6 +168,21 @@ try {
   assert(!(await p.locator('.st-still').count()))
   await text(net, /世界地图.*中央车站 · 1\/40/)
   await screen('station')
+  await ui('works')
+  await game('rrStart')
+  await screen('table')
+  await game('tieAuto')
+  await game('rrLight')
+  await p.locator('.rvMark.rvPlace0.rvOn').waitFor()
+  await screen('yard')
+  await game('rrBook')
+  assert.equal(await p.locator('.rvTicket').count(), 5)
+  await game('rrArt')
+  await p.locator('.rvMural').waitFor()
+  await screen('mural')
+  await ck('.rvHead [data-f="close"]')
+  await p.waitForSelector('[data-ui="st-storm"]')
+  note('Restored the central station and opened the offline rail pass in ' + engine)
   await ui('st-storm')
   await text('.ct-hero h2', /裂地重装者/)
   await ui('st-giant5')
@@ -278,7 +295,8 @@ try {
   const before = JSON.parse(await readFile(save, 'utf8')).fleet.run.data
   assert.equal(before.network.saved, 1)
   assert.equal(before.network.at, 1)
-  assert.equal(before.format, 13)
+  assert.equal(before.format, 14)
+  assert.deepEqual(before.works.yards[0].level, [1, 0, 0])
   assert.equal(before.home.crew[0].story, 2)
   assert(before.home.crew[0].worn)
   assert(before.home.crew[0].xp > 0)
@@ -305,6 +323,12 @@ try {
   assert.match(await p.locator(net).getAttribute('aria-label'), /1 \/ 6/)
   await text(net, /世界地图.*幸存者都市 · 2\/40/)
   const after = JSON.parse(await readFile(await (await grab()).path(), 'utf8')).fleet.run.data
+  assert.equal(after.works.priority, before.works.priority)
+  assert.deepEqual(
+    after.works.yards.map((y) => y.level),
+    before.works.yards.map((y) => y.level),
+  )
+  assert(after.works.yards[0].elapsed >= before.works.yards[0].elapsed)
   for (const k of [
     'network',
     'hunt',

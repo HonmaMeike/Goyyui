@@ -36,8 +36,13 @@ if (reviewed && (!release || testing))
   throw Error('A reviewed ad build requires a signed release and cannot use test mode')
 const mode = testing ? 'test' : reviewed ? 'reviewed' : 'off'
 const useGradle = mode !== 'off' || play || process.argv.includes('--gradle')
+// Public previews use ephemeral keys. Give each preview version a new
+// sandbox so installing a later build never requires removing an older one.
+// Keep .preview as the last segment for UpdateBridge's production guard.
+const parallel = process.argv.includes('--parallel-preview')
+if (parallel && (release || useGradle)) throw Error('Parallel builds require the offline preview mode')
 const name = `Last-Train-${version}${testing ? '-AdTest' : ''}${play ? '-PlayStore' : ''}${release ? '' : '-preview'}.apk`
-const app = 'io.github.honmameike.lasttrain' + (release ? '' : '.preview')
+const app = 'io.github.honmameike.lasttrain' + (parallel ? `.v${code}.preview` : release ? '' : '.preview')
 const target = join(root, 'dist', name)
 const input = join(root, 'dist', 'Rail.html')
 const src = join(root, 'android')
@@ -106,7 +111,11 @@ try {
     let manifest = readFileSync(join(src, 'AndroidManifest.xml'), 'utf8')
       .replace('<manifest ', `<manifest package="${app}" `)
       .replace('${applicationId}', app)
-    if (!release) manifest = manifest.replace('android:label="末日列车"', 'android:label="末日列车·预览"')
+    if (!release)
+      manifest = manifest.replace(
+        'android:label="末日列车"',
+        parallel ? `android:label="末日列车 ${version} 预览"` : 'android:label="末日列车·预览"',
+      )
     writeFileSync(file('AndroidManifest.xml'), manifest)
     command(tool('aapt2'), ['compile', '--dir', join(src, 'res'), '-o', 'res.zip'])
     command(tool('aapt2'), [
@@ -213,6 +222,10 @@ try {
   assert.equal(xml.includes('lasttrain.UpdateProvider'), !play)
   assert.equal(xml.includes('com.google.android.gms.ads.APPLICATION_ID'), mode !== 'off')
   assert.equal(xml.includes('ca-app-pub-3940256099942544~3347511713'), testing)
+  if (parallel) {
+    assert(app.endsWith('.preview'))
+    assert(info.includes(`末日列车 ${version} 预览`))
+  }
   // Verify the actual packaged code in addition to the merged manifest. A
   // Gradle source-set change must not reintroduce a store installer or put
   // production IDs into a test package.

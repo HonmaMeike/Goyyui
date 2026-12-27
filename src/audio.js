@@ -214,6 +214,41 @@ export const audio = {
         tone(note * 2, note * 2, 0.22, 'sine', 0.046, 0.012)
         break
       }
+      case 'switchRail':
+        noise(0.044, 0.085, 3200)
+        tone(175, 92, 0.081, 'triangle', 0.135)
+        noise(0.056, 0.091, 1640, 0.093)
+        tone(480, 296, 0.071, 'sine', 0.09, 0.099)
+        break
+      case 'forge':
+        for (const d of [0, 0.16, 0.4]) {
+          noise(0.043, 0.16, 1780, d)
+          tone(238, 127, 0.115, 'triangle', 0.12, d)
+          tone(1547, 1511, 0.25, 'sine', 0.067, d)
+        }
+        noise(0.54, 0.069, 2850, 0.44)
+        break
+      case 'clockBell':
+        for (const d of [0, 0.46]) {
+          noise(0.035, 0.11, 1470, d)
+          for (const [f, v] of [
+            [464, 0.12],
+            [925, 0.07],
+            [1249, 0.044],
+            [2113, 0.026],
+          ])
+            tone(f, f * 0.995, 1.66, 'sine', v, d, 0.006)
+        }
+        break
+      case 'raiseGuard':
+        tone(146, 835, 0.31, 'triangle', 0.13)
+        noise(0.34, 0.125, 3810)
+        break
+      case 'deflect':
+        tone(450, 1700, 0.146, 'sine', 0.15)
+        tone(1753, 821, 0.52, 'sine', 0.068, 0.084)
+        noise(0.18, 0.205, 3180)
+        break
       case 'cog':
         noise(0.057, 0.064, 3000)
         tone(215, 330, 0.093, 'triangle', 0.086)

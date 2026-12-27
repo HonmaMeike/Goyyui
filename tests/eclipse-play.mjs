@@ -33,6 +33,11 @@ const prepare = async (to) => {
   await wait('s.dialog==="netMap"', 27000)
   await cmd('netCancel')
   await cmd('netStop')
+  // Stopping an active itinerary returns to the five-region map.
+  await wait('s.dialog==="netWorld"', 27000)
+  assert.equal((await state()).profile.network.plan, null)
+  await cmd('netRealm', 0)
+  await wait('s.dialog==="netMap"', 27000)
   await cmd('netStation', to)
   await cmd('netRisk', 1)
   await snap(to === 7 ? 'eclipse-route' : 'ambush-route')

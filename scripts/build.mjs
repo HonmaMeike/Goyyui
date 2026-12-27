@@ -58,6 +58,8 @@ async function rollingStock() {
   return '<script id="foundry" type="application/octet-stream">' + JSON.stringify(archive) + '</script>'
 }
 async function bundle(name, entry, page, styles) {
+  // The rail*.css glob and the ordered overlays must never inline the same artwork twice.
+  if (new Set(styles).size !== styles.length) throw Error('Duplicate stylesheet in ' + name)
   const js = await build({
     entryPoints: [resolve(root, 'src/' + entry)],
     bundle: true,
@@ -127,6 +129,10 @@ const overlays = [
   'postalCockpit.css',
   'postalBattle.css',
   'livery.css',
+  'expressRail.css',
+  'trackTable.css',
+  'revival.css',
+  'revivalPass.css',
 ]
 await bundle('Rail.html', 'main.js', 'page.html', [
   'palette.css',

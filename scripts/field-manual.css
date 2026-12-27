@@ -140,20 +140,9 @@ h1 span {
   margin: 4px 0 0;
   line-height: 1.6;
 }
-.cover img {
-  position: absolute;
-  top: 50%;
-  right: 3%;
-  width: 36%;
-  max-width: 286px;
-  height: auto;
-  transform: translateY(-50%);
-  z-index: -1;
-  filter: drop-shadow(0 12px 7px #49230dbf);
-}
 .first {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 .first a,
@@ -397,6 +386,7 @@ tr:nth-child(even) {
     font-size: 14px;
   }
   .first {
+    grid-template-columns: repeat(2, 1fr);
     gap: 7px;
   }
   .first a {
@@ -418,12 +408,6 @@ tr:nth-child(even) {
     display: block;
     font-size: 23px;
   }
-  .cover img {
-    right: 2%;
-    width: 49%;
-    max-width: 178px;
-    top: 37%;
-  }
   .cover p {
     font-size: 13px;
   }
@@ -434,9 +418,8 @@ tr:nth-child(even) {
     font-size: 13px;
   }
   .first a {
-    flex-direction: column;
-    gap: 2px;
-    padding: 7px 0;
+    gap: 4px;
+    padding: 10px 0;
     line-height: 1.4;
   }
   .first small {
@@ -471,10 +454,6 @@ tr:nth-child(even) {
   .cover {
     padding: 12px;
   }
-  .cover img {
-    width: 44%;
-    top: 36%;
-  }
   main {
     padding-inline: 12px;
   }
@@ -499,7 +478,6 @@ tr:nth-child(even) {
 @media print {
   header,
   nav,
-  .cover img,
   details,
   .index,
   #lookup {

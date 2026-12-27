@@ -1,30 +1,55 @@
-# 末日列车 · 五境回响
+# 末日列车 · 铁道复兴
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Play.zip">下载离线网页版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-preview.apk">安卓并装预览版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-preview.apk">安卓并装预览版</a></strong>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk">安卓正式版 1.3.3</a>
 </p>
 
-[![五境回响实机画面，点击播放 30 秒实录](docs/preview/meridian-atlas.jpg)](https://honmameike.github.io/media/meridian.mp4)
+[![晨光同行，点击播放 36 秒游戏实录](assets/works-dawn.webp)](https://honmameike.github.io/media/revival.mp4)
 
 <p align="center">
-  <a href="https://honmameike.github.io/media/meridian.mp4">30 秒有声实录</a>　·
+  <a href="https://honmameike.github.io/media/revival.mp4">36 秒护送实录</a>　·
   <a href="https://honmameike.github.io/media/boarding.mp4">20 秒招募实录</a>　·
-  <a href="https://honmameike.github.io/play/gallery/">120 张实机图册</a>　·
-  <a href="docs/preview/meridian-rails.pdf">五境全线图 A3 PDF</a>　·
-  <a href="docs/MERIDIAN.md">1.4.0 指南</a>　·
+  <a href="https://honmameike.github.io/play/gallery/towns.html">五境今昔 · 拖动对比</a>　·
+  <a href="https://honmameike.github.io/play/gallery/">160 张实机图册</a>　·
+  <a href="https://honmameike.github.io/media/first-trips.pdf">五境通车路线卡</a>　·
+  <a href="docs/preview/revival-rails.pdf">五境全线图 A3 PDF</a>　·
+  <a href="docs/REVIVAL.md">1.5.0 指南</a>　·
   <a href="试玩说明.md">列车长手册</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.4.0-preview.1">发布说明</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.5.0-preview.1">发布说明</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
 《末日列车》是一款能放置游玩的 3D 列车塔防游戏。一台星火号、两节车厢、六名乘客。你来编排车队，沿途的炮手负责开火。遇到难缠的对手，可以随时接管主炮。
 
+## 1.5.0 · 铁道复兴
+
+**第一座桥怎么修？** 点车站名旁的「复兴」或按 **B**，给铜钟总站接通电源。去过幸存者都市和火山隧道，再修好货场与工坊，就能接通晨钟高架。接轨可以自己转，也可以交给工程队免费完成。
+
+| [![修复后的钟楼与机车工坊](docs/preview/revival-yard.jpg)](docs/preview/revival-yard.jpg) | [![沿着亮起的轨道接通晨钟高架](docs/preview/revival-table.jpg)](docs/preview/revival-table.jpg) |
+| :---: | :---: |
+| 在一张图里选建筑、看缺口、确认施工 | 看铁轨一段段点亮，等小火车通过 |
+| [![列车经过钟楼，开盾保护邻轨工务车](docs/preview/revival-guard.jpg)](docs/preview/revival-guard.jpg) | [![五张车票各有通车、首行、险途三枚印章](docs/preview/revival-album.jpg)](docs/preview/revival-album.jpg) |
+| 看到「精准开盾」就按 F，或直接点按钮 | 从车票回到桥边，一键领通车奖励 |
+
+- **五境经营**　15 座建筑各有三级。不同总站分别支援护盾、伤害、主炮和装甲。把工程队调到需要的地方，当地产量提高 50%。在线和离线都能生产铆币与强化合金，每境最多存 12 小时。
+- **五座新桥**　在原来 40 站和 52 条铁路上修出 5 条双向专线。走过的路还在，修好的桥会参与自动寻路。每一程沿用自己的车队和乘客。
+- **护送工务车**　在专线上挡下三发炮弹。自动战斗或值守会保住三箱货，到站加奖 30%。手动三次精准开盾，最高加奖 **45%**。沿途的邮袋还可以另领。
+- **通车纪念册**　五张车票，十五枚印章。点封面欣赏《晨光同行》，点站镇相机对比修复前后。五座桥恢复通车后，去读时迁写的最后一行字。
+
+[![Android 15 飞行模式下接轨、调度、查看桥头与通车纪念册](docs/preview/revival-android.jpg)](docs/preview/revival-android.jpg)
+
+[初始列车四程通车图](docs/preview/revival-first.jpg)　·　[五座桥的走法、建设费用与收益](docs/REVIVAL.md)　·　[含专线的五境全线图](docs/preview/revival-rails.pdf)　·　[Android 15 断网截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Android15.zip)
+
+> **安卓版本怎么选？** 1.5.0 是独立签名的并装预览包，可与 1.4.0 预览版和 1.3.3 正式版同时保留。先在旧版「行车日志」导出完整备份，再将副本导入新版。安装不会自动搬运进度，旧版读不了新版的复兴存档。原签名恢复前，安卓正式版仍是 1.3.3。
+
 ## 1.4.0 · 五境回响
+
+[![五境总览。点击播放 30 秒铁路实录](docs/preview/meridian-atlas.jpg)](https://honmameike.github.io/media/meridian.mp4)
 
 十七年前，五座钟楼一起停在六点整。今天，中央车站在六点零一分收到了第一封回信。
 
@@ -62,11 +87,9 @@
 
 打开「设置与存档」就能调节电台、画质、战斗特效与值守。想从头开始，可以先导出完整备份，再选「重置存档」。重置前需要继续、勾选并最终确认。[查看清除范围及恢复步骤](docs/MERIDIAN.md#重置前先给旧列车留一张车票)
 
-> **安卓版本怎么选？** 1.4.0 预览包与 1.3.3 正式版可以并装，各自保存。想接着玩，请在旧版「行车日志」导出完整备份，再把副本导入预览版。不要卸载原版。1.4.0 的正式覆盖安装包待原签名恢复后提供。
-
 ## 玩法与历次更新
 
-以下保留各版本发布时的画面。当前界面可看上方的 1.4.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
+以下保留各版本发布时的画面。当前界面可看上方的 1.5.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
 
 <details>
 <summary>1.3 系列 · 车库、编组、乘务、巨兽与环轨挑战</summary>
@@ -159,7 +182,7 @@
 
 [**七页战术与装备图鉴**](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf)　·　[六组车厢搭配和八招觉醒](试玩说明.md#相邻联动和觉醒)　·　[80 位乘客手册](docs/CREW.md)　·　[后续计划](docs/ROADMAP.md)
 
-> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。安卓正式版之间更新可覆盖安装。1.4.0 并装预览包需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
+> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。安卓正式版之间更新可覆盖安装。1.5.0 和 1.4.0 并装预览包各自需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
 
 ## 用同一列车挑战 60 秒
 
@@ -278,7 +301,7 @@
 | :---: | :---: | :---: |
 | [![安卓铁路行车图](docs/preview/frontier-chart.png)](docs/preview/frontier-chart.png) | [![幸存者的求救信号](docs/preview/frontier-radio.png)](docs/preview/frontier-radio.png) | [![幸存者都市的来信和车站印记](docs/preview/frontier-letter.png)](docs/preview/frontier-letter.png) |
 
-**40 座车站，52 条双向线。** 直接点终点自动寻路，或用「自选经停」逐站连接。先抵达灰线两端的车站，就能开通近路。每一段打当前巡航关卡，可选逐关前进或原地练级。一条线路首次通行送 1 份合金，一座新站送 1 张招募券。
+**40 座车站，52 条原线与 5 条复兴专线。** 直接点终点自动寻路，或用「自选经停」逐站连接。先抵达灰线两端的车站，就能开通近路。每一段打当前巡航关卡，可选逐关前进或原地练级。一条线路首次通行送 1 份合金，一座新站送 1 张招募券。
 
 | 想怎么玩 | 发车前的选择 | 沿途会遇到什么 |
 | --- | --- | --- |
@@ -381,13 +404,17 @@
 
 ## 安装和更新
 
-- **安卓并装预览版 1.4.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Android15.zip)。打开「末日列车·预览」。包名 `io.github.honmameike.lasttrain.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **安卓并装预览版 1.5.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Android15.zip)。打开「末日列车 1.5.0 预览」。包名 `io.github.honmameike.lasttrain.v10500.preview`，签名和存档独立。更换或卸载预览包前务必导出。
 - **安卓正式版 1.3.3**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.4.0-preview.1/Last-Train-1.4.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.4.0-preview.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.4.0-preview.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.5.0-preview.1/Last-Train-1.5.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.5.0-preview.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.5.0-preview.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
 - **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.3 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 版本与验证
+
+[1.5.0 铁道复兴与通车纪念册](docs/REVIVAL.md) · [55 组游戏回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52118549993) · [Android 15 并装与三种浏览器断网复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52118531692)
+
+[五境全程模拟](tests/revival-journey.mjs)另跑了 64 个初始存档。每个存档都走完 40 站、收齐 15 枚印章。固定难度 1，沿途不抽卡，先用初始列车跑四程，再做全列升级并预留 1,000 铆币。共完成 5,312 段行程，有一次高风险过桥战败，免费重试后通过。
 
 [1.4.0 五境回响与存档管理](docs/MERIDIAN.md) · [Android 15 及离线网页验证](https://github.com/HonmaMeike/Goyyui/actions/runs/52098213689)
 
@@ -404,6 +431,7 @@ npm ci
 npm run build
 npx playwright install chromium
 npm test
+npm run test:transfer  # 需要 v1.3.3 和 v1.4.0-preview.1 标签
 npm run test:guide
 npm run test:tempest:backup
 ABYSS_LEVEL=4 npm run test:tempest:sizes

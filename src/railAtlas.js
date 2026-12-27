@@ -1,9 +1,44 @@
 import { icon } from './icons.js'
 import { points, railPath } from './atlasLayout.js'
-import { tracks, stations, explored, hasBit, accessible, shortestPaths } from './railNetwork.js'
+import {
+  allTracks,
+  tracks,
+  stations,
+  explored,
+  hasBit,
+  accessible,
+  shortestPaths,
+  expressNames,
+  isExpress,
+  lineId,
+  traversed,
+} from './railNetwork.js'
 import { realms } from './meridian.js'
 import { tripDistance } from './meridianUI.js'
 
+// Place signs between the station captions, leaving all pin hit targets intact.
+const atlasSigns = [
+  [43.6, 38.3],
+  [22.3, 26.5],
+  [68.3, 24.8],
+  [80.6, 61.8],
+  [63.7, 84.1],
+]
+const regionSigns = [
+  [66.4, 30.3],
+  [36.3, 35.1],
+  [41.6, 33.3],
+  [38.2, 37.7],
+  [38.1, 36.9],
+]
+export function expressSign(n, realm, world = false) {
+  const id = tracks.length + realm,
+    [x, y] = (world ? atlasSigns : regionSigns)[realm],
+    open = accessible(n.lines, id, n.bridges),
+    known = traversed(n, id),
+    label = expressNames[realm]
+  return `<span class="expressSign ${open ? 'ready' : ''}" style="left:${x}%;top:${y}%" role="img" aria-label="${label}专线，${!open ? '待修复' : known ? '已通行' : '已修复'}">${icon(!open ? 'lock' : known ? 'check' : 'route', 13)}<b>${label}</b></span>`
+}
 const buttons = [
   ['plus', '放大全线图'],
   ['minus', '缩小全线图'],
@@ -16,13 +51,14 @@ export function atlasView(s, m) {
  <section class="raStage" aria-label="全线图，可拖动或双指缩放">
   <div class="raCanvas mdImage">
    <svg class="raRails" viewBox="0 0 1600 960" aria-hidden="true" preserveAspectRatio="none">
-   ${tracks
+   ${allTracks
      .map((_, i) => {
        const d = railPath(i)
-       return `<g class="${!accessible(n.lines, i) ? 'closed' : hasBit(n.lines, i) ? 'known' : 'open'}"><path d="${d}"/><path d="${d}"/><path d="${d}"/></g>`
+       return `<g class="${isExpress(i) ? 'expressRail ' : ''}${!accessible(n.lines, i, n.bridges) ? 'closed' : traversed(n, i) ? 'known' : 'open'}"><path d="${d}"/><path d="${d}"/><path d="${d}"/></g>`
      })
      .join('')}
    </svg>
+   ${expressNames.map((_, i) => expressSign(n, i, true)).join('')}
    ${stations
      .map((a, i) => {
        const [x, y] = points[i]
@@ -47,7 +83,7 @@ export function mountAtlas(f, m) {
   const readout = box.querySelector('.raReadout'),
     action = readout.querySelector('button')
   const n = f.s.network,
-    paths = shortestPaths(n.lines, n.at)
+    paths = shortestPaths(n.lines, n.at, n.bridges)
   const fixed = n.plan?.path.slice(n.plan.index - 1) ?? (m.draft?.edit ? m.draft.path : null)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
   let dx = 0,
@@ -90,6 +126,14 @@ export function mountAtlas(f, m) {
     m.id = id
     const focus = path.length > 1 && !fixed && id !== n.at
     const route = path.length - 1
+    const express = path
+      .slice(1)
+      .map((to, i) => lineId(path[i], to))
+      .filter(isExpress)
+    const via =
+      express.length > 1
+        ? `含${express.length}条专线`
+        : (expressNames[express[0] - tracks.length] ?? region.name)
     const name = readout.querySelector('b')
     name.textContent =
       (id === n.at
@@ -102,14 +146,14 @@ export function mountAtlas(f, m) {
         ? '行驶中 · 返回行程查看预报'
         : '手动编排中 · 返回路网选站'
       : focus
-        ? region.name + ' · ' + route + ' 段 · ' + tripDistance(n, path) + ' km'
+        ? via + ' · ' + route + ' 段 · ' + tripDistance(n, path) + ' km'
         : region.name + ' · ' + a.landmark
     action.innerHTML = (fixed ? '返回行程' : focus ? '规划到此' : '查看路网') + ' ' + icon('arrow', 17)
     for (const [i, pin] of pins.entries()) {
       pin.setAttribute('aria-pressed', String(id === i))
       pin.classList.toggle('lit', path.includes(i))
     }
-    for (const [k, [u, v]] of tracks.entries()) {
+    for (const [k, [u, v]] of allTracks.entries()) {
       const i = path.indexOf(u)
       lines[k].classList.toggle('lit', i >= 0 && (path[i + 1] === v || path[i - 1] === v))
     }

@@ -1,0 +1,429 @@
+/* The booklet is printed from the same three sets of route stamps as the map. */
+#fModal .rvHead button.rvBookButton {
+  width: auto;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: var(--paint-ink);
+  background: linear-gradient(#fff9d6, #ffc060);
+  border: 1px solid #ffe4a8;
+  border-radius: 18px;
+  gap: 4px;
+  font-weight: 900;
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 0 2px #612815;
+}
+.rvBookGlow::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 100%;
+  background: #ff451d;
+  border: 2px solid #fff3d5;
+  box-shadow: 0 1px 3px #441a16;
+}
+.rvHead .rvMoney {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.rvHead .rvMoney svg {
+  flex-shrink: 0;
+}
+#fModal[data-kind='rrBook']:not(.cxSheet) {
+  width: min(840px, var(--rv-w));
+}
+#fModal[data-kind='rrArt']:not(.cxSheet) {
+  width: min(1520px, var(--rv-w), calc((var(--rv-h) - 134px) * 1.777));
+}
+.rvAlbum {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(378px, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 14px;
+  padding: 15px;
+}
+#fModal .rvAlbumArt,
+.rvMural {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: url('asset:works-dawn.webp') center 49% / cover;
+  aspect-ratio: 1672/941;
+}
+#fModal .rvAlbumArt {
+  border-radius: 11px;
+  flex: auto;
+  box-shadow: var(--rv-lip);
+  border: 2px solid var(--paint-paper);
+}
+#fModal .rvAlbumArt span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  left: 8px;
+  bottom: 8px;
+  font-size: 13px;
+  color: white;
+  background: #3e2017d9;
+  border-radius: 19px;
+  padding: 6px 11px;
+  border: 1px solid #ffdb98;
+  font-weight: 900;
+}
+.rvAlbumTop {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+}
+.rvTally {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+  color: var(--paint-soft);
+  font-weight: 750;
+  font-size: 13px;
+}
+.rvTally b {
+  color: var(--paint-action);
+  font-size: 15px;
+}
+.rvPasses {
+  display: grid;
+  grid-row: span 2;
+  gap: 8px;
+  align-content: stretch;
+}
+#fModal .rvTicket {
+  position: relative;
+  display: grid;
+  grid-template-columns: 21% 1fr auto 17px;
+  gap: 10px;
+  align-items: center;
+  padding: 0 6px 0 0;
+  min-height: 68px;
+  overflow: hidden;
+  text-align: left;
+  background: linear-gradient(125deg, var(--paint-paper) 52%, var(--paint-glow) 100%);
+  color: var(--paint-ink);
+  border-radius: 10px;
+  border: 1px solid var(--paint-edge);
+  box-shadow: 0 2px #9e5b3330;
+}
+#fModal .rvTicket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 21% 0%, var(--paint-edge) 4px, transparent 4.6px),
+    radial-gradient(circle at 21% 100%, var(--paint-edge) 4px, transparent 4.6px);
+}
+.rvStub {
+  position: relative;
+  height: 100%;
+  background: var(--plate) center/cover no-repeat;
+  border-right: 2px dashed #fff7d0;
+}
+.rvTicket[data-open='false'] .rvStub {
+  background-image: var(--site);
+  filter: saturate(0.52);
+}
+.rvStub small {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: #512c1dcf;
+  color: white;
+  padding: 3px;
+  border-radius: 5px;
+}
+.rvInk {
+  display: grid;
+  gap: 5px;
+}
+.rvInk strong {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.rvInk small {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--paint-soft);
+}
+.rvStamps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rvStamp {
+  --ring: #90431e;
+  color: var(--ring);
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(128deg, #fff7dc, #f9b681 75%, #ffe0aa);
+  box-shadow:
+    inset 0 0 0 2px #fff4cb,
+    inset 0 0 0 3px currentColor;
+  height: 44px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  line-height: 1.1;
+  transform: rotate(-8deg);
+}
+.rvStamp[data-step='1'] {
+  --ring: #414366;
+  background: linear-gradient(145deg, #fff, #ced1f4 60%, #fff);
+  transform: rotate(5deg);
+}
+.rvStamp[data-step='2'] {
+  --ring: #7b310d;
+  background: linear-gradient(135deg, #ffbf20, #fffaad 36%, #ffa71b 72%, #fff9aa);
+}
+.rvStamp[data-on='false'] {
+  color: var(--paint-soft);
+  background: none;
+  border: 1px dashed currentColor;
+  box-shadow: none;
+  transform: none;
+}
+.rvStamp[data-on='false'] svg {
+  opacity: 0.67;
+  filter: grayscale(1);
+}
+.rvStamp small {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.rvCoupon {
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  background: var(--paint-glow);
+  border: 1px dashed var(--paint-edge);
+  border-radius: 12px;
+}
+.rvCoupon > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.rvCoupon > div b {
+  color: var(--paint-action);
+  white-space: nowrap;
+  font-size: 16px;
+}
+.rvCoupon > div small {
+  font-size: 12px;
+  color: var(--paint-soft);
+  font-weight: 780;
+}
+.rvCoupon p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 820;
+}
+.rvCoupon p span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  #fModal .rvTicket:hover {
+    border-color: var(--paint-action);
+    box-shadow: 0 2px var(--paint-action);
+  }
+}
+@media (max-width: 790px) {
+  #fModal[data-kind='rrBook']:not(.cxSheet) {
+    width: min(550px, var(--rv-w));
+  }
+  .rvAlbum {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 10px;
+  }
+  .rvAlbumTop {
+    gap: 9px;
+  }
+  #fModal .rvAlbumArt {
+    height: clamp(110px, 19dvh, 200px);
+  }
+  .rvCoupon {
+    padding: 10px;
+    gap: 7px;
+  }
+  .rvPasses {
+    gap: 6px;
+  }
+  #fModal .rvTicket {
+    gap: 7px;
+    min-height: 59px;
+    grid-template-columns: 19% 1fr auto 15px;
+  }
+  #fModal .rvTicket::after {
+    background:
+      radial-gradient(circle at 19% 0%, var(--paint-edge) 4px, transparent 4.6px),
+      radial-gradient(circle at 19% 100%, var(--paint-edge) 4px, transparent 4.6px);
+  }
+  .rvStamps {
+    gap: 4px;
+  }
+  .rvStamp {
+    height: 40px;
+  }
+  .rvStamp svg {
+    width: 16px;
+    height: 16px;
+  }
+  .rvInk strong {
+    font-size: 15px;
+  }
+  .rvInk small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 520px), (max-height: 490px) {
+  #fModal .rvHead button.rvBookButton {
+    width: 34px;
+    padding: 3px;
+  }
+  .rvBookButton span {
+    display: none;
+  }
+}
+@media (max-width: 368px) {
+  #fModal .rvHead button.rvBookButton {
+    width: 30px;
+  }
+  #fModal[data-kind='rrTown'] .rvHead.fDialogTop {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .rvHead .rvMoney {
+    padding: 3px;
+  }
+  .rvAlbum {
+    padding: 7px;
+    gap: 8px;
+  }
+  #fModal .rvTicket {
+    grid-template-columns: 17% 1fr auto;
+    min-height: 54px;
+    padding-right: 4px;
+    gap: 5px;
+  }
+  #fModal .rvTicket > svg,
+  #fModal .rvTicket::after {
+    display: none;
+  }
+  .rvStamp {
+    height: 37px;
+  }
+  .rvStamp svg {
+    width: 14px;
+    height: 14px;
+  }
+  .rvTally,
+  .rvCoupon p,
+  .rvCoupon > div small {
+    font-size: 11px;
+  }
+  .rvCoupon > div b {
+    font-size: 14px;
+  }
+  .rvTally b {
+    font-size: 13px;
+  }
+  .rvCoupon {
+    padding: 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #fModal[data-kind='rrBook']:not(.cxSheet) {
+    width: min(790px, var(--rv-w));
+  }
+  .rvAlbum {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(322px, 1.2fr);
+    gap: 9px;
+    padding: 8px;
+  }
+  .rvAlbumTop {
+    gap: 7px;
+  }
+  #fModal .rvAlbumArt {
+    height: auto;
+    min-height: 125px;
+    aspect-ratio: auto;
+  }
+  .rvTally,
+  .rvCoupon p,
+  .rvCoupon > div small {
+    font-size: 11px;
+  }
+  .rvTally b,
+  .rvCoupon > div b {
+    font-size: 13px;
+  }
+  #fModal .rvTicket {
+    min-height: 49px;
+    grid-template-columns: 19% 1fr auto 14px;
+    gap: 5px;
+  }
+  .rvStamps {
+    gap: 4px;
+  }
+  .rvStamp {
+    height: 38px;
+  }
+  .rvStamp svg {
+    width: 14px;
+    height: 14px;
+  }
+  .rvInk strong {
+    font-size: 14px;
+  }
+  .rvInk small {
+    font-size: 11px;
+  }
+  .rvCoupon {
+    padding: 8px;
+    gap: 5px;
+  }
+}
+@media (orientation: landscape) and (max-width: 626px) {
+  .rvAlbum {
+    display: flex;
+    flex-direction: column;
+  }
+  #fModal .rvAlbumArt {
+    height: 138px;
+  }
+}

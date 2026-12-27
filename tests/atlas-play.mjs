@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
-import { stations, tracks, pathsBetween } from '../src/railNetwork.js'
+import { stations, tracks, expressRoutes, expressNames, pathsBetween } from '../src/railNetwork.js'
 import { tripDistance } from '../src/meridianUI.js'
 const { browser, p, ui, wait, dir, select, state, touch, errors } = await play({ actionTimeout: 30000 })
 const cmd = (name, id) =>
@@ -31,8 +31,10 @@ try {
   await wait('s.dialog==="netAtlas"')
   const n = (await state()).profile.network
   assert.equal(await p.locator('.raPin').count(), stations.length)
-  assert.equal(await p.locator('.raRails g').count(), tracks.length)
-  assert.equal(await p.locator('.raRails .closed').count(), 11)
+  assert.equal(await p.locator('.raRails g').count(), tracks.length + expressRoutes.length)
+  assert.equal(await p.locator('.raRails .closed').count(), 11 + expressRoutes.length)
+  assert.equal(await p.locator('.raRails .expressRail.closed').count(), expressRoutes.length)
+  assert.deepEqual(await p.locator('.raCanvas .expressSign b').allTextContents(), expressNames)
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(125)
@@ -146,7 +148,7 @@ try {
   console.log(
     'PASS offline interactive atlas at',
     sizes.length,
-    'viewport sizes, zoom, drag, 40 stops, 52 rails, draft, 684km.',
+    'viewport sizes, zoom, drag, 40 stops, 52 regular and 5 express rails, draft, 684km.',
     touch,
   )
 } catch (e) {

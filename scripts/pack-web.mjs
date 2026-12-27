@@ -18,7 +18,7 @@ const game = ['Rail.html', 'Crew-80.html', 'Crew-80.csv']
 const guide = '试玩说明'
 const source = readFileSync(join(root, guide + '.md'), 'utf8')
   .replaceAll('dist/', '')
-  .replaceAll('docs/preview/meridian-rails.pdf', 'Railway.pdf')
+  .replaceAll('docs/preview/revival-rails.pdf', 'Railway.pdf')
   .replaceAll('https://honmameike.github.io/trials/giants/', 'Giants.html')
 assert(source.split('\n')[0].includes(version), 'Please update the guide for this version')
 const body = execFileSync('pandoc', ['-f', 'gfm', '-t', 'html5', '--wrap=none'], {
@@ -38,7 +38,7 @@ try {
   const viewerText = readFileSync(join(folder, viewer), 'utf8')
   assert(viewerText.includes('class="go" href="Rail.html"'))
   assert(!viewerText.includes('https://honmameike.github.io/play/'))
-  copyFileSync(join(root, 'docs/preview/meridian-rails.pdf'), join(folder, 'Railway.pdf'))
+  copyFileSync(join(root, 'docs/preview/revival-rails.pdf'), join(folder, 'Railway.pdf'))
   const files = [...game, viewer, 'Railway.pdf', guide + '.md', guide + '.html']
   writeFileSync(join(folder, guide + '.md'), source)
   writeFileSync(join(folder, guide + '.html'), html)

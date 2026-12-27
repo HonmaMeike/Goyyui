@@ -10,6 +10,7 @@ const asset = (key) =>
 const fragment = (id) => 'href="#' + id + '"'
 const shortcuts = [
   ['第一趟车怎么开', '车站出发'],
+  ['怎么修好第一座桥', '修第一座桥'],
   ['想从中央车站重新开始', '备份与重置'],
   ['深渊复战与战利品', '决战领奖'],
 ]
@@ -42,17 +43,16 @@ export function fieldManual(version, body) {
 <meta name="referrer" content="no-referrer">
 <title>末日列车 ${version} · 试玩说明</title>
 <meta name="theme-color" content="#fff2e2">
-<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('rail-skyport')}")}
+<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('works-dawn')}")}
 ${readFileSync(file('field-manual.css'), 'utf8')}
 </style>
 <body id="top">
 <header><div><a href="Rail.html">开始游戏</a><a href="Giants.html">巨兽图鉴</a><a href="Crew-80.html">乘务图鉴</a><a href="#top">回到目录</a></div></header>
 <main>
 <section class="cover" aria-labelledby="edition">
-  <img width="286" height="176" src="${asset('ar-unit-0')}" alt="星火号">
   <b>列车长手册　·　${version}</b>
-  <h1 id="edition">末日列车 <span>五境回响</span></h1>
-  <p>哪条路能到极光星台？<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线</a></p>
+  <h1 id="edition">末日列车 <span>铁道复兴</span></h1>
+  <p>修好晨钟高架，护送工务车。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
 </section>
 <nav class="first" aria-label="第一趟车">${steps}</nav>
 <section id="lookup" hidden role="search" aria-label="查阅手册">

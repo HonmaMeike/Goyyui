@@ -7,6 +7,8 @@ import { warn, enemyType } from './hostileFx.js'
 import { animateTitan } from './railTitan.js'
 import { onboard } from './lineBattle.js'
 import { spinSun } from './sunEngine.js'
+import { Skybridge, bridgeLine } from './skybridges.js'
+import { arrivalAt, clearAt } from './freightRun.js'
 import { WayStation } from './wayStation.js'
 import { FrontierScene } from './frontierScene.js'
 import { HuntScene } from './huntScene.js'
@@ -172,10 +174,14 @@ export class FleetWorld {
           ? 'storm'
           : route || this.battle.region
     const ground = key === 'storm' ? key : oldBed[to] || routeBed[realm] || key
+    // A giant can change the lighting during a delivery. The parallel rail
+    // and its escort still belong to the leg.
+    const line = bridgeLine(this.battle.leg)
+    const sameBridge = (this.bridge?.line ?? null) === line && (!line || this.bridge.lite === this.view.eco)
     const skyline = to !== undefined && key !== 'storm'
     if (
       this.lighting === key &&
-      (this.cabin || key === 'garage' || (this.ground === ground && this.skyline === skyline))
+      (this.cabin || key === 'garage' || (this.ground === ground && this.skyline === skyline && sameBridge))
     )
       return
     this.lighting = key
@@ -185,13 +191,15 @@ export class FleetWorld {
     if (
       !workshop &&
       !this.cabin &&
-      (this.biome !== key || this.ground !== ground || this.skyline !== skyline)
+      (this.biome !== key || this.ground !== ground || this.skyline !== skyline || !sameBridge)
     ) {
       this.ground = ground
       this.skyline = skyline
       this.tiles?.forEach(removeScenery)
       this.biome = key
-      this.tiles = corridor(this.rail, ground, 39017, skyline)
+      this.bridge?.dispose()
+      this.bridge = line ? new Skybridge(this.rail, line, v.eco) : null
+      this.tiles = this.bridge ? [] : corridor(this.rail, ground, 39017, skyline)
       if (key === 'city' && !skyline)
         this.tiles.forEach((tile) => {
           tile.userData.windows.visible = true
@@ -375,19 +383,25 @@ export class FleetWorld {
       const vista = !b.leg || boss || b.ride?.storm || this.orbit.lens ? 0 : clamp((7 - n) / 4, 0, 1)
       const a = narrow ? 1.14 - 0.22 * scene - 0.31 * vista : 0.347 - 0.19 * scene,
         pitch = narrow ? 0.75 - 0.13 * scene - 0.24 * vista : 0.61 - 0.15 * scene - 0.245 * vista
+      // Keep the yellow train clear of the distance readout as it pulls
+      // alongside. Respect the player's camera, motion settings and boss shots.
+      const convoy =
+        b.freighter && !this.still && !narrow && !boss && !b.siege && !this.orbit.free && !this.orbit.lens
+          ? ease(clamp((b.time - arrivalAt) / 2, 0, 1)) * ease(clamp((clearAt - b.time) / 1.45, 0, 1))
+          : 0
       const extra = this.station.coupled || 0
       const length = n + extra
       const side = narrow ? Math.max(16.6, 10 + length * 1.72) : Math.max(25, 7 + length * 5.31)
       const depth = narrow ? Math.max(19, 5 + length * 4.42) : Math.max(13.45, 8.85 + length * 1.2)
       const dist =
         Math.max(18, (side * f) / r.width, (depth * f) / (r.height * (narrow ? 1 : 1.24))) *
-        (1 + scene * (narrow ? 0.18 : 0.12))
+        (1 + scene * (narrow ? 0.18 : 0.12) + 0.12 * convoy)
       this.orbit.aim(
         v,
         n,
         0.6 - extra * 2.26,
-        1.04 + scene * 1.04 + vista * 1.23,
-        -0.35 - scene * 2.35,
+        1.04 + scene * 1.04 + vista * 1.23 - 0.73 * convoy,
+        -0.35 - scene * 2.35 + 1.12 * convoy,
         Math.sin(a) * Math.cos(pitch) * dist,
         Math.sin(pitch) * dist,
         Math.cos(a) * Math.cos(pitch) * dist,
@@ -773,6 +787,7 @@ export class FleetWorld {
       }
       this.camera()
       this.frontier.update()
+      this.bridge?.update(this)
       this.trainCrew(delta)
       this.align(delta)
       this.drawMain(delta)
@@ -809,6 +824,7 @@ export class FleetWorld {
     this.stormFx.clear()
     this.giant?.dispose()
     this.cabin?.destroy()
+    this.bridge?.dispose()
     this.station.dispose()
     this.view.destroy()
   }

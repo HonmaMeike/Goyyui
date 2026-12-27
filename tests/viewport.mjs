@@ -23,7 +23,11 @@ const pages = []
 async function check(page) {
   pages.push(page)
   if (process.env.TRACE_SIZES) console.log('Checking', page)
-  const screens = page === 'home' ? [...sizes, [320, 320], [405, 395], [430, 551], [390, 310]] : sizes
+  const screens = page === 'home' ? [...sizes, [320, 320], [405, 395], [430, 551], [390, 310]] : [...sizes]
+  if (page === 'fight') {
+    // Compact portraits must keep both the wallet and speed tip clear.
+    screens.push([320, 405], [430, 444], [510, 530])
+  }
   for (const [width, height] of screens) {
     await p.setViewportSize({ width, height })
     const issues = await p.evaluate(async () => {

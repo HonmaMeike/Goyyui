@@ -1,7 +1,8 @@
 // Exercise a clean, disposable CI emulator. Never install on a default device.
 // UI Automator sees Android's actual accessibility tree, including WebView.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 
@@ -10,7 +11,11 @@ assert(/^emulator-\d+$/.test(serial))
 assert(/Last-Train-\d+\.\d+\.\d+(-AdTest)?(-preview)?\.apk$/.test(apk))
 const preview = apk.endsWith('-preview.apk')
 const base = 'io.github.honmameike.lasttrain'
-const pkg = base + (preview ? '.preview' : '')
+const parallel = process.env.RAIL_PARALLEL_PREVIEW === '1'
+if (parallel) assert(preview && !apk.includes('-AdTest'))
+const [, major, minor, patch] = /Last-Train-(\d+)\.(\d+)\.(\d+)/.exec(apk)
+const isolated = base + '.v' + (Number(major) * 10000 + Number(minor) * 100 + Number(patch)) + '.preview'
+const pkg = parallel ? isolated : base + (preview ? '.preview' : '')
 const run = (...args) =>
   execFileSync('adb', ['-s', serial, ...args], {
     timeout: 45000,
@@ -252,7 +257,10 @@ try {
   const previous = process.env.RAIL_PREVIOUS_APK
   const atlasTrial = process.env.RAIL_ATLAS_TRIAL === '1'
   // A reset trial must not seed, open, force-stop or clear the production package.
-  if (atlasTrial) assert(preview && !previous && pkg === base + '.preview')
+  const revivalTrial = process.env.RAIL_REVIVAL_TRIAL === '1'
+  if (revivalTrial) assert(atlasTrial && parallel)
+  if (atlasTrial)
+    assert(preview && !previous && pkg === (parallel ? isolated : base + '.preview') && pkg !== base)
   if (process.env.RAIL_OFFLINE_TRIAL === '1') {
     // Change radios only in the blank disposable CI image checked above.
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -292,7 +300,23 @@ try {
     sh('wm', 'density', '300')
     await delay(1800)
   }
+  const sibling = process.env.RAIL_SIBLING_APK
+  if (sibling) {
+    assert(revivalTrial && pkg !== base + '.preview')
+    assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+    assert.equal(
+      createHash('sha256').update(readFileSync(sibling)).digest('hex'),
+      'c83d4a8834216d9af063348edc60c952e85569a1458d955d7385479d421864be',
+    )
+    assert.match(run('install', '--no-streaming', sibling).toString(), /Success/)
+  }
   assert.match(run('install', '--no-streaming', ...(previous ? ['-r'] : []), apk).toString(), /Success/)
+  if (sibling) {
+    const installed = sh('pm', 'list', 'packages', base).split(/\s+/)
+    for (const id of [base + '.preview', pkg]) assert(installed.includes('package:' + id))
+    assert(!installed.includes('package:' + base))
+    notify('PASS installed 1.4.0 plus ' + pkg + ' at the same time without removing either sandbox')
+  }
   if (process.env.RAIL_LAUNCHER_ONLY === '1') {
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
     assert(!preview && !previous)
@@ -416,6 +440,56 @@ try {
     shot('126-first-save')
     notify('PASS reset returned to Central Station, stayed cleared and accepted the first new save')
 
+    if (revivalTrial) {
+      await press('铁道复兴', ['出发 · '])
+      await see('免费接轨', ['铜钟总站', '一键收取'])
+      shot('140-yard')
+      await press('免费接轨')
+      await see('接轨台', ['提示', '撤回', '重置'])
+      shot('141-table')
+      await press('交给工程队')
+      await see('送电', ['全线接通'])
+      shot('142-power')
+      await press('送电')
+      await see('规划去', ['钟楼货场', '调度'])
+      await delay(2200)
+      shot('143-workshop')
+      await press('调度', ['钟楼货场'])
+      await see('已驻扎', ['车站调度', '铆币'])
+      shot('144-shift')
+      await press('关闭')
+      await station(true)
+      await restart(true)
+      await press('铁道复兴', ['世界地图'])
+      await see('规划去', ['钟楼货场', '调度'])
+      await press('欣赏车站全景')
+      await see('当前车站', ['修复前', '返回建设'])
+      shot('145-restored')
+      await press('修复前')
+      await see('当前车站')
+      shot('146-then')
+      await press('返回建设')
+      await press('规划去')
+      await see('发车 · ', ['预计余血', '幸存者都市'])
+      shot('147-plan')
+      await press('关闭')
+      await station(true)
+      await press('铁道复兴', ['世界地图'])
+      await press('通车纪念册', ['调度'])
+      await see('晨钟高架', ['晨光同行', '通车纪念册'])
+      shot('148-album')
+      await press('欣赏插画')
+      await see('返回纪念册', ['晨光同行'])
+      shot('149-dawn')
+      await press('返回纪念册')
+      await see('晨钟高架', ['通车纪念册'])
+      await press('关闭')
+      await station(true)
+      notify('PASS offline rail pass, illustrated cover and return to station')
+      notify(
+        'PASS offline workbench power, first warehouse, force-stop, before/after photo and route preview',
+      )
+    }
     await press('世界地图', ['出发 · '])
     await see('失声之夜', ['世界地图', '全线图', '手记'])
     shot('127-world')

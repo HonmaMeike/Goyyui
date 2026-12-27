@@ -11,6 +11,7 @@ import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
 import { softwareRendering } from './scene.js'
 import { Fleet } from './fleet.js'
+import { enterYard } from './revivalUI.js'
 import { railMap } from './fleetNetwork.js'
 import { finishedNotes, finishes } from './dormPlan.js'
 import { stations, visited } from './railNetwork.js'
@@ -164,7 +165,8 @@ function resetStage() {
 }
 function menu() {
   const lastId = current?.id,
-    stationDoor = current?.stationDoor,
+    stationDoor =
+      current?.stationDoor === 'network' && current?.yardEntrance ? 'works' : current?.stationDoor,
     selected = stationDoor === 'garage' && current?.car,
     wasFleet = !!current?.fleet,
     wasArena = !!current?.arena,
@@ -684,12 +686,15 @@ function ui(action) {
         current.go('cabin')
       }
       break
+    case 'works':
     case 'network':
       launch(gameId, null, false, true)
       if (current?.fleet && !current.slot.message) {
         if (current.modal?.kind === 'idle') current.close()
         current.stationDoor = 'network'
-        railMap(current)
+        current.yardEntrance = a === 'works'
+        if (current.yardEntrance) enterYard(current)
+        else railMap(current)
       }
       break
     case 'boss':
@@ -1087,6 +1092,7 @@ window.addEventListener('keydown', (e) => {
     else if (k === 'Digit6') ui('arena')
     else if (k === 'Digit5') ui('homeCar')
     else if (k === 'Digit4' || k === 'KeyN') ui('network')
+    else if (k === 'KeyB') ui('works')
     else if ((k === 'Enter' || k === 'Space') && !e.target.matches('button')) {
       e.preventDefault()
       if (!depot?.sheet && !depot?.photo) ui('fleet')

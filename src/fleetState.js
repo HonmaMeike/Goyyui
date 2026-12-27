@@ -1,3 +1,4 @@
+import { worksDefaults, workShift } from './railWorks.js'
 import { capacityOf, fits, ownedCars } from './loadout.js'
 import { activeLinks, linkPower } from './cataclysm/links.js'
 import { stormDefaults } from './cataclysm/records.js'
@@ -53,7 +54,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 13,
+    format: 14,
+    works: worksDefaults(),
     reserve: [],
     vouchers: 0,
     tempest: stormDefaults(),
@@ -406,6 +408,7 @@ export function stats(s, disabled = null) {
 export function accrue(s, now = Date.now(), perMin = stats(s).perMin) {
   const elapsed = Math.max(0, now - s.lastAt)
   s.lastAt = Math.max(s.lastAt, now)
+  workShift(s, elapsed)
   const ms = Math.min(capacity - s.idleMs, elapsed)
   s.idleMs += ms
   s.bank = plus(s.bank, (ms * perMin) / 60000)
@@ -575,6 +578,42 @@ export function trade(s, id, now = Date.now()) {
   earn(s, item.reward)
   return true
 }
+// These milestones share the task ledger. Opening, traversing and taking
+// the high-risk route leave independent impressions on the same rail pass.
+export const railHonours = [
+  {
+    id: 'firstBridge',
+    name: '第一声汽笛',
+    desc: '修好任意一座专线桥',
+    target: 1,
+    reward: { coins: 320, tickets: 1 },
+    metric: (s) => countBits(s.network.bridges),
+  },
+  {
+    id: 'fiveBridges',
+    name: '六点零二分',
+    desc: '修复五座专线桥',
+    target: 5,
+    reward: { tickets: 3, stars: 200 },
+    metric: (s) => countBits(s.network.bridges),
+  },
+  {
+    id: 'silverPass',
+    name: '跨越五境',
+    desc: '乘车跑通五条专线',
+    target: 5,
+    reward: { tickets: 4, medals: 10 },
+    metric: (s) => countBits(s.network.express),
+  },
+  {
+    id: 'gildedPass',
+    name: '逆风邮差',
+    desc: '在高风险下跑通五条专线',
+    target: 5,
+    reward: { tickets: 5, stars: 480 },
+    metric: (s) => countBits(s.network.redExpress),
+  },
+]
 export const goals = [
   {
     id: 'second',
@@ -760,6 +799,7 @@ export const goals = [
     reward: { tickets: 5, stars: 800 },
     metric: (s) => countBits(s.network.lines),
   },
+  ...railHonours,
 ]
 export function goalState(s, g, record = {}) {
   const done = s.claimed.includes(g.id),

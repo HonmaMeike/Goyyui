@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { FleetSlot, validFleet } from '../src/fleetSave.js'
+import { relayed } from './catalog-fixture.mjs'
 import { travel } from '../src/fleetState.js'
 import { chapterAt } from '../src/line.js'
 
@@ -13,7 +14,7 @@ export function watchTrain(tick = 161) {
   const { value, problem } = new FleetSlot(null).parse(raw)
   assert(value, '1.3.3 watch ' + tick + ' rejected: ' + problem)
   const s = value.run.data
-  assert.deepEqual(s, JSON.parse(raw).run.data)
+  assert.deepEqual(s, relayed(JSON.parse(raw).run.data))
   assert(validFleet(s))
   assert(s.pilot.loss)
   assert.equal(s.tempest.artifacts, 63)

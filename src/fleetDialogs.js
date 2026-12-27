@@ -365,6 +365,10 @@ function tasks(s, records) {
        region4: 'netMap',
        meridian: 'netMap',
        spectrum: 'netMap',
+       firstBridge: 'rrBook',
+       fiveBridges: 'rrBook',
+       silverPass: 'rrBook',
+       gildedPass: 'rrBook',
        traverse: 'netMap',
        siding: 'netMap',
        letters: 'netMap',
@@ -409,7 +413,7 @@ function idle(s, m) {
  ${actions(action('pilot', s.pilot.away ? '值守战报' : '智能值守', 'pilot', '', code(s.pilot.away ? 'report' : 'tactics')), action('collect', '领取收益', 'chest', 'fGold'))}`
 }
 function instructions() {
-  const covers = {0:'battle',4:'station',7:'cabin',9:'garage',12:'crew',16:'records'}
+  const covers = { 0: 'battle', 4: 'station', 7: 'cabin', 9: 'garage', 12: 'crew', 16: 'records' }
   const groups = {
     0: '行车与战斗',
     4: '视角与行程',
@@ -646,6 +650,8 @@ function tactics(f) {
 import { finishedNotes, finishes } from './dormPlan.js'
 import { journal, homeLine } from './companionUI.js'
 import { memberBonus, quickMind } from './companions.js'
+import { revivalView } from './revivalUI.js'
+import { tableView } from './trackTableUI.js'
 import { networkDialog, netTools } from './networkUI.js'
 import { huntDialog } from './huntUI.js'
 function board(f, m) {
@@ -787,6 +793,8 @@ function board(f, m) {
   }
 }
 export function content(f, m) {
+  if (m.kind === 'rrTable') return tableView(f, m)
+  if (m.kind.startsWith('rr')) return revivalView(f, m)
   const [title, body] = board(f, m)
   return `<div class="fDialogTop">${f.stack.length > 1 ? shortButton('back', 'back', '返回上页') : ''}<strong id="fTitle">${title}</strong>${netTools(m.kind)}${shortButton('close', 'close', '关闭')}</div>${body}<div class="fToast" role="status" hidden></div>`
 }

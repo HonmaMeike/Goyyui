@@ -1,0 +1,71 @@
+/* A short run of paired ties and an enamel nameplate distinguish the five bridges. */
+.nwPaper .nwGap.expressRail {
+  stroke-dasharray: 2.4 1.5;
+  stroke-width: 0.65;
+  stroke: var(--paint-glow);
+}
+.nwEdge.expressRail:not(.lit) path:first-child {
+  stroke-width: 2.2;
+  stroke: var(--paint-deep);
+}
+.nwEdge.expressRail:not(.lit) path:nth-child(2) {
+  stroke-width: 1.34;
+  stroke: #89f5e6;
+}
+.nwEdge.expressRail:not(.lit) path:nth-child(3) {
+  stroke-width: 0.84;
+  stroke-dasharray: 0.15 1.1;
+  stroke: #0d6868;
+}
+.raRails .expressRail:not(.lit, .closed) path:first-child {
+  stroke-width: 12;
+  stroke: var(--paint-deep);
+}
+.raRails .expressRail:not(.lit, .closed) path:nth-child(2) {
+  stroke-width: 8;
+  stroke: #89f5e6;
+}
+.raRails .expressRail:not(.lit, .closed) path:nth-child(3) {
+  stroke: #0d6868;
+  stroke-width: 5;
+}
+.expressSign {
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border: 1px solid var(--paint-wash);
+  color: var(--paint-milk);
+  background: var(--paint-deep);
+  box-shadow: 0 2px 4px #26130966;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.expressSign.ready {
+  background: #084649;
+  color: #eafffd;
+  border-color: #89f5e6;
+}
+.raCanvas .expressSign {
+  transform: translate(-50%, -50%) scale(var(--unit, 1));
+}
+.raFar .expressSign b {
+  display: none;
+}
+@media (max-width: 780px), (max-height: 510px) {
+  .nwPaper .expressSign {
+    font-size: 10px;
+    padding: 2px;
+    gap: 1px;
+  }
+}
+@media (max-width: 585px) and (max-height: 474px) {
+  .nwPaper .expressSign b {
+    display: none;
+  }
+}

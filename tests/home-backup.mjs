@@ -1,4 +1,4 @@
-import { expanded } from './catalog-fixture.mjs'
+import { expanded, relayed } from './catalog-fixture.mjs'
 // Let the previous official HTML write the actual complete backup file.
 // Hand that download to a new, empty profile through the file picker.
 import { play } from './play.mjs'
@@ -8,12 +8,14 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { homeDefaults } from '../src/companions.js'
 
-const meridian = process.argv.includes('--meridian')
+const works = process.argv.includes('--revival')
+const meridian = works || process.argv.includes('--meridian')
 const workshop = meridian || process.argv.includes('--workshop')
 const tempest = process.argv.includes('--tempest')
 const station = workshop || tempest || process.argv.includes('--station')
-const version = meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
+const version = works ? '1.4.0-preview.1' : meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
 const releaseHashes = {
+  '1.4.0-preview.1': 'ac4b4afb6bd7192d3eb76f881850633e6102aacc91e10e52178ccc39d13d49df',
   '1.3.3': 'dcfa4767ce00b9ede4eb703fec6b6f2f7023898e472512e6bca0a2e8f19a2076',
   '1.3.2': '1239b8a1184326cafce6175b0663b3fcfce8679f2e053067b27f44c3c3fc20d6',
   '1.2.0': 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827',
@@ -21,7 +23,7 @@ const releaseHashes = {
   '0.9.0': '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
 }
 const previous = execFileSync('git', ['show', `refs/tags/v${version}:dist/Rail.html`], {
-  maxBuffer: 48 * 1024 * 1024,
+  maxBuffer: 70 * 1024 * 1024,
 })
 assert.equal(createHash('sha256').update(previous).digest('hex'), releaseHashes[version])
 const story = await readFile(new URL('./fixtures/rail-0.2-final.json', import.meta.url), 'utf8')
@@ -130,9 +132,9 @@ try {
   assert.deepEqual(rebuilt.story.run, original.story.run)
   assert.equal(rebuilt.best, 717)
   const run = original.fleet.run
-  const expected = workshop ? run.data : expanded(run.data)
+  const expected = workshop ? relayed(run.data) : expanded(run.data)
   if (tempest && !workshop) expected.line = run.data.line
-  assert.equal(rebuilt.fleet.run.data.format, 13)
+  assert.equal(rebuilt.fleet.run.data.format, 14)
   assert.deepEqual(rebuilt.fleet.run, { ...run, data: expected })
   await p.screenshot({ path: dir + '/bundle-current.jpg', quality: 94 })
   assert.deepEqual(now.errors, [])

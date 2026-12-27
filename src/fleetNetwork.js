@@ -48,12 +48,12 @@ function reroute(f, m, to) {
   if (m.edit) {
     if (i === 0 && m.path.length === 1) return
     if (i >= 0) m.path = m.path.slice(0, i + 1)
-    else if (accessible(n.lines, lineId(m.path.at(-1), to))) m.path.push(to)
-    else return f.toast('请点相邻车站，灰色联络线需先到达两端')
+    else if (accessible(n.lines, lineId(m.path.at(-1), to), n.bridges)) m.path.push(to)
+    else return f.toast('请点相邻站，联络线需到访两端，专线还需修复')
     m.step = Math.max(1, m.path.length - 1)
   } else if (n.at === to) return f.open('netBook', { id: n.at })
   else {
-    m.path = pathsBetween(n.lines, n.at, to)[0]
+    m.path = pathsBetween(n.lines, n.at, to, n.bridges)[0]
     m.step = m.path.length - 1
   }
   f.drawModal(true)
@@ -80,7 +80,7 @@ function openRegion(f, realm, to) {
   // Entering another region must not leave a prominent Depart button
   // pointing at a station invisible on the map. Never change a live plan.
   if (!n.plan && !m.edit && to === undefined && stations[m.path.at(-1)].realm !== realm) {
-    const routes = shortestPaths(n.lines, n.at)
+    const routes = shortestPaths(n.lines, n.at, n.bridges)
     to = routes
       .filter((path) => path.length > 1 && stations[path.at(-1)].realm === realm)
       .sort((a, b) => a.length - b.length)[0]
@@ -252,7 +252,7 @@ export function lineCommand(f, cmd, id) {
       } else if (m.path.length < 2) Object.assign(m, { path: chart(s).path, step: 1 })
       break
     case 'netAlt': {
-      const paths = pathsBetween(s.network.lines, s.network.at, m.path.at(-1))
+      const paths = pathsBetween(s.network.lines, s.network.at, m.path.at(-1), s.network.bridges)
       if (!paths.length) return
       const old = paths.findIndex((path) => String(path) === String(m.path))
       m.path = paths[(old + 1) % paths.length]
