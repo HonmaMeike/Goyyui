@@ -83,7 +83,7 @@ const net = (r) => {
 }
 export function awayCard(r, brief = false) {
   const { coins, stars, tickets, medals } = r
-  return `<section class="pLog">
+  return `<section class="pLog rrLog${r.losses > r.wins ? ' rrRain' : ''}">
  <div class="pHeading">${icon('moon', 18)}<b>${brief ? '离线战报' : '最近离线战报'}</b><small>${duration(r.elapsed)}</small></div>
  <strong>${r.to === r.from ? '最高通关 ' + r.to : '最高通关 ' + r.from + ' → ' + r.to} <i>${r.wins} 胜 · ${r.losses} 负</i></strong>
  <div class="pPay">${money({ coins, stars, tickets, medals }) || '本次无额外奖励'}</div>

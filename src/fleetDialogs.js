@@ -581,7 +581,7 @@ function wishlist(s) {
 }
 function results(s, m) {
   const pending = m.drawn.length - m.seen.size
-  return `<div class="fPicks ${m.drawn.length === 1 ? 'fOnly' : ''}">${m.drawn
+  return `<div class="rrWelcome"><b>站台检票</b><span>${m.drawn.length} 张车票 · 星火号</span></div><div class="fPicks ${m.drawn.length === 1 ? 'fOnly' : ''}">${m.drawn
     .map((item, i) => {
       const revealed = m.seen.has(i)
       return `<div class="fLetterCard ${revealed ? '' : 'wrapped'}" style="--order:${i}">

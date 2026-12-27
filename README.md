@@ -9,19 +9,35 @@
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1.apk">下载 Android 正式版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2.apk">下载 Android 正式版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-Play.zip">下载离线网页版</a></strong>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Preview.mp4">有声实录</a><br>
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.1">1.3.1 更新说明</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.2">1.3.2 更新说明</a>　·
   <a href="试玩说明.md">玩法指南</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf">战术图鉴 PDF</a>　·
   <a href="docs/CATACLYSM.md">机械天灾实测</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
 《末日列车》是一款能放置游玩的 3D 列车塔防游戏。一台星火号、两节车厢、六名乘客。你来编排车队，沿途的炮手负责开火。遇到难缠的对手，可以随时接管主炮。
+
+## 1.3.2 · 站台来信
+
+**下一站，相遇。** 电台接通了，点站台上的头像认识今天的乘客。选好心愿后，单抽、十连所需的票券和距离保底的次数都在手边。
+
+| [![电台招募](docs/preview/lantern-radio.jpg)](docs/preview/lantern-radio.jpg) | [![乘务培养](docs/preview/lantern-growth.jpg)](docs/preview/lantern-growth.jpg) |
+| --- | --- |
+| 在暮色站台接听招募广播 | 在乘务手记查看三次突破的条件和效果 |
+
+从「乘务 → 手记」回到休息车。窗外的光照进车厢，选中的乘客会陪你聊天。出战回来，夕照下的列车带回战报，撤离时则在雨夜检修。点图片可以查看竖屏实测原图。
+
+| [![竖屏招募](docs/preview/lantern-radio-phone.jpg)](docs/preview/lantern-radio-phone.jpg) | [![乘务陪伴](docs/preview/lantern-lounge-phone.jpg)](docs/preview/lantern-lounge-phone.jpg) | [![环轨个人纪录](docs/preview/lantern-summit-portrait.jpg)](docs/preview/lantern-summit-portrait.jpg) | [![撤离战报](docs/preview/lantern-rain-phone.jpg)](docs/preview/lantern-rain-phone.jpg) |
+| --- | --- | --- | --- |
+| 电台招募 | 陪伴与送礼 | 环轨战果 | 雨夜撤离 |
+
+四幅场景插画已内置在离线版和安卓包中。80 位乘客、招募概率、保底次数、突破费用和战斗奖励沿用上一版。更新前建议先导出备份，再直接覆盖安装。
 
 ## 1.3.1 · 八节出战
 
@@ -31,7 +47,7 @@
 | --- | --- |
 | 车厢换下仍保留养成，乘客回到名单 | 星晶可换装备补给券，充值仅作本机模拟 |
 
-第一关有 33 只敌人，轻型护卫会从两侧包抄。正式包和网页可离线玩，单独的 [AdTest 安装包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-AdTest.apk) 只使用 Google 测试广告。详见[装备适配、经济与验证](docs/LOADOUT.md)。
+第一关有 33 只敌人，轻型护卫会从两侧包抄。正式包和网页可离线玩，单独的 [AdTest 安装包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-AdTest.apk) 只使用 Google 测试广告。详见[装备适配、经济与验证](docs/LOADOUT.md)。
 
 ## 机械天灾
 
@@ -173,7 +189,7 @@
 | :---: | :---: |
 | [![宿舍布置界面，支持拖放和撤销](docs/preview/home-decor.jpg)](docs/preview/home-decor.jpg) | [![小乘客在星河卧铺睡着了](docs/preview/home-night.jpg)](docs/preview/home-night.jpg) |
 
-[查看 1.3.1 试玩步骤和突破表](试玩说明.md#车厢生活) · [1.0.1 车厢生活与竞技场测试记录](docs/ARENA_TESTS.md)
+[查看 1.3.2 试玩步骤和突破表](试玩说明.md#车厢生活) · [1.0.1 车厢生活与竞技场测试记录](docs/ARENA_TESTS.md)
 
 </details>
 
@@ -182,7 +198,7 @@
 
 ## 也可以自己选目的地
 
-这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在 1.3.1 里可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
+这段[铁路实录](docs/FRONTIER_TESTS.md)录自 0.9.0「荒原新生」。在 1.3.2 里可以带上刚任命的支援乘客走同一条线。下方的雨雪、雷暴截图来自 1.1.0。
 
 [![游戏实录。选择线路、雨中牵引客车、穿过暴风雪，夜战归零日轮](docs/preview/frontier.webp)](https://github.com/HonmaMeike/Goyyui/releases/download/v0.9.0/Last-Train-0.9.0-Preview.mp4)
 
@@ -295,14 +311,14 @@
 
 ## 安装和更新
 
-- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.3.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.3.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
-- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.1 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
+- **Android**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.3.2/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.3.2/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.2 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 版本与验证
 
-[1.3.0 验证记录](docs/CATACLYSM.md)　·　[Android 15 覆盖安装实测](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Android-15.zip)　·　[Android 16 独立预览包实测](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Android-16-Preview-Screens.zip)　·　[离线图册](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Test-Screens.zip)　·　[全部校验值](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-SHA256SUMS.txt)
+[1.3.0 验证记录](docs/CATACLYSM.md)　·　[Android 15 覆盖安装实测](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Android-15.zip)　·　[Android 16 独立预览包实测](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Android-16-Preview-Screens.zip)　·　[离线图册](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Test-Screens.zip)　·　[全部校验值](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-SHA256SUMS.txt)
 
 安卓截图来自模拟器。[四段实录](docs/CATACLYSM.md#跟着实录练一趟)提供简体中文和英文可选字幕，支持按章节播放。录像使用本版游戏和测试存档，包含后期编组与深渊复战。
 

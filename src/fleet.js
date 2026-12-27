@@ -1427,6 +1427,7 @@ export class Fleet {
     setAttr(pause, 'aria-label', this.stopped ? '继续战斗' : '暂停战斗')
     const result = $('#fResult')
     result.classList.toggle('nwArrival', !!b.result?.arrival)
+    result.classList.toggle('rrRain', !!b.result && !b.result.win)
     setField(result, 'hidden', !b.result)
     if (b.result) setHTML(result, resultRibbon(b))
     const next = $('#fChallenge')

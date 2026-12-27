@@ -69,7 +69,7 @@ const personalIndex = (s) => {
     .join('')
   return [
     '同乘手记 · ' + owned.length + ' 人',
-    `<div class="cmIndexHead">${upgradeLink('crew', '一键突破')}<span>${icon('journal')} 珍藏 ${finishedNotes(s)} / 80</span><span>支援 · ${passengers[selected]?.name || '未指定'}</span></div><div class="cmIndex">${badges}</div>`,
+    `<div class="rrAlbum"><b>乘务休息车</b><small>${owned.length} 位同行 · ${owned.filter((p) => readyToTrain(s, p.id)).length} 位可突破</small></div><div class="cmIndexHead">${upgradeLink('crew', '一键突破')}<span>${icon('journal')} 珍藏 ${finishedNotes(s)} / 80</span><span>支援 · ${passengers[selected]?.name || '未指定'}</span></div><div class="cmIndex">${badges}</div>`,
   ]
 }
 function together(s, m) {
@@ -122,9 +122,10 @@ function growth(s, id) {
   return `<section class="cmSide cmGrowth">
  <div><div class="cmFlex"><b>${classes[r.tier]} · Lv.${lv}</b><small>${label}</small></div>
    ${gauge(ready || lv === top ? 1 : (r.xp - thresholds[lv]) / (thresholds[lv + 1] - thresholds[lv]))}</div>
- <div class="cmEarn"><b>${duty ? chassis[duty.car].name + ' · ' + duty.name + ' ' + efficiency(s, duty) + '%' : aboard(s, id) ? '当前待命' : '正在外勤'}</b>
+ <div class="cmEarn"><b>${icon('train', 18)} ${duty ? chassis[duty.car].name + ' · ' + duty.name + ' ' + efficiency(s, duty) + '%' : aboard(s, id) ? '当前待命' : '正在外勤'}</b>
  <span>培养与装备加成 +${memberBonus(s, id, false)}% · 擅长 ${chassis[p.car].name} / ${weapons[p.gun].name}</span>
  <small>值班和支援乘客随车胜利获得经验，巡航每秒 1 点，追猎双倍。完成外勤也有经验。</small></div>
+ <div class="cmMilestone"><b>突破进度</b><span>${r.tier} / ${training.length}</span></div>
  <div class="cmSkills">${training.map(([name, detail, cost], i) => `<div class="${i < r.tier ? 'done' : i === r.tier ? 'next' : ''}"><i>${i < r.tier ? icon('check', 16) : i + 1}</i><span><b>${name} <small>Lv.${gates[i]} · ${classes[i + 1]}</small></b><small>${detail}</small></span><small>${i < r.tier ? '已解锁' : cost + ' 币'}</small></div>`).join('')}</div>
  <div class="cmFlex"><small>每升两级，岗位效能 +1%</small><small>持有 ${compact(s.coins)} 铆币</small></div>
  <div class="quTray">${upgradeLink('crew', '全员突破')}${ready && next ? upgradeLink('member', '个人突破', id) : ''}</div>

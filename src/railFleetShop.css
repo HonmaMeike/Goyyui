@@ -5,143 +5,6 @@
     radial-gradient(ellipse at 9% 12%, #cb936854, transparent 60%),
     linear-gradient(132deg, #383952, #263752 45%, #102139 80%);
 }
-.fDraw {
-  max-width: 1640px;
-  display: grid;
-  align-content: unsafe center;
-  align-content: safe center;
-}
-.fDrawBanner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.34fr) minmax(405px, 1fr);
-  align-items: center;
-  gap: 4%;
-  min-height: 0;
-}
-.fTroupe {
-  position: relative;
-  isolation: isolate;
-  width: 92%;
-  justify-self: center;
-  max-height: 68vh;
-  aspect-ratio: 1.24;
-}
-.fTroupe::before,
-.fTroupe::after,
-.fGlint {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-}
-.fTroupe::before {
-  inset: -13%;
-  opacity: 0.66;
-  background: repeating-conic-gradient(from 6deg, #fff1bc32 0deg, transparent 1.8deg, transparent 7deg);
-  mask-image: radial-gradient(closest-side, #000 45%, transparent);
-}
-.fTroupe::after {
-  inset: 2% 12%;
-  border-radius: 50%;
-  border: 1px dashed #ffd4936e;
-  box-shadow:
-    0 0 0 7px #ffcd7b0b,
-    0 0 0 8px #f4d39629,
-    inset 0 0 0 14px #ffca730b,
-    0 0 96px #fbc6711c;
-}
-.fGlint {
-  background:
-    radial-gradient(circle, #fff 0 1px, transparent 2.5px) 9px 5px / 155px 102px,
-    radial-gradient(circle, #fcd287ce 0 2px, transparent 3px) 14px 36px / 57px 93px;
-  filter: drop-shadow(0 0 5px #ffe096);
-  opacity: 0.84;
-  animation: fShimmer 4.2s ease-in-out infinite alternate;
-}
-@keyframes fShimmer {
-  to {
-    opacity: 0.25;
-    transform: translateY(-13px);
-  }
-}
-.fTroupe button {
-  --tilt: calc(var(--slot) * 13deg);
-  position: absolute;
-  display: block;
-  height: 84%;
-  aspect-ratio: 1/1.94;
-  top: calc(8% + var(--slot) * var(--slot) * 5%);
-  left: calc(50% + var(--slot) * 24%);
-  transform: translateX(-50%) rotate(var(--tilt));
-  transform-origin: bottom center;
-  border: 3px solid #fff4d0;
-  outline: 1px solid #f5bb6e;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow:
-    0 0 26px #ffba7d40,
-    0 14px 25px #0e162a77;
-  transition: transform 0.28s;
-}
-.fTroupe button:nth-of-type(2) {
-  z-index: 2;
-  height: 87%;
-  top: 2.5%;
-}
-.fTroupe button .fArt {
-  position: absolute;
-  inset: 0;
-  --crop: 0%;
-}
-.fTroupe button > span:last-child {
-  position: absolute;
-  inset: auto 0 0;
-  color: #ffe1a3;
-  font-size: clamp(12px, 1.14vw, 19px);
-  padding: 16% 4px 6%;
-  background: linear-gradient(transparent, #131626ed 67%);
-}
-.fTroupe button:last-child > span:last-child {
-  color: #8ce4ff;
-}
-.fTroupe button > span:last-child {
-  white-space: nowrap;
-}
-.fTroupe button:hover,
-.fTroupe button:focus-visible {
-  z-index: 3;
-  transform: translate(-50%, -4%) rotate(var(--tilt));
-}
-.fDrawDesc {
-  position: relative;
-  padding: clamp(14px, 2.1vw, 36px) 0;
-}
-.fDrawDesc > p {
-  color: #dae4ee;
-  line-height: 1.6;
-}
-.fDrawDesc h2 {
-  color: #fff3dd;
-  font-size: clamp(29px, 4.24vw, 78px);
-  letter-spacing: 0.03em;
-  margin: 8px 0;
-  line-height: 1.31;
-  font-weight: 910;
-  text-shadow: 0 3px 22px #ffc86a21;
-}
-.fDrawDesc h2 span {
-  color: var(--gold);
-}
-.fKicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: bold;
-  color: #ffdd9e;
-  font-size: 1.06em;
-  letter-spacing: 0.12em;
-}
 .fPity {
   display: flex;
   align-items: center;
@@ -172,42 +35,6 @@
   font: italic 900 1.37em/1.18 Arial;
   margin: 0 4px;
   color: #f8f2ff;
-}
-.fDrawTools,
-.fDrawBtns {
-  display: flex;
-  gap: 9px;
-}
-.fDrawTools .fBtn {
-  flex: 1;
-  padding-inline: 5px;
-}
-.fDrawBtns {
-  margin-top: clamp(18px, 4vh, 42px);
-  gap: 14px;
-}
-.fDrawBtns .fBtn {
-  flex: 1;
-  padding: 0.69em;
-  font-size: clamp(17px, 1.32vw, 23px);
-  font-weight: 850;
-  letter-spacing: 0.06em;
-}
-.fDrawBtns .fBtn small {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  align-items: center;
-  font-size: 0.73em;
-  padding-top: 5px;
-  font-weight: 650;
-  color: inherit;
-  letter-spacing: 0;
-}
-.fDrawDesc > .fSubtle {
-  margin-top: 1.5em;
-  text-align: center;
-  color: #abc0d3;
 }
 .fPicks {
   display: grid;
@@ -428,18 +255,8 @@
   margin-top: 15px;
 }
 @media (max-width: 980px) {
-  .fDrawBanner {
-    grid-template-columns: minmax(0, 1fr) minmax(359px, 1.12fr);
-  }
   .fPity > div {
     font-size: 12px;
-  }
-  .fDrawTools .fBtn {
-    font-size: 12px;
-    gap: 5px;
-  }
-  .fDrawTools .fBtn svg {
-    width: 15px;
   }
   .fOffers {
     gap: 12px;
@@ -474,56 +291,6 @@
 @media (max-width: 750px) and (min-height: 521px),
   (max-width: 750px) and (orientation: portrait),
   (max-aspect-ratio: 3/4) {
-  .fDraw {
-    padding-top: 7px;
-  }
-  .fDrawBanner {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 0;
-    align-content: safe center;
-    min-height: auto;
-  }
-  .fTroupe {
-    height: clamp(192px, 37vh, 442px);
-    width: auto;
-    max-width: 100%;
-    min-height: 0;
-    aspect-ratio: 1.24;
-  }
-  .fTroupe button {
-    border-width: 2px;
-    border-radius: 15px;
-    height: min(83%, 54vw);
-    left: calc(50% + var(--slot) * 23%);
-  }
-  .fTroupe button:nth-of-type(2) {
-    height: min(87%, 58vw);
-  }
-  .fTroupe button > span:last-child {
-    font-size: 11px;
-  }
-  .fDrawDesc {
-    text-align: center;
-    padding: 9px 0 15px;
-    max-width: 500px;
-    width: 100%;
-  }
-  .fKicker {
-    font-size: 12px;
-    justify-content: center;
-  }
-  .fDrawDesc > p {
-    font-size: 12px;
-  }
-  .fDrawDesc h2 {
-    font-size: clamp(28px, 8.2vw, 43px);
-    margin: 5px 0;
-  }
-  .fDrawDesc > .fSubtle {
-    margin-top: 14px;
-    font-size: 11px;
-  }
   .fPity {
     margin: 15px 0 9px;
     gap: 6px;
@@ -531,20 +298,6 @@
   .fPity > div {
     padding: 0.8em 0.4em;
     font-size: 12px;
-  }
-  .fDrawTools .fBtn {
-    font-size: 12px;
-  }
-  .fDrawTools .fBtn svg {
-    display: none;
-  }
-  .fDrawBtns {
-    margin-top: 15px;
-    gap: 9px;
-  }
-  .fDrawBtns .fBtn {
-    font-size: 16px;
-    padding: 0.64em;
   }
   .fMarket .fHeading {
     margin-bottom: 9px;
@@ -647,70 +400,8 @@
   .fPity small {
     display: none;
   }
-  .fDrawTools .fBtn {
-    font-size: 11px;
-  }
-  .fDrawDesc > .fSubtle {
-    font-size: 10px;
-  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .fDrawBanner {
-    grid-template-columns: minmax(0, 1fr) minmax(310px, 1.22fr);
-    gap: 14px;
-  }
-  .fDrawDesc {
-    padding: 6px 0;
-  }
-  .fTroupe {
-    max-height: 59vh;
-    width: 90%;
-  }
-  .fTroupe button {
-    max-height: 35vw;
-    border-radius: 13px;
-  }
-  .fTroupe button > span:last-child {
-    font-size: 10px;
-  }
-  .fDrawDesc h2 {
-    font-size: 23px;
-    margin-block: 3px;
-  }
-  .fKicker {
-    font-size: 11px;
-  }
-  .fDrawDesc > p:not(.fSubtle),
-  .fDrawTools .fBtn svg {
-    display: none;
-  }
-  .fDrawDesc .fPity {
-    margin: 8px 0;
-  }
-  .fDrawDesc .fPity > div {
-    font-size: 11px;
-    padding: 0.5em 0.35em;
-  }
-  .fDrawTools .fBtn {
-    font-size: 11px;
-    padding: 0.35em;
-    min-height: 32px;
-  }
-  .fDrawBtns {
-    margin-top: 10px;
-  }
-  .fDrawBtns .fBtn {
-    font-size: 14px;
-    padding: 0.39em;
-  }
-  .fDrawBtns .fBtn small {
-    font-size: 11px;
-    padding: 1px;
-  }
-  .fDrawDesc > .fSubtle {
-    font-size: 10px;
-    margin-top: 8px;
-  }
   .fStation {
     display: none;
   }
@@ -764,12 +455,6 @@
   }
 }
 @media (max-height: 380px) and (orientation: landscape) {
-  .fDrawDesc h2 {
-    font-size: 20px;
-  }
-  .fKicker {
-    display: none;
-  }
   .fPicks .fLegend span {
     display: none;
   }
@@ -779,39 +464,11 @@
   }
 }
 @media (max-height: 615px) and (orientation: portrait) {
-  .fDrawDesc > p:not(.fSubtle) {
-    display: none;
-  }
-  .fDrawDesc {
-    padding-top: 2px;
-  }
-  .fDrawDesc h2 {
-    font-size: 24px;
-  }
-  .fDrawBtns {
-    margin-top: 8px;
-  }
-  .fDrawBtns .fBtn {
-    font-size: 14px;
-  }
   .fPity {
     margin: 8px 0;
   }
-  .fTroupe {
-    height: clamp(145px, 32vh, 192px);
-  }
-  .fKicker {
-    display: none;
-  }
 }
 @media (max-width: 520px) and (orientation: landscape) {
-  .fDrawBanner {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 66%);
-    gap: 10px;
-  }
-  .fTroupe button > span:last-child {
-    display: none;
-  }
   .fOffers {
     flex-wrap: wrap;
   }

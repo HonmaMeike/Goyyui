@@ -1,10 +1,10 @@
 # 安卓自选视频补给
 
-1.3.1 · HonmaMeike Studio
+1.3.2 · HonmaMeike Studio
 
-**正式投放关闭。** [正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1.apk) 和网页不含广告 SDK，商城充值仅为本机模拟。[AdTest 安装包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.1/Last-Train-1.3.1-AdTest.apk) 只使用 Google 官方测试应用和激励广告单元，没有可结算收入。不要点击广告素材进行测试。
+**正式投放关闭。** [正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2.apk) 和网页不含广告 SDK，商城充值仅为本机模拟。[AdTest 安装包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.2/Last-Train-1.3.2-AdTest.apk) 只使用 Google 官方测试应用和激励广告单元，没有可结算收入。不要点击广告素材进行测试。
 
-两包沿用相同包名、签名和版本码 10301，共用本机存档，不能并排安装。先在车站「存档」导出完整备份，覆盖安装时不要卸载。若系统拒绝同版本覆盖，保留原安装和备份。使用 AdTest 时，打开「广告与隐私」，阅读说明并自愿启用本次测试。按所在地区要求完成授权后，在补给站主动选择观看，只有 SDK 的获奖回调才能入仓。可随时撤回，冷启动默认关闭。普通奖励和免费重试照常可用。
+两包沿用相同包名、签名和版本码 10302，共用本机存档，不能并排安装。先在车站「存档」导出完整备份，覆盖安装时不要卸载。若系统拒绝同版本覆盖，保留原安装和备份。使用 AdTest 时，打开「广告与隐私」，阅读说明并自愿启用本次测试。按所在地区要求完成授权后，在补给站主动选择观看，只有 SDK 的获奖回调才能入仓。可随时撤回，冷启动默认关闭。普通奖励和免费重试照常可用。
 
 本版验证了两种构建的签名、游戏文件和安卓奖励单元测试。没有在实体设备上核验联网填充、完整观看和真实 SDK 获奖回调。下方历史测试记录的版本号与测试条件单列。
 

@@ -611,23 +611,23 @@ export function recruitPage(s) {
   const sides = [70, 64, 76].filter((i) => i !== wish)
   const showcase = [sides[0], wish ?? 79, sides[1]]
   const ready = s.tickets
-  return `<section class="fDraw fPage fScroll">
- <div class="fDrawBanner">
-  <div class="fTroupe">
-  <div class="fGlint"></div>${showcase.map((id, i) => `<button data-f="person" ${code(id)} style="--slot:${i - 1}" aria-label="查看${passengers[id].name}">${portrait(id)}<span>${passengers[id].grade} · ${passengers[id].name}</span></button>`).join('')}
-  </div>
-  <div class="fDrawDesc">
-  <span class="fKicker">${icon('radio', 18)} 常驻招募 / 全线 80 人</span>
-  <h2>下一站<span>，相遇</span></h2>
-  <button class="fWishlist" data-f="wishlist">${icon('star', 21)}
+  return `<section class="rrRecruit fScroll">
+  <div class="rrPlatform">
+   <header class="rrHeading"><span>${icon('radio', 19)} 常驻招募　·　全线 80 人</span>
+    <h2>下一站，<em>相遇</em></h2></header>
+   <div class="rrGuests">
+    ${showcase.map((id) => `<button data-f="person" ${code(id)} aria-label="查看${passengers[id].name}" class="${id === wish ? 'rrChosen' : ''}">${portrait(id)}<span>${passengers[id].name}</span></button>`).join('')}
+   </div>
+   <div class="rrCounter">
+  <button class="fWishlist" data-f="wishlist">${target ? portrait(target.id) : icon('star', 21)}
   <span><b>${target ? '心愿 · ' + target.name : '选择 SSR 心愿乘客'}</b><small>${guaranteed ? '下一个 SSR 必得心愿乘客' : target ? '抽到 SSR 时有 50% 概率遇见，未中则下个 SSR 必得' : '20 位任选一位，SSR 基础概率仍为 5%'}</small></span>${icon('arrow', 18)}</button>
   <div class="fPity">
    <div><small>至多</small><b>${10 - s.sinceSR}</b> 抽获 <strong>SR 或以上</strong><i style="width:${s.sinceSR * 10}%"></i></div>
    <div><small>至多</small><b>${40 - s.sinceSSR}</b> 抽获 <strong>SSR</strong><i style="width:${s.sinceSSR * 2.5}%"></i></div>
   </div>
-  <div class="fDrawTools">${action('rates', '概率说明', 'help', 'fSmall')}${action('history', '招募记录', 'journal', 'fSmall')}${action('inviteBook', '定向邀请', 'user', 'fSmall')}</div>
-  <div class="fDrawBtns">${[1, 10].map((n) => action('recruit', `<span>${n === 10 ? '招募十次' : '招募一次'}<small>${ready >= n ? '消耗' : '去换券'} ${currency('tickets', n, 17)}</small></span>`, '', n === 10 ? 'fGold' : 'fMint', code(n))).join('')}</div>
-  <p class="fSubtle">每次必得信章 · 重复乘客提升默契 · 仅消耗游戏券</p>
+  <div class="rrTools">${action('rates', '概率说明', 'help', 'fSmall')}${action('history', '招募记录', 'journal', 'fSmall')}${action('inviteBook', '定向邀请', 'user', 'fSmall')}</div>
+  <div class="rrDrawButtons">${[1, 10].map((n) => action('recruit', `<span>${n === 10 ? '招募十次' : '招募一次'}<small>${ready >= n ? '消耗' : '去换券'} ${currency('tickets', n, 17)}</small></span>`, '', n === 10 ? 'fGold' : 'fMint', code(n))).join('')}</div>
+  <p class="rrNote">每次必得信章 · 重复乘客提升默契 · 仅消耗游戏券</p>
   </div>
  </div></section>`
 }

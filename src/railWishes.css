@@ -27,9 +27,6 @@
 .fWishlist:hover {
   border-color: #ffe098;
 }
-.fDrawDesc .fPity {
-  margin-top: 12px;
-}
 .fPity > div {
   position: relative;
   overflow: hidden;
@@ -300,9 +297,6 @@
     padding: 10px;
     font-size: 13px;
   }
-  .fDraw .fTroupe {
-    height: min(32vh, 71vw);
-  }
   .fPicks .fTicketBack {
     border-radius: 11px;
   }
@@ -315,19 +309,6 @@
   }
   .fWishlist small {
     font-size: 10px;
-  }
-  .fDrawDesc .fPity {
-    margin-top: 6px;
-  }
-  .fDraw .fTroupe {
-    height: auto;
-  }
-  .fDrawDesc .fKicker,
-  .fDrawDesc > .fSubtle {
-    display: none;
-  }
-  .fDrawDesc h2 {
-    margin-top: 0;
   }
 }
 @media (max-width: 350px) {

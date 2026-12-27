@@ -288,7 +288,7 @@ export function report({ m, result: r, a, issue }) {
     : titles[tierAt(r.score)] + '　' + count(r.score) + ' 分'
   return panel(
     r.outcome === 'retreat' ? '已撤离' : status,
-    `<div class="ar-total"><small>${subtitle}</small>
+    `<div class="ar-total rrPanorama${r.outcome === 'retreat' || (!boss && r.outcome !== 'win') ? ' rrRain' : ''}"><small>${subtitle}</small>
  <h3>${count(us.damage)} <span>伤害</span></h3>
  <p>${award} <span>${explanation}</span></p></div>
  ${stripTitle('火力贡献', `主炮 ${us.shots} 发 · 联动 ${us.links} 次`)}

@@ -1,0 +1,749 @@
+/* Four shared paintings, embedded once for the offline client. */
+:root {
+  --rr-radio: url('asset:rail-radio.webp');
+  --rr-cabin: url('asset:rail-lounge.webp');
+  --rr-sun: url('asset:rail-crossing.webp');
+  --rr-rain: url('asset:rail-siding.webp');
+  --rr-gold: #ffda91;
+}
+.rrRecruit {
+  height: 100%;
+  min-height: 0;
+  background: #0a1625;
+}
+.rrPlatform {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(340px, 42%) 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
+  min-height: 100%;
+  padding: clamp(16px, 3vh, 46px) max(5vw, var(--inset));
+  background:
+    linear-gradient(90deg, #081422f0 0%, #101e34c9 32%, transparent 66%),
+    linear-gradient(0deg, #081323d4, transparent 24%),
+    var(--rr-radio) 63% 38% / cover no-repeat;
+}
+.rrHeading {
+  grid-column: 1;
+  align-self: end;
+}
+.rrHeading > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #9fe9ee;
+  letter-spacing: 0.12em;
+}
+.rrHeading h2 {
+  font-weight: 900;
+  margin: 8px 0 clamp(10px, 2vh, 22px);
+  font-size: clamp(32px, min(4.3vw, 7.4vh), 68px);
+  color: #fffbf0;
+  text-shadow: 0 3px 16px #09121a;
+  line-height: 1.22;
+}
+.rrHeading em {
+  font-style: normal;
+  color: var(--rr-gold);
+}
+.rrCounter {
+  grid-column: 1;
+  display: grid;
+  gap: clamp(9px, 1.8vh, 18px);
+  min-width: 0;
+  max-width: 590px;
+}
+.rrGuests {
+  grid-area: 1/2/3/3;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  gap: clamp(11px, 1.35vw, 25px);
+  margin: 0;
+  align-items: flex-end;
+}
+.rrGuests button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #fff5d4;
+  text-shadow:
+    0 2px 4px #000,
+    0 0 5px #040815;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.rrGuests .fArt,
+.rrCounter .fWishlist .fArt {
+  width: clamp(44px, 5.5vw, 80px);
+  aspect-ratio: 1;
+  height: auto;
+  border: 2px solid var(--rr-gold);
+  border-radius: 50%;
+  box-shadow: 0 4px 13px #090e1ebf;
+  background: linear-gradient(150deg, #334e6f, #724839);
+  --crop: 22%;
+}
+.rrGuests .rrChosen .fArt {
+  box-shadow:
+    0 0 0 3px #ffb94e5e,
+    0 0 14px #ffa435;
+}
+.rrGuests button:hover .fArt {
+  border-color: white;
+}
+.rrCounter .fWishlist {
+  border: 0;
+  border-left: 3px solid #ffd585;
+  border-radius: 0;
+  padding: 10px 12px;
+  gap: 10px;
+  color: var(--rr-gold);
+  background: linear-gradient(93deg, #79493899, #182439cb 78%, #18243966);
+}
+.rrCounter .fWishlist:hover {
+  background-color: #b276492b;
+}
+.rrCounter .fWishlist small {
+  color: #faede2;
+  font-size: 13px;
+}
+.rrCounter .fWishlist .fArt {
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.rrCounter .fPity {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+.rrCounter .fPity > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 4px;
+  background: linear-gradient(0deg, #dae9ff33 3px, transparent 3px);
+  color: #dae4f4;
+  padding: 0 0 8px;
+  border: none;
+  border-radius: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.rrCounter .fPity b {
+  font-size: 21px;
+}
+.rrCounter .fPity strong {
+  font-size: inherit;
+}
+.rrCounter .fPity i {
+  height: 3px;
+}
+.rrTools,
+.rrDrawButtons {
+  display: flex;
+  gap: 10px;
+}
+.rrTools {
+  justify-content: space-between;
+  gap: 2px;
+}
+.rrTools .fBtn {
+  font-size: 13px;
+  color: #d6e6fa;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 4px 0;
+  min-height: 36px;
+  gap: 5px;
+}
+.rrTools .fBtn:hover {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.rrDrawButtons .fBtn {
+  flex: 1;
+  min-width: 0;
+  min-height: 61px;
+  padding: 7px 3px;
+  font-size: 18px;
+  line-height: 1.25;
+  clip-path: polygon(0 0, 100% 0, 100% 41%, 97% 50%, 100% 59%, 100% 100%, 0 100%, 0 59%, 3% 50%, 0 41%);
+}
+.rrDrawButtons small {
+  color: inherit;
+  font-size: 13px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.rrNote {
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 0;
+  text-align: center;
+  color: #c3d2e2;
+}
+.rrWelcome,
+.rrAlbum {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: clamp(85px, 16vh, 155px);
+  padding: 15px clamp(12px, 3vw, 32px);
+  color: #fff3d2;
+  text-shadow: 0 2px 6px #080e16;
+  margin-bottom: 13px;
+  background:
+    linear-gradient(90deg, #081628b5, transparent 67%),
+    var(--rr-radio) center 31% / cover;
+}
+.rrWelcome b,
+.rrAlbum b {
+  font-size: clamp(19px, 3vw, 29px);
+}
+.rrWelcome span,
+.rrAlbum small {
+  color: #ffe3ae;
+  font-size: 13px;
+}
+#fModal .fTicketBack {
+  background:
+    linear-gradient(156deg, #2c4766bc, #0d1930ab 43%, #7a452cf2),
+    var(--rr-radio) 11% center / cover;
+  border: 1px solid #e6c183aa;
+  color: #fff3cf;
+}
+#fModal .fTicketBack span {
+  color: #ffe399;
+  background: #142239b5;
+  border-color: #f8bf72;
+}
+#fModal .fTicketBack:hover {
+  border-color: #fff2be;
+  box-shadow: inset 0 0 26px #ffad554d;
+}
+@media (max-width: 499px),
+  (max-width: 760px) and (min-height: 481px),
+  (max-aspect-ratio: 4/5) and (min-height: 760px) {
+  .rrPlatform {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: 0 max(var(--inset), 4vw) 15px;
+    --art-height: clamp(170px, min(40vh, 83vw), 425px);
+    background:
+      linear-gradient(0deg, #101c2c, transparent 35%) top/100% var(--art-height) no-repeat,
+      linear-gradient(90deg, #08142388, transparent 60%) top/100% var(--art-height) no-repeat,
+      var(--rr-radio) 62% top/auto var(--art-height) no-repeat,
+      linear-gradient(#101c2c 50%, #0a1625);
+  }
+  .rrHeading {
+    position: absolute;
+    left: max(5vw, var(--inset));
+    top: calc(var(--art-height) * 0.24);
+  }
+  .rrHeading h2 {
+    font-size: clamp(27px, 7vw, 41px);
+    margin-top: 6px;
+  }
+  .rrHeading em {
+    display: block;
+    font-size: 1.28em;
+    line-height: 1.1;
+  }
+  .rrHeading > span {
+    font-size: 11px;
+    letter-spacing: 0;
+    gap: 4px;
+    text-shadow: 0 2px 4px black;
+  }
+  .rrGuests {
+    width: 100%;
+    height: var(--art-height);
+    gap: 14px;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+  }
+  .rrGuests button {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+  }
+  .rrGuests .fArt {
+    width: 39px;
+  }
+  .rrCounter {
+    align-self: center;
+    width: 100%;
+    gap: clamp(6px, 1.8vh, 18px);
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+  .rrCounter .fWishlist {
+    padding: 9px 8px;
+    gap: 6px;
+  }
+  .rrCounter .fWishlist small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .rrPlatform {
+    grid-template-columns: minmax(302px, 51%) 1fr;
+    padding: 10px max(var(--inset), 3vw);
+    background-position:
+      center,
+      center,
+      44% 28%;
+  }
+  .rrHeading h2 {
+    font-size: 24px;
+    margin: 0 0 7px;
+  }
+  .rrHeading > span,
+  .rrNote {
+    display: none;
+  }
+  .rrGuests .fArt {
+    width: 38px;
+  }
+  .rrCounter {
+    gap: 4px;
+  }
+  .rrCounter .fWishlist {
+    padding: 4px 7px;
+  }
+  .rrCounter .fWishlist small {
+    font-size: 11px;
+  }
+  .rrDrawButtons .fBtn {
+    min-height: 41px;
+    font-size: 15px;
+    padding: 3px;
+  }
+  .rrDrawButtons small {
+    font-size: 11px;
+  }
+  .rrCounter .fPity > div {
+    padding-bottom: 4px;
+  }
+  .rrCounter .fPity b {
+    font-size: 17px;
+  }
+  .rrWelcome,
+  .rrAlbum {
+    min-height: 72px;
+    padding-block: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .rrCounter .fPity > div {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .rrCounter .fPity small {
+    display: inline;
+    font-size: 11px;
+  }
+  .rrCounter .fPity {
+    gap: 6px;
+  }
+  .rrTools .fBtn {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px), (max-width: 525px) and (max-height: 480px) {
+  .rrTools .fBtn svg {
+    display: none;
+  }
+  .rrCounter .fPity strong {
+    font-size: 11px;
+  }
+  .rrGuests {
+    gap: 6px;
+  }
+  .rrGuests button {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 499px) and (max-height: 480px),
+  (max-width: 760px) and (min-height: 481px) and (max-height: 759px) {
+  .rrPlatform {
+    --art-height: clamp(140px, calc(100vh - 397px), min(60vw, 305px));
+  }
+  .rrCounter {
+    gap: 6px;
+  }
+  .rrCounter .fWishlist {
+    padding-block: 6px;
+  }
+  .rrCounter .fPity b {
+    font-size: 18px;
+  }
+  .rrDrawButtons .fBtn {
+    min-height: 50px;
+    padding-block: 4px;
+  }
+  .rrGuests .fArt {
+    width: 33px;
+  }
+  .rrNote {
+    font-size: 11px;
+  }
+}
+@media (max-height: 365px) and (min-width: 500px) {
+  .rrPlatform {
+    padding-block: 4px;
+    grid-template-columns: minmax(290px, 53%) 1fr;
+  }
+  .rrHeading h2 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .rrCounter {
+    gap: 2px;
+  }
+  .rrCounter .fWishlist {
+    gap: 4px;
+    padding-block: 3px;
+  }
+  .rrCounter .fWishlist > span {
+    gap: 0;
+  }
+  .rrCounter .fWishlist b {
+    font-size: 13px;
+  }
+  .rrTools .fBtn {
+    min-height: 29px;
+  }
+  .rrCounter .fPity b {
+    font-size: 15px;
+  }
+  .rrGuests button {
+    font-size: 11px;
+  }
+}
+/* The same cabin can frame a still, a real-time model, or the whole journal. */
+.rrAlbum {
+  background-image: linear-gradient(90deg, #0c192de6, transparent 80%), var(--rr-cabin);
+  background-position: 50% 43%;
+}
+#fModal[data-kind='cmBook'] {
+  border: 1px solid #e9b56a59;
+  background: #0e2033;
+}
+#fModal[data-kind='cmBook'] .fDialogTop {
+  background: linear-gradient(97deg, #243044, #112133);
+  border-bottom: 1px solid #efc07847;
+}
+#fModal .cmSpread {
+  background: linear-gradient(110deg, #1b2b3f, #101f31 73%);
+}
+#fModal .cmPortrait {
+  background: #212536 var(--rr-cabin) 78% center / cover;
+}
+#fModal .cmPortrait:before {
+  border: 0;
+  background:
+    linear-gradient(180deg, #071324e6, transparent 27%, transparent 53%, #081425e0 99%),
+    linear-gradient(90deg, transparent 86%, #172639);
+}
+#fModal .cmChat {
+  border: 0;
+  border-left: 2px solid #ffcb76;
+  background: linear-gradient(90deg, #111d30ed, #16263bbd);
+  border-radius: 0 10px 10px 0;
+}
+#fModal .cmChat:before {
+  content: none;
+}
+#fModal .cmTabs {
+  gap: 0;
+  border-bottom: 1px solid #98b9db29;
+}
+#fModal .cmTabs button.cmBtn {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: #b0c7dd;
+}
+#fModal .cmTabs button[aria-pressed='true'] {
+  color: #ffdd9e;
+  border-color: #ffd58c;
+  background: linear-gradient(0deg, #ffbd6826, transparent 94%);
+}
+#fModal .cmEarn,
+#fModal .cmGear,
+#fModal .cmChapter {
+  background: linear-gradient(100deg, #293c52bd, #18324824);
+  border: 0;
+  border-left: 2px solid #e8bc79;
+  border-radius: 0;
+}
+.cmEarn > b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cmMilestone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #ffdda4;
+}
+.cmMilestone:after {
+  content: '';
+  height: 1px;
+  background: linear-gradient(90deg, #dfad685e, transparent);
+  flex: 1;
+}
+#fModal .cmGrowth {
+  gap: 10px;
+}
+#fModal .cmSkills {
+  gap: 0;
+}
+#fModal .cmSkills > div {
+  position: relative;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 8px 4px;
+  gap: 10px;
+}
+#fModal .cmSkills > div + div:before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  bottom: 50%;
+  height: 100%;
+  width: 2px;
+  background: #879ca958;
+}
+#fModal .cmSkills .next {
+  background: linear-gradient(90deg, transparent, #edac5926, transparent);
+}
+#fModal .cmSkills i {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid #96b2d155;
+}
+#fModal .cmSkills .next i {
+  color: #452517;
+  background: linear-gradient(#ffe6a3, #ed9f44);
+  box-shadow: 0 0 15px #ffb25955;
+}
+#fModal .cmSkills .done i {
+  color: #103a37;
+  background: #7be2be;
+}
+#fModal .cmGift {
+  background-image: radial-gradient(ellipse at 50% 90%, #ffb64619, transparent 78%);
+  border-radius: 10px;
+}
+#fModal .cmIndex button {
+  background: linear-gradient(90deg, #254158, transparent);
+  border: none;
+  border-radius: 2px;
+}
+#fModal .cmIndex button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 #ffce78;
+  background: linear-gradient(90deg, #61442a, #222839);
+}
+#fModal .cmIndex .fArt {
+  border-radius: 50%;
+}
+#fModal .fRecord .fSpec {
+  border: none;
+  border-left: 2px solid #ffcd7955;
+  border-radius: 0;
+  background: linear-gradient(95deg, #25445c85, transparent);
+}
+#fModal .fRecord .fQuote {
+  color: #ffdfad;
+}
+#fModal .fRecord:not(.fExpanded) .fPaper {
+  background: var(--rr-cabin) 75% center / cover;
+}
+#fModal .cmLine {
+  color: #ffdc93;
+  background:
+    linear-gradient(90deg, #163146d6, #152333bf),
+    var(--rr-cabin) center 44% / cover;
+}
+#game .fShell[data-page='crew'] {
+  background:
+    linear-gradient(180deg, #0a1726a6, #14283fee 59%, #0d1c2efc),
+    var(--rr-cabin) 68% 44% / cover;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #fModal .cmPortrait {
+    background-position: 85% 43%;
+  }
+  #fModal .cmPortrait:before {
+    background:
+      linear-gradient(90deg, transparent 27%, #0b1729b5 53%, #0c192df0),
+      linear-gradient(0deg, #17283a, transparent 22%);
+  }
+  #fModal .cmTabs {
+    padding-top: 0;
+  }
+  #fModal .cmSkills > div {
+    gap: 6px;
+  }
+}
+/* A compact arrival strip never blocks the next leg. Larger battle reports
+   retain the same visual language and can scroll independently. */
+.rrPanorama,
+.rrLog,
+#fResult {
+  --rr-scene: var(--rr-sun);
+  --rr-accent: #ffdb94;
+}
+.rrPanorama.rrRain,
+.rrLog.rrRain,
+#fResult.rrRain {
+  --rr-scene: var(--rr-rain);
+  --rr-accent: #ffb59b;
+}
+#game .rrPanorama {
+  background:
+    linear-gradient(90deg, #09162bf0, #0e2034ac 43%, transparent 79%),
+    linear-gradient(0deg, #0f1e33a6, transparent 60%),
+    var(--rr-scene) 60% 43% / cover;
+  padding: clamp(13px, 3vh, 30px) clamp(14px, 3vw, 34px);
+  min-height: clamp(128px, 26vh, 265px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  text-shadow:
+    0 1px 5px #060e1c,
+    0 0 14px #040913;
+}
+#game .htSummary.rrPanorama:before {
+  display: none;
+}
+#game .rrPanorama h2,
+#game .rrPanorama h3 {
+  color: var(--rr-accent);
+  margin: 4px 0;
+  line-height: 1.16;
+}
+#game .rrPanorama h2 {
+  font-size: clamp(26px, 4vw, 42px);
+}
+#game .rrPanorama small {
+  color: #fff4db;
+  font-weight: 700;
+}
+#game .ar-total.rrPanorama p {
+  color: #99ffe2;
+}
+#game .ar-total.rrPanorama p span {
+  color: #fff8e7;
+}
+#game .ar-total.rrPanorama small {
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 72%;
+  text-wrap: balance;
+}
+#game .rrLog {
+  background:
+    linear-gradient(100deg, #091831ee, #11223abf 58%, #12253a55),
+    linear-gradient(0deg, #132236 1%, #132236d6 31%, transparent 83%),
+    var(--rr-scene) center / cover;
+  border: none;
+  color: #fff;
+  text-shadow: 0 1px 3px #05101f;
+}
+#game .rrLog > strong {
+  color: var(--rr-accent);
+}
+#game.fleet #fResult,
+#game.fleet #fResult.nwArrival {
+  background:
+    linear-gradient(90deg, #0b192ef5, #102036d9 44%, #08162860 79%, #081628ab),
+    var(--rr-scene) center 43% / cover;
+  color: var(--rr-accent);
+  border: 0;
+  border-left: 3px solid var(--rr-accent);
+  border-radius: 3px 12px 12px 3px;
+  text-shadow:
+    0 2px 3px #061020,
+    0 0 6px #050d1a;
+  box-shadow: 0 6px 18px #050c1855;
+}
+#game.fleet #fResult:not(.nwArrival) {
+  text-align: left;
+  width: min(470px, 92%);
+  padding: clamp(12px, 2.7vh, 24px) 5% clamp(12px, 2.7vh, 24px) 18px;
+}
+#game.fleet #fResult:not(.nwArrival) > span {
+  justify-content: flex-start;
+}
+#game.fleet #fResult.nwArrival {
+  width: min(690px, 94%);
+}
+#game.fleet #fResult.nwArrival button {
+  color: #332617;
+  background: linear-gradient(110deg, #ffe6aa, #f4b457);
+  text-shadow: none;
+  font-weight: 800;
+}
+@media (max-height: 480px) {
+  #game .rrPanorama {
+    min-height: 90px;
+    padding-block: 9px;
+  }
+  #game .rrPanorama h3 {
+    font-size: 28px;
+  }
+  #game.fleet #fResult:not(.nwArrival) {
+    padding-block: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rrHeading,
+  .rrWelcome,
+  .rrAlbum,
+  .rrPanorama {
+    animation: rrArrive 0.36s ease-out;
+  }
+}
+@keyframes rrArrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}

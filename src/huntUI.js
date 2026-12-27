@@ -177,8 +177,7 @@ function results(f) {
   const part = components[loot?.part]
   const amount = loot && Object.fromEntries(Object.entries(loot.amount).filter(([, n]) => n))
   return `<section class="htScore" style="${paint(b.index)}">
-    <div class="htSummary">
-      ${huntArt(b.index)}
+    <div class="htSummary rrPanorama${r.win ? '' : ' rrRain'}">
       <span><small>${d.name} · 威胁 ${b.level}</small><h2>${r.win ? (final ? '方舟陨落' : '追猎成功') : r.reason}</h2>
       <p>${r.win ? (loot.cargo ? '物资车缴获成功' : '货箱未能保住') : '免费重试，仓库物资未受损失'} · 全列已修复</p></span>
     </div>
