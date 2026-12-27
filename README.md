@@ -25,6 +25,8 @@
 
 ## 1.3.3 · 黄昏机务段
 
+[▶ 看 22 秒车库实录](https://honmameike.github.io/media/roundhouse.mp4)　·　[在官网选择中英字幕](https://honmameike.github.io/#games)
+
 车站亮起绿灯。点 **编组 → 进车库**，在拱窗下的检修台上拖动列车，看看自己的主炮和改装。想看下一阶段，点车身旁边的「预览形态」。试射和预览都免费。
 
 [![黄昏车库里的星火号，可以旋转、预览和试射](docs/preview/workshop-garage.jpg)](docs/preview/workshop-garage.jpg)
@@ -39,7 +41,7 @@
 | --- | --- |
 | 点车厢看岗位和炮塔，打开面板时镜头会让出位置 | 先看主炮、秒伤和耐久，再确认升级 |
 
-四幅新场景已打包进游戏，乘客名单、编组上限和成长规则保持不变。上图来自离线版实际试玩。[看完整玩法](试玩说明.md#133-黄昏机务段)　·　[更新与下载](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)
+四幅新场景已打包进游戏，乘客名单、编组上限和成长规则保持不变。上图来自离线版实际试玩。[安卓 15 模拟器原图 13 张](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-Android-15.zip)　·　[看完整玩法](试玩说明.md#133-黄昏机务段)　·　[更新与下载](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)
 
 ## 1.3.2 · 站台来信
 

@@ -10,20 +10,20 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { homeDefaults } from '../src/companions.js'
 
+const workshop = process.argv.includes('--workshop')
 const tempest = process.argv.includes('--tempest')
-const station = tempest || process.argv.includes('--station')
-const version = tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
+const station = workshop || tempest || process.argv.includes('--station')
+const version = workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
+const releaseHashes = {
+  '1.3.2': '1239b8a1184326cafce6175b0663b3fcfce8679f2e053067b27f44c3c3fc20d6',
+  '1.2.0': 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827',
+  '1.0.1': 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477',
+  '0.9.0': '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
+}
 const previous = execFileSync('git', ['show', `refs/tags/v${version}:dist/Rail.html`], {
   maxBuffer: 48 * 1024 * 1024,
 })
-assert.equal(
-  createHash('sha256').update(previous).digest('hex'),
-  tempest
-    ? 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827'
-    : station
-      ? 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477'
-      : '2b0c90e3d7413a7e6b3d76875cfdff992ac0cef8bca27d29f257b34fd680c372',
-)
+assert.equal(createHash('sha256').update(previous).digest('hex'), releaseHashes[version])
 const story = await readFile(new URL('./fixtures/rail-0.2-final.json', import.meta.url), 'utf8')
 const rail = await readFile(new URL('./fixtures/rail-fleet-0.9.0.json', import.meta.url), 'utf8')
 const time = new Date(JSON.parse(rail).run.data.lastAt)
@@ -42,10 +42,11 @@ try {
   await old.p.addInitScript(
     ([story, rail]) => {
       localStorage.setItem('goyyui.rail.progress', story)
-      localStorage.setItem('goyyui.rail.fleet.progress', rail)
+      if (rail) localStorage.setItem('goyyui.rail.fleet.progress', rail)
       localStorage.setItem('goyyui.rail.rush.best', '717')
     },
-    [story, rail],
+    // Have 1.3.2 create its own fresh train, with no older refit refunds.
+    [story, workshop ? null : rail],
   )
   await old.p.goto(root, { timeout: 85000 })
   if (station) {
@@ -65,13 +66,13 @@ try {
   assert.deepEqual(file.story.run, JSON.parse(story).run)
   if (station) {
     const data = file.fleet.run.data
-    assert.equal(data.format, tempest ? 11 : 10)
+    assert.equal(data.format, workshop ? 13 : tempest ? 11 : 10)
     assert.equal(data.cars[0].lv, 2)
     assert.deepEqual(
       data.cars.map((c) => c.id),
       ['engine', 'cargo', 'guard'],
     )
-    assert.equal(data.coins, JSON.parse(rail).run.data.coins - 120)
+    assert.equal(data.coins, (workshop ? 1650 : JSON.parse(rail).run.data.coins) - 120)
   } else {
     assert.deepEqual(file.fleet.run, JSON.parse(rail).run)
     assert.equal(file.fleet.run.data.format, 8)
@@ -128,7 +129,8 @@ try {
   const original = JSON.parse(exported)
   assert.deepEqual(rebuilt.story.run, original.story.run)
   assert.equal(rebuilt.best, 717)
-  if (station)
+  if (workshop) assert.deepEqual(rebuilt.fleet.run, original.fleet.run)
+  else if (station)
     assert.deepEqual(rebuilt.fleet.run, {
       ...original.fleet.run,
       data: {

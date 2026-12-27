@@ -1098,7 +1098,7 @@ try {
     await find('一键最佳配装')
     await find('管理炮位和乘客')
     shot('06-formation')
-    if (process.env.RAIL_WORKSHOP_TRIAL === '1') {
+    if (process.env.RAIL_ROUNDHOUSE_TRIAL === '1') {
       // Use the regular signed WebView. The preview must be dismissible
       // without submitting a purchase or changing the upgraded save.
       await find('一键升级', { tap: true })
@@ -1116,8 +1116,11 @@ try {
       shot('06d-catalogue')
       sh('input', 'keyevent', 'KEYCODE_BACK')
       await find('回车站', { tap: true })
-      notify('PASS illustrated upgrade forecast, garage, shape preview and vehicle index offline')
-    } else await find('完成', { tap: true })
+      // Returning from this entrance restores the formation drawer.
+      await find('列车编组', { together: ['管理炮位和乘客', '1,650'] })
+      notify('PASS illustrated forecast, shape preview, index and unchanged station budget offline')
+    }
+    await find('完成', { tap: true })
     await find('补给商城', { tap: true })
     await find('整备补给站')
     await find('装备补给券')
