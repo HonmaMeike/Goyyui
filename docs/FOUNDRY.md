@@ -4,6 +4,14 @@
 
 ![站台上的星火号。车头前方是防撞板，上方为贯星电磁炮](preview/forge-station.jpg)
 
+## 1.3.0 新增制作资料
+
+[下载 1.3.0 制作包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Workshop.zip)　·　[七页战术与装备图鉴 PDF](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf)　·　[打开巨兽拆解图鉴](https://honmameike.github.io/trials/giants/)　·　[机械天灾实测](CATACLYSM.md)
+
+在下文的 59 种机械之外，本版新增了六台[机械巨兽](../scripts/foundry/leviathan.py)。在「编组 → 检阅 → 巨兽」中转动模型、看动作、听预警。其余六个[传奇组件](../scripts/foundry/relics.py)用来制作战利品卡片。制作包里合计 71 份 Blender 工程、对应 GLB 和 121 个立体声 WAV。检阅台可查看前 65 个模型。卡片只把渲染好的图像打进游戏。
+
+[新增音效](../scripts/effects/colossus.py)共 34 个。每台巨兽有一声登场音和三招攻击，八款机车各增加一段觉醒音。其余两段用于凤凰反应炉复苏和完美闪避。图鉴独立打包巨兽的 24 段声音。换目标或切到后台会停止试听。
+
 ## 怎么看、怎么听
 
 1. 在车站选中一节车，点 **编组 → 检阅**。也可从右上角的音符进入 **列车电台 → 列车检阅**。两处都能查看尚未解锁的装备。检阅只展示模型和声音，战力对比仍在车库试射场。
@@ -93,17 +101,22 @@ npm ci
 npx playwright install chromium
 blender -b --factory-startup -t 2 -noaudio --python-exit-code 1 \
   --python scripts/foundry/build.py -- --studio "$PWD/dist/workshop/Studio"
+blender -b --factory-startup -t 2 -noaudio --python-exit-code 1 \
+  --python scripts/foundry/build.py -- --relics --out "$PWD/dist/relics" --studio "$PWD/dist/workshop/Studio"
 blender -b --factory-startup --disable-autoexec -t 1 -noaudio --python-exit-code 1 \
-  --python tests/studio.py -- "$PWD/dist/workshop/Studio"
+  --python tests/studio.py -- "$PWD/dist/workshop/Studio" --relics
 python3 scripts/effects/bake.py --wav "$PWD/dist/workshop/Sounds"
 npm run art:gear
+npm run art:giants
+npm run art:relics
 npm run build
+npm run test:guide
 npm run art:catalog
 npm run audio:reel
 npm run pack:workshop
 ```
 
-只改一台车时，在 Blender 命令的 `--` 后添加 `--only head-0`。额外指定 `--out` 可把模型或音效输出到临时目录，便于与正式资源比对。`art:catalog` 从已构建的单文件读取模型，输出 PDF 和四张图。`pack:workshop` 核对顶点色、包围盒、WAV 声道和采样长度后，用 `zip` 与 `unzip` 打包并测试。
+只改一台车时，在 Blender 命令的 `--` 后添加 `--only head-0`。额外指定 `--out` 可把模型或音效输出到临时目录，便于与正式资源比对。`art:catalog` 从已构建的游戏读取模型，结合[巨兽、传奇和联动表](../scripts/field-tactics.mjs)生成七页 PDF 和七张 JPG。第一页的每台巨兽都能点开对应的 3D 拆解图鉴。`pack:workshop` 核对顶点色、包围盒、WAV 声道和采样长度后，用 `zip` 与 `unzip` 打包并测试。
 
 ## 实测记录
 
