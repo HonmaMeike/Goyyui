@@ -1,6 +1,8 @@
 // Check the common sequence "drag, immediately nudge back". A native
 // fling must not consume the next tap or make a normal swipe into a drop.
 import assert from 'node:assert/strict'
+import { switchCar } from '../src/loadout.js'
+import { unlock } from './gear-fixture.mjs'
 import { journey } from './journey-ui.mjs'
 import { huntTrain } from './hunt-fixture.mjs'
 import { dragControls } from './drag-controls.mjs'
@@ -15,7 +17,10 @@ await journey(async ({ p, touch, cmd, data, load, wait, shot }) => {
       await send('touchMove', { x: point.x + (dx * i) / 7, y: point.y + (dy * i) / 7 })
     await send('touchEnd')
   }
-  const before = await load(huntTrain(15, 1))
+  const train = huntTrain(15, 1)
+  assert(unlock(train, 'car', 'maglev'))
+  assert(switchCar(train, 'maglev', train.cars.at(-1).id))
+  const before = await load(train)
   const [, a, b] = before.cars
   await cmd('tab', 'garage')
   await cmd('rigOrder')
@@ -107,13 +112,13 @@ await journey(async ({ p, touch, cmd, data, load, wait, shot }) => {
   const last = '[data-f=deckGun][data-id=gauss]'
   await tapVisible(last)
   await p.locator(last + '[aria-pressed=true]').waitFor()
-  await tapVisible('[data-f=deckDrop][data-car=hauler][data-id="0"]')
+  await tapVisible('[data-f=deckDrop][data-car=maglev][data-id="0"]')
   await wait('s.profile.cars.at(-1).mounts[0].gun==="gauss"')
   await shot('shelf')
   await cmd('deckUndo')
   await wait('s.profile.cars.at(-1).mounts[0].gun!=="gauss"')
   assert.deepEqual((await data()).cars, before.cars)
   console.log(
-    'PASS 15 cars, immediate taps after four drags, cancelled drop, two-axis scrolling and last gun installed on car 15 then undone',
+    'PASS 8 cars, immediate taps after four drags, cancelled drop, two-axis scrolling and last gun installed on car 8 then undone',
   )
 })

@@ -168,7 +168,7 @@ try {
     'PASS',
     mode,
     giants[id].name,
-    'abyss rematch layer ' + depth + ' with 15 cars, both seals, dodge, interrupt, bank, reload',
+    'abyss rematch layer ' + depth + ' with 8 cars, both seals, dodge, interrupt, bank, reload',
   )
 } catch (e) {
   console.log(errors)

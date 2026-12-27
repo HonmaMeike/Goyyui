@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
+import { newFleet, upgrade } from '../src/fleetState.js'
+import { upload } from './network-fixture.mjs'
+import { earnCopies } from './gear-fixture.mjs'
 import { play } from './play.mjs'
 import { validFleet } from '../src/fleetSave.js'
 import { dragControls } from './drag-controls.mjs'
-const { browser, p, dir, errors, touch, ui, wait, select, state } = await play()
+const { browser, p, dir, errors, touch, ui, wait, select, state } = await play({ actionTimeout: 40000 })
 const { box, drag } = dragControls(p, touch)
 const cmd = (name, id) =>
   select('[data-f="' + name + '"]' + (id === undefined ? '' : '[data-id="' + id + '"]'))
@@ -24,22 +27,31 @@ try {
   await ui('fleet')
   await cmd('pause')
   await cmd('tab', 'garage')
-  await cmd('expand', 2)
+  const train = newFleet()
+  assert(upgrade(train, 'engine', 2))
+  earnCopies(train, 'car', 'guard', 2)
+  await upload({ p, select, wait, state }, train)
+  await cmd('tab', 'garage')
+  await cmd('car', 'guard')
+  await select('[data-f=gearRise][data-id=guard][data-n="2"]')
   await cmd('rigOrder')
   await cmd('deckMode', 'guns')
   const before = await profile()
   await snap('guns')
-  const blank = cell('engine', 1)
-  await drag(await box('[data-f=deckGun][data-id=rocket]'), await box(blank))
-  await wait('s.profile.cars[0].mounts[1].gun==="rocket"')
+  const blank = cell('guard', 1)
+  await drag(await box('[data-f=deckGun][data-id=burst]'), await box(blank))
+  await wait('s.profile.cars[1].mounts[1].gun==="burst"')
   await cmd('deckUndo')
-  await wait('!s.profile.cars[0].mounts[1].gun')
+  await wait('!s.profile.cars[1].mounts[1].gun')
   assert.deepEqual((await profile()).cars, before.cars)
   await cmd('deckGun', 'frost')
+  assert(await p.locator(blank).isDisabled())
+  assert.deepEqual((await profile()).cars, before.cars)
+  await cmd('deckGun', 'burst')
   await select(blank)
-  await wait('s.profile.cars[0].mounts[1].gun==="frost"')
+  await wait('s.profile.cars[1].mounts[1].gun==="burst"')
   const equipped = await profile()
-  assert.equal(equipped.cars[0].mounts[1].gun, 'frost')
+  assert.equal(equipped.cars[1].mounts[1].gun, 'burst')
   assert.deepEqual(equipped.gear, before.gear)
   assert.equal(equipped.coins, before.coins)
   await cmd('deckMode', 'crew')
@@ -58,7 +70,7 @@ try {
   await select(blank)
   await wait('s.profile.cars[0].work===null')
   const moved = await profile()
-  assert.equal(moved.cars[0].mounts[1].op, before.cars[0].work)
+  assert.equal(moved.cars[1].mounts[1].op, before.cars[0].work)
   assert.equal(moved.cars[0].work, null)
   if (touch) {
     await p.setViewportSize({ width: 568, height: 320 })

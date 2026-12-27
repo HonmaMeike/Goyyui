@@ -267,7 +267,7 @@ try {
   const before = JSON.parse(await readFile(save, 'utf8')).fleet.run.data
   assert.equal(before.network.saved, 1)
   assert.equal(before.network.at, 1)
-  assert.equal(before.format, 12)
+  assert.equal(before.format, 13)
   assert.equal(before.home.crew[0].story, 2)
   assert(before.home.crew[0].worn)
   assert(before.home.crew[0].xp > 0)
@@ -277,7 +277,7 @@ try {
   assert.equal(before.home.room.slots[4], 5)
   assert.equal(before.home.room.finish, 1)
   assert.equal(before.hunt.records[0].recovered, 1)
-  assert.deepEqual(before.hunt.rigs['engine-0'], { route: 2, parts: 1 })
+  assert.deepEqual(before.hunt.rigs['guard-0'], { route: 2, parts: 1 })
   await p.context().close()
   p = await clean(390, 844)
   await p.goto(home)

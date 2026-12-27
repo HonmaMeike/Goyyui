@@ -13,9 +13,9 @@ export function checkFullDuty(profile) {
   train.pilot = { ...newOrders(), on: true }
   assert(travel(train, 1))
   assert(setItinerary(train, [0, 2, 4, 5, 6, 3], true, true, true))
-  assert.equal(train.cars.length, 15)
-  assert.equal(stats(train).turrets.length, 62) // 60 mounts and two auxiliary systems
-  assert.equal(posts(train).filter((post) => post.person !== null).length, 75)
+  assert.equal(train.cars.length, 8)
+  assert.equal(stats(train).turrets.length, 30) // 28 mounts and two auxiliary systems
+  assert.equal(posts(train).filter((post) => post.person !== null).length, 36)
   assert(validFleet(train))
 
   function drive(times, interval, expected) {
@@ -67,6 +67,6 @@ export function checkFullDuty(profile) {
   assert.equal(week.freight.alloy, whole.freight.alloy)
   assert.equal(week.network.log.length, journalSize)
   console.log(
-    'PASS 2016 high-risk legs on the full train with 240 components and 75 crew, first-visit loot only once',
+    'PASS 2016 high-risk legs on the full train with 112 components and 36 crew, first-visit loot only once',
   )
 }

@@ -54,7 +54,7 @@ try {
   await p.evaluate(() => window.railSuspend(Date.now()))
   const initial = (await state()).hunt
   assert.equal(initial.parts.length, 12)
-  assert.equal(initial.hull.length, 15)
+  assert.equal(initial.hull.length, 8)
   assert.equal(initial.index, 5)
   assert.equal(initial.level, level)
   assert(initial.shield > 0)
@@ -146,7 +146,7 @@ try {
   await select('.fDialogTop [data-f=close]')
   assert.deepEqual(errors, [])
   console.log(
-    'PASS 15 vs 12 cars, 10 viewports, real swipes, three phases, chassis restored ·',
+    'PASS 8 vs 12 cars, 10 viewports, real swipes, three phases, chassis restored ·',
     final.hunt.result.time,
     's',
   )

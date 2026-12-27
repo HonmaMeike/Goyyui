@@ -54,3 +54,6 @@
 - 构建后运行 `npm run test:loadout`。在断网 Chromium 的 1080 × 660 键鼠窗口和 390 × 844 触屏窗口检查配装、撤销、交换、兑换、重载和页面布局。上图取自该次测试。
 - `npm run test:history` 从 0.6 到 1.3.0 的 11 份历史网页实际生成存档后升级并重开。另有 1.3.0 满编排位存档用例。
 - `npm run balance:tempest` 运行 384 条追猎路线，含 126 次重赛共 2,046 场。经济模拟另用 `npm run balance:supply`，不调用广告接口。
+- `npm run test:upgrade:matrix` 将 2,560 份一键升级方案与逐笔购买的结果对照。`npm run test:upgrade` 在手机尺寸上检查 47 项长清单的滚动、扣款和重开。
+- `npm run test:hunt:limits` 用额外测试经费和高等级车头检查七节战斗车的 28 个普通炮位、112 个已装组件、六台敌车的 594 档首胜及 6 场重打。再验证高风险铁路 2,016 程与离线 12 小时结算上限。此组测试不衡量新手难度。
+- `npm run test:duty` 验证八节编组的值守操作。`node tests/long-station.mjs --touch` 验证 3 个角度、12 种窗口的列车取景。

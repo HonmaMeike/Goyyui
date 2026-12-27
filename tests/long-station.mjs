@@ -1,4 +1,4 @@
-// A 15-car train must fit between the station's two rows, including at a
+// An 8-car train must fit between the station's two rows, including at a
 // head-on angle. Projected controls also have to survive free-camera mode.
 import { journey } from './journey-ui.mjs'
 import { huntTrain } from './hunt-fixture.mjs'
@@ -21,7 +21,7 @@ await journey(async ({ p, ui, cmd, load, shot, wait, key }) => {
   await load(huntTrain(15, 0))
   await cmd('home')
   await ui('start-rail')
-  await wait('s.phase==="stop" && s.train.count===15', 30000)
+  await wait('s.phase==="stop" && s.train.count===8', 30000)
   const bad = []
   for (const angle of ['side', 'end', 'free']) {
     if (angle === 'end') for (let i = 0; i < 8; i++) await key('ArrowRight')
@@ -73,5 +73,5 @@ await journey(async ({ p, ui, cmd, load, shot, wait, key }) => {
   await ui('menu')
   await ui('fleet')
   assert.deepEqual(bad, [])
-  console.log('PASS 15-car train ends, station supplies and camera buttons at 3 angles × 12 sizes')
+  console.log('PASS 8-car train ends, station supplies and camera buttons at 3 angles × 12 sizes')
 })

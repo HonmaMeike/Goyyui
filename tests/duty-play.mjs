@@ -58,7 +58,7 @@ await journey(async ({ p, cmd, load, state, shot, wait, select, data, key, touch
         '.fDutyStrip > button,.fArena [data-f="htBoard"],.fArena [data-f="tactics"], .fArena [data-f="idle"]',
       )
       for (const btn of buttons) if (!btn.disabled) check(btn)
-      if (area.width < 135 || cells.length !== 15) bad.push(['line', area.width, cells.length])
+      if (area.width < 135 || cells.length !== 8) bad.push(['line', area.width, cells.length])
       let last = -Infinity
       for (const cell of cells) {
         const r = cell.getBoundingClientRect()
@@ -98,7 +98,7 @@ await journey(async ({ p, cmd, load, state, shot, wait, select, data, key, touch
     await scrolled(0)
   }
   const next = p.locator('[data-f=dutyPage][data-id="1"]')
-  for (let i = 0; i < 14 && (await next.isEnabled()); i++) {
+  for (let i = 0; i < 7 && (await next.isEnabled()); i++) {
     const from = await line.evaluate((row) => row.scrollLeft)
     await page(1)
     await scrolled(from)
@@ -114,5 +114,5 @@ await journey(async ({ p, cmd, load, state, shot, wait, select, data, key, touch
   await cmd('tab', 'fight')
   await key('c')
   assert(!(await line.isVisible()))
-  console.log('PASS 15 duty badges, 8 viewports, unobstructed actions, tail navigation, garage and toggle')
+  console.log('PASS 8 duty badges, 8 viewports, unobstructed actions, tail navigation, garage and toggle')
 })

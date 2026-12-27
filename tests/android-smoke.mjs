@@ -241,7 +241,7 @@ try {
   // every frame of a live fight. Use the player's normal pause shortcut
   // before requesting a stable accessibility tree. The 3D view stays live.
   const pauseForTree = async () => {
-    if (sdk !== '34') return
+    if (sdk !== '34' && process.env.RAIL_LOADOUT_TRIAL !== '1') return
     sh('input', 'keyevent', 'KEYCODE_P')
     await delay(1100)
   }
@@ -1080,7 +1080,7 @@ try {
   sh('input', 'keyevent', 'KEYCODE_BACK')
   await delay(900)
   await find('智能值守已开启')
-  sh('input', 'keyevent', 'KEYCODE_A')
+  sh('input', 'keyevent', 'KEYCODE_I')
   await find('关闭值守')
   // The launcher can rotate the display again on Android 16. Choose the
   // starting orientation explicitly before testing process recreation.
@@ -1093,6 +1093,19 @@ try {
   await find('值守中')
   shot('05-restart')
   notify('PASS touch, watch enabled, rotation, Android Back, keyboard shortcut and save after restart')
+  if (process.env.RAIL_LOADOUT_TRIAL === '1') {
+    await find('编组与升级', { tap: true })
+    await find('一键最佳配装')
+    await find('管理炮位和乘客')
+    shot('06-formation')
+    await find('完成', { tap: true })
+    await find('补给商城', { tap: true })
+    await find('整备补给站')
+    await find('装备补给券')
+    shot('07-market')
+    notify('PASS station fit controls and illustrated supply station after restart')
+    process.exit(0)
+  }
 
   if (process.env.RAIL_HUNT_TRIAL === '1') {
     // This path runs on the stock signed release with system UI and input.
