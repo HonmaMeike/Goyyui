@@ -1,3 +1,4 @@
+import { gunCar } from './loadout.js'
 import { Batch, group, PI } from './scene.js'
 import { trainModel, disposeCar } from './fleetModels.js'
 import { fireVolley } from './fleetBattle.js'
@@ -72,12 +73,12 @@ export class ShootingRange {
     this.view.ordnance.clear()
     if (gun !== this.gun) {
       if (this.model) disposeCar(this.model)
-      this.model = trainModel(this.root, { id: 'guard', lv: 1, mounts: [{ gun, op: null }] }, 0)
+      this.model = trainModel(this.root, { id: gunCar(gun), lv: 1, mounts: [{ gun, op: null }] }, 0)
     }
     this.gun = gun
     this.mod = mod
     this.towers = this.model.towers
-    this.t = { key: 'guard-0', gun, hit: weapons[gun].hit, mod }
+    this.t = { key: gunCar(gun) + '-0', gun, hit: weapons[gun].hit, mod }
     this.control = { last: -1, streak: 0 }
     this.target = this.enemies[gun === 'flak' ? 1 : 0]
     this.focus = this.target.id

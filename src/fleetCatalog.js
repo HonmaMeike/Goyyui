@@ -144,6 +144,49 @@ export const chassis = {
     text: '提高胜利铆币与巡航每分钟收益，离线同样生效。',
   },
 }
+// The exhibition and the playable rolling stock share the same Foundry models.
+Object.assign(chassis, {
+  maglev: {
+    name: '磁轨炮车',
+    icon: 'shot',
+    paint: 0x628aff,
+    start: 'rail',
+    affinity: 'guard',
+    role: '磁轨手',
+    trait: '重甲狙击',
+    text: '装备磁轨与电磁炮，集中打击重甲目标。',
+  },
+  sprayer: {
+    name: '喷射战车',
+    icon: 'flame',
+    paint: 0xf9783f,
+    start: 'frost',
+    affinity: 'frost',
+    role: '喷射手',
+    trait: '区域压制',
+    text: '喷射寒流、烈焰或毒雾，压制密集目标。',
+  },
+  arcCar: {
+    name: '能量战车',
+    icon: 'power',
+    paint: 0x774ae6,
+    start: 'arc',
+    affinity: 'volt',
+    role: '储能师',
+    trait: '电能控场',
+    text: '搭载电弧、等离子或黑洞武器。',
+  },
+  zenith: {
+    name: '天基引导车',
+    icon: 'orbit',
+    paint: 0x28cbcd,
+    start: 'orbit',
+    affinity: 'sky',
+    role: '引导员',
+    trait: '天基打击',
+    text: '利用卫星轨道炮打击远处目标。',
+  },
+})
 export const carIds = Object.keys(chassis)
 export const weapons = {
   burst: {

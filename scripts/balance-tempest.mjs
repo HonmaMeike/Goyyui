@@ -154,7 +154,7 @@ for (const layer of [1, 4, 16, 32, 64, 128, 256]) {
   })
 }
 console.log(
-  'Fifteen-car rematches · six giants, autopilot, timed counters and timed counters with part A already broken',
+  'Eight-car rematches · six giants, autopilot, timed counters and timed counters with part A already broken',
 )
 console.table(deep)
 console.log(

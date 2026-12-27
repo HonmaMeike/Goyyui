@@ -1,3 +1,4 @@
+import { expanded } from './catalog-fixture.mjs'
 import { stormDefaults } from '../src/cataclysm/records.js'
 import { freshLeague } from '../src/arena/league.js'
 import test from 'node:test'
@@ -72,8 +73,8 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   assert(migrated && sourceFormat === 8)
   const s = value.run.data
   assert.deepEqual(s, {
-    ...old,
-    format: 12,
+    ...expanded(old),
+    format: 13,
     tempest: stormDefaults(),
     line: lineDefaults(old.network.legs),
     home: homeDefaults(),
@@ -82,7 +83,7 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   assert.equal(migrateFleet(s), s)
   assert.deepEqual(roundTrip(s), s)
   const future = JSON.parse(raw)
-  future.run.data.format = 13
+  future.run.data.format = 14
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
   assert(!validFleet(migrateFleet({ ...old, home: s.home })))
   assert(!validFleet({ ...s, home: undefined }))
@@ -145,8 +146,8 @@ test('keepsakes only affect their owner, every item can be detached without stat
   for (const { id } of passengers) {
     const s = newFleet()
     s.copies[id] = 1
-    const target = posts(s).find((t) => t.gun && t.person === null)
-    assert(assign(s, target.car, target.slot, id))
+    const target = posts(s).find((t) => t.gun)
+    if (target.person !== id) assert(assign(s, target.car, target.slot, id))
     const base = stats(s),
       before = efficiency(s, target, id)
     greet(s, id)
@@ -168,7 +169,7 @@ test('XP banks across three gates, no charge until a valid breakthrough, 30 leve
   greet(s, id)
   assert.deepEqual(
     dutyExperience(s, 899).levels.sort((a, b) => a - b),
-    [0, 1, 2, 4, 12],
+    [0, 1, 4, 12],
   )
   assert.equal(leadOf(s).ready, 7)
   assert(!promoteMember(s, id))

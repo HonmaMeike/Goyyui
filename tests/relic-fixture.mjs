@@ -8,7 +8,7 @@ import { dutyInterval } from '../src/fleetOrders.js'
 
 // A three-car crew with an old defeat in its log. The automated pilot
 // can clear this particular rematch only with different gear per mode.
-export function watchTrain(tick = 112) {
+export function watchTrain(tick = 161) {
   const start = Date.UTC(2026, 11, 26)
   const s = newFleet(start)
   s.pilot.on = true

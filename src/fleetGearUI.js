@@ -1,3 +1,4 @@
+import { fitLabel, gunCar, fits, allowedGuns } from './loadout.js'
 import { upgradeLink } from './quickUpgradeUI.js'
 import { art } from './equipmentArt.js'
 export { art }
@@ -40,7 +41,9 @@ function ruleText(odds) {
 function getActions(s, kind, id) {
   const stars = gearStars(s, kind, id)
   if (!stars)
-    return `<small>${kind === 'gun' ? '首次获得即可全列复用' : '首次获得自动入列，配备已有炮塔'}</small>`
+    return `<small>${kind === 'gun' ? '仅限' + chassis[gunCar(id)].name + ' · 可重复安装' : fitLabel(id)}</small>`
+  if (kind === 'car' && !carOf(s, id))
+    return action('gearUse', '待命 · 进入车库换车', 'formation', 'fSmall', data(kind, id))
   const cost = partCost(stars),
     have = s.gear[kind].parts[id]
   const cap = kind === 'gun' ? ceiling(s, 'gun', stars) : carLimit(s, carOf(s, id))
@@ -70,12 +73,12 @@ function equipmentPage(s, kind) {
       </div>
       <div class="geLead">
         <div class="geTarget"><span>${icon('shot', 18)} 定向${title}</span>${action('gearInfo', '概率与规则', 'help', 'fSmall fGhost')}</div>
-        <h2>${item.name}</h2><p>${item.text}${kind === 'gun' ? ' ★2、5、8 各' + starPerks[id] : ' ★3 / 6 / 10 增加炮位。'}</p>
+        <h2>${item.name}</h2><p>${item.text}${kind === 'gun' ? ' ★2、5、8 各' + starPerks[id] : allowedGuns(id).length ? ' ★3 / 6 / 10 增加炮位。' : ' 辅助车无炮位。'}</p>
         ${getActions(s, kind, id)}
         <div class="gePity"><span>${ruleText(odds)}</span><b>${rate(odds, id) === '100%' ? '本抽必得 ' + item.name : '最多 ' + left + ' 抽必得定向'}</b></div>
         <div class="geSteps">${Array.from({ length: supplyPity }, (_, i) => `<i class="${i < misses ? 'filled' : ''}"></i>`).join('')}</div>
         <div class="gePulls">${[1, 5, 10].map((n) => action('gearPull', `${n} 抽 ${ticket(n)}`, '', n === 5 ? 'fGold' : '', data(kind, n), available < n)).join('')}</div>
-        <div class="geHint"><span>${progress(s)} · 自动到账</span>${action('goals', '看任务', 'journal', 'fSmall fGhost')}</div>
+        <div class="geHint"><span>${progress(s)} · 自动到账</span>${action('gearStore', '星晶换券', 'ticket', 'fSmall fGhost')}</div>
       </div>
     </article>
     <div class="geHeading"><div><b>选择定向</b> <small>更换保留进度</small></div>${upgradeLink(kind + 's', '一键升星')}${action('gearLog', '补给记录', 'journal', 'fSmall')}</div>
@@ -127,7 +130,7 @@ function delivery(s, rows, log) {
     .map(({ kind, id, first, targeted }, i) => {
       const item = pools[kind].catalog[id]
       return `<button type="button" data-f="gearUse" ${data(kind, id)} style="--metal:${tint(item.paint)};--n:${i}">
-      ${art(kind, id)}<span><b>${item.name}</b><small>${first ? (kind === 'gun' ? '新炮塔' : '新车厢') : '同名卡 +1'}${targeted ? ' · ★' : ''}</small></span>
+      ${art(kind, id)}<span><b>${item.name}</b><small>${first ? (kind === 'gun' ? '新炮塔' : carOf(s, id) ? '新车厢' : '新车厢 · 待命') : '同名卡 +1'}${targeted ? ' · ★' : ''}</small></span>
       ${first ? `<em>${log ? '首次' : '新'}</em>` : ''}
     </button>`
     })
@@ -136,6 +139,7 @@ function delivery(s, rows, log) {
 }
 function locations(s, gun, from) {
   const rows = s.cars
+    .filter((c) => fits(c.id, gun))
     .flatMap((c) =>
       c.mounts.map((t, index) => ({
         id: c.id,
@@ -145,6 +149,8 @@ function locations(s, gun, from) {
       })),
     )
     .sort((a, b) => b.priority - a.priority)
+  if (!rows.length)
+    return `<p class="fNote">${weapons[gun].name}仅限${chassis[gunCar(gun)].name}。请先将该车编入列车。</p>${action('gearChassis', '查看适配车厢', 'formation', 'fGold', 'data-id="' + gunCar(gun) + '"')}`
   return `<p class="fNote">选择安装${weapons[gun].name}的位置。换炮会保留炮手和炮位等级，原炮塔仍可使用。</p>
   <div class="geLocations">${rows
     .map(
@@ -178,6 +184,10 @@ export function gearCommand(f, button) {
     { f: cmd, id, pool: kind, car, n } = button.dataset
   const m = f.modal
   switch (cmd) {
+    case 'gearStore':
+      f.market = 0
+      f.go('market')
+      return
     case 'gearTab':
       f.pool = id
       f.render()
@@ -204,6 +214,10 @@ export function gearCommand(f, button) {
       f.mutated({ song: rows.some((r) => r.first) ? 'rare' : 'arrive', action: 'close' })
       return f.open('gearResults', { rows, pool: kind })
     }
+    case 'gearChassis':
+      f.car = id
+      f.go('garage')
+      return
     case 'gearUse':
       if (!gearStars(s, kind, id)) return
       if (kind === 'gun') return f.open('gearEquip', { id })
@@ -227,7 +241,7 @@ export function gearCommand(f, button) {
       f.look = false
       const tip = changed
         ? ' · ' + gunAppearance(stars)
-        : kind === 'car' && [3, 6, 10].includes(stars)
+        : kind === 'car' && allowedGuns(id).length && [3, 6, 10].includes(stars)
           ? ' · 新炮位已开放'
           : ''
       f.mutated({ message: `${pools[kind].catalog[id].name} ★${stars}${tip}`, song: 'level' })

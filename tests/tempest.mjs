@@ -1,3 +1,5 @@
+import { switchCar } from '../src/loadout.js'
+import { legacyOf } from './catalog-fixture.mjs'
 import { watchTrain } from './relic-fixture.mjs'
 import { compareRelics, trialModes } from '../src/cataclysm/trial.js'
 import { partCost } from '../src/fleetGear.js'
@@ -79,13 +81,13 @@ function unlocked(id = 0) {
 test('1.2 safety: decode exactly once, preserve pending journals, reject invalid additions', () => {
   const s = unlocked()
   run(road(s))
-  const legacy = structuredClone(s)
+  const legacy = legacyOf(s)
   legacy.format = 11
   delete legacy.tempest
   const copy = structuredClone(legacy)
   const live = migrateFleet(legacy)
   assert.deepEqual(legacy, copy)
-  assert.deepEqual(live, { ...legacy, format: 12, tempest: stormDefaults() })
+  assert.deepEqual(live, { ...s, format: 13, tempest: stormDefaults() })
   assert.equal(migrateFleet(live), live)
   restored(live)
   for (const invalid of [
@@ -347,6 +349,7 @@ test('independent artifact slot: autoload, repeat pulse, single rescue, vortex, 
 })
 test('recommended consists preserve mounted gear, remember heads, and turn links off across broken cars', () => {
   const s = huntTrain(15, 0)
+  assert(switchCar(s, 'hauler', 'sky') && switchCar(s, 'cargo', 'carrier'))
   s.arena.engines[1] = s.arena.engines[2] = 1
   s.arena.grants = s.arena.played = s.arena.serial = 2
   const cars = s.cars.map((c) => c.id)
@@ -355,7 +358,7 @@ test('recommended consists preserve mounted gear, remember heads, and turn links
     const plan = linkPlan(s, i)
     assert.deepEqual(plan.cars.map((c) => c.id).sort(), [...cars].sort())
     assert.equal(plan.cars[0].id, 'engine')
-    assert.equal(plan.links.length, 6)
+    assert.equal(plan.links.length, 4)
     assert.deepEqual(s, before)
   }
   assert(keepPlan(s, 0))
@@ -647,7 +650,7 @@ test('component trials use this train and route, not the last loss, without comm
   assert.equal(normal.current, 0)
   assert.equal(normal.best, 4)
   const deep = trialReport(s, 'abyss')
-  assert.equal(deep.best, 3)
+  assert.equal(deep.best, 4)
   assert(trialReport(s, 'beacon'))
   const withoutHistory = structuredClone(s)
   withoutHistory.pilot.loss = null
@@ -665,7 +668,7 @@ test('component trials use this train and route, not the last loss, without comm
 })
 
 test('an unviable rematch gives no recommendation and leaves the player free to choose', () => {
-  const s = watchTrain(124)
+  const s = watchTrain(198)
   const r = trialReport(s, 'abyss')
   assert.equal(r.best, null)
   assert(r.rows.every((row) => !row.win && row.remaining === 0))

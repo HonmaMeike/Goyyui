@@ -1,3 +1,4 @@
+import { capacityOf, fits, ownedCars } from './loadout.js'
 import { activeLinks, linkPower } from './cataclysm/links.js'
 import { stormDefaults } from './cataclysm/records.js'
 import { journeyComplete, lineDefaults } from './line.js'
@@ -14,7 +15,6 @@ import {
   weapons,
   gunIds,
   aims,
-  sockets,
   lineIndex,
   links,
   affinity,
@@ -51,9 +51,11 @@ export function journeyDefaults() {
   }
 }
 export function newFleet(now = Date.now()) {
-  const cars = [createCar('engine', 12, 4), createCar('guard', 1, 2), createCar('cargo', 0)]
+  const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 12,
+    format: 13,
+    reserve: [],
+    vouchers: 0,
     tempest: stormDefaults(),
     line: lineDefaults(),
     arena: freshLeague(),
@@ -95,6 +97,7 @@ export function newFleet(now = Date.now()) {
   }
 }
 export function earn(s, reward) {
+  if (reward.vouchers) s.vouchers = plus(s.vouchers, reward.vouchers)
   for (const key of Object.keys(units)) if (reward[key]) s[key] = plus(s[key], reward[key])
 }
 export function canPay(s, cost) {
@@ -113,7 +116,8 @@ export function posts(s) {
   for (const c of s.cars) {
     all.push({ car: c.id, slot: -1, person: c.work, gun: null, name: chassis[c.id].role })
     c.mounts.forEach(({ op, gun }, slot) => {
-      if (gun) all.push({ car: c.id, slot, person: op, gun, name: slot + 1 + ' 号 · ' + weapons[gun].name })
+      if (fits(c.id, gun))
+        all.push({ car: c.id, slot, person: op, gun, name: slot + 1 + ' 号 · ' + weapons[gun].name })
     })
   }
   return all
@@ -213,6 +217,7 @@ export function slotPrice(level, n = 1) {
 export function upgradeSlot(s, id, index, n = 1, useAlloy = false) {
   const lv = slotLevel(s, id, index)
   if (
+    !carOf(s, id) ||
     !lv ||
     !Number.isSafeInteger(n) ||
     n < 1 ||
@@ -240,7 +245,6 @@ export function upgrade(s, id, n = 1) {
   )
     return false
   c.lv += n
-  while (c.mounts.length < sockets(c.lv)) c.mounts.push(mount())
   return true
 }
 export function install(s, id, i, gun) {
@@ -251,7 +255,7 @@ export function install(s, id, i, gun) {
     Object.assign(slot, mount())
     return true
   }
-  if (!gunIds.includes(gun) || !s.lab[gun]) return false
+  if (!fits(id, gun) || !s.lab[gun]) return false
   Object.assign(slot, mount(gun, slot.op))
   return true
 }
@@ -266,6 +270,7 @@ export function benefits(s, c) {
   const amp = efficiency(s, { car: c.id, slot: -1, person: c.work }) / 100
   const base = {
     engine: 0.08 + 0.035 * (c.lv - 1),
+
     guard: 72 + 18 * (c.lv - 1),
     cargo: 9 + 3 * (c.lv - 1),
     forge: 2.5 + 0.62 * (c.lv - 1),
@@ -281,7 +286,10 @@ export function benefits(s, c) {
     hauler: 0.13 + 0.015 * (c.lv - 1),
     sky: 0.22 + 0.04 * (c.lv - 1),
   }
-  const a = amp * base[c.id]
+  const a =
+    amp *
+    (base[c.id] ?? 0.06 + Math.min(0.1, (c.lv - 1) * 0.01)) *
+    (s.engineering.refits[c.id] === 1 && !capacityOf(c.id, 1) ? 1.25 : 1)
   return c.id === 'volt' ? a / (1 + a / 2) : a
 }
 export const carPower = (lv) => 1 + 0.13 * (lv - 1)
@@ -310,6 +318,11 @@ export function stats(s, disabled = null) {
       const bonus = starBonus(stars)
       const tuningData = tuning(s, t)
       const hit =
+        (c.id === 'guard' ? 2.35 : 1.65) *
+        (1 +
+          (chassis[c.id].affinity && ['sprayer', 'maglev', 'arcCar', 'zenith'].includes(c.id)
+            ? values[c.id]
+            : 0)) *
         tuningData.force *
         ((g.hit * power * carPower(c.lv) * gunPower(stars) * slotPower(level) * efficiency(s, t)) / 100) *
         (rapid ? 0.92 : 1)
@@ -317,7 +330,7 @@ export function stats(s, disabled = null) {
       const delays = Object.fromEntries(
         talents.map((id) => [id, talentCooldown(s.copies[id]) - quickMind(s, id)]),
       )
-      const link = t.person === null ? null : linked(c, t.gun)
+      const link = t.person === null ? null : linked(c, t.gun, s.cars, disabled)
       return {
         ...t,
         ...tuningData,
@@ -486,6 +499,31 @@ export const bundles = [
     cost: { stars: 300 },
     reward: { medals: 30, tickets: 3 },
   },
+  {
+    id: 'express',
+    tab: 'gifts',
+    icon: 'formation',
+    name: '首列整备包',
+    once: true,
+    cost: { stars: 120 },
+    reward: { vouchers: 3, coins: 900 },
+  },
+  {
+    id: 'equipment',
+    tab: 'shop',
+    icon: 'gear',
+    name: '装备补给券',
+    cost: { stars: 60 },
+    reward: { vouchers: 1 },
+  },
+  {
+    id: 'equipmentFive',
+    tab: 'shop',
+    icon: 'formation',
+    name: '定向五抽券包',
+    cost: { stars: 270 },
+    reward: { vouchers: 5 },
+  },
   { id: 'one', tab: 'shop', icon: 'ticket', name: '招募券', cost: { stars: 60 }, reward: { tickets: 1 } },
   {
     id: 'ten',
@@ -506,6 +544,7 @@ export const bundles = [
   },
 ]
 export const charges = [120, 680, 1680]
+export const packReward = (i) => ({ stars: charges[i], vouchers: [2, 5, 10][i] })
 export function simulate(s, index) {
   if (
     !Number.isInteger(index) ||
@@ -517,7 +556,7 @@ export function simulate(s, index) {
   s.engineering.packs[index] = true
   s.orders = plus(s.orders, 1)
   s.lastPack = charges[index]
-  earn(s, { stars: charges[index] })
+  earn(s, packReward(index))
   return true
 }
 export function localDay(now = Date.now()) {
@@ -551,7 +590,7 @@ export const goals = [
     desc: '列车扩充至 4 节',
     target: 4,
     reward: { coins: 800, medals: 4 },
-    metric: (s) => s.cars.length,
+    metric: (s) => ownedCars(s).length,
   },
   {
     id: 'boss',
@@ -591,7 +630,7 @@ export const goals = [
     desc: '列车扩充至 7 节',
     target: 7,
     reward: { coins: 2400, tickets: 4 },
-    metric: (s) => s.cars.length,
+    metric: (s) => ownedCars(s).length,
   },
   {
     id: 'story',
@@ -684,10 +723,10 @@ export const goals = [
   {
     id: 'arsenal',
     name: '钢铁长城',
-    desc: '列车扩充至 15 节',
+    desc: '收集 15 节车体（含待命）',
     target: 15,
     reward: { coins: 5000, tickets: 5 },
-    metric: (s) => s.cars.length,
+    metric: (s) => ownedCars(s).length,
   },
   {
     id: 'family',

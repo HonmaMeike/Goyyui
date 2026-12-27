@@ -1,3 +1,4 @@
+import { fits } from './loadout.js'
 import { passengers } from './fleetCast.js'
 import { efficiency, posts, tripOf } from './fleetState.js'
 import { talents } from './fleetTalents.js'
@@ -14,7 +15,9 @@ const tactics = [
 ]
 export function advise(s, index) {
   const [loadout, triggers, route, why] = tactics[index]
-  const gun = loadout.find((id) => s.lab[id]) || Object.keys(s.lab).find((id) => s.lab[id])
+  const gun = [...loadout, ...Object.keys(s.lab)].find(
+    (id) => s.lab[id] && s.cars.some((c) => fits(c.id, id)),
+  )
   if (!gun) return null
   const current = posts(s),
     candidates = []

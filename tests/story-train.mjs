@@ -1,3 +1,4 @@
+import { allowedGuns } from '../src/loadout.js'
 import { unlock, advanceCar } from './gear-fixture.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -17,9 +18,9 @@ test('quick fit only uses known blueprints and a spare operator, with the select
   const baseline = structuredClone(s)
   const preview = quickFitPlan(s, 'guard')
   assert.deepEqual(s, baseline)
-  assert.equal(preview.guns, 3)
-  assert.equal(preview.staff, 1)
-  assert.equal(preview.cars[1].mounts[1].op, 3)
+  assert.equal(preview.guns, 1)
+  assert.equal(preview.staff, 2)
+  assert.equal(preview.cars[1].mounts[1].op, 2)
   const applied = quickFit(s, 'guard')
   assert.deepEqual(s.cars, preview.cars)
   assert.deepEqual(s.cars[1].mounts[0], baseline.cars[1].mounts[0])
@@ -39,19 +40,23 @@ test('personnel away on a trip and saved formations survive a refit, undo cannot
   s.plans[1] = layout(s)
   const before = structuredClone(s)
   upgrade(s, 'engine', 2)
-  const change = quickFit(s, 'engine')
+  assert(advanceCar(s, 'guard', 2))
+  assert(sendTrip(s, 1, 2))
+  before.trips = structuredClone(s.trips)
+  const change = quickFit(s, 'guard')
   assert.equal(change.guns, 1)
   assert.equal(change.staff, 0)
-  assert.equal(s.cars[0].mounts[1].op, null)
+  assert.equal(s.cars[1].mounts[1].op, null)
   assert(canUndoFit(s, change))
-  assert(aimAt(s, 'engine', 1, 'weak'))
+  assert(aimAt(s, 'guard', 1, 'weak'))
   assert(!undoFit(s, change))
-  assert.equal(s.cars[0].mounts[1].aim, 'weak')
+  assert.equal(s.cars[1].mounts[1].aim, 'weak')
   for (const key of ['plans', 'previous', 'trips', 'lab']) assert.deepEqual(s[key], before[key])
   assert(validFleet(s))
 })
 test('undo changes only equipment and posts, never rewinds upgrades or earnings', () => {
   const s = newFleet()
+  assert(assign(s, 'cargo', -1, null))
   const before = layout(s)
   const change = quickFit(s, 'cargo')
   upgrade(s, 'engine')
@@ -66,25 +71,28 @@ test('the story carries over operators, levels and priorities with a bounded dam
   const s = newFleet()
   const initial = storyKit(s)
   assert.equal(initial.count, 3)
-  assert.equal(initial.staff, 5)
+  assert.equal(initial.staff, 4)
   assert(initial.dps > 9 && initial.dps < 13)
-  assert(assign(s, 'cargo', 0, 3))
-  assert(aimAt(s, 'cargo', 0, 'strong'))
+  assert(upgrade(s, 'engine', 2))
+  assert(advanceCar(s, 'guard', 2))
+  assert(install(s, 'guard', 1, 'burst'))
+  assert(assign(s, 'guard', 1, 3))
+  assert(aimAt(s, 'guard', 1, 'strong'))
   const staffed = storyKit(s)
   assert(staffed.dps > initial.dps)
-  assert.equal(staffed.turrets[2].aim, 'strong')
-  assert.equal(staffed.turrets[2].person, 3)
+  assert.equal(staffed.turrets[1].aim, 'strong')
+  assert.equal(staffed.turrets[1].person, 3)
   upgrade(s, 'engine', 2)
   assert(storyKit(s).dps > staffed.dps)
   s.coins = 1e13
   s.wins = 4e6
-  for (const id of carIds) {
+  for (const id of carIds.slice(0, 8)) {
     if (!s.cars.some((c) => c.id === id)) assert(unlock(s, 'car', id))
     assert(advanceCar(s, id, 5000))
   }
   quickFit(s, 'engine')
   const full = storyKit(s)
-  assert.equal(full.turrets.length, 62)
+  assert.equal(full.turrets.length, 9)
   assert(full.dps > 50 && full.dps < 54)
   assert(full.armor <= 24 && full.armor > initial.armor)
   assert(Math.abs(full.dps - full.turrets.reduce((n, t) => n + t.hit / t.cd, 0)) < 1e-8)
@@ -122,15 +130,19 @@ function encounter(s) {
   const train = new StoryTrain(game, s, ({ t, cluster }) => shots.push({ t, target: cluster[0].e.id }))
   return { game, train, shots }
 }
-test('all sixteen weapons, locked fire and crew effects operate in the story without mutating the profile', () => {
+test('compatible weapons, locked fire and crew effects operate in the story without mutating the profile', () => {
   const s = newFleet()
   s.coins = 1e6
   s.wins = 2000
   for (const id of gunIds) if (!s.lab[id]) assert(unlock(s, 'gun', id))
-  assert(unlock(s, 'car', 'forge'))
-  for (const id of ['engine', 'guard', 'cargo', 'forge']) advanceCar(s, id, 9)
-  for (const [i, gun] of gunIds.entries()) install(s, s.cars[Math.floor(i / 4)].id, i % 4, gun)
-  assign(s, 'engine', 1, 3)
+  assert(advanceCar(s, 'engine', 9))
+  assert(unlock(s, 'car', 'sky'))
+  for (const id of ['guard', 'sky', 'silo', 'sprayer', 'arcCar', 'maglev']) {
+    if (!s.cars.some((c) => c.id === id)) assert(unlock(s, 'car', id))
+    assert(advanceCar(s, id, 9))
+    allowedGuns(id).forEach((gun, j) => install(s, id, j, gun))
+  }
+  assign(s, 'guard', 1, 3)
   s.mail = [0, 1, 2, 3, 4, 12]
   const before = structuredClone(s)
   const { game, train, shots } = encounter(s)
@@ -139,7 +151,7 @@ test('all sixteen weapons, locked fire and crew effects operate in the story wit
     game.elapsed += 1 / 60
     train.tick(1 / 60)
   }
-  assert.equal(new Set(shots.map(({ t }) => t.gun)).size, 16)
+  assert.equal(new Set(shots.map(({ t }) => t.gun)).size, 14)
   assert(shots.every((s) => s.target === game.locked.id))
   assert(train.nextTalent.size > 0)
   assert(game.locked.hp < 50000)
@@ -150,8 +162,8 @@ test('all sixteen weapons, locked fire and crew effects operate in the story wit
   train.depart()
   assert.equal(train.nextTalent.size, 0)
   assert.equal(train.protection, train.kit.armor)
-  assert.equal(stats(s).turrets.length, 16)
-  assert.equal(s.cars[3].id, 'forge')
+  assert.equal(stats(s).turrets.length, 15)
+  assert.equal(s.cars[3].id, 'sky')
 })
 test('fractional turret and burn damage accumulate independently of frame rate', () => {
   const run = (fps) => {

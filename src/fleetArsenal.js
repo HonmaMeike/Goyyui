@@ -128,7 +128,8 @@ export function validHunt(s, exact, whole) {
   }
   if (!h.rigs || typeof h.rigs !== 'object' || Array.isArray(h.rigs)) return false
   const slots = new Map()
-  for (const c of s.cars) c.mounts.forEach((m, i) => slots.set(c.id + '-' + i, s.gear.levels[c.id][i]))
+  for (const c of [...s.cars, ...(s.reserve || [])])
+    c.mounts.forEach((m, i) => slots.set(c.id + '-' + i, s.gear.levels[c.id][i]))
   for (const [key, r] of Object.entries(h.rigs)) {
     if (
       !slots.has(key) ||

@@ -1,4 +1,7 @@
-import { atDesk, desk, stationPins, syncPins, crewAwakening, linkBadge } from '../cataclysm/desk.js'
+import { bestFit, fitResult } from '../autoFit.js'
+import { canUndoFit, undoFit } from '../fleetFormations.js'
+import { trainLimit } from '../loadout.js'
+import { atDesk, desk, stationPins, syncPins, crewAwakening } from '../cataclysm/desk.js'
 import { icon } from '../icons.js'
 import { audio } from '../audio.js'
 import { stations, visited } from '../railNetwork.js'
@@ -84,7 +87,7 @@ function layout(s, best, story, faces) {
  <div class="st-leaving" hidden><div>${icon('speed', 22)}驶离${station}</div>${command('skip', '跳过', 'arrow')}</div>
  </section>`
 }
-function workCard(s, c) {
+function workCard(s, c, undo) {
   const own = c.id === 'engine'
   const price = own ? carPrice(c) : partCost(c.lv)
   const amount = own ? s.coins : s.gear.car.parts[c.id]
@@ -115,9 +118,9 @@ function workCard(s, c) {
     : c.mounts
         .filter((x) => x.gun)
         .map((t) => weapons[t.gun].name)
-        .join('、') || '尚未装备炮塔'
-  return `<header><b>列车编组</b><span>${s.cars.length > 3 ? '拖车换位 · 滑名称浏览' : s.cars.length + ' 节 · ' + count(s) + ' 门炮'}</span>${action('rapid', '一键升级', icon('power', 16) + '一键升级', 'st-ice st-quick')}${command('close', '完成', 'check')}</header>
- <div class="ct-inline">${command('links', '联动编组', 'formation')}${linkBadge(s, c)}${command('vault', '传奇组件', 'hex')}</div>
+        .join('、') || (c.mounts.length ? '尚未装备炮塔' : '辅助车 · 无炮位')
+  return `<header><b>列车编组</b><span>${s.cars.length}/${trainLimit} 节 · 待命 ${s.reserve.length}</span>${action('rapid', '一键升级', icon('power', 16) + '一键升级', 'st-ice st-quick')}${command('close', '完成', 'check')}</header>
+ <div class="ct-inline">${command('links', '联动编组', 'formation')}${undo ? command('undoFit', '撤销配装', 'back') : command('bestFit', '一键最佳配装', 'gear')}${command('vault', '传奇组件', 'hex')}</div>
  <div class="st-order">${rows}</div>
  <div class="st-pair"><b>${heading(c, s)} ${grade(c)}</b><span>${post} · ${mounted}</span></div>
  <div class="st-pair"><small>${message}</small>
@@ -207,7 +210,8 @@ export class Depot {
     this.drawer.classList.toggle('ct-sheet', !!panel)
     if (this.sheet) {
       const offset = switched ? 0 : this.drawer.querySelector('.ct-body')?.scrollTop || 0
-      this.drawer.innerHTML = panel || (this.sheet === 'heads' ? headsCard(s) : workCard(s, c))
+      this.drawer.innerHTML =
+        panel || (this.sheet === 'heads' ? headsCard(s) : workCard(s, c, canUndoFit(s, this.fitChange)))
       if (panel) {
         this.drawer.querySelector('.ct-body').scrollTop = offset
         this.invalidate()
@@ -370,6 +374,18 @@ export class Depot {
       case 'reset':
         this.world?.reset()
         break
+      case 'bestFit':
+      case 'undoFit': {
+        if (this.settleForEdit()) return
+        if (id === 'undoFit') {
+          if (undoFit(s, this.fitChange)) this.persist('已撤销配装', true)
+          this.fitChange = null
+        } else {
+          this.fitChange = bestFit(s)
+          this.persist(fitResult(this.fitChange), true)
+        }
+        return
+      }
       case 'upgrade': {
         if (this.settleForEdit()) return
         const c = this.car

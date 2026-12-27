@@ -1,3 +1,4 @@
+import { allowedGuns, capacityOf } from '../src/loadout.js'
 import { unlock, advanceCar, buildStars } from './gear-fixture.mjs'
 import { promote } from '../src/fleetGear.js'
 import { landShots } from '../src/ballistics.js'
@@ -7,7 +8,7 @@ import { passengers, byGrade } from '../src/fleetCast.js'
 import { letters } from '../src/fleetLetters.js'
 import { remaining, sendTrip, endTrip, errandPay, errands } from '../src/fleetState.js'
 import { artFrame } from '../src/fleetCards.js'
-import { carIds, gunIds, bodyForm, sockets, personBonus, exchangeCost, lines } from '../src/fleetCatalog.js'
+import { carIds, gunIds, bodyForm, personBonus, exchangeCost, lines } from '../src/fleetCatalog.js'
 import {
   newFleet,
   posts,
@@ -56,11 +57,12 @@ function kit(n = 1) {
   s.wins = 4800
   for (const g of gunIds) if (!s.lab[g]) assert(unlock(s, 'gun', g))
   s.copies.fill(1)
-  for (const [i, id] of carIds.entries()) {
+  for (const [i, id] of carIds.slice(0, 8).entries()) {
     if (i >= 3 && !carOf(s, id)) assert(unlock(s, 'car', id))
     if (n > 1) assert(advanceCar(s, id, n - 1))
     const c = carOf(s, id)
-    for (let j = 1; j < c.mounts.length; j++) assert(install(s, id, j, gunIds[(i + j) % gunIds.length]))
+    for (let j = 1; j < c.mounts.length; j++)
+      assert(install(s, id, j, allowedGuns(id)[j % allowedGuns(id).length]))
   }
   autoStaff(s)
   return s
@@ -104,12 +106,14 @@ test('unlimited carriage and train upgrades unlock only real sockets at levels 3
   const price = carPrice(c, 9)
   for (let lv = 2; lv <= 10; lv++) {
     assert(upgrade(s, 'engine'))
-    assert.equal(c.mounts.length, sockets(lv))
-    assert.equal(c.mounts.length, lv < 3 ? 1 : lv < 6 ? 2 : lv < 10 ? 3 : 4)
+    assert.equal(c.mounts.length, capacityOf(c.id, lv))
+    assert(advanceCar(s, 'guard'))
+    assert.equal(s.cars[1].mounts.length, lv < 3 ? 1 : lv < 6 ? 2 : lv < 10 ? 3 : 4)
   }
   assert.equal(s.coins, 4e13 - price)
-  assert.equal(c.mounts[3].gun, null)
-  assert(install(s, 'engine', 3, 'laser'))
+  assert.equal(s.cars[1].mounts[3].gun, null)
+  assert(!install(s, 'engine', 3, 'laser'))
+  assert(install(s, 'guard', 3, 'burst'))
   assert(!install(s, 'engine', 4, 'arc'))
   assert(upgrade(s, 'engine', 10))
   assert.notEqual(bodyForm(10).name, bodyForm(20).name)
@@ -117,8 +121,8 @@ test('unlimited carriage and train upgrades unlock only real sockets at levels 3
   assert(advanceCar(s, 'guard', 100000))
   assert.equal(c.lv, 100020)
   assert.equal(bodyForm(c.lv).next, 100030)
-  assert.equal(c.mounts[3].gun, 'laser')
-  assert.equal(c.mounts.length, 4)
+  assert.equal(s.cars[1].mounts[3].gun, 'burst')
+  assert.equal(c.mounts.length, 0)
   assert(Number.isFinite(stats(s).dps))
   assert(validFleet(s))
 })
@@ -132,34 +136,37 @@ test('carriages are unique, blueprints can be reused, research is shared and the
   assert.deepEqual(s, before)
   assert(!install(s, 'guard', 0, 'arc'))
   assert(unlock(s, 'gun', 'arc'))
-  assert(install(s, 'guard', 0, 'arc'))
-  assert.equal(s.coins, before.coins)
-  assert(install(s, 'cargo', 0, 'arc'))
+  assert(!install(s, 'guard', 0, 'arc'))
+  assert(!install(s, 'cargo', 0, 'arc'))
   assert.equal(s.coins, before.coins)
   const dps = stats(s).dps
-  assert(buildStars(s, 'gun', 'arc'))
+  assert(buildStars(s, 'gun', 'burst'))
   assert(stats(s).dps > dps)
   assert(aimAt(s, 'guard', 0, 'air'))
   assert(!aimAt(s, 'guard', 0, 'prototype'))
-  assert(install(s, 'engine', 0, null))
-  assert.equal(dutyOf(s, 4), undefined)
+  assert(!install(s, 'guard', 0, null))
+  assert(upgrade(s, 'engine', 2))
+  assert(advanceCar(s, 'guard', 2))
+  assert(install(s, 'guard', 1, 'burst'))
   assert(install(s, 'guard', 0, null))
-  assert(!install(s, 'cargo', 0, null))
+  assert.equal(dutyOf(s, 4), undefined)
+  assert(!install(s, 'guard', 1, null))
   const all = kit(10)
-  assert.equal(posts(all).length, 75)
-  assert.equal(stats(all).turrets.length, 62)
-  assert.equal(all.cars.length, 15)
+  assert.equal(posts(all).length, 20)
+  assert.equal(stats(all).turrets.length, 13)
+  assert.equal(all.cars.length, 8)
   assert(validFleet(all))
 })
 test('crew swaps include passenger zero, efficiency affects fire and passive income and automatic shifts preserve manual work', () => {
   const s = newFleet(now)
   const initial = stats(s)
-  assert.equal(pairBonus(s).damage, 0.08)
-  assert.equal(lineCounts(s)[0], 4)
-  assert(assign(s, 'cargo', 0, 3))
-  assert(stats(s).dps > initial.dps)
+  assert.equal(pairBonus(s).damage, 0.04)
+  assert.equal(lineCounts(s)[0], 3)
+  assert(assign(s, 'guard', 0, null))
+  assert(stats(s).dps < initial.dps)
+  assert(assign(s, 'guard', 0, 3))
   assert(assign(s, 'guard', 0, 0))
-  assert.equal(s.cars[2].work, 2)
+  assert.equal(s.cars[2].work, 3)
   assert.equal(s.cars[1].mounts[0].op, 0)
   assert(stats(s).perMin < initial.perMin)
   assert(!assign(s, 'cargo', -1, 79))
@@ -167,7 +174,7 @@ test('crew swaps include passenger zero, efficiency affects fire and passive inc
   assert.equal(autoStaff(s), 1)
   assert.equal(autoStaff(s), 0)
   assert.equal(dutyOf(s, 3).car, 'cargo')
-  assert.equal(s.cars[2].work, 2)
+  assert.equal(s.cars[2].work, 3)
   assert(validFleet(s))
 })
 test('wall time settles at the previous rate, with remainder, rollback protection and a total 12h cap', () => {
@@ -310,7 +317,7 @@ test('separate save keys, conflict recovery, local-only export, damaged data and
   assert.equal(recovered.status, 'recovered')
   assert.deepEqual(recovered.snapshot(), s)
   const future = JSON.parse(other.serialize())
-  future.run.data.format = 13
+  future.run.data.format = 14
   mem.setItem(key, JSON.stringify(future))
   const newOnly = new FleetSlot(mem)
   assert.equal(newOnly.status, 'newer')
@@ -353,11 +360,11 @@ test('untrusted profile data, impossible sockets, duplicate placements and negat
     (a) => a.copies.pop(),
     (a) => (a.copies[2] = 0),
     (a) => (a.cars[0].work = a.cars[1].work),
-    (a) => (a.cars[0].mounts[0].op = 99),
+    (a) => (a.cars[1].mounts[0].op = 99),
     (a) => a.cars[1].mounts.push({ gun: null, op: null, aim: 'close' }),
     (a) => (a.cars[1].id = 'engine'),
-    (a) => (a.cars[2].lv = 1),
-    (a) => (a.cars[0].mounts[0].gun = 'constructor'),
+    (a) => (a.cars[2].lv = 0),
+    (a) => (a.cars[1].mounts[0].gun = 'constructor'),
     (a) => (a.cars[1].mounts[1].aim = '__proto__'),
     (a) => (a.lab.rail = -1),
     (a) => (a.cars[3].lv = Number.MAX_VALUE),
@@ -404,27 +411,28 @@ function run(s, stage, manual = false) {
 }
 test('automation wins early stages, falls back without resources lost and a viable build clears the boss', () => {
   const s = newFleet(now)
-  for (let stage = 1; stage < 5; stage++) {
+  for (let stage = 1; stage < 4; stage++) {
     const { b } = run(s, stage)
     assert(b.result.win)
     assert.equal(s.best, stage)
     assert.equal(s.stage, stage + 1)
   }
   const before = s.coins
-  const loss = run(s, 5).b
+  const loss = run(s, 4).b
   assert(!loss.result.win)
-  assert.equal(s.stage, 4)
+  assert.equal(s.stage, 3)
   assert(!s.auto)
   assert.equal(s.coins, before)
-  assert.equal(s.best, 4)
+  assert.equal(s.best, 3)
   autoStaff(s)
   assert(unlock(s, 'gun', 'arc'))
   assert(unlock(s, 'car', 'forge'))
   for (const id of ['engine', 'guard']) {
     assert(advanceCar(s, id, 2))
-    assert(install(s, id, 1, 'arc'))
+    if (id === 'guard') assert(install(s, id, 1, 'burst'))
   }
-  const { b } = run(s, 5)
+  assert(run(s, 4).b.result.win)
+  const { b } = run(s, 5, true)
   assert(b.result.win)
   assert.equal(s.stage, 6)
   const after = s.coins
@@ -463,7 +471,7 @@ test('all regions, working mounts, target priorities and active controls', () =>
   armed.best = 99
   armed.wins = 4800
   const run100 = run(armed, 100, true)
-  assert.equal(run100.damage.size, 16)
+  assert.equal(run100.damage.size, 6)
   assert(validFleet(armed))
 })
 test('weapons apply distinct effects and operators really control shot damage', () => {

@@ -106,7 +106,7 @@ export function validOrders(s, whole, exact) {
       !whole(v.stage, 1) ||
       v.stage > s.best + 1 ||
       !whole(v.count, 1) ||
-      v.count > 40 ||
+      v.count > 96 ||
       !whole(v.defeated) ||
       v.defeated > v.count ||
       !['air', 'heavy', 'boss', 'hits', 'damage'].every((k) => whole(v[k])) ||

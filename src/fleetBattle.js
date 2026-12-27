@@ -82,8 +82,18 @@ export function wave(n, region = zone(n)) {
         side: kind === 'queen' ? -1 : (n + row + i) % 3 === 0 ? 1 : -1,
       })
     }
+    // Light escorts flank the core wave. Arrival, direction and spacing
+    // are deterministic so replays, forecasts and unattended runs agree.
+    const extra = 3 + Math.min(4, Math.floor(n / 4)) + (row === 4 ? 2 : 0)
+    for (let i = 0; i < extra; i++)
+      table.push({
+        at: row * 4.2 + 0.055 * Math.floor(i / 2) + (i < 3 ? 0 : 1.45),
+        kind: air && i % 3 === 1 ? 'fly' : 'bug',
+        side: (i + n + row) % 2 ? 1 : -1,
+        escort: true,
+      })
   }
-  return table
+  return table.sort((a, b) => a.at - b.at)
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 function weight(e, mode) {
@@ -275,12 +285,13 @@ export class Expedition {
   advanceWave() {
     while (this.cursor < this.wave.length && this.time >= this.wave[this.cursor].at) {
       const lane = this.cursor++,
-        { kind, side, wing, warden, special, giant } = this.wave[lane],
+        { kind, side, wing, warden, special, giant, escort } = this.wave[lane],
         m = monsters[kind],
         anvil = kind === 'queen'
       const hp = Math.round(
         (warden ? 790 : wing ? 78 : special === 'hive' ? 315 : special === 'titan' ? 555 : m.life) *
           difficulty(this.stage) *
+          (escort ? 0.34 : anvil || warden || wing ? 1 : 0.82) *
           (this.leg?.risk ? 1.28 : 1) *
           (this.ride && anvil && this.s.line.beacon ? 1.25 : 1),
       )
@@ -288,6 +299,7 @@ export class Expedition {
       const goal = wing ? wing * 4 : anvil ? 0 : carX(this.s.cars.length, pos) + Math.sin(lane * 13.7) * 1.6
       this.enemies.push({
         id: ++this.index,
+        escort: !!escort,
         kind,
         side,
         region: special ? 'rust' : this.region,
@@ -465,6 +477,7 @@ export class Expedition {
   force(e, power) {
     return (
       power *
+      (e.escort ? 0.33 : 1) *
       Math.sqrt(difficulty(this.stage)) *
       (1 + (e.rage || 0) * 0.3) *
       (this.leg ? frontierDamage(this) : 1) *

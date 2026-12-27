@@ -1,3 +1,4 @@
+import { fits, ownedCars, capacityOf, trainLimit } from '../loadout.js'
 import { aims, carIds, gunIds, weapons, sockets } from '../fleetCatalog.js'
 import { slotLevel } from '../fleetGear.js'
 import { passengers } from '../fleetCast.js'
@@ -31,6 +32,7 @@ export function manifest(s) {
   }
 }
 export function validManifest(s, v, exact, whole) {
+  const legacy = !!v?.cars?.[0]?.mounts?.length
   if (
     !exact(v, ['head', 'count', 'charm', 'cars', 'cleared']) ||
     !whole(v.head) ||
@@ -42,7 +44,7 @@ export function validManifest(s, v, exact, whole) {
     !(v.charm === null || ownsTrinket(s, v.charm)) ||
     !Array.isArray(v.cars) ||
     v.cars.length < 3 ||
-    v.cars.length > s.cars.length
+    v.cars.length > (legacy ? 15 : trainLimit)
   )
     return false
   const staff = new Set(),
@@ -65,10 +67,10 @@ export function validManifest(s, v, exact, whole) {
       !whole(c.refit) ||
       c.refit > 2 ||
       !Array.isArray(c.mounts) ||
-      c.mounts.length !== sockets(c.lv)
+      c.mounts.length !== (legacy ? sockets(c.lv) : capacityOf(c.id, c.lv))
     )
       return false
-    const current = s.cars.find((a) => a.id === c.id)
+    const current = ownedCars(s).find((a) => a.id === c.id)
     if (!current || c.lv > current.lv) return false
     used.add(c.id)
     for (const [j, m] of c.mounts.entries()) {
@@ -78,7 +80,7 @@ export function validManifest(s, v, exact, whole) {
         !Object.hasOwn(aims, m.aim) ||
         !check(m.op) ||
         !whole(m.level, 1) ||
-        m.level > slotLevel(s, c.id, j) ||
+        m.level > (legacy && !capacityOf(c.id, 1) ? s.cars[0].lv : slotLevel(s, c.id, j)) ||
         !whole(m.stars) ||
         !whole(m.mod) ||
         m.mod > 2 ||
@@ -94,6 +96,7 @@ export function validManifest(s, v, exact, whole) {
       } else {
         if (
           !gunIds.includes(m.gun) ||
+          (!legacy && !fits(c.id, m.gun)) ||
           !m.stars ||
           m.stars > s.lab[m.gun] ||
           (stars.has(m.gun) && stars.get(m.gun) !== m.stars)
@@ -103,7 +106,7 @@ export function validManifest(s, v, exact, whole) {
       }
     }
   }
-  return stars.size > 0 && used.has('guard') && used.has('cargo')
+  return stars.size > 0 && (!legacy || (used.has('guard') && used.has('cargo')))
 }
 export const captainOf = (v) =>
   v.cars[0].work ??
@@ -175,12 +178,13 @@ export function hardpoints(v, fair) {
 }
 // Prefer a pair on neighbouring vehicles. A distant pair retains a weaker
 // link. Multiple mounts on the same car still have independent trigger keys.
-export function coupling(guns) {
+export function coupling(guns, strict = false) {
   let best = null
   for (const link of combos) {
     for (const source of guns.filter((g) => g.gun === link.source)) {
       for (const target of guns.filter((g) => g.gun === link.gun)) {
         const d = Math.abs(source.index - target.index)
+        if (strict && d !== 1) continue
         const bonus = link.boost * (d === 1 ? 1 : d === 0 ? 0.8 : 0.6)
         if (!best || bonus > best.bonus)
           best = { ...link, bonus, a: source.index, b: target.index, first: source.key, second: target.key }
@@ -221,7 +225,7 @@ export function expeditionGrowth(s, v, tier) {
 // made to the player's garage after entering a ranked match.
 export function dispatchPlan(convoy, fair) {
   const guns = hardpoints(convoy, fair),
-    pair = coupling(guns)
+    pair = coupling(guns, !convoy.cars[0].mounts.length)
   const cars = convoy.cars.slice(1).map((c, i) => {
     const mounted = guns.filter((g) => g.index === i + 1)
     return { ...c, gun: mounted[0]?.gun ?? null, actual: true }

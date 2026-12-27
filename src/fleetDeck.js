@@ -1,3 +1,4 @@
+import { fits, gunCar, fitLabel } from './loadout.js'
 import { icon } from './icons.js'
 import { chassis, weapons, gunIds, compact, tint } from './fleetCatalog.js'
 import { passengers } from './fleetCast.js'
@@ -22,7 +23,7 @@ export function deployment(s, m, order) {
   const available = guns ? gunIds.filter((id) => s.lab[id]) : []
   const head = guns
     ? active
-      ? weapons[active].name + ' · 点炮位装配'
+      ? weapons[active].name + ' · 仅限' + chassis[gunCar(active)].name
       : available.length > 3
         ? matchMedia('(pointer:coarse)').matches
           ? '横滑选炮，拖入或点选炮位'
@@ -53,7 +54,7 @@ export function deployment(s, m, order) {
             gun = weapons[t.gun]
           const target = `data-f="deckDrop" data-id="${slot}" data-car="${c.id}"`
           if (guns)
-            return `<button ${target} style="--ink:${gun ? tint(gun.paint) : '#96dbe7'}" aria-label="${a.name} · ${label} · ${gun?.name || '空位'}">
+            return `<button ${target} ${active && !fits(c.id, active) ? 'disabled' : ''} style="--ink:${gun ? tint(gun.paint) : '#96dbe7'}" aria-label="${a.name} · ${label} · ${gun?.name || '空位'}">
       ${icon(gun?.icon || 'plus', 20)}<span>${gun?.name || '空位'}</span><small>${slot + 1} 号 · Lv.${slotLevel(s, c.id, slot)}</small></button>`
           const p = passengers[t.person]
           const desc = slot < 0 ? label : slot + 1 + ' · ' + gun.name
@@ -62,7 +63,7 @@ export function deployment(s, m, order) {
        <span>${p?.name || '空岗'}</span><small>${desc}</small><em>${efficiency(s, t)}%</em></button>`
         })
         .join('')
-      return `<div class="rgLine"><b>${i + 1} · ${a.name}</b><div>${cells}</div></div>`
+      return `<div class="rgLine"><b>${i + 1} · ${a.name}</b><div>${cells || `<small>${fitLabel(c.id)}</small>`}</div></div>`
     })
     .join('')
   return `${nav}<div class="rgDeploy ${guns ? 'rgGuns' : 'rgCrew'}">
@@ -84,6 +85,7 @@ export function deploy(f, target, source) {
   if (m.mode === 'guns') {
     const gun = source?.dataset.id || m.gun
     if (!gun) return f.toast('先点上方炮塔，或将它拖到炮位')
+    if (!fits(car, gun)) return f.toast('仅限' + chassis[gunCar(gun)].name)
     if (!install(s, car, slot, gun)) return f.toast('该炮位已装配此炮')
     message = weapons[gun].name + ' · 已安装'
     m.gun = gun

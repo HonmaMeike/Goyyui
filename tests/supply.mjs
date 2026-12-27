@@ -77,10 +77,10 @@ test('0.7.2 migration preserves every field and rejects incomplete or malformed 
     assert(!validFleet({ ...s, freight: { ...s.freight, ...change } }))
   const slot = new FleetSlot(memory())
   assert(slot.replace(raw))
-  assert.equal(slot.snapshot().format, 12)
+  assert.equal(slot.snapshot().format, 13)
   assert.deepEqual(slot.snapshot().gear, expanded(original).gear)
   const future = JSON.parse(raw)
-  future.run.data.format = 13
+  future.run.data.format = 14
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
 })
 test('free supply has daily and first-boss sources. Garage upgrades still accept coins alone', () => {
@@ -90,15 +90,16 @@ test('free supply has daily and first-boss sources. Garage upgrades still accept
   assert.deepEqual(s.freight, { ...freightDefaults(), ...stock.morning })
   assert(!offerFor(s, 'workshop'))
   const before = structuredClone(s)
-  assert(!upgradeSlot(s, 'engine', 0, 1, true))
+  assert(!upgradeSlot(s, 'guard', 0, 1, true))
   assert.deepEqual(s, before)
   assert(upgrade(s, 'engine'))
-  assert(!upgradeSlot(s, 'engine', 0, 2, true))
+  assert(!upgradeSlot(s, 'guard', 0, 2, true))
   const full = s.coins
-  assert(upgradeSlot(s, 'engine', 0, 1, true))
+  assert(upgradeSlot(s, 'guard', 0, 1, true))
   assert.equal(s.coins, full - slotPrice(1) + alloyDiscount(slotPrice(1)))
   assert.equal(s.freight.alloy, 0)
   assert(offerFor(s, 'workshop'))
+  assert(upgrade(s, 'engine'))
   assert(upgradeSlot(s, 'guard', 0))
   assert.equal(alloyDiscount(13000), stock.alloyCoinCap)
   assert.equal(useFuel(s, 80000), stock.fuelCoinCap)
@@ -135,7 +136,7 @@ test('offline bonus uses only the actual bank increase and can follow the free c
   settleAbsence(s, stamp + 12 * hour)
   const offer = offerFor(s, 'offline')
   assert.equal(offer.basis, Math.floor(s.bank - before + 1e-8))
-  assert.equal(offer.reward.coins, 600)
+  assert.equal(offer.reward.coins, 3600)
   const base = Math.floor(s.bank)
   const coins = s.coins
   assert.equal(collect(s).coins, base)
@@ -145,7 +146,7 @@ test('offline bonus uses only the actual bank increase and can follow the free c
   assert(validFleet(s))
   const current = newFleet(stamp)
   settleAbsence(current, stamp + 10 * 60000)
-  assert.equal(offerFor(current, 'offline').reward.coins, Math.floor(current.bank * 0.2))
+  assert.equal(offerFor(current, 'offline').reward.coins, Math.floor(current.bank * 0.5))
 })
 test('per-device replay barriers, cooldowns, day changes and disabled slots', () => {
   const s = newFleet(stamp)

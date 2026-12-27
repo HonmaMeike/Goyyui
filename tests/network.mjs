@@ -70,15 +70,15 @@ test('0.8.0 production archive preserves hunt record, AP path, magazine, gacha, 
   const { value, migrated, sourceFormat } = slot.parse(text)
   assert(migrated && sourceFormat === 7)
   const s = value.run.data
-  assert.equal(s.format, 12)
+  assert.equal(s.format, 13)
   assert.deepEqual(s, expanded(old))
-  assert(s.hunt.records[0].wins && Object.keys(s.hunt.rigs).length)
+  assert(s.hunt.records[0].wins && !Object.keys(s.hunt.rigs).length)
   assert.deepEqual(s.network, networkDefaults(old.lastAt))
   assert.equal(migrateFleet(s), s)
   assert.deepEqual(resume(s), s)
   assert(!validFleet(migrateFleet({ ...old, network: s.network })))
   const future = JSON.parse(archiveFleet(s))
-  future.run.data.format = 13
+  future.run.data.format = 14
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
 })
 

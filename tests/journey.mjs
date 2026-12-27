@@ -76,7 +76,7 @@ test('0.4.0 export migrates once including three letters, deployed crew, time an
   const slot = new FleetSlot(storage),
     s = slot.snapshot()
   assert.equal(slot.parse(raw).migrated, true)
-  assert.equal(s.format, 12)
+  assert.equal(s.format, 13)
   assert.equal(data.format, 1)
   assert.equal(slot.status, '')
   for (const [k, v] of Object.entries(expanded(data))) if (k !== 'format') assert.deepEqual(s[k], v)
@@ -92,7 +92,7 @@ test('0.4.0 export migrates once including three letters, deployed crew, time an
   assert.equal(storage.getItem(slot.backup), raw)
   assert.deepEqual(new FleetSlot(storage).snapshot(), s)
   assert(slot.replace(raw))
-  assert.equal(JSON.parse(storage.getItem(slot.key)).run.data.format, 12)
+  assert.equal(JSON.parse(storage.getItem(slot.key)).run.data.format, 13)
   assert.equal(slot.parse(slot.serialize()).migrated, false)
   assert.deepEqual(slot.snapshot().mail, [2, 1, 0])
 })
@@ -107,7 +107,7 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
   const slot = new FleetSlot(storage),
     s = slot.snapshot()
   assert.equal(slot.status, 'recovered')
-  assert.equal(s.format, 12)
+  assert.equal(s.format, 13)
   assert(keepPlan(s, 0))
   assert(arrange(s, 1, 2))
   assert(spendTime(s, 1, 2))
@@ -116,7 +116,7 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
   assert.deepEqual(new FleetSlot(storage).snapshot(), s)
   assert.equal(store.get(backup), raw)
   const patch = JSON.parse(store.get(key))
-  patch.run.data.format = 13
+  patch.run.data.format = 14
   store.set(key, JSON.stringify(patch))
   const protectedSlot = new FleetSlot(storage)
   assert.equal(protectedSlot.status, 'newer')
@@ -127,9 +127,9 @@ test('a damaged v2 primary can fall back to a real v1 backup without rewriting i
 })
 test('restoring exact gunners, priorities and blanks preserves new turrets and cars; undo round trips', () => {
   const s = testFleet()
-  install(s, 'engine', 1, 'arc')
-  aimAt(s, 'engine', 1, 'weak')
-  assign(s, 'engine', 1, 0)
+  install(s, 'guard', 1, 'burst')
+  aimAt(s, 'guard', 1, 'weak')
+  assign(s, 'guard', 1, 0)
   assert(keepPlan(s, 0))
   const original = layout(s)
   assert(!applyPlan(s, 0))
@@ -138,20 +138,21 @@ test('restoring exact gunners, priorities and blanks preserves new turrets and c
   assert.deepEqual(layout(s), original)
   assert(unlock(s, 'car', 'volt'))
   assert(upgrade(s, 'engine', 3))
-  assert(install(s, 'engine', 2, 'flak'))
-  assert(assign(s, 'engine', 2, 0))
+  assert(advanceCar(s, 'guard', 3))
+  assert(install(s, 'guard', 2, 'burst'))
+  assert(assign(s, 'guard', 2, 0))
   assert(assign(s, 'volt', -1, 8))
   assert(aimAt(s, 'guard', 0, 'weak'))
   const prev = clone(s),
     p = previewPlan(s, 0)
-  assert.equal(p.extra, 2)
+  assert.equal(p.extra, 1)
   assert.deepEqual(s, prev)
   assert(applyPlan(s, 0))
   assert.equal(carOf(s, 'engine').lv, 6)
-  assert.equal(carOf(s, 'engine').mounts[1].op, 0)
-  assert.equal(carOf(s, 'engine').mounts[1].aim, 'weak')
-  assert.equal(carOf(s, 'engine').mounts[2].gun, 'flak')
-  assert.equal(carOf(s, 'engine').mounts[2].op, null)
+  assert.equal(carOf(s, 'guard').mounts[1].op, 0)
+  assert.equal(carOf(s, 'guard').mounts[1].aim, 'weak')
+  assert.equal(carOf(s, 'guard').mounts[2].gun, 'burst')
+  assert.equal(carOf(s, 'guard').mounts[2].op, null)
   assert.equal(carOf(s, 'volt').work, 8)
   assert.deepEqual(s.lab, prev.lab)
   assert.equal(s.coins, prev.coins)
@@ -175,7 +176,7 @@ test('no plan can recall a traveller, duplicate a worker, purchase a blueprint o
   assert.deepEqual(s.trips, prior.trips)
   assert(validFleet(s))
   const old = layout(testFleet())
-  old[0].mounts[1].gun = 'rail'
+  old[1].mounts[1].gun = 'saw'
   s.plans[2] = old
   assert(previewPlan(s, 2).locked.length >= 2)
   const before = clone(s)
@@ -187,9 +188,8 @@ test('no plan can recall a traveller, duplicate a worker, purchase a blueprint o
 })
 test('comparisons play the real waves without changing the train. Situational teams win different fights', () => {
   for (const [n, lv, first, second] of [
-    [23, 3, 1, 0],
-    [20, 6, 2, 1],
-    [11, 2, 0, 2],
+    [16, 6, 1, 2],
+    [16, 6, 0, 2],
   ]) {
     const s = testFleet(lv),
       before = clone(s)
@@ -418,7 +418,7 @@ test('reject invalid or forged bookmarks, plans, decorations and visit state; la
     applyPlan(s, i)
     keepPlan(s, i)
   }
-  assert.equal(posts(s).length, 35)
+  assert.equal(posts(s).length, 15)
   for (let i = 0; i < 8; i++) {
     walk(s, i, 0)
     turnPage(s, i, 'next')
@@ -429,8 +429,8 @@ test('reject invalid or forged bookmarks, plans, decorations and visit state; la
   assert(slot.serialize().length < 18000)
   assert.deepEqual(slot.snapshot(), s)
   const broken = [
-    (s) => (s.plans[0][0].mounts[0].op = s.plans[0][0].work),
-    (s) => (s.previous[0].mounts[0].gun = 'missing'),
+    (s) => (s.plans[0][1].mounts[0].op = s.plans[0][0].work),
+    (s) => (s.previous[1].mounts[0].gun = 'missing'),
     (s) => (s.guests[0] = 80),
     (s) => (s.visits[0] = 8),
     (s) => (s.bookmarks[1] = 'constructor'),
@@ -439,7 +439,7 @@ test('reject invalid or forged bookmarks, plans, decorations and visit state; la
     (s) => (s.charm = 1),
     (s) => (s.charm = 16),
     (s) => (s.format = 1),
-    (s) => (s.format = 13),
+    (s) => (s.format = 14),
   ]
   for (const corrupt of broken) {
     const bad = clone(s)

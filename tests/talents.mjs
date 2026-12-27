@@ -1,3 +1,4 @@
+import { advanceCar, unlock } from './gear-fixture.mjs'
 import test from 'node:test'
 import { landShots } from '../src/ballistics.js'
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ function encounter() {
   const s = newFleet(100)
   const b = new Expedition(s)
   const e = b.enemies[0]
+  b.enemies = [e]
   b.time = 9
   Object.assign(e, { kind: 'bug', side: 1, z: 7, hp: 6000, max: 10000 })
   return { s, b, e, t: b.kit.turrets[0] }
@@ -61,8 +63,8 @@ test('all 80 first letters unlock unique playable skills. Every trigger, effect 
     const { s, b, e } = encounter()
     s.copies[id] = 1
     for (const slot of [-1, 0])
-      if ((slot < 0 ? s.cars[0].work : s.cars[0].mounts[0].op) !== id) {
-        assert(assign(s, 'engine', slot, id))
+      if ((slot < 0 ? s.cars[1].work : s.cars[1].mounts[0].op) !== id) {
+        assert(assign(s, 'guard', slot, id))
         break
       }
     assert(!stats(s).turrets[0].talents.includes(id))
@@ -131,7 +133,10 @@ test('all 80 first letters unlock unique playable skills. Every trigger, effect 
 test('the bench covers all guns on one car, turret operators cover one gun, changing duty cannot reset the timer', () => {
   const { s, b, e } = encounter()
   assert(upgrade(s, 'engine', 2))
-  assert(install(s, 'engine', 1, 'burst'))
+  assert(advanceCar(s, 'guard', 2))
+  assert(assign(s, 'guard', -1, 12))
+  assert(unlock(s, 'car', 'sprayer'))
+  assert(install(s, 'guard', 1, 'burst'))
   s.mail = [12, 4]
   assert(validFleet(s))
   b.refit()
@@ -149,7 +154,7 @@ test('the bench covers all guns on one car, turret operators cover one gun, chan
   assert.deepEqual(shots.pop(), [12, 4])
   b.fire(d, e, b.cannons.get(d.key))
   assert.equal(shots.pop(), undefined)
-  assert(assign(s, 'engine', 1, 12))
+  assert(assign(s, 'guard', 1, 12))
   b.refit()
   b.time += talentDelay - 0.1
   b.fire(b.kit.turrets[1], e, b.cannons.get(d.key))
@@ -162,7 +167,7 @@ test('shield cap, absorption and full reset between stages', () => {
   const { s, b, e } = encounter()
   s.copies[44] = 1
   s.mail = [44]
-  assert(assign(s, 'engine', 0, 44))
+  assert(assign(s, 'guard', 0, 44))
   b.refit()
   const t = b.kit.turrets[0]
   for (let i = 0; i < 8; i++) {
@@ -192,7 +197,7 @@ test('the first field trip, letter and return to duty connect to the automatic b
   assert(sendTrip(s, 0, 12))
   accrue(s, 60101)
   assert(endTrip(s, 12).fresh)
-  assert(assign(s, 'engine', -1, 12))
+  assert(assign(s, 'guard', -1, 12))
   const b = new Expedition(s)
   for (let i = 0; i < 61; i++) b.tick(1 / 60)
   assert.equal(b.lastTalent.id, 12)

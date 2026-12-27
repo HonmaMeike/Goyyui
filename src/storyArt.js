@@ -18,7 +18,7 @@ export function rescueCar(scene, type) {
     rig.joints.Roof.visible = false // the rescue coil occupies the roof
     return { body, type }
   }
-  const id = type === 'ice' ? 'frost' : 'guard'
+  const id = type === 'ice' ? 'sprayer' : 'guard'
   const { root: body, towers } = trainModel(
     scene,
     { id, lv: 1, mounts: [{ gun: type === 'ice' ? 'frost' : 'burst', op: 1 }] },

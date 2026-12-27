@@ -60,6 +60,8 @@ import {
 import { Expedition } from './fleetBattle.js'
 import { afterBattle, assist, autoTeam, settleAbsence, dispatch, purchaseTitle } from './fleetPilot.js'
 import { pilotCommands } from './fleetPilotUI.js'
+import { bestFit, fitResult } from './autoFit.js'
+import { switchCar } from './loadout.js'
 import { doctrines, quickFit, undoFit, canUndoFit, fitPair } from './fleetFormations.js'
 import { combinations } from './fleetCombos.js'
 import { remaining, sendTrip, endTrip } from './fleetState.js'
@@ -969,6 +971,26 @@ export class Fleet {
         return this.askMove(car, n, m.id)
       case 'confirmMove':
         return this.move(m.car, m.index, m.id)
+      case 'switchCar': {
+        if (!switchCar(s, id || null, car || null))
+          return this.toast('编组需保留 3 至 8 节，至少有一门已安装的炮塔')
+        this.car = id || 'engine'
+        this.look = false
+        this.fitChange = null
+        this.mutated({
+          message: id ? chassis[id].name + ' 已入列' : chassis[car].name + ' 已待命',
+          song: 'fit',
+        })
+        return
+      }
+      case 'bestFit': {
+        const change = bestFit(s)
+        if (!change) return this.toast(fitResult(null))
+        this.fitChange = change
+        this.look = false
+        this.mutated({ message: fitResult(change), song: 'fit' })
+        return
+      }
       case 'quickFit': {
         const change = quickFit(s, this.car)
         if (!change) return this.toast('已整备完毕')

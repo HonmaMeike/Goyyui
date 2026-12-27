@@ -720,3 +720,4 @@
     top: calc(var(--safe) + 132px);
   }
 }
+.fSwap {display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:6px}.fFitRow:has([data-f="bestFit"]){padding:6px;flex-wrap:wrap;gap:5px}

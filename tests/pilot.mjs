@@ -152,8 +152,7 @@ test('team decisions use complete battles, keep a winning team and support undo'
   // A staffed gun can clear stage 3 with the stronger main cannon.
   const s = active(3)
   assert.equal(autoTeam(s), -1)
-  assert(assign(s, 'engine', 0, null))
-  for (const id of ['guard', 'cargo']) assert(install(s, id, 0, null))
+  assert(assign(s, 'guard', 0, null))
   keepPlan(s, 0)
   const original = structuredClone(s)
   assert(!rehearsal(s).win)
@@ -176,9 +175,9 @@ test('no formation switches into a missing blueprint, occupied expedition or los
   const s = active(3)
   for (const id of ['guard', 'cargo']) install(s, id, 0, null)
   for (const i of [0, 1, 2]) keepPlan(s, i)
-  s.plans[0][0].mounts[0].gun = 'rail'
+  s.plans[0][1].mounts[0].gun = 'saw'
   assert(previewPlan(s, 0).locked.length)
-  s.plans[1][1].mounts[0] = { gun: 'rocket', op: 3, aim: 'close' }
+  s.plans[1][1].mounts[0] = { gun: 'burst', op: 3, aim: 'close' }
   assert(sendTrip(s, 0, 3))
   assert.deepEqual(previewPlan(s, 1).pending, [3])
   const before = structuredClone(s)
@@ -234,13 +233,13 @@ test('upgrade policies use installed equipment, never buy a blueprint and respec
   o.priority = 'even'
   assert.equal(provision(s).slot, 0)
   o.priority = 'guard'
-  assert.equal(provision(s).car, 'guard')
   assert.equal(provision(s).car, 'engine')
   assert.equal(s.cars[1].lv, 1)
   assert.equal(provision(s).car, 'guard')
   assert.equal(s.gear.levels.guard[0], 3)
   assert.equal(s.cars[1].mounts.length, 1)
   o.priority = 'gun'
+  assert.equal(provision(s).car, 'engine')
   const n = nextPurchase(s)
   assert(posts(s).some((p) => p.gun && p.car === n.car && p.slot === n.slot))
   assert.equal(slotPrice(n.lv), n.price)
@@ -262,9 +261,12 @@ test('upgrade policies use installed equipment, never buy a blueprint and respec
 test('dispatch protects staff, visitors, saved plans and the last manual team', () => {
   const s = active()
   s.pilot.jobs = 3
-  assert(assign(s, 'cargo', 0, 3))
+  s.copies[2] = 1
+  assert(assign(s, 'guard', 0, 3))
+  s.guests[1] = 2
+  s.guests[2] = 4
   keepPlan(s, 0)
-  assert(assign(s, 'cargo', 0, null))
+  assert(assign(s, 'guard', 0, null))
   assert.equal(dispatch(s), false)
   s.previous = s.plans[0]
   s.plans[0] = null
@@ -397,7 +399,7 @@ test('offline simulation preserves the cost of each level, reports and patrol or
   const many = structuredClone(one)
   const end = stamp + capacity
   const { report } = catchUp(one, end)
-  assert(report.upgrades > 0 && report.swaps > 0 && report.letters === 1)
+  assert(report.upgrades > 0 && report.swaps > 0 && report.letters === 2)
   assert(one.coins >= 1000)
   assert(one.best > 5)
   assert.equal(report.wins + report.losses, 144)
@@ -483,7 +485,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 13
+  newer.run.data.format = 14
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

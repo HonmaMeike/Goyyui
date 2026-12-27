@@ -91,7 +91,7 @@ public class RewardBookTest {
         assertNull(book.reserve("offline", NOW - 1, 0, DAY, NOW));
         assertNull(book.reserve("offline", NOW - 1, Long.MAX_VALUE, DAY, NOW));
         RewardBook.Ticket order = book.reserve("offline", NOW - 1, 990000, DAY, NOW);
-        assertEquals(600, order.reward.getInt("coins"));
+        assertEquals(3600, order.reward.getInt("coins"));
         assertTrue(book.earn(order, NOW));
         book.end(order);
         assertTrue(book.acknowledge(order.id));
@@ -101,7 +101,7 @@ public class RewardBookTest {
         assertNull(book.reserve("offline", NOW - 1, 500, DAY, NOW + 1800000));
         assertNull(book.reserve("offline", NOW - 2, 500, DAY, NOW + 1800000));
         RewardBook.Ticket second = book.reserve("offline", NOW, 507, DAY, NOW + 1800000);
-        assertEquals(101, second.reward.getInt("coins"));
+        assertEquals(253, second.reward.getInt("coins"));
     }
 
     @Test public void quotaDataComesFromTheSharedConfiguration() throws Exception {

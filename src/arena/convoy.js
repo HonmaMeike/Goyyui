@@ -6,9 +6,8 @@ import { locomotive, flexMain } from './models.js'
 import { rankOfHead } from './league.js'
 import { heads, types } from './catalog.js'
 
-// The selected cab and its one roof weapon travel with the fleet. Old save
-// files keep all their gunners and sockets, now on side platforms. The same
-// mount keys drive the battle simulation, targeting, stats and damage numbers.
+// Only the selected cab's roof cannon is fitted on new departures.
+// Side platforms are rendered solely when replaying a pre-1.3.1 recording.
 export function fleetModel(parent, s, c, x) {
   const refit = s.engineering.refits[c.id],
     rigs = s.hunt.rigs

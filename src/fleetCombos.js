@@ -66,16 +66,20 @@ export const combinations = [
 export function pairFor(gun) {
   return combinations.find((p) => p.source === gun || p.gun === gun)
 }
-export function readyPair(car, pair) {
-  return (
-    car.lv >= 6 &&
-    [pair.source, pair.gun].every((gun) => car.mounts.some((m) => m.gun === gun && m.op !== null))
+export function readyPair(car, pair, cars = [car], disabled) {
+  if (!pair || disabled?.has(car.id)) return false
+  const has = (c, gun) => c.mounts.some((m) => m.gun === gun && m.op !== null)
+  return cars.some(
+    (other, i) =>
+      Math.abs(i - cars.indexOf(car)) === 1 &&
+      !disabled?.has(other.id) &&
+      Math.max(car.lv, other.lv) >= 6 &&
+      ((has(car, pair.source) && has(other, pair.gun)) || (has(car, pair.gun) && has(other, pair.source))),
   )
 }
-export function linked(car, gun) {
-  if (car.lv < 6) return null
+export function linked(car, gun, cars, disabled) {
   const pair = pairFor(gun)
-  return readyPair(car, pair) ? pair.gun : null
+  return readyPair(car, pair, cars, disabled) ? pair.gun : null
 }
 export function respond(t, e, time) {
   if (!t.link) return null

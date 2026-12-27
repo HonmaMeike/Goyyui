@@ -149,6 +149,20 @@ function adPanel(f, m) {
     m.spot === 'offline'
       ? `按离线新增 ${compact(offer.basis)} 铆币的 ${policy.placements.offline.percent}% 计算，最高 ${policy.placements.offline.coinCap}。基础收益随时可免费领取。`
       : ''
+  const coins = (offer.reward.coins || 0) + (offer.reward.fuel || 0) * fuelValue(f.battle.kit.perMin)
+  const minutes = Math.floor(coins / Math.max(1, f.battle.kit.perMin))
+  const value =
+    m.spot === 'workshop'
+      ? '合金可抵扣 ' +
+        Math.floor(offer.reward.alloy / stock.alloyCost) +
+        ' 次单级强化，每次省 ' +
+        stock.alloyDiscount +
+        '%，最多省 ' +
+        stock.alloyCoinCap +
+        ' 铆币。'
+      : minutes
+        ? '铆币和燃料合计约抵 ' + minutes + ' 分钟巡航收入。'
+        : ''
   const actionText = ad.test ? '观看测试广告' : '观看激励广告'
   const watch = !writable(f.slot)
     ? '<small>本机无法可靠写入存档，广告领取已关闭。</small>'
@@ -161,7 +175,7 @@ function adPanel(f, m) {
           : ''
   return `<section class="spAd">
   <div class="spLine"><b>${labels[m.spot]} · ${testLabel(ad)}</b><small>今日可领 ${limit.remaining || 0} 次</small></div>
-  ${boxList(offer.reward)}<p>${offline}自愿观看并达到条件后领取，提前关闭不消耗次数。仅限游戏内使用。</p>
+  ${boxList(offer.reward)}<p>${offline}${value}自愿观看并达到条件后领取，提前关闭不消耗次数。仅限游戏内使用。</p>
   <div class="spLine">${statusLine(ad)}<small>全站每天最多 ${policy.dailyLimit} 次</small></div>
   ${detail[ad.outcome] ? `<p role="status">${detail[ad.outcome]}</p>` : ''}
   ${buttons(action('privacy', ad.allowed ? '隐私选项' : '广告与隐私', 'shield', 'fSmall'), watch)}

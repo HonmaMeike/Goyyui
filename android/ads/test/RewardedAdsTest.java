@@ -370,7 +370,7 @@ public class RewardedAdsTest {
         assertEquals(1, disk.writes);
         JSONObject receipt = book.snapshot().getJSONObject("pending");
         assertEquals("cabin", receipt.getString("spot"));
-        assertEquals(80, receipt.getJSONObject("reward").getInt("coins"));
+        assertEquals(250, receipt.getJSONObject("reward").getInt("coins"));
         String id = receipt.getString("id");
         assertFalse(book.acknowledge(id));
         video.listener.dismissed();

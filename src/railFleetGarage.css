@@ -651,3 +651,8 @@
     margin-top: 0;
   }
 }
+.fGarage .fRailTabs button {box-shadow:none;border:none;border-bottom:2px solid transparent;border-radius:0;background:none;color:#d4e2f6}
+.fGarage .fRailTabs button[aria-pressed=true]{border-color:var(--hue);background:linear-gradient(transparent,#92dcff17);color:white}
+.fGarage .fCarBody{border:0;background:linear-gradient(130deg,#1d3448,#0c1827)}
+.fGarage :is(.fGrow,.fSpec,.fPlace,.fComboLink,.fFitRow){border:none;box-shadow:none;border-radius:0;background:transparent;border-bottom:1px solid #92def32e}
+.fGarage .fFitRow:has([data-f=bestFit]){background:linear-gradient(90deg,#13514d,transparent)}

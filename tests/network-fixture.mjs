@@ -25,7 +25,7 @@ export function ready(now = Date.now(), wins = 5) {
   assert(setItinerary(s, [0, 5], false, true))
   arrive(s)
   assert(upgrade(s, 'engine'))
-  for (const c of s.cars) assert(upgradeSlot(s, c.id, 0))
+  for (const c of s.cars) if (c.mounts.length) assert(upgradeSlot(s, c.id, 0))
   assert(validFleet(s))
   return s
 }

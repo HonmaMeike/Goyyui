@@ -390,8 +390,8 @@ export class FleetWorld {
           el.innerHTML = '<i></i><em></em>'
           $('#marks').append(el)
           m = { ...makeFoe(this.rail, e), el, key }
-          m.root.scale.setScalar(m.model ? 0.96 : def.size)
         }
+        m.root.scale.setScalar((m.model ? 0.96 : def.size) * (e.escort ? 0.74 : 1))
         this.active.set(e.id, m)
       }
       const { root, limbs, torso, el } = m

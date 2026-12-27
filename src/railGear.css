@@ -140,7 +140,7 @@
   width: 100%;
   background-image: url('asset:rail-gear.webp');
   background-repeat: no-repeat;
-  background-size: 400% 800%;
+  background-size: 400% 900%;
 }
 .geSpecimen .geArt {
   width: min(82%, 386px);
@@ -648,3 +648,12 @@
     animation: none;
   }
 }
+.geStore .geHero {border:0;border-radius:0;background:linear-gradient(115deg,transparent,#102236)}
+.geStore .geSpecimen {
+  background:linear-gradient(90deg,transparent 76%,#122236),url('asset:rail-turntable.webp') center/cover;
+}
+.geStore .geOrbit,.geStore .geSpecimen:before{display:none}
+.geStore .geSpecimen .geArt{width:min(66%,358px);filter:drop-shadow(0 15px 11px #040813ed)}
+.geStore .geTile {border-color:transparent;background:transparent;box-shadow:none}
+.geStore .geTile[aria-pressed=true] {border-bottom:2px solid var(--metal);background:linear-gradient(transparent,#7deeff17)}
+.rgLine button:disabled {opacity:.36}

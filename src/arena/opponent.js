@@ -1,4 +1,5 @@
-import { gunIds } from '../fleetCatalog.js'
+import { allowedGuns } from '../loadout.js'
+import { gunIds, weapons } from '../fleetCatalog.js'
 import { heads, combos, support } from './catalog.js'
 import { passengers } from '../fleetCast.js'
 import { badgeFor } from './league.js'
@@ -122,6 +123,21 @@ export function rivalManifest(ticket, bot) {
     return list
   }
   const original = ticket.convoy
+  if (!original.cars[0].mounts.length) {
+    const crew = shuffle(passengers.map((p) => p.id).filter((id) => id !== bot.captain))
+    const cars = [original.cars[0], ...shuffle(original.cars.slice(1))].map((c, i) => {
+      const allowed = allowedGuns(c.id)
+      const mounts = c.mounts.map((slot) => {
+        if (!slot.gun) return { ...slot }
+        const gun =
+          [bot.first, bot.second].find((g) => allowed.includes(g)) ||
+          allowed[Math.floor(next() * allowed.length)]
+        return { ...slot, gun, aim: weapons[gun].aim, op: slot.op == null ? null : crew.pop() }
+      })
+      return { ...c, mounts, work: i ? (c.work == null ? null : crew.pop()) : bot.captain }
+    })
+    return { ...original, head: bot.head, cars, charm: null }
+  }
   const ids = original.cars.slice(1).map((c) => c.id)
   if (ids.length > 2 && !ids.includes(bot.coach)) {
     const replace = ids.findIndex((id) => !['guard', 'cargo', 'silo', 'carrier'].includes(id))

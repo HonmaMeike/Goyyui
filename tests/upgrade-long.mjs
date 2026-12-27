@@ -1,5 +1,6 @@
 // Exercise a scrolled, mixed order on a mature train. Also cover the station
 // fallback on phones where a WebGL context is unavailable after resuming.
+import { allowedGuns } from '../src/loadout.js'
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
 import { huntTrain } from './hunt-fixture.mjs'
@@ -15,7 +16,8 @@ train.wins = 15000
 train.coins = 60_000_000
 for (const car of train.cars) {
   if (car.lv < 10) assert(buildStars(train, 'car', car.id, 10 - car.lv))
-  for (const [index, m] of car.mounts.entries()) if (!m.gun) assert(install(train, car.id, index, 'burst'))
+  for (const [index, m] of car.mounts.entries())
+    if (!m.gun) assert(install(train, car.id, index, allowedGuns(car.id)[0]))
 }
 autoStaff(train)
 dutyExperience(train, 60000)
@@ -28,7 +30,7 @@ assert(validFleet(train))
 const backup = new FleetSlot(null)
 assert(backup.persist(train))
 const expect = quoteUpgrade(train, { reserve: '50%' })
-for (const [kind, count] of Object.entries({ engine: 1, slot: 60, car: 14, gun: 16 })) {
+for (const [kind, count] of Object.entries({ engine: 1, slot: 16, car: 7, gun: 16 })) {
   assert.equal(expect.items.filter((x) => x.kind === kind).length, count)
 }
 assert(expect.items.some((x) => x.kind === 'member'))
@@ -68,7 +70,7 @@ try {
   )
   await p.goto('http://127.0.0.1/?inspect', { timeout: 85000 })
   await wait('s.depot?.failed', 65000)
-  assert.equal((await state()).depot.order.length, 15)
+  assert.equal((await state()).depot.order.length, 8)
   await select('.st-controls [data-ui="st-work"]')
   await ui('rapid')
   await select('.quReserve button:text-is("50%")')
@@ -118,7 +120,7 @@ try {
   console.log(
     'PASS',
     expect.items.length,
-    'items, 15 cars, 60 mounts, 80 passengers, rotation, last entry, purchase and reload',
+    'items, 8 cars, 16 mounts, 80 passengers, rotation, last entry, purchase and reload',
   )
 } finally {
   await browser.close()

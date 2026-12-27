@@ -1,7 +1,8 @@
-import { unlock } from './gear-fixture.mjs'
+import { gunCar } from '../src/loadout.js'
+import { unlock, advanceCar } from './gear-fixture.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newFleet, stats, upgrade, assign, install, recruit, sendTrip } from '../src/fleetState.js'
+import { newFleet, stats, upgrade, assign, recruit, sendTrip } from '../src/fleetState.js'
 import { combinations, readyPair } from '../src/fleetCombos.js'
 import { fitPair, pairPlan, undoFit } from '../src/fleetFormations.js'
 import { gunIds } from '../src/fleetCatalog.js'
@@ -9,7 +10,7 @@ import { storyKit } from '../src/storyTrain.js'
 import { validFleet } from '../src/fleetSave.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { landShots } from '../src/ballistics.js'
-const fresh = () => Object.assign(newFleet(), { wins: 600, coins: 1e6 })
+const fresh = () => Object.assign(newFleet(), { wins: 2600, coins: 1e6 })
 function roster() {
   const s = fresh()
   const values = Array.from({ length: 10 }, (_, i) => [0, (i + 20) / 40]).flat()
@@ -17,74 +18,69 @@ function roster() {
   for (const gun of gunIds) if (!s.lab[gun]) assert(unlock(s, 'gun', gun))
   return s
 }
-test('pairing needs a shared level-six carriage, two operators and known blueprints, without fetching a passenger from a job', () => {
-  const s = fresh()
-  assert(upgrade(s, 'engine', 4))
-  assert(unlock(s, 'car', 'forge'))
-  assert(unlock(s, 'gun', 'ember'))
-  assert(install(s, 'engine', 1, 'rocket'))
-  assert(assign(s, 'engine', 1, 3))
-  assert(!pairPlan(s, 'engine', 1))
-  assert(upgrade(s, 'engine'))
-  assert(!pairPlan(s, 'engine', 0), 'rail blueprint is still unknown')
-  assert(fitPair(s, 'engine', 1), 'can pair using the gunners already on this carriage')
-  assert(readyPair(s.cars[0], combinations[1]))
-  assert(assign(s, 'engine', 1, null))
-  assert(sendTrip(s, 0, 3))
-  assert(!readyPair(s.cars[0], combinations[1]))
-  assert(!fitPair(s, 'engine', 1), 'no free gunner')
-  assert(validFleet(s))
-})
-test('paired refits are explicit, use only the selected vehicle, preserve paid levels and previous saved plans', () => {
-  const s = roster()
+function adjacent(index) {
+  const s = roster(),
+    pair = combinations[index]
   assert(upgrade(s, 'engine', 5))
+  const a = gunCar(pair.source),
+    b = gunCar(pair.gun)
+  for (const id of [a, b]) if (id !== 'guard') assert(unlock(s, 'car', id))
+  const keys = ['engine', a, b, ...s.cars.map((c) => c.id).filter((k) => !['engine', a, b].includes(k))]
+  s.cars = keys.map((id) => s.cars.find((c) => c.id === id))
+  assert(advanceCar(s, a, 5))
+  return { s, a, b, pair }
+}
+test('pairing needs adjacent combat cars, a six-star chassis, two operators and known blueprints', () => {
+  const { s, a, pair } = adjacent(0)
+  const car = s.cars[1]
+  assert(fitPair(s, a, 0))
+  assert(readyPair(s.cars[1], pair, s.cars))
+  assert(!readyPair(s.cars[1], pair, s.cars, new Set([s.cars[2].id])))
+  assert(assign(s, a, 0, null))
+  assert(!readyPair(s.cars[1], pair, s.cars))
+  s.cars[1] = car
+  const n = s.lab.rail
+  s.lab.rail = 0
+  assert(!pairPlan(s, a, 0))
+  s.lab.rail = n
+  s.cars[1].lv = 5
+  assert(!pairPlan(s, a, 0))
+})
+test('paired refits preserve paid levels and previous plans, never recalling a traveler', () => {
+  const { s, a, pair } = adjacent(0)
   assert(sendTrip(s, 0, 3))
-  const all = structuredClone(s)
-  const plan = pairPlan(s, 'engine', 0)
+  const before = structuredClone(s)
+  const plan = pairPlan(s, a, 0)
   assert(plan)
-  assert.deepEqual(s, all)
-  const change = fitPair(s, 'engine', 0)
-  assert(change)
+  assert.deepEqual(s, before)
+  const change = fitPair(s, a, 0)
   assert.deepEqual(s.cars, plan.cars)
-  assert.equal(s.cars[0].mounts[0].gun, 'burst')
-  assert(!s.cars[0].mounts.some((m) => m.op === 3))
-  assert(readyPair(s.cars[0], combinations[0]))
-  assert(!fitPair(s, 'engine', 0))
-  assert.deepEqual({ ...s, cars: all.cars }, all)
-  assert.deepEqual(s.cars.slice(1), all.cars.slice(1))
+  assert(!s.cars.some((c) => c.mounts.some((m) => m.op === 3)))
+  assert(readyPair(s.cars[1], pair, s.cars))
+  assert(!fitPair(s, a, 0))
+  assert.deepEqual(s.cars.slice(3), before.cars.slice(3))
   assert.deepEqual(
     stats(s).turrets.map((t) => t.link),
     storyKit(s).turrets.map((t) => t.link),
   )
   assert(validFleet(s))
   assert(undoFit(s, change))
-  assert.deepEqual(s, all)
+  assert.deepEqual(s, before)
 })
-test('four hardpoints can run two pairs in either order without displacing an existing operator', () => {
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 4; j++)
-      if (i !== j) {
-        const s = roster()
-        assert(upgrade(s, 'engine', 9))
-        assert(fitPair(s, 'engine', i))
-        const before = structuredClone(s.cars)
-        const change = fitPair(s, 'engine', j)
-        assert(change)
-        assert(readyPair(s.cars[0], combinations[i]) && readyPair(s.cars[0], combinations[j]))
-        assert.equal(stats(s).turrets.filter((t) => t.link).length, 4)
-        before[0].mounts.forEach((m, k) => {
-          if (m.op !== null) assert.equal(s.cars[0].mounts[k].op, m.op)
-        })
-        assert(validFleet(s))
-        assert(undoFit(s, change))
-        assert.deepEqual(s.cars, before)
-      }
+test('each pair works in both directions but a support car interrupts the link', () => {
+  for (const [i, pair] of combinations.entries()) {
+    const { s, b } = adjacent(i)
+    assert(fitPair(s, b, i))
+    assert(validFleet(s))
+    const [head, left, right, ...others] = s.cars
+    assert(readyPair(right, pair, [head, right, left, ...others]))
+    assert(!readyPair(right, pair, [head, left, ...others, right]))
+  }
 })
 test('reactions are checked at impact, per victim, and expire when the mark disappears', () => {
   for (const [index, pair] of combinations.entries()) {
-    const s = roster()
-    assert(upgrade(s, 'engine', 5))
-    assert(fitPair(s, 'engine', index))
+    const { s, a } = adjacent(index)
+    assert(fitPair(s, a, index))
     const b = new Expedition(s)
     const e = { ...b.enemies[0], kind: 'bug', hp: 10000, max: 10000 }
     const other = { ...e, id: 2, x: e.x + 2 }

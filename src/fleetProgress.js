@@ -17,6 +17,9 @@ export const ranks = [
 ]
 export const carRank = (id) =>
   ({
+    maglev: 1,
+    arcCar: 1,
+    zenith: 3,
     frost: 1,
     volt: 2,
     sky: 3,
@@ -112,7 +115,12 @@ export function validProgress(s, exact) {
   if (!exact(p, Object.keys(progressDefaults()))) return false
   if (!exact(p.refits, carIds) || !exact(p.mods, gunIds)) return false
   const allowed = (choice, lv) => choice === 0 || ((choice === 1 || choice === 2) && lv >= 3)
-  if (!carIds.every((id) => allowed(p.refits[id], s.cars.find((c) => c.id === id)?.lv))) return false
+  if (
+    !carIds.every((id) =>
+      allowed(p.refits[id], (s.cars.find((c) => c.id === id) ?? s.reserve?.find((c) => c.id === id))?.lv),
+    )
+  )
+    return false
   if (!gunIds.every((id) => allowed(p.mods[id], s.lab[id]))) return false
   if (p.wish !== null && (!Number.isInteger(p.wish) || passengers[p.wish]?.rank !== 2)) return false
   if (typeof p.guaranteed !== 'boolean' || (p.guaranteed && (p.wish === null || s.draws === s.sinceSSR)))

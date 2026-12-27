@@ -1,3 +1,4 @@
+import { legacyOf } from './catalog-fixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -48,7 +49,7 @@ function record(s, mode, outcome, damage = 3000, when = monday) {
 }
 test('migration preserves existing equipment, passengers, homes and radio progress and yields a playable roster', () => {
   const { arena, line, tempest, ...fresh } = fleet()
-  const nine = { ...fresh, format: 9 }
+  const nine = { ...legacyOf(fresh), format: 9 }
   for (const v of [nine, '0.4', '0.5', '0.6', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.8.0', '0.9.0']) {
     const original =
       typeof v === 'string'
@@ -57,10 +58,10 @@ test('migration preserves existing equipment, passengers, homes and radio progre
     const before = clone(original)
     const s = migrateFleet(original)
     assert(validFleet(s))
-    assert.equal(s.format, 12)
+    assert.equal(s.format, 13)
     assert.deepEqual(s.arena, arena)
     assert.deepEqual(before, original)
-    if (original === nine) assert.deepEqual(s, { ...nine, format: 12, arena, line, tempest })
+    if (original === nine) assert.deepEqual(s, { ...fresh, format: 13, arena, line, tempest })
     assert.deepEqual(migrateFleet(s), s)
     for (const mode of ['fair', 'peak', 'boss']) {
       const one = clone(s)
@@ -195,7 +196,7 @@ test('destroying active gun cars lowers protection, simultaneous kills resolve t
     m = enter(s)
   assert.equal(protection(m.us), 70)
   m.us.hp[1] = 0
-  assert.equal(protection(m.us), 35)
+  assert.equal(protection(m.us), 0)
   assert.equal(m.us.hp.length, s.cars.length)
   m.us.hp[2] = 0
   assert.equal(protection(m.us), 0)

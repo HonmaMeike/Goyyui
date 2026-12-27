@@ -1,3 +1,4 @@
+import { ownedCars } from '../loadout.js'
 import { manifest, expeditionGrowth } from './manifest.js'
 import { combos, combat, support, heads } from './catalog.js'
 import { weapons } from '../fleetCatalog.js'
@@ -101,7 +102,7 @@ export function eligible(s, p, borrow = false) {
         s.lab[p.first] &&
         s.lab[p.second] &&
         s.copies[p.captain] &&
-        s.cars.some((c) => c.id === p.coach)))
+        ownedCars(s).some((c) => c.id === p.coach)))
   )
 }
 export const focusHead = (a, id) => {

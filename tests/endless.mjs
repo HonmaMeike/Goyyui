@@ -1,3 +1,4 @@
+import { legacyOf } from './catalog-fixture.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { newFleet, travel, stats } from '../src/fleetState.js'
@@ -373,17 +374,17 @@ test('version 10 saves keep the exact route, radio answer, crew, selected engine
   complete(b)
   next(b)
   until(b, () => b.answered)
-  const old = structuredClone(s)
+  const old = legacyOf(s)
   old.arena.auto = false
   old.format = 10
   delete old.line
   delete old.tempest
   const v = migrateFleet(old)
-  assert.equal(v.format, 12)
+  assert.equal(v.format, 13)
   assert.equal(v.line.origin, old.network.legs)
   assert.equal(v.line.auto, false)
   assert.equal(chapterAt(v), 0)
-  for (const key of Object.keys(old)) if (key !== 'format') assert.deepEqual(v[key], old[key])
+  for (const key of Object.keys(s)) if (!['line', 'arena'].includes(key)) assert.deepEqual(v[key], s[key])
   assert.equal(old.format, 10)
   assert(!Object.hasOwn(old, 'line'))
   const first = check(v)
@@ -411,7 +412,7 @@ test('version 10 saves keep the exact route, radio answer, crew, selected engine
     assert(!validFleet({ ...first, line: { ...first.line, ...data } }), JSON.stringify(data))
 })
 
-test('three, seven and fifteen cars have identical ordered mounts and trained operators in the live roster and every challenge', () => {
+test('three, seven and eight cars have identical ordered mounts and trained operators in the live roster and every challenge', () => {
   for (const s of [fresh(), huntTrain(7, 0), huntTrain()]) {
     const kit = stats(s)
     const road = new Map(kit.turrets.map((t) => [t.key, t]))
@@ -460,27 +461,27 @@ test('three, seven and fifteen cars have identical ordered mounts and trained op
   }
 })
 
-test('the last carriage remains addressable in a resumed 15-on-15 fight, and the result cannot be claimed twice', () => {
+test('the last carriage remains addressable in a resumed 8-on-8 fight, and the result cannot be claimed twice', () => {
   const s = huntTrain()
   const t = enlist(s, 'peak', 49611, day)
   const m = new Contest(t, s.arena.owned)
   assert(m.command(actions.manual))
-  assert(!m.command(focusOrder(15)))
-  assert(m.command(focusOrder(14)))
+  assert(!m.command(focusOrder(8)))
+  assert(m.command(focusOrder(7)))
   m.update(0.1)
-  assert.equal(m.us.focus, 14)
+  assert.equal(m.us.focus, 7)
   assert(!m.auto)
   m.update(4)
   assert(m.command(actions.fire))
-  assert(m.command(focusOrder(13)))
-  assert(m.command(focusOrder(14)))
+  assert(m.command(focusOrder(6)))
+  assert(m.command(focusOrder(7)))
   if (m.us.hp.some((hp, i) => hp > 0 && hp < m.us.max[i])) assert(m.command(actions.repair))
   const copy = check(s)
   const replay = new Contest(copy.arena.pending, copy.arena.owned)
   assert.deepEqual(replay.us.hp, m.us.hp)
   for (const fight of [m, replay]) {
     fight.update(0.1)
-    assert.equal(fight.us.focus, 14)
+    assert.equal(fight.us.focus, 7)
     assert(fight.command(actions.auto))
     fight.update(60)
   }
@@ -498,14 +499,14 @@ test('suspended runs reject substituted hardware, duplicates, impossible targets
   for (const edit of [
     (p) => (p.convoy.cars[1].id = p.convoy.cars[0].id),
     (p) => p.convoy.cars[0].lv++,
-    (p) => (p.convoy.cars[0].mounts[0].stars += 20),
-    (p) => (p.convoy.cars[1].work = p.convoy.cars[0].work ?? p.convoy.cars[0].mounts[0].op),
+    (p) => (p.convoy.cars[1].mounts[0].stars += 20),
+    (p) => (p.convoy.cars[1].work = p.convoy.cars[0].work ?? p.convoy.cars[1].mounts[0].op),
     (p) => (p.convoy.head = 91),
     (p) => p.convoy.cars.unshift(p.convoy.cars.at(-1)),
     (p) => p.convoy.count++,
     (p) => (p.convoy.cars[1].mounts[0].route = 4),
     (p) => (p.convoy.forged = true),
-    (p) => p.inputs.push([0, focusOrder(14)]),
+    (p) => p.inputs.push([0, focusOrder(7)]),
     (p) => (p.bonus += 1),
     (p) => p.level++,
   ]) {
@@ -528,7 +529,7 @@ test('a legacy four-car input recording has the original sides and outcome after
   const m = new Contest(ticket, s.arena.plan)
   assert(m.command(4))
   m.update(4)
-  const old = structuredClone(s)
+  const old = legacyOf(s)
   old.format = 10
   delete old.line
   delete old.tempest

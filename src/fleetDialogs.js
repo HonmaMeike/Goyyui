@@ -1,3 +1,4 @@
+import { allowedGuns, gunCar } from './loadout.js'
 import { upgradeMarkup, upgradeLink } from './quickUpgradeUI.js'
 import { pictureSettings } from './graphics.js'
 import { rigDialog } from './fleetRigUI.js'
@@ -28,7 +29,6 @@ import { letters } from './fleetLetters.js'
 import { errands, tripOf, errandPay } from './fleetState.js'
 import {
   aims,
-  gunIds,
   gunAppearance,
   starPerks,
   starBonus,
@@ -53,6 +53,7 @@ import {
   capacity,
   bundles,
   charges,
+  packReward,
   canPay,
   lineCounts,
   postAt,
@@ -127,19 +128,16 @@ function engineering(s) {
 function comboCards(s, car) {
   return (
     couplerGuide(s, car) +
-    notice(
-      '车头 6 级或车厢 6 星后，同车两门炮各有炮手就能联动。到 10 级或 10 星可同时搭配两组。同组效果不叠加。',
-    ) +
+    notice('两节战斗车相邻，至少一节达到 6 星，指定炮塔各有炮手即可联动。同组效果不叠加。') +
     `<div class="fComboCards">${combinations
       .map((pair, index) => {
-        const active = readyPair(car, pair)
+        const active = readyPair(car, pair, s.cars)
         const missing = [pair.source, pair.gun].find((gun) => !s.lab[gun])
         const plan = pairPlan(s, car.id, index)
         let button,
           detail = ''
         if (active) button = `<strong>${icon('check', 16)} 已联动</strong>`
-        else if (car.lv < 6)
-          button = `<small>${icon('lock', 15)} ${car.id === 'engine' ? 'Lv.6' : '★6'}</small>`
+        else if (!plan && !missing) button = '<small>需相邻、★6 与炮手</small>'
         else if (missing) {
           const rank = gunRank(missing)
           if (rankOf(s) < rank) button = action('engineering', '工程 ' + ranks[rank].name, 'lock', 'fSmall')
@@ -153,20 +151,20 @@ function comboCards(s, car) {
             )
         } else if (!plan) button = action('toCrew', '缺少炮手', 'user', 'fSmall')
         else {
-          const after = plan.cars.find((c) => c.id === car.id)
-          detail = `<div class="fComboPlan">${plan.slots
-            .map((slot) => {
-              const a = car.mounts[slot],
-                b = after.mounts[slot]
-              const from = a.gun === b.gun ? '' : (a.gun ? weapons[a.gun].name.slice(-2) : '空位') + ' → '
-              return `<span>${slot + 1} 号 · ${from}${weapons[b.gun].name.slice(-2)} / ${passengers[b.op].name}</span>`
-            })
-            .join('')}</div>`
+          detail =
+            '<div class="fComboPlan">' +
+            plan.slots
+              .map(({ key, n }) => {
+                const b = plan.cars.find((c) => c.id === key).mounts[n]
+                return `<span>${chassis[key].name} ${n + 1} 号 · ${passengers[b.op].name}</span>`
+              })
+              .join('') +
+            '</div>'
           button = action('fitPair', '免费换装', 'gear', 'fSmall fMint', code(index))
         }
         return `<article data-ready="${active}"><div class="fRow"><b>${pair.name}</b>${button}</div>
       <div class="fDuo">${labelGun(pair.source)} ＋ ${labelGun(pair.gun)}</div>
-      <p>${pair.when}，伤害 +${pair.boost}%。</p>${detail}</article>`
+      <p>${chassis[gunCar(pair.source)].name} + ${chassis[gunCar(pair.gun)].name} · ${pair.when}，伤害 +${pair.boost}%。</p>${detail}</article>`
       })
       .join('')}</div>` +
     notice('换装仅调整上面列出的炮位，保留原炮手，缺人时从待命乘客中选。换完可在车库撤销。')
@@ -177,7 +175,11 @@ function refitPanel(s, { item, kind }) {
   const lv = car ? carOf(s, item).lv : s.lab[item]
   const active = car ? s.engineering.refits[item] : s.engineering.mods[item]
   const choices = car
-    ? workshops
+    ? allowedGuns(item).length
+      ? workshops
+      : workshops.map((w, i) =>
+          i === 1 ? { ...w, name: '增效', desc: '本车工作效果提高 25%，不额外增加炮位。' } : w,
+        )
     : designList(item).map(([name, desc], i) => ({ name, desc, icon: i === 2 ? 'shot' : weapons[item].icon }))
   const card = car ? chassis[item] : weapons[item]
   const prefix = car && item === 'engine' ? 'Lv.' : '★'
@@ -241,8 +243,8 @@ function gunList(s, { car, index }) {
  </div>`
     : ''
   return `${titleRow(chassis[car].name + ' · ' + (index + 1) + ' 号位', currency('coins', s.coins))}
- ${slotPanel(s, car, index, true)}${top}${notice('每升 1 级，炮位伤害加成提高 7%。换炮保留等级和炮手，卸下让炮手休息。炮塔只从补给抽取，全列可重复安装。下方按当前炮手和装配对比全列基础秒伤，未计入溅射、克制和联动。')}
- <div class="fGunGrid">${gunIds
+ ${slotPanel(s, car, index, true)}${top}${notice('每升 1 级，炮位伤害加成提高 7%。换炮保留等级和炮手，卸下让炮手休息。已获得的炮塔可在对应车型复用。下方按当前炮手和装配对比全列基础秒伤，未计入溅射、克制和联动。')}
+ <div class="fGunGrid">${allowedGuns(car)
    .map((id) => {
      const w = weapons[id],
        owned = s.lab[id],
@@ -521,7 +523,7 @@ function wallet(s) {
  ${currency(k, '', 30)}<span><b>${label} ${compact(s[k])}</b><small>${
    [
      '战斗与巡航获得，用于升级车头和每个炮位。',
-     '通过首通、任务与每日补给获得，可兑换礼包和招募券。',
+     '首通、任务和每日补给可得。可换装备补给券、礼包和招募券。',
      '每累计一小时巡航获得 1 张，也可在商城兑换。用于招募。',
      '通过招募、任务或铆币兑换获得，去图鉴直接邀请指定乘客。',
    ][i]
@@ -665,7 +667,7 @@ function board(f, m) {
     case 'gearInfo':
       return gearDialog(f, m)
     case 'combos':
-      return ['同车联动 · ' + chassis[m.car].name, comboCards(s, carOf(s, m.car))]
+      return ['相邻联动 · ' + chassis[m.car].name, comboCards(s, carOf(s, m.car))]
     case 'engineering':
       return ['工程手册', engineering(s)]
     case 'traction':
@@ -751,20 +753,20 @@ function board(f, m) {
     case 'charge':
       return [
         '模拟充值 · 不扣费',
-        `<div class="fOfferInfo"><h2>试玩星晶</h2>${currency('stars', charges[m.id], 42)}</div>
-    ${notice('每档限领一次。仅增加本机试玩存档的虚拟星晶，无需输入账号或支付信息。')}
+        `<div class="fOfferInfo"><h2>试玩物资</h2>${money(packReward(m.id))}</div>
+    ${notice('每档限领一次。星晶和装备补给券仅供本机试玩，无需输入账号或支付信息。')}
     ${actions(action('close', '取消'), action('simulate', '确认模拟领取', 'check', 'fMint'))}`,
       ]
     case 'receipt':
       return [
         '模拟已完成',
-        `<div class="fOfferInfo"><h2>星晶 +${s.lastPack}</h2>本机体验记录 #${s.orders} · 实付 0 元</div>
+        `<div class="fOfferInfo"><h2>${money(packReward(charges.indexOf(s.lastPack)))}</h2>本机体验记录 #${s.orders} · 实付 0 元</div>
     ${titleRow('当前余额', currency('stars', s.stars))}${actions(action('close', '完成', 'check', 'fGold'))}`,
       ]
     case 'import':
       return [
         '导入列车存档？',
-        `${notice(m.migrated && m.sourceFormat >= 9 ? `这是旧版列车存档。导入后将沿用原列车、乘客、武器和车站进度，覆盖本机当前列车。出发、世界首领与竞技场共用这列车。请先备份本机进度。` : m.sourceFormat === 8 ? '这是 0.9.0 荒原新生存档。导入会替换当前巡航，铁路路线、车队、物资和追猎战绩都会保留。手记从已有来信与小聚开始，宿舍恢复默认布置。请先备份本机进度。' : m.sourceFormat === 7 ? '这是 0.8.0 钢铁追猎存档。导入会替换当前巡航，保留车序、炮位、追猎战绩与物资，从中央车站开始探索铁路。请保留旧文件。' : m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前列车进度、手记、宿舍和自动设置。旧线回忆与急援分数保留。')}
+        `${notice(m.migrated && m.sourceFormat >= 9 ? `旧列车将按 8 节上限重编，超出部分待命。不兼容炮塔保留图纸，取消的炮位返还基础强化费用和组件，原乘客保留，覆盖本机当前列车。出发、世界首领与竞技场共用这列车。请先备份本机进度。` : m.sourceFormat === 8 ? '这是 0.9.0 荒原新生存档。导入会替换当前巡航，铁路路线、车队、物资和追猎战绩都会保留。手记从已有来信与小聚开始，宿舍恢复默认布置。请先备份本机进度。' : m.sourceFormat === 7 ? '这是 0.8.0 钢铁追猎存档。导入会替换当前巡航，保留车序、炮位、追猎战绩与物资，从中央车站开始探索铁路。请保留旧文件。' : m.sourceFormat === 6 ? '这是 0.7.3 沿线补给存档。导入会替换当前远征，保留物资、队伍和抽取记录。追猎档案从首次出击开始。请保留旧文件。' : m.sourceFormat === 5 ? '这是 0.7.2 星轨工坊存档。导入将保留车厢、炮塔星级、炮位强化、值守与招募保底。新增物资从零开始。请保留旧文件。' : m.migrated ? `这是 0.${m.sourceFormat + 3} 版的远征存档。导入会替换当前远征。车厢和炮塔原等级等额转为星级，车头保留等级。${m.sourceFormat < 3 ? '智能值守默认关闭。' : '保留值守设置和招募保底。'}请保留旧文件。` : '确认后会替换当前列车进度、手记、宿舍和自动设置。旧线回忆与急援分数保留。')}
    ${m.sourceFormat < 3 ? '' : notice(pilotSummary(m.data.pilot, m.data.tempest?.order))}
    ${titleRow('文件中的乘客', countCrew(m.data) + ' 位')}
    ${titleRow('机车等级', m.data.cars[0].lv)}${titleRow('最高通关', m.data.best)}

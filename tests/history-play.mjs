@@ -25,6 +25,7 @@ function diff(live, old) {
   }
 }
 const history = [
+  ['1.3.0', 'a4f96ae30369f8147daecb834106cb982e333f833549f53e70d9c8a680235baf', 12],
   ['1.2.0', 'ea64a7f9183ac6b49735a0a68aa247930263abbeb481ae4ea327890475909827', 11],
   ['1.1.0', 'cc5c2c3e8373844b4352f8157374a697e1fe9c3f99e8654e228a613bb677abcd', 10],
   ['1.0.1', 'e5d41f4c83b0eb9856bcb936c99dfcc20b1951298c615db6bd728d0b662d1477', 10],
@@ -73,7 +74,7 @@ for (const [version, expected, format] of history) {
     // new game. The 0.9 fixture is at station 1 with no route selected.
     // Check that exact first dispatch, without ignoring any network data.
     const imported = structuredClone(s)
-    if (version === '1.2.0') {
+    if (['1.2.0', '1.3.0'].includes(version)) {
       assert.equal(imported.network.plan, null)
       assert.equal(imported.network.at, 1)
       imported.line = { ...lineDefaults(imported.network.legs), active: true }
@@ -99,7 +100,7 @@ for (const [version, expected, format] of history) {
     })
     await wait('s.fleet && s.paused', 25000)
     const live = (await state()).profile
-    assert.equal(live.format, 12)
+    assert.equal(live.format, 13)
     assert(validFleet(live))
     const departed = migrateFleet(structuredClone(old))
     beginLine(departed)
@@ -113,7 +114,7 @@ for (const [version, expected, format] of history) {
     assert.equal(live.network.at, s.network?.at ?? 0)
     assert.equal(live.network.legs, s.network?.legs ?? 0)
     assert(live.home.crew.every((r) => r === null))
-    if (s.hunt) assert.deepEqual(live.hunt, s.hunt)
+    if (s.hunt) assert.deepEqual(live.hunt, departed.hunt)
     else assert(live.hunt.records.every((r) => !r.level && !r.wins && !r.recovered))
     await cmd('tab', 'garage')
     await cmd('car', 'guard')

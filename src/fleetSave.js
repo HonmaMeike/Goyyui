@@ -9,7 +9,20 @@ import { huntDefaults } from './huntData.js'
 import { validHunt } from './fleetArsenal.js'
 import { freightDefaults, validFreight } from './fleetSupply.js'
 import { SaveSlot, MAX_SAVE_SIZE, browserStorage } from './saves.js'
-import { newFleet, journeyDefaults, capacity, hour, bundles, goals, charges, errands } from './fleetState.js'
+import { fits, trainLimit, capacityOf, availableGun, ownedCars, park } from './loadout.js'
+import { weapons } from './fleetCatalog.js'
+import {
+  slotPrice,
+  plus,
+  newFleet,
+  journeyDefaults,
+  capacity,
+  hour,
+  bundles,
+  goals,
+  charges,
+  errands,
+} from './fleetState.js'
 import { gearDefaults, validGear } from './fleetGear.js'
 import { validPlan } from './fleetFormations.js'
 import { newOrders, validOrders } from './fleetOrders.js'
@@ -25,7 +38,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v11 = keys.filter((k) => k !== 'tempest')
+const v12 = keys.filter((k) => k !== 'reserve' && k !== 'vouchers')
+const v11 = v12.filter((k) => k !== 'tempest')
 const v10 = v11.filter((k) => k !== 'line')
 const v9 = v10.filter((k) => k !== 'arena')
 const v8 = v9.filter((k) => k !== 'home')
@@ -120,16 +134,84 @@ export function migrateFleet(s) {
   if (s?.format === 9 && exact(s, v9)) s = { ...s, format: 10, arena: freshLeague() }
   if (s?.format === 10 && exact(s, v10) && whole(s.network?.legs))
     s = { ...s, format: 11, line: { ...lineDefaults(s.network.legs), auto: s.arena?.auto ?? true } }
-  if (s?.format === 11 && exact(s, v11)) return { ...s, format: 12, tempest: stormDefaults() }
+  if (s?.format === 11 && exact(s, v11)) s = { ...s, format: 12, tempest: stormDefaults() }
+  if (s?.format === 12 && exact(s, v12)) return refitLegacy(s, format)
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
+// Validate the original, unmodified slots and every crew reference before
+// converting. Removed hardpoints return their base cost and loose parts.
+function refitLegacy(input, source) {
+  const s = structuredClone(input)
+  const before = carIds.slice(0, 15)
+  if (source >= 7) {
+    if (
+      !exact(s.engineering?.refits, before) ||
+      !exact(s.gear?.levels, before) ||
+      !exact(s.gear?.car?.parts, before.slice(1))
+    )
+      return input
+    for (const id of carIds.slice(15)) {
+      s.engineering.refits[id] = 0
+      s.gear.levels[id] = [1, 1, 1, 1]
+      s.gear.car.parts[id] = 0
+    }
+  }
+  s.reserve = []
+  s.vouchers = 0
+  if (!validate(s, true)) return input
+  function convert(cars, live = false) {
+    if (!cars) return null
+    const cleaned = cars.map((c) => {
+      if (!capacityOf(c.id, 1)) {
+        if (live)
+          c.mounts.forEach((_, i) => {
+            const level = s.gear.levels[c.id][i]
+            if (level > 1) s.coins = plus(s.coins, slotPrice(1, level - 1))
+            s.gear.levels[c.id][i] = 1
+            delete s.hunt.rigs[c.id + '-' + i]
+          })
+        return { ...c, mounts: [] }
+      }
+      return {
+        ...c,
+        mounts: c.mounts.map((m) => {
+          if (!m.gun || fits(c.id, m.gun)) return m
+          const gun = availableGun(s, c.id)
+          return gun ? { ...m, gun, aim: weapons[gun].aim } : { gun: null, op: null, aim: 'close' }
+        }),
+      }
+    })
+    const active = cleaned.slice(0, trainLimit)
+    if (!active.some((c) => c.mounts.some((m) => m.gun))) {
+      const guard = cleaned.find((c) => c.id === 'guard')
+      if (!active.includes(guard)) active[trainLimit - 1] = guard
+      guard.mounts[0] = { gun: 'burst', aim: weapons.burst.aim, op: null }
+    }
+    if (live) s.reserve = cleaned.filter((c) => !active.includes(c)).map(park)
+    return active
+  }
+  s.cars = convert(s.cars, true)
+  s.plans = s.plans.map((p) => convert(p))
+  s.previous = convert(s.previous)
+  s.format = 13
+  return s
+}
 export function validFleet(s) {
-  if (!exact(s, keys) || s.format !== 12 || typeof s.auto !== 'boolean' || ![1, 2].includes(s.speed))
+  return validate(s, false)
+}
+function validate(s, legacy) {
+  if (
+    !exact(s, keys) ||
+    s.format !== (legacy ? 12 : 13) ||
+    typeof s.auto !== 'boolean' ||
+    ![1, 2].includes(s.speed)
+  )
     return false
   if (
     ![
       'coins',
+      'vouchers',
       'stars',
       'tickets',
       'medals',
@@ -195,7 +277,14 @@ export function validFleet(s) {
   )
     return false
   if (!exact(s.lab, gunIds) || !gunIds.every((id) => whole(s.lab[id]))) return false
-  if (!Array.isArray(s.cars) || s.cars.length < 3 || s.cars.length > carIds.length) return false
+  if (
+    !Array.isArray(s.reserve) ||
+    !Array.isArray(s.cars) ||
+    s.cars.length < 3 ||
+    s.cars.length > (legacy ? 15 : trainLimit) ||
+    ownedCars(s).length > carIds.length
+  )
+    return false
   const seen = new Set(),
     staff = new Set()
   function unique(id) {
@@ -228,30 +317,39 @@ export function validFleet(s) {
     routes.add(t.route)
   }
   let armed = false
-  for (const [i, c] of s.cars.entries()) {
+  for (const [i, c] of ownedCars(s).entries()) {
+    const parked = i >= s.cars.length
     if (
       !exact(c, ['id', 'lv', 'work', 'mounts']) ||
       !carIds.includes(c.id) ||
+      (legacy && carIds.indexOf(c.id) >= 15) ||
+      (parked && c.work !== null) ||
       seen.has(c.id) ||
       (i === 0 && c.id !== 'engine')
     )
       return false
     seen.add(c.id)
-    if (!whole(c.lv, 1) || !unique(c.work) || !Array.isArray(c.mounts) || c.mounts.length !== sockets(c.lv))
+    if (
+      !whole(c.lv, 1) ||
+      !unique(c.work) ||
+      !Array.isArray(c.mounts) ||
+      c.mounts.length !== (legacy ? sockets(c.lv) : capacityOf(c.id, c.lv))
+    )
       return false
     for (const a of c.mounts) {
       if (
         !exact(a, ['gun', 'op', 'aim']) ||
         typeof a.aim !== 'string' ||
         !Object.hasOwn(aims, a.aim) ||
+        (parked && a.op !== null) ||
         !unique(a.op)
       )
         return false
       if (a.gun === null) {
         if (a.op !== null || a.aim !== 'close') return false
       } else {
-        if (!gunIds.includes(a.gun) || !s.lab[a.gun]) return false
-        armed = true
+        if (!gunIds.includes(a.gun) || !s.lab[a.gun] || (!legacy && !fits(c.id, a.gun))) return false
+        if (!parked) armed = true
       }
     }
   }
@@ -303,13 +401,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 12
+      result.migrated = run.data.format < 13
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 12) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 13) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

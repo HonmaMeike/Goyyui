@@ -1,3 +1,4 @@
+import { allowedGuns, fits, park, ownedCars, trainLimit } from './loadout.js'
 import { routes, recommendedOrder, activeLinks } from './cataclysm/links.js'
 import { autoStaff, posts, tripOf, carOf, install, efficiency, specialty } from './fleetState.js'
 import { combinations, readyPair } from './fleetCombos.js'
@@ -79,11 +80,15 @@ export function quickFitPlan(s, priority) {
       if (mount.gun) continue
       // Prefer a waiting gunner's specialty, then diversify with known designs.
       const partner = (gun) =>
-        c.lv >= 6 &&
         combinations.some(
           (p) =>
             [p.source, p.gun].includes(gun) &&
-            c.mounts.some((m) => m.gun === (gun === p.gun ? p.source : p.gun)) &&
+            cars.some(
+              (v, j) =>
+                Math.abs(j - cars.indexOf(c)) === 1 &&
+                Math.max(c.lv, v.lv) >= 6 &&
+                v.mounts.some((m) => m.gun === (gun === p.gun ? p.source : p.gun)),
+            ) &&
             !c.mounts.some((m) => m.gun === gun),
         )
       const score = (gun) =>
@@ -92,7 +97,7 @@ export function quickFitPlan(s, priority) {
         Math.log2(s.lab[gun]) -
         count[gun] +
         Number(chassis[c.id].start === gun) * 0.1
-      const gun = available.sort((a, b) => score(b) - score(a))[0]
+      const gun = available.filter((g) => fits(c.id, g)).sort((a, b) => score(b) - score(a))[0]
       if (!gun || !install(draft, c.id, i, gun)) continue
       const p = reserve.findIndex((person) => specialty(person, { slot: i, gun }))
       if (p >= 0) reserve.splice(p, 1)
@@ -111,46 +116,42 @@ export function quickFit(s, priority) {
   s.cars = plan.cars
   return { before, after: signature(s), staff: plan.staff, guns: plan.guns }
 }
-// A paired fit is explicit and previewable. Consider both orders on every
-// pair of hardpoints, protecting active combinations, manual crew and aims.
+// Guns live on different classes. Link only two staffed, adjacent cars.
 export function pairPlan(s, id, index) {
   const pair = combinations[index],
     car = carOf(s, id)
-  if (!car || !pair || car.lv < 6 || readyPair(car, pair)) return null
-  const guns = [pair.source, pair.gun]
-  if (guns.some((gun) => !s.lab[gun])) return null
+  if (!car || !pair || readyPair(car, pair, s.cars)) return null
+  const a = [pair.source, pair.gun].find((g) => fits(id, g))
+  if (!a) return null
+  const b = a === pair.source ? pair.gun : pair.source
+  const pos = s.cars.indexOf(car),
+    other = s.cars.find((c, i) => Math.abs(i - pos) === 1 && fits(c.id, b))
+  if (!other || Math.max(car.lv, other.lv) < 6 || !s.lab[a] || !s.lab[b]) return null
   const busy = new Set(posts(s).map((t) => t.person))
   const free = passengers.filter((p) => s.copies[p.id] && !busy.has(p.id) && !tripOf(s, p.id))
-  const current = combinations.filter((p) => readyPair(car, p))
-  const positions = car.mounts.map((_, i) => i)
-  let best = null
-  for (const first of positions)
-    for (const second of positions) {
-      if (first === second) continue
-      const cars = copyCars(s),
-        work = { ...s, cars },
-        next = carOf(work, id)
-      const slots = [first, second]
-      const reserve = [...free]
-      let score = 0
-      for (const [j, slot] of slots.entries()) {
-        const gun = guns[j],
-          m = next.mounts[slot]
-        if (m.gun !== gun) {
-          score += m.gun ? 200 : 60
-          install(work, id, slot, gun)
-        }
-        const skill = (p) => efficiency(s, { gun, slot, car: id }, p.id)
-        if (m.op === null && reserve.length) {
-          m.op = reserve.sort((a, b) => skill(b) - skill(a)).shift().id
-        }
-        score -= efficiency(s, { gun, slot, car: id }, m.op) * 0.1
-      }
-      if (!readyPair(next, pair)) continue
-      for (const prior of current) if (!readyPair(next, prior)) score += 1000
-      if (!best || score < best.score) best = { score, slots, cars }
-    }
-  return best
+  const cars = copyCars(s),
+    draft = { ...s, cars },
+    slots = []
+  for (const [key, gun] of [
+    [id, a],
+    [other.id, b],
+  ]) {
+    const c = carOf(draft, key)
+    let n = c.mounts.findIndex((m) => m.gun === gun && m.op !== null)
+    if (n < 0) n = c.mounts.findIndex((m) => m.gun === gun)
+    if (n < 0) n = c.mounts.findIndex((m) => !m.gun && free.length)
+    if (n < 0)
+      n = Math.max(
+        0,
+        c.mounts.findIndex((m) => m.op !== null),
+      )
+    const m = c.mounts[n]
+    if (m.gun !== gun && !install(draft, key, n, gun)) return null
+    const score = (p) => efficiency(s, { car: key, slot: n, gun }, p.id)
+    if (m.op === null) m.op = free.sort((a, b) => score(b) - score(a)).shift()?.id ?? null
+    slots.push({ key, n })
+  }
+  return readyPair(carOf(draft, id), pair, cars) ? { cars, slots } : null
 }
 export function fitPair(s, id, index) {
   const plan = pairPlan(s, id, index)
@@ -161,7 +162,10 @@ export function fitPair(s, id, index) {
 }
 // Session-only undo. Never roll back currency, upgrades, later manual
 // changes, departures, or the user's saved formation/withdrawal history.
-export const canUndoFit = (s, change) => !!change && signature(s) === change.after
+export const canUndoFit = (s, change) =>
+  !!change &&
+  signature(s) === change.after &&
+  posts({ cars: change.before }).every((t) => t.person == null || !tripOf(s, t.person))
 export function undoFit(s, change) {
   if (!canUndoFit(s, change)) return false
   s.cars = change.before.map((car, i) => ({ ...car, lv: s.cars[i].lv }))
@@ -169,23 +173,18 @@ export function undoFit(s, change) {
 }
 export function suggest(s, i) {
   const d = doctrines[i]
-  let index = 0
-  const cars = s.cars.map((c) => ({
-    ...c,
-    work: null,
-    mounts: c.mounts.map(() => {
-      const at = index++ % d.order.length,
-        favorite = d.order[at]
-      const gun = s.lab[favorite]
-        ? favorite
-        : at === 2 && !s.lab[d.order[0]]
-          ? i === 0
-            ? 'frost'
-            : 'rocket'
-          : d.backup
-      return { gun, op: null, aim: d.aim }
-    }),
-  }))
+  const cars = copyCars(s)
+  for (const c of cars) {
+    c.work = null
+    const guns = [...new Set([...d.order, d.backup, ...allowedGuns(c.id)])].filter(
+      (g) => fits(c.id, g) && s.lab[g],
+    )
+    c.mounts = c.mounts.map((_, i) =>
+      guns.length
+        ? { gun: guns[i % guns.length], aim: d.aim, op: null }
+        : { gun: null, aim: 'close', op: null },
+    )
+  }
   autoStaff({ ...s, cars })
   return layout({ cars })
 }
@@ -220,13 +219,25 @@ export function previewPlan(s, i) {
     return id
   }
   for (const c of wanted) {
-    const owned = carOf(s, c.id)
+    const owned = ownedCars(s).find((v) => v.id === c.id)
     if (!owned) locked.push(chassis[c.id].name + '未加挂')
     else if (c.mounts.length > owned.mounts.length) locked.push(chassis[c.id].name + '炮位不足')
-    for (const a of c.mounts) if (a.gun && !s.lab[a.gun]) locked.push(weapons[a.gun].name + '未解锁')
+    for (const a of c.mounts)
+      if (a.gun && (!fits(c.id, a.gun) || !s.lab[a.gun])) locked.push(weapons[a.gun].name + '未解锁')
   }
   if (locked.length) return { locked: [...new Set(locked)], pending, changed: false }
-  const cars = layout(s).map((c, k) => {
+  const active = [...s.cars]
+  for (const c of wanted) {
+    if (!active.some((v) => v.id === c.id)) {
+      if (active.length >= trainLimit)
+        active.splice(
+          active.findLastIndex((v) => !wanted.some((w) => w.id === v.id)),
+          1,
+        )
+      active.push(s.reserve.find((v) => v.id === c.id))
+    }
+  }
+  const cars = layout({ cars: active }).map((c, k) => {
     const old = wanted.find((v) => v.id === c.id)
     if (old) {
       c.work = staff(old.work)
@@ -235,7 +246,7 @@ export function previewPlan(s, i) {
       })
     }
     extra += c.mounts.length - (old?.mounts.length || 0)
-    return { ...c, lv: s.cars[k].lv }
+    return { ...c, lv: active[k].lv }
   })
   for (const c of cars) {
     const old = wanted.find((v) => v.id === c.id)
@@ -266,6 +277,9 @@ export function applyPlan(s, i, allowAway = false) {
 export function outfit(s, plan) {
   s.previous = layout(s)
   s.tempest.heads[3] = s.arena.owned.head
+  s.reserve = ownedCars(s)
+    .filter((c) => !plan.cars.some((a) => a.id === c.id))
+    .map(park)
   s.cars = plan.cars
   if (plan.head !== undefined && s.arena.engines[plan.head]) s.arena.owned.head = plan.head
 }
@@ -333,7 +347,8 @@ export function comparePlans(s, stage, leg = null) {
 }
 export function validPlan(s, plan, exact) {
   if (plan === null) return true
-  if (!Array.isArray(plan) || plan.length < 3 || plan.length > carIds.length) return false
+  if (!Array.isArray(plan) || plan.length < 3 || plan.length > (s.format === 12 ? 15 : trainLimit))
+    return false
   const ids = new Set(),
     people = new Set()
   const staff = (id) => {
@@ -351,8 +366,11 @@ export function validPlan(s, plan, exact) {
       (i === 0 && c.id !== 'engine') ||
       !staff(c.work) ||
       !Array.isArray(c.mounts) ||
-      c.mounts.length < 1 ||
-      c.mounts.length > 4
+      (s.format === 12
+        ? c.mounts.length < 1 || c.mounts.length > 4
+        : allowedGuns(c.id).length
+          ? c.mounts.length < 1 || c.mounts.length > 4
+          : c.mounts.length !== 0)
     )
       return false
     ids.add(c.id)
@@ -366,9 +384,9 @@ export function validPlan(s, plan, exact) {
         return false
       if (m.gun === null) {
         if (m.op !== null || m.aim !== 'close') return false
-      } else if (!gunIds.includes(m.gun)) return false
+      } else if (!gunIds.includes(m.gun) || (s.format !== 12 && !fits(c.id, m.gun))) return false
       else armed = true
     }
   }
-  return armed && ['engine', 'guard', 'cargo'].every((id) => ids.has(id))
+  return armed && (s.format !== 12 || ['engine', 'guard', 'cargo'].every((id) => ids.has(id)))
 }

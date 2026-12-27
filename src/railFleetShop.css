@@ -819,3 +819,38 @@
     min-width: 38%;
   }
 }
+/* The depot illustration carries the page. Only actions remain boxed. */
+.fMarket .fStation {
+  min-height:clamp(205px,25vw,331px);
+  margin:0;
+  border:0;
+  border-radius:0;
+  padding:clamp(15px,3vw,45px);
+  background:linear-gradient(90deg,#07132396,transparent 65%),url('asset:rail-quartermaster.webp') center 23% / cover no-repeat;
+  mask-image:linear-gradient(black 84%,transparent);
+}
+.fMarket .fStation:after {display:none}
+.fMarket .fStation>div {width:46%;text-shadow:0 2px 8px #051221}
+.fMarket .fStation small {color:#9befdc;font-weight:800;letter-spacing:.13em}
+.fMarket .fStation h2 {font-size:clamp(23px,3.3vw,48px);color:#fff2cb;letter-spacing:.03em;margin:8px 0}
+.fMarket .fStation p {display:block;max-width:26em;font-size:clamp(12px,1.4vw,17px);line-height:1.55;color:#e5efff}
+.fMarket .fSegments,.fMarket .fOffer,.fMarket .spEntry {border:0;box-shadow:none;background:transparent;border-radius:0}
+.fMarket .fSegments button {border-radius:0;background:none;box-shadow:none;border:0;border-bottom:2px solid transparent}
+.fMarket .fSegments button[aria-pressed=true] {color:#ffda81;border-color:#ffda81;background:linear-gradient(transparent,#fda94a14)}
+.fMarket .fOffers {display:grid;grid-template-columns:repeat(auto-fit,minmax(162px,1fr));gap:8px}
+.fMarket .fOffer {--rgb:110 227 226;background:radial-gradient(ellipse 80% 49% at 50% 33%,rgb(var(--rgb)/.14),transparent);padding:12px 8px;grid-template-rows:auto auto auto 1fr auto;align-items:center}
+.fMarket .fOffer:nth-child(2n){--rgb:255 193 79}
+.fMarket .fOfferTag{position:static}
+.fMarket .fPrize,.fMarket .fOfferTag {background:none;border:0;box-shadow:none;color:rgb(var(--rgb))}
+.fMarket .fRewards {display:flex;flex-wrap:wrap}
+.fMarket .fOffer .fBtn {align-self:end}
+.fMarket .spEntry {margin:4px 0 10px;background:linear-gradient(90deg,#194646de,transparent)}
+.fCash[data-unit=vouchers]{color:#8dffda;white-space:nowrap}
+@media(max-width:600px){
+ .fMarket .fOffers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fMarket .fStation{min-height:clamp(172px,48vw,225px);background-position:62% top;padding:13px}
+ .fMarket .fStation>div{width:53%}
+ .fMarket .fStation p{font-size:12px}
+ .fMarket .fStation h2{font-size:clamp(17px,5vw,25px)}
+ .fMarket .fStation small{font-size:10px}
+}

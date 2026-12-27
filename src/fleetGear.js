@@ -1,4 +1,5 @@
-import { carIds, gunIds, chassis, weapons, sockets } from './fleetCatalog.js'
+import { ownedCars, trainLimit, capacityOf, fits, availableGun, allowedGuns } from './loadout.js'
+import { carIds, gunIds, chassis, weapons } from './fleetCatalog.js'
 import { rankOf, carRank, gunRank, experience, carLimit, ceiling } from './fleetProgress.js'
 
 // Crew tickets and their two guarantees never enter this ledger. XP is
@@ -25,10 +26,10 @@ export function gearDefaults() {
   }
 }
 export const gearTickets = (s) =>
-  10 + Math.floor(experience(s) / supplyXP) - s.gear.car.draws - s.gear.gun.draws
+  10 + (s.vouchers || 0) + Math.floor(experience(s) / supplyXP) - s.gear.car.draws - s.gear.gun.draws
 export function gearStars(s, kind, id) {
   if (typeof kind !== 'string' || !Object.hasOwn(pools, kind) || !pools[kind].ids.includes(id)) return 0
-  return kind === 'gun' ? s.lab[id] : s.cars.find((c) => c.id === id)?.lv || 0
+  return kind === 'gun' ? s.lab[id] : ownedCars(s).find((c) => c.id === id)?.lv || 0
 }
 export function availableGear(s, kind, id) {
   return (
@@ -55,8 +56,11 @@ export function gearOdds(s, kind) {
   }
   return { rule: 'even', ids }
 }
-export function createCar(id, work = null, op = null, gun = chassis[id].start) {
-  return { id, lv: 1, work, mounts: [{ gun, op, aim: weapons[gun].aim }] }
+export function createCar(id, work = null, op = null, gun = allowedGuns(id)[0]) {
+  const mounts = capacityOf(id, 1)
+    ? [fits(id, gun) ? { gun, op, aim: weapons[gun].aim } : { gun: null, op: null, aim: 'close' }]
+    : []
+  return { id, lv: 1, work, mounts }
 }
 export function supply(s, kind, count = 1, random = Math.random) {
   if (
@@ -78,8 +82,8 @@ export function supply(s, kind, count = 1, random = Math.random) {
     else if (kind === 'gun') s.lab[id] = 1
     else {
       // A chassis never grants a second card or a new type of weapon.
-      const preferred = chassis[id].start
-      s.cars.push(createCar(id, null, null, s.lab[preferred] ? preferred : 'burst'))
+      const line = s.cars.length < trainLimit ? s.cars : s.reserve
+      line.push(createCar(id, null, null, availableGun(s, id)))
     }
     pool.draws++
     const targeted = id === pool.focus
@@ -98,19 +102,20 @@ export function promote(s, kind, id, n = 1) {
   const stars = gearStars(s, kind, id)
   if (!stars || !Number.isSafeInteger(n) || n < 1 || !Number.isSafeInteger(stars + n)) return false
   const car = kind === 'car' && s.cars.find((c) => c.id === id)
+  if (kind === 'car' && !car) return false
   if (stars + n > (car ? carLimit(s, car) : ceiling(s, 'gun', stars))) return false
   const cost = partCost(stars, n)
   if (cost > s.gear[kind].parts[id]) return false
   s.gear[kind].parts[id] -= cost
   if (car) {
     car.lv += n
-    while (car.mounts.length < sockets(car.lv)) car.mounts.push({ gun: null, op: null, aim: 'close' })
+    while (car.mounts.length < capacityOf(id, car.lv)) car.mounts.push({ gun: null, op: null, aim: 'close' })
   } else s.lab[id] += n
   return true
 }
 export const slotPower = (lv) => 1 + 0.07 * (lv - 1)
 export function slotLevel(s, id, index) {
-  return Number.isInteger(index) && s.cars.find((c) => c.id === id)?.mounts[index]
+  return Number.isInteger(index) && ownedCars(s).find((c) => c.id === id)?.mounts[index]
     ? s.gear.levels[id][index]
     : 0
 }
@@ -119,7 +124,7 @@ export function validGear(s, exact, whole) {
   if (!exact(gear, ['car', 'gun', 'levels', 'log']) || !exact(gear.levels, carIds)) return false
   for (const id of carIds) {
     const levels = gear.levels[id]
-    const open = s.cars.find((c) => c.id === id)?.mounts.length || 0
+    const open = ownedCars(s).find((c) => c.id === id)?.mounts.length || 0
     if (
       !Array.isArray(levels) ||
       levels.length !== 4 ||

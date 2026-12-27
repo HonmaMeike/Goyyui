@@ -1,5 +1,6 @@
 // Start with an actual portable 0.7.1 endgame save. Use the existing
 // vouchers and the real reward loop to exercise different train lengths.
+import { allowedGuns, switchCar } from '../src/loadout.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { FleetSlot, validFleet } from '../src/fleetSave.js'
@@ -16,13 +17,19 @@ export function huntTrain(size = 15, contracts = 5) {
   for (const id of gunIds.slice(8)) assert(unlock(s, 'gun', id))
   for (const id of carIds.slice(7, size)) {
     assert(unlock(s, 'car', id))
+    if (s.reserve.some((c) => c.id === id)) {
+      const out = { carrier: 'forge', aegis: 'frost', medic: 'cargo', reactor: 'volt' }[id]
+      if (!out) continue
+      assert(switchCar(s, id, out))
+    }
     assert(advanceCar(s, id, 2))
   }
   if (size >= 10) assert(reorder(s, 'aegis', 'guard'))
   let i = 0
   for (const car of s.cars) {
     for (const [j, m] of car.mounts.entries()) {
-      const id = gunIds[(i++ + 8) % gunIds.length]
+      const a = allowedGuns(car.id),
+        id = a[i++ % a.length]
       if (m.gun !== id) assert(install(s, car.id, j, id))
     }
   }
@@ -38,7 +45,7 @@ export function huntTrain(size = 15, contracts = 5) {
     for (const car of s.cars) {
       for (const j of car.mounts.keys()) assert(evolve(s, car.id, j, 1 + (i++ % 3)))
     }
-    for (let j = 0; j < 4; j++) togglePart(s, 'engine', j, j)
+    for (let j = 0; j < 4; j++) togglePart(s, 'guard', j, j)
   }
   accrue(s, Math.max(Date.now(), s.lastAt))
   collect(s)

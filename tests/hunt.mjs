@@ -1,3 +1,4 @@
+import { switchCar } from '../src/loadout.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -50,7 +51,7 @@ test('long-train and pursuit tasks can only be claimed once, with separate full-
 test('briefing suggests owned counters and available crew only, contribution rows use actual volleys and healing', () => {
   const s = huntTrain(15, 6),
     copy = structuredClone(s)
-  for (const [i, gun] of ['laser', 'gauss', 'flak', 'orbit', 'gauss', 'plasma'].entries()) {
+  for (const [i, gun] of ['laser', 'burst', 'flak', 'burst', 'laser', 'laser'].entries()) {
     const a = advise(s, i)
     assert.equal(a.gun, gun)
     assert(s.lab[gun] && a.candidate)
@@ -60,6 +61,7 @@ test('briefing suggests owned counters and available crew only, contribution row
   assert.deepEqual(s, copy)
   const fresh = newFleet()
   assert.equal(advise(fresh, 1).gun, 'burst')
+  assert(switchCar(s, 'forge', 'carrier'))
   const b = new Pursuit(s, 5, 1, () => {}, false)
   const front = b.hull.find((c) => c.shield > 0)
   b.wound(front, front.shield + 10, 'battery')
@@ -109,7 +111,7 @@ test('new train can earn a first component for free, cannot duplicate a result o
   const b = new Pursuit(s)
   const r = finish(b)
   assert(r.win && r.loot.first && r.loot.cargo)
-  assert(r.time > 20 && r.time < 55)
+  assert(r.time > 15 && r.time < 55)
   assert.equal(r.loot.part, 0)
   assert.equal(gearTickets(s), gearTickets(before) + 1)
   assert.deepEqual(s.cars, before.cars)
@@ -225,13 +227,14 @@ test('six named trains, recommended veteran threat, independent special attacks,
 })
 test('rearrangement moves whole cars, preserves physical slots and is reversible across partial blueprints', () => {
   const s = prior('0.7.3')
-  assert(upgradeSlot(s, 'cargo', 0))
+  assert(advanceCar(s, 'engine'))
+  assert(upgradeSlot(s, 'guard', 0))
   const old = structuredClone(s.cars)
   assert(keepPlan(s, 0))
   assert(!reorder(s, 'engine', 'guard') && !reorder(s, 'guard', 'engine'))
   assert(reorder(s, 'cargo', 'guard'))
   assert.deepEqual(s.cars[1], old[2])
-  assert.equal(slotLevel(s, 'cargo', 0), 2)
+  assert.equal(slotLevel(s, 'guard', 0), 3)
   assert(keepPlan(s, 1))
   roundTrip(s)
   assert.deepEqual(previewPlan(s, 0).cars, old)
@@ -252,10 +255,10 @@ test('rearrangement moves whole cars, preserves physical slots and is reversible
 })
 test('same gun in separate sockets: three live evolution tiers and four detachable nonduplicating parts', () => {
   const s = career(4),
-    id = 'engine'
+    id = 'guard'
   assert(unlockedTier(s, 'burst') <= 2)
   for (const i of [4, 5]) finish(new Pursuit(s, i))
-  for (let j = 0; j < 2; j++) if (s.cars[0].mounts[j].gun !== 'burst') assert(install(s, id, j, 'burst'))
+  for (let j = 0; j < 2; j++) if (s.cars[1].mounts[j].gun !== 'burst') assert(install(s, id, j, 'burst'))
   assert(evolve(s, id, 0, 1))
   assert(evolve(s, id, 1, 2))
   assert.equal(routeName('burst', 1, 3), '无限弹链')
@@ -290,9 +293,11 @@ test('all additional carriages have equipment effects. Unowned weapons are not g
   assert(k.turrets.some((t) => t.aux && t.gun === 'barrage'))
   assert(k.turrets.some((t) => t.aux && t.gun === 'swarm'))
   assert(!s.lab.barrage && !s.lab.swarm)
-  assert(k.prize > 1 && k.perMin > stats(newFleet()).perMin)
+  assert(switchCar(s, 'hauler', 'aegis'))
+  assert(stats(s).prize > 1 && stats(s).perMin > stats(newFleet()).perMin)
   assert(k.regen > 0 && k.armorField > 0 && k.power > stats(newFleet()).power)
-  assert(k.values.biolab && k.values.radar)
+  assert(switchCar(s, 'biolab', 'medic') && switchCar(s, 'radar', 'reactor'))
+  assert(stats(s).values.biolab && stats(s).values.radar)
   s.coins = 1e9
   for (const c of s.cars) assert(advanceCar(s, c.id, 9))
   roundTrip(s)
@@ -319,11 +324,11 @@ test('unknown parts, duplicate salvage, impossible records and injected extra fi
     assert(!validFleet(s), String(change))
   }
 })
-test('the 15-car train finishes a three-phase Ark duel and the magazine cannot pay twice', () => {
+test('the 8-car train finishes a three-phase Ark duel and the magazine cannot pay twice', () => {
   const s = huntTrain(15, 5)
   const k = stats(s)
-  assert.equal(k.turrets.length, 46)
-  assert.equal(new Set(k.turrets.map((t) => t.gun)).size, 16)
+  assert.equal(k.turrets.length, 14)
+  assert.equal(new Set(k.turrets.map((t) => t.gun)).size, 7)
   const b = new Pursuit(s, 5, recommendedThreat(s, 5))
   const r = finish(b)
   assert.equal(b.phase, 3)

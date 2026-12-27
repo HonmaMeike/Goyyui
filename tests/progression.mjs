@@ -64,7 +64,7 @@ test('traction is shared, not consumed. A blocked single, batch or socket upgrad
     const before = s.coins
     assert(advanceCar(s, c.id, 2))
     assert.equal(s.coins, before)
-    assert.equal(c.mounts.length, 2)
+    assert.equal(c.mounts.length, c.id === 'guard' ? 2 : 0)
     assert(!promote(s, 'car', c.id))
   }
   assert.equal(engine.lv, 3)
@@ -85,7 +85,7 @@ test('an older car above the engine keeps its guns and level until the locomotiv
   const [engine, guard] = s.cars
   // This was a valid 0.7.0 configuration.
   guard.lv = 7
-  guard.mounts.push(...['burst', 'frost'].map((gun) => ({ gun, op: null, aim: 'close' })))
+  guard.mounts.push(...['burst', 'burst'].map((gun) => ({ gun, op: null, aim: 'close' })))
   assert(validFleet(s))
   assert(slot.persist(s))
   const imported = slot.parse(slot.serialize()).value.run.data
@@ -140,7 +140,7 @@ test('0.6 export keeps all cars, research, handles, pilot, currency, latest rece
   const { value, migrated, sourceFormat } = slot.parse(oldRaw)
   assert(migrated && sourceFormat === 3)
   const s = value.run.data
-  assert.equal(s.format, 12)
+  assert.equal(s.format, 13)
   assert(validFleet(s))
   const old = JSON.parse(oldRaw).run.data
   for (const [k, v] of Object.entries(expanded(old))) if (k !== 'format') assert.deepEqual(s[k], v, k)
@@ -149,7 +149,7 @@ test('0.6 export keeps all cars, research, handles, pilot, currency, latest rece
   assert.equal(s.pilot.on, true)
   assert.equal(rankOf(s), 0)
   assert.equal(s.engineering.packs[2], true)
-  assert.equal(s.cars[0].mounts.length, 4)
+  assert.equal(s.cars[0].mounts.length, 0)
   assert.equal(ceiling(s, 'car', s.cars[0].lv), 14)
   assert(upgrade(s, 'engine'))
   assert(!simulate(s, 2))
@@ -192,7 +192,7 @@ test('a large wallet cannot buy experience, late blueprints, full slots or repea
   assert.equal(rankOf(s), 0)
   assert.equal(carPrice(s.cars[0], 2), 274)
   assert(upgrade(s, 'engine', 2))
-  assert(quickFit(s, 'engine'))
+  assert(!quickFit(s, 'engine'))
   assert(unlock(s, 'car', 'forge'))
   assert.equal(s.cars.length, 4)
   assert(simulate(s, 0))
@@ -251,7 +251,7 @@ test('real earnings open each stage once and early upgrade prices agree exactly 
   assert.equal(carPrice(s.cars[0], 5), 2032)
   assert.equal(carPrice(s.cars[0], 9), 9348)
   assert(upgrade(s, 'engine', 5))
-  assert.equal(s.cars[0].mounts.length, 3)
+  assert.equal(s.cars[0].mounts.length, 0)
   assert(travel(s, 1, false))
   for (let i = 0; i < 120; i++) clearStage(s)
   assert.equal(experience(s), 160)
@@ -273,7 +273,7 @@ test('real earnings open each stage once and early upgrade prices agree exactly 
   assert(unlock(s, 'car', 'sky'))
   assert.equal(ceiling(s, 'gun', 1), Infinity)
   assert(validFleet(s))
-  for (const target of ['engine', 'guard', 'cargo']) {
+  for (const target of ['engine', 'guard']) {
     const head = target === 'engine'
     s.coins = head ? carPrice(s.cars[0], 14) : slotPrice(1, 14)
     for (let i = 0; i < 14; i++) assert(head ? upgrade(s, 'engine') : upgradeSlot(s, target, 0))
@@ -299,9 +299,9 @@ test('auto upgrades stop cleanly at each gate and resume on a later win without 
   const s = fresh()
   s.coins = 1e8
   Object.assign(s.pilot, { on: true, priority: 'even' })
-  for (let i = 0; i < 16; i++) assert(provision(s))
+  for (let i = 0; i < 8; i++) assert(provision(s))
   assert.equal(s.cars[0].lv, ranks[0].car)
-  assert(s.cars.every((c) => s.gear.levels[c.id][0] === ranks[0].car))
+  assert(s.cars.filter((c) => c.mounts.length).every((c) => s.gear.levels[c.id][0] === ranks[0].car))
   assert(!nextPurchase(s))
   s.pilot.priority = 'gun'
   assert(!nextPurchase(s))
@@ -316,11 +316,12 @@ test('auto upgrades stop cleanly at each gate and resume on a later win without 
 test('level 3 choices work on both journeys and leave all existing assignments intact', () => {
   const s = fresh()
   assert(upgrade(s, 'engine', 2))
+  assert(advanceCar(s, 'guard', 2))
   assert(buildStars(s, 'gun', 'burst', 2))
   const before = stats(s),
     balance = s.coins,
     cars = structuredClone(s.cars)
-  assert(specialize(s, 'car', 'engine', 1))
+  assert(specialize(s, 'car', 'guard', 1))
   assert(specialize(s, 'gun', 'burst', 2))
   const rapid = stats(s)
   assert(rapid.dps > before.dps)
@@ -328,12 +329,12 @@ test('level 3 choices work on both journeys and leave all existing assignments i
   assert.equal(rapid.turrets[0].cd, before.turrets[0].cd / 1.25)
   assert.equal(storyKit(s).turrets[0].mod, 2)
   assert.equal(storyKit(s).turrets[0].refit, 1)
-  assert(specialize(s, 'car', 'engine', 2))
+  assert(specialize(s, 'car', 'guard', 2))
   assert.equal(stats(s).dps, before.dps)
   assert(stats(s).hp > before.hp)
   assert.equal(s.coins, balance)
   assert.deepEqual(s.cars, cars)
-  assert(!specialize(s, 'car', 'engine', 3))
+  assert(!specialize(s, 'car', 'guard', 3))
   assert(!specialize(s, 'gun', 'burst', 2))
   assert(validFleet(s))
 })
