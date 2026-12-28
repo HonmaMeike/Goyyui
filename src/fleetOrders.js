@@ -1,3 +1,5 @@
+import { validStage } from './fleetRoutes.js'
+
 // Persist only settings and settled counters. No live targets or cooldowns.
 export const dutyInterval = 5 * 60000
 export const repairLevels = [0, 40, 60, 75]
@@ -9,7 +11,7 @@ export function requiredBalance(reserve, price) {
   if (!reserves.includes(reserve)) return Infinity
   return Math.ceil((price * 100) / (100 - Number.parseInt(reserve, 10)))
 }
-export const priorities = ['off', 'even', 'engine', 'guard', 'gun']
+export const priorities = ['off', 'even', 'engine', 'guard', 'gun', 'recovery']
 export const orderSwitches = ['on', 'team', 'pulse', 'retry', 'offline', 'eco']
 export function totals() {
   return {
@@ -33,7 +35,7 @@ export function newOrders() {
     repair: 60,
     retry: true,
     offline: true,
-    priority: 'off',
+    priority: 'recovery',
     reserve: 1000,
     jobs: 0,
     eco: false,
@@ -45,6 +47,32 @@ export function newOrders() {
     used: -1,
   }
 }
+// Before 1.6.1 the master switch suppressed retry even when the player
+// left it enabled. Only recover the old frontier-loss pattern on migration.
+export function recoverLegacyPatrol(s) {
+  const o = s.pilot
+  if (
+    s.auto === false &&
+    o?.on === false &&
+    o.retry === true &&
+    o.retryIn === 0 &&
+    o.loss?.stage === s.best + 1 &&
+    s.stage === Math.max(1, s.best)
+  )
+    return { ...s, pilot: { ...o, retryIn: 3 } }
+  return s
+}
+
+// Jump challenges fall back to a known stop. If that too is unsafe,
+// back off geometrically instead of losing once per skipped stage.
+export function retreat(s, stage) {
+  if (!s.auto && !s.pilot.retryIn) return
+  if (stage > s.best) s.stage = Math.max(1, s.best)
+  else if (s.pilot.retryIn) s.stage = Math.max(1, Math.floor(stage * 0.8))
+  else if (s.auto) s.stage = Math.max(1, stage - 1)
+  s.auto = false
+}
+
 export const reportKeys = [
   ...Object.keys(totals()),
   'from',
@@ -72,7 +100,7 @@ export function validOrders(s, whole, exact) {
     ![-1, 0, 1, 2].includes(o.used)
   )
     return false
-  if (o.retryIn && (!o.on || !o.retry || s.auto)) return false
+  if (o.retryIn && (!o.retry || s.auto)) return false
   const numbers = (v, keys) => exact(v, keys) && keys.every((k) => whole(v[k]))
   if (
     !numbers(o.stats, Object.keys(totals())) ||
@@ -90,7 +118,7 @@ export function validOrders(s, whole, exact) {
       r.to > s.best ||
       r.elapsed > 12 * 3600000 ||
       r.wins + r.losses > Math.ceil(r.elapsed / dutyInterval) ||
-      r.to - r.from > r.wins ||
+      (r.to > r.from && !r.wins) ||
       r.letters > r.returned ||
       r.upgrades > r.wins ||
       r.swaps > r.wins ||
@@ -103,8 +131,7 @@ export function validOrders(s, whole, exact) {
     if (
       !exact(v, ['stage', 'defeated', 'count', 'timeout', 'air', 'heavy', 'boss', 'hits', 'damage']) ||
       typeof v.timeout !== 'boolean' ||
-      !whole(v.stage, 1) ||
-      v.stage > s.best + 1 ||
+      !validStage(v.stage) ||
       !whole(v.count, 1) ||
       (v.count > 256 && (!s.tide?.last || v.count > 8192)) ||
       !whole(v.defeated) ||

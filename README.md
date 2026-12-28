@@ -2,31 +2,64 @@
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-Play.zip">下载离线网页版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-preview.apk">安卓并装预览版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk">安卓并装预览版</a></strong>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk">安卓正式版 1.3.3</a>
 </p>
 
 [![鸣笛，引开怪群，迎战断轨巨神。点击播放 50 秒游戏实录](assets/tide-breaker.webp)](https://honmameike.github.io/media/tide.mp4)
 
 <p align="center">
+  <a href="https://honmameike.github.io/media/coach.mp4">44 秒新手实录</a>　·
   <a href="https://honmameike.github.io/media/tide.mp4">50 秒巨神实录</a>　·
   <a href="https://honmameike.github.io/media/revival.mp4">36 秒护送实录</a>　·
   <a href="https://honmameike.github.io/media/boarding.mp4">20 秒招募实录</a>　·
   <a href="https://honmameike.github.io/play/gallery/towns.html">五境今昔 · 拖动对比</a>　·
-  <a href="https://honmameike.github.io/play/gallery/">180 张实机图册</a>　·
+  <a href="https://honmameike.github.io/play/gallery/">200 张实机图册</a>　·
   <a href="https://honmameike.github.io/media/first-trips.pdf">五境通车路线卡</a>　·
   <a href="docs/preview/revival-rails.pdf">五境全线图 A3 PDF</a>　·
   <a href="https://honmameike.github.io/media/tide-guide.pdf">狂潮速查卡 PDF</a>　·
-  <a href="docs/TIDE.md">1.6.0 怪潮攻略</a>　·
+  <a href="docs/TIDE.md">1.6.1 怪潮攻略</a>　·
   <a href="试玩说明.md">列车长手册</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.6.0">发布说明</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.6.1">发布说明</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
 《末日列车》是一款能放置游玩的 3D 列车塔防游戏。一台星火号、两节车厢、六名乘客。你来编排车队，沿途的炮手负责开火。遇到难缠的对手，可以随时接管主炮。
+
+## 1.6.1 · 新手启程与自由推关
+
+**第一次开车，跟汐月走一趟。** 在车站点「编组」提升动力，或者选「直接学开车」，跟着提示点「出发」。看到主炮亮起就点一下，也可以按 **Q**。七节实操随时能收起或跳过。想复习装炮、招募或安排乘客，点车站的 **问号 → 车站实操引导 → 选课**。不花招募券也能练习上阵。
+
+[![汐月在整备站招手，点击观看 44 秒新手实录](docs/preview/coach-station.jpg)](https://honmameike.github.io/media/coach.mp4)
+
+| [![选择自己想学的一课](docs/preview/coach-book.jpg)](docs/preview/coach-book.jpg) | [![查看铁壁战车的适配炮塔](docs/preview/coach-mount.jpg)](docs/preview/coach-mount.jpg) | [![预览第 25 关的首领与火力](docs/preview/coach-boss.jpg)](docs/preview/coach-boss.jpg) |
+| :---: | :---: | :---: |
+| 自选课程 | 跟着指引装炮 | 提前看首领 |
+
+- **想打哪一关，直接选。** 点车站底部或战斗左上角的关卡号，输入关数，查看敌群、首领、基础奖励和满血试算。关卡决定战斗难度，程数记录列车实际走过的路。战斗中换关先确认，再从本段起点重开。
+- **想往前冲，选「逐步增难」。** 赢一场升一关。初始车队也能预览第 25 关。跳关只结算打赢的那一关，刷新最高纪录才有首通奖。回刷请选「固定难度」，胜败都留在原关。
+- **战败后自动整备。** 推关战败后回到较低难度，默认连胜三场再挑战前线。新档在整备胜利时每场至多升级一次车头或已装炮的炮位，留出 1,000 铆币。可在「挂机」的「战术」和「整备」里调整。旧档沿用原来的自动强化设置。
+- **五档狂潮全部开放。** 可以直接打威胁 V。出击前会提示风险，各档首胜独立计算。
+
+[汐月的行车课 · 四页手机速查卡](docs/preview/coach-guide.pdf)　·　[完整操作和跳关示例](试玩说明.md#161-新手启程与自由推关)　·　[实录与中英字幕](https://honmameike.github.io/#games)　·　[第 2 关结算](docs/preview/coach-arrival.jpg)
+
+<details>
+<summary>实测一次跳关战败后，车队是怎么恢复推关的</summary>
+
+新车队从 1,650 铆币起步，直接挑战第 25 关。战败时还没有通关纪录，于是回到第 1 关整备。三场胜利之后，车头从 1 级升到 3 级，已装炮的炮位从 1 级升到 2 级，剩下 1,978 铆币。列车随后进入第 2 关。路线和收益会随实际战斗而变化。
+
+自由选关不改变工程等级和装备养成。用三支初始车队各模拟 1,200 场，只启用默认的战败整备，最高通关分别为第 27、28、28 关。想更快突破，可以在车站调整编组和武器。
+
+| ![第 25 关战败](docs/preview/coach-defeat.jpg) | ![整备首胜](docs/preview/coach-regroup.jpg) | ![连胜三场](docs/preview/coach-retried.jpg) | ![重新推关](docs/preview/coach-resume.jpg) |
+| :---: | :---: | :---: | :---: |
+| 退回第 1 关 | 升级车头 | 三连胜 | 开始第 2 关 |
+
+</details>
+
+> **安卓安装与存档**　1.6.1 是 GitHub 最新正式发行版。安卓附件为独立包名的并装预览版，可以和 1.6.0 预览版、1.3.3 正式版同时保留。在旧版「行车日志」导出完整备份，再到新版导入副本。请保留原备份，格式 16 的新档无法导回 1.6.0。原签名的安卓正式包仍为 1.3.3。
 
 ## 1.6.0 · 末日狂潮
 
@@ -40,7 +73,7 @@
 | [![原画怪物图鉴和精英特性](docs/preview/tide-field.jpg)](docs/preview/tide-field.jpg) | [![反应堆暴走，等待主炮终结](docs/preview/tide-core.jpg)](docs/preview/tide-core.jpg) |
 | 看十种怪物的弱点和七种精英特性 | 最后一炮立即充能，自动驾驶也能代为终结 |
 
-- **一支车队，五档威胁**　沿用自己的车头、七节以内的车厢和乘客。沿途可以照常救援、夺邮和护送工务车。通过上一档或累计行驶足够的路程都能解锁下一档。
+- **一支车队，五档威胁**　沿用自己的车头、七节以内的车厢和乘客。沿途可以照常救援、夺邮和护送工务车。五档开局任选，出击前能看到本车秒伤和建议火力。
 - **鸣笛加码**　战中按 **V** 或点汽笛。累计鸣笛一、二、三次，胜利时分别额外领取基础铆币的 **20%、45%、75%**。最高档鸣笛三次共有 4,350 只额外来敌，召唤和分裂另计。
 - **三阶段断轨巨神**　击破左肩封住导弹，击破右肩封住轨道炮。机械臂抓住车尾时，5 秒内打断就能脱险。打坏支腿可以拖慢它，拆掉胸甲让本体受到的伤害增加 38%。
 - **到站战报**　对照击杀、最高连杀、精英、部件和额外物资。战败免费重试。允许离线值守和自动主炮时，先处理已接的一程狂潮，余下时间按普通巡航结算。
@@ -49,7 +82,6 @@
 
 [五档收益与配装](docs/TIDE.md)　·　[28 秒汽笛与巨神音效试听](https://honmameike.github.io/media/audio/tide.mp3)　·　[手机竖屏](docs/preview/tide-mobile.jpg)　·　[Android 15 断网截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-Android15.zip)
 
-> **安卓安装与存档**　1.6.0 是 GitHub 最新正式发行版。安卓下载提供独立包名的并装预览版，可与 1.5.0 预览版和 1.3.3 正式版同时保留。想接着玩，先在旧版「行车日志」导出完整备份，再把副本导入新版。保留旧版和备份原件。原签名恢复前，可覆盖安装的正式 APK 仍为 1.3.3。
 
 ## 1.5.0 · 铁道复兴
 
@@ -112,7 +144,7 @@
 
 ## 玩法与历次更新
 
-以下保留各版本发布时的画面。当前界面可看上方的 1.6.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
+以下保留各版本发布时的画面。当前界面可看上方的 1.6.1 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
 
 <details>
 <summary>1.3 系列 · 车库、编组、乘务、巨兽与环轨挑战</summary>
@@ -205,7 +237,7 @@
 
 [**七页战术与装备图鉴**](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf)　·　[六组车厢搭配和八招觉醒](试玩说明.md#相邻联动和觉醒)　·　[80 位乘客手册](docs/CREW.md)　·　[后续计划](docs/ROADMAP.md)
 
-> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。安卓正式版之间更新可覆盖安装。1.6.0、1.5.0 和 1.4.0 并装预览包各自需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
+> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。安卓正式版之间更新可覆盖安装。1.6.1、1.6.0、1.5.0 和 1.4.0 并装预览包各自需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
 
 ## 用同一列车挑战 60 秒
 
@@ -427,13 +459,17 @@
 
 ## 安装和更新
 
-- **安卓并装预览版 1.6.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-Android15.zip)。打开「末日列车 1.6.0 预览」。包名 `io.github.honmameike.lasttrain.v10600.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **安卓并装预览版 1.6.1**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android15.zip)。打开「末日列车 1.6.1 预览」。包名 `io.github.honmameike.lasttrain.v10601.preview`，签名和存档独立。更换或卸载预览包前务必导出。
 - **安卓正式版 1.3.3**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.0/Last-Train-1.6.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.6.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.6.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.6.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.6.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
 - **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.3 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
 
 ## 版本与验证
+
+[1.6.1 自由选关与整备](试玩说明.md#自由选关和战败再战) · [Android 15 并装及三种浏览器离线验证](https://github.com/HonmaMeike/Goyyui/actions/runs/52208368629) · [60 组游戏回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52207327633)
+
+1.6.1 通过 347 项单元与模拟测试。新手实录使用初始车队，剪短了两段交战。键鼠和触控都走过实操、选关和开炮，另从 1.6.0、1.5.0、1.4.0-preview.1 和 1.3.3 的真实备份验证迁移、取消导入和损坏回滚。安卓实测使用 Android 15 模拟器。
 
 [1.6.0 威胁表和巨神攻略](docs/TIDE.md) · [Android 15 并装及三种浏览器离线验证](https://github.com/HonmaMeike/Goyyui/actions/runs/52198811802) · [57 组游戏回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52199811964) · [开局平衡复测](tests/tide-starter.mjs)
 
@@ -461,7 +497,9 @@ npm test
 npm run test:tide
 node tests/tide-starter.mjs
 node scripts/tide-guide.mjs
-npm run test:transfer  # 需要 v1.3.3、v1.4.0-preview.1 和 v1.5.0 标签
+node scripts/coach-guide.mjs
+npm run test:coach     # 新手完整操作、重放、自由跳关与结算，含触屏
+npm run test:transfer  # 需要 v1.3.3、v1.4.0-preview.1、v1.5.0 和 v1.6.0 标签
 npm run test:guide
 npm run test:tempest:backup
 ABYSS_LEVEL=4 npm run test:tempest:sizes

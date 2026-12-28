@@ -294,7 +294,7 @@ test('old profiles migrate exactly once, including active routes, without allowi
   old.network.bridges = 0
   assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad')
   delete old.network.bridges
-  old.format = 16
+  old.format = 17
   assert.equal(slot.parse(JSON.stringify(file)).problem, 'newer')
 })
 test('reject impossible station levels, unbuilt bridges, disabled production and fabricated unclaimed stock', () => {

@@ -22,7 +22,7 @@ export function legacyOf(original) {
   return s
 }
 export function relayed(old) {
-  return { ...old, format:15, tide:newFleet(1).tide, works:old.works || newFleet(1).works, network:{...networkDefaults(old.lastAt), ...old.network} }
+  return { ...old, format:16, tide:newFleet(1).tide, works:old.works || newFleet(1).works, network:{...networkDefaults(old.lastAt), ...old.network} }
 }
 import { networkDefaults } from '../src/railNetwork.js'
 import { newFleet } from '../src/fleetState.js'
@@ -32,7 +32,7 @@ import { newFleet } from '../src/fleetState.js'
 export function expanded(old) {
   const { line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 15
+  next.format = 16
   next.tide = newFleet(1).tide
   next.tempest = tempest
   next.line = { ...line, origin: old.network?.legs || 0 }

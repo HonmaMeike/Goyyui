@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { breeds, swarms, threats, traits, partLabels, hornRates } from '../src/tide/catalog.js'
 const source = (path) => new URL('../' + path, import.meta.url)
+const { version } = JSON.parse(readFileSync(source('package.json'), 'utf8'))
 const pic = (path, format = 'webp') =>
   'data:image/' + format + ';base64,' + readFileSync(source(path)).toString('base64')
 const poster = pic('assets/tide-breaker.webp')
@@ -53,7 +54,7 @@ tr>*:first-child{text-align:left}
 .titan .punch{font-size:20px}
 `
 const footer = (n) =>
-  '<footer><span>HONMAMEIKE STUDIO　 ·　 V 1.6.0</span><strong>0' + n + ' / 04</strong></footer>'
+  '<footer><span>HONMAMEIKE STUDIO　 ·　 V ' + version + '</span><strong>0' + n + ' / 04</strong></footer>'
 function page(n, slug, body, cls = '') {
   return (
     '<article class="' +
@@ -71,12 +72,12 @@ const cover = page(
   '出击令',
   `
 <section class="hero"><small>06:03　/　掩护撤离</small><h1>这一程，鸣几次笛？</h1></section>
-<main><h2>先选威胁 I，关闭自动鸣笛</h2>
-<p class="notice">点「末日狂潮 → 迎战巨神」。保持自动驾驶，沿途抢修。<br>等你能守住两侧，再试着鸣笛引来新的追兵。</p>
+<main><h2>五档任选，初次建议选 I</h2>
+<p class="notice">点「末日狂潮 → 迎战巨神」。保持自动驾驶，先关自动鸣笛。<br>等你能守住两侧，再试着鸣笛引来新的追兵。</p>
 <table class="note"><tr><th>威胁等级</th><th>额外怪群</th><th>每响一次</th><th>胜利加奖</th></tr>
 ${threats.map((t) => '<tr><td>' + t.rank + '　' + t.name + '</td><td>' + t.count.toLocaleString('zh-CN') + '</td><td>+' + t.burst + '</td><td>+' + t.coins + '%</td></tr>').join('')}</table>
 <div class="punch">鸣笛间隔 9 秒，最多 3 次。累计再加<br><strong>+${hornRates.slice(1).join('%　/　+')}%</strong>　基础铆币。</div>
-<p class="notice">胜利时按基础铆币结算，两项加成相加。通过上一档即可解锁下一档。最高档三次鸣笛共有 4,350 只额外来敌。</p>
+<p class="notice">胜利时按基础铆币结算，两项加成相加。每档首胜单独计奖。最高档三次鸣笛共有 4,350 只额外来敌。</p>
 </main>`,
 )
 const passiveTips = [

@@ -117,7 +117,7 @@ function gearInfo(s, kind) {
   const odds = gearOdds(s, kind)
   const pool = pools[kind]
   return `<p class="fNote">初始 10 张补给券，每累计 ${supplyXP} 点工程经验自动再得 1 张。以往经验也算。持有 ${ticket(gearTickets(s))}，${progress(s)}。</p>
-  <p class="fNote">巡航首通 +5，重打胜利 +1，离线值守同样有效。沿途接应小队、护送火种也能完成任务。</p>
+  <p class="fNote">巡航每胜 +1，最高纪录每提高一关另 +4，离线值守同样有效。沿途接应小队、护送火种也能完成任务。</p>
   <div class="geRules"><b>${pool.title} · 下一抽</b><span>${ruleText(odds)}</span></div>
   <div class="geRates">${pool.ids.map((id) => `<div>${pool.catalog[id].name}<b>${availableGear(s, kind, id) ? rate(odds, id) : '工程 ' + ranks[pool.rank(id)].name}</b></div>`).join('')}</div>
   <p class="fNote">每池首抽从本池已开放且未获得的装备中等概率抽取。没有新品时正常抽。平时已入池的 ${pool.title} 等概率，连续 ${supplyPity - 1} 次未中定向，下次必得。抽中后重计。切换定向保留次数，多抽逐次结算，概率显示四舍五入。</p>

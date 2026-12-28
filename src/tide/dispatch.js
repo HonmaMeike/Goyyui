@@ -13,7 +13,6 @@ import {
   mutations,
   partLabels,
   partBenefits,
-  legGates,
 } from './catalog.js'
 
 const btn = (id, body, cl = '', props = '') =>
@@ -50,8 +49,7 @@ const portrait = (img, body) =>
 function order(d) {
   const { s, dispatchOrder: o } = d
   const lvl = o.level,
-    spec = threats[lvl - 1],
-    available = unlocked(s, lvl)
+    spec = threats[lvl - 1]
   const clears = s.tide.clears[lvl - 1],
     dps = stats(s).dps
   const cap = s.line.auto ? o.limit : 0
@@ -63,12 +61,11 @@ function order(d) {
   const manual = !s.line.auto || (s.pilot.on && !s.pilot.pulse)
   const cta = tracked
     ? btn('storm', '管理巨兽追踪 ' + icon('arrow'), 'tdGo')
-    : btn('tideGo', '迎战巨神 ' + icon('depart', 26), 'tdGo', available ? '' : 'disabled')
+    : btn('tideGo', '迎战巨神 ' + icon('depart', 26), 'tdGo')
+  const highRisk = dps < goal * 0.8
   const risk = tracked
     ? '正在追踪巨兽，请先取消追踪'
-    : !available
-      ? '通过上一难度或累计行驶 ' + legGates[lvl - 1] + ' 程解锁'
-      : '本车秒伤 ' + compact(Math.floor(dps)) + '　建议 ' + compact(goal)
+    : (highRisk ? '高危 · ' : '') + '本车秒伤 ' + compact(Math.floor(dps)) + '　建议 ' + compact(goal)
   const auto = cap
     ? '预计引来 ' + cap * spec.burst + ' 只 · 额外 +' + hornRates[cap] + '%'
     : '每次引来 ' + spec.burst + ' 只 · 最多 +75%'
@@ -78,14 +75,14 @@ function order(d) {
       `<small>06:03　/　${arrivalLabel(s)}</small><h2>末日<span>狂潮</span></h2><p>掩护居民撤离，突破包围。<br>击碎巨神装甲，用主炮终结核心。</p>`,
     ) +
     `<article class="tdBrief">
-   <section class="tdRanks" aria-label="选择威胁等级">${threats.map((v, i) => btn('tideLevel' + (i + 1), `<b>${v.rank}</b><small>${!unlocked(s, i + 1) ? '未解锁' : s.tide.clears[i] ? '已突破' : '威胁'}</small>`, '', pressed(i === lvl - 1) + ' aria-label="威胁 ' + v.rank + ' · ' + v.name + '"')).join('')}</section>
+   <section class="tdRanks" aria-label="选择威胁等级">${threats.map((v, i) => btn('tideLevel' + (i + 1), `<b>${v.rank}</b><small>${s.tide.clears[i] ? '已突破' : i === 0 ? '入门' : '威胁'}</small>`, '', pressed(i === lvl - 1) + ' aria-label="威胁 ' + v.rank + ' · ' + v.name + '"')).join('')}</section>
    <div class="tdThreat"><strong>${spec.name}</strong><b>增援 ${spec.count.toLocaleString('zh-CN')} 只</b></div>
    <div class="tdQuota"><b>胜利铆币 +${spec.coins + hornRates[cap]}%</b><span>${reward}</span></div>
    <section class="tdSettings"><div><b>自动鸣笛</b><small>${s.line.auto ? auto : '已选手动驾驶 · 战中可自行鸣笛'}</small></div>
    <div class="tdHorns">${hornRates.map((rate, i) => btn('tideAuto' + i, i ? i + ' 次' : '关', '', pressed(i === cap) + ' title="鸣笛加成 +' + rate + '%"' + (!s.line.auto && i ? ' disabled' : ''))).join('')}</div></section>
    <div class="tdOptions">${btn('tideLoop', '<i>' + icon('check', 14) + '</i>胜后连续迎战', 'tdRepeat', pressed(o.repeat))}
    ${s.tide.level ? btn('tideCancel', '撤销接令', 'tdCancel') : btn('tideTab2', '如何终结 ' + icon('arrow', 13), 'tdCancel')}</div>
-   <div class="tdRating${!available || tracked || dps < goal * 0.8 ? ' tdRisk' : ''}">${risk}</div>${cta}
+   <div class="tdRating${tracked || highRisk ? ' tdRisk' : ''}">${risk}</div>${cta}
    ${o.repeat || manual ? '<small class="tdExplain">' + (manual ? '手动终结 · 核心暴走时请亲自开炮。离线期间仅积累巡航收益。' : '离线值守只迎战当前一程，随后普通行驶。胜利后上线继续迎战。') + '</small>' : ''}
   </article>`
   )

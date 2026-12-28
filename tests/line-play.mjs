@@ -25,7 +25,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
   await map()
   await cmd('station', 'lake')
   assert.equal((await state()).selection, 6)
-  assert(await p.locator('[data-f=travel]').isDisabled())
+  assert(await p.locator('[data-f=travel]').isEnabled())
   await cmd('pickStop', 10)
   await shot('preview')
   await cmd('formations', 10)
@@ -61,7 +61,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     }
     assert(setItinerary(guest, [from, destination], false, true))
     guest.line.auto = false
-    guest.speed = 2
+    guest.speed = zone === 'rust' ? 1 : 2
     await load(patrol(guest))
     await map()
     await cmd('station', zone)
@@ -69,7 +69,14 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     const msg = await p.locator('.vBoss').innerText()
     assert(msg.includes(regions[zone].boss))
     if (zone === 'city') await shot('city-details')
-    await cmd('travel', n)
+    // A veteran guard now kills the first queen before its first charge.
+    // Select a stronger queen on the same route to exercise the interrupt.
+    if (zone === 'rust') {
+      await cmd('more')
+      await cmd('pickStop', 10)
+    }
+    const combatLevel = zone === 'rust' ? 10 : n
+    await cmd('travel', combatLevel)
     await modal('netCancel')
     await cmd('netStop')
     assert.equal((await state()).leg.to, destination)
@@ -77,7 +84,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     // The local vanguard is allowed to die before the boss arrives.
     if (zone !== 'rust')
       await wait('s.stage===' + n + ' && s.targets.some(e=>e.kind==="' + regions[zone].enemy + '")', 18000)
-    await wait('s.stage===' + n + ' && s.time>5.25', 25000)
+    await wait('s.stage===' + combatLevel + ' && s.time>5.25', 50000)
     const b = await state()
     assert.equal(b.region, zone)
     assert(b.weather)
@@ -96,7 +103,6 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
     }
     if (zone === 'rust') {
       await wait('s.targets.some(e=>e.mark)', 18000)
-      await shot('anticipation')
       await cmd('skill', 'pulse')
       assert((await state()).cool.pulse > 0)
       assert(!(await state()).targets.some((e) => e.mark))
@@ -122,6 +128,7 @@ await journey(async ({ p, cmd, key, touch, load, stamp, data, modal, state, wait
   }
   await cmd('locate')
   assert.equal((await state()).selection, circuit)
+  await cmd('frontier')
   await cmd('pioneer')
   await modal('netCancel')
   await cmd('netStop')

@@ -25,7 +25,7 @@ import {
 } from './fleetCatalog.js'
 import { passengers, byGrade } from './fleetCast.js'
 import { newOrders } from './fleetOrders.js'
-import { circuit, isBoss } from './fleetRoutes.js'
+import { circuit, isBoss, validStage } from './fleetRoutes.js'
 import { linked } from './fleetCombos.js'
 import { progressDefaults, rankOf, carLimit, chooseSSR, packRanks } from './fleetProgress.js'
 import { gearDefaults, createCar, slotLevel, slotPower } from './fleetGear.js'
@@ -55,7 +55,7 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 15,
+    format: 16,
     tide: tideDefaults(),
     works: worksDefaults(),
     reserve: [],
@@ -401,7 +401,7 @@ export function stats(s, disabled = null) {
     heavy: 1 + b.heavy,
     shatter: 1 + values.frost + b.shatter,
     prize: (1 + b.prize) * (1 + values.hauler) * freight,
-    perMin: Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate) * (1 + values.hauler) * freight),
+    perMin: Math.min(max, Math.round((14 + values.cargo + 2 * s.best) * (1 + b.rate) * (1 + values.hauler) * freight)),
   }
 }
 
@@ -818,12 +818,12 @@ export function takeGoal(s, id, record = {}) {
 export function stagePrize(s, stage, prize = stats(s).prize) {
   const first = s.best < stage,
     boss = isBoss(stage)
-  // Save the larger payouts for the end of a circuit. Each stop only
-  // grants tickets and crystals on the first successful visit.
+  // Only the stop that sets a new record earns crystals and tickets.
+  // Skipped stops and later replays never pay another first-clear bonus.
   const tier = stage > circuit ? 2 : 1
   const tickets = stage % circuit === 0 ? 5 : stage > circuit ? 2 : Math.ceil(stage / 10)
   return {
-    coins: Math.round((45 + stage * 5) * (boss ? 1.7 : 1) * (first ? 2 : 1) * prize),
+    coins: Math.min(max, Math.round((45 + stage * 5) * (boss ? 1.7 : 1) * (first ? 2 : 1) * prize)),
     stars: first ? (boss ? 30 : 5) * tier : 0,
     tickets: first && boss ? tickets : 0,
   }
@@ -834,11 +834,11 @@ export function clearStage(s, prize) {
   earn(s, reward)
   s.wins = plus(s.wins, 1)
   s.best = Math.max(s.best, s.stage)
-  if (s.auto) s.stage = plus(s.best, 1)
+  if (s.auto) s.stage = plus(s.stage, 1)
   return reward
 }
 export function travel(s, n, auto = false) {
-  if (!Number.isSafeInteger(n) || n < 1 || n > s.best + 1) return false
+  if (!validStage(n) || typeof auto !== 'boolean') return false
   s.stage = n
   s.auto = auto
   s.pilot.retryIn = 0

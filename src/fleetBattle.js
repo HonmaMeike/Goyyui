@@ -41,6 +41,8 @@ import { startNext } from './line.js'
 import { prepareRide, watchTracks, onApproach, lineDamage, settleJourney } from './lineBattle.js'
 import { mainSalvo, advanceMain } from './mainCannon.js'
 import { autoSupport, rapidRate } from './crewSupport.js'
+import { retreat } from './fleetOrders.js'
+import { experience } from './fleetProgress.js'
 import { stats, clearStage, plus, travel } from './fleetState.js'
 import { dutyExperience } from './companions.js'
 import { stations, completed, currentLeg, cancelItinerary } from './railNetwork.js'
@@ -557,8 +559,12 @@ export class Expedition {
   }
   finish(win) {
     if (this.result || this.waiting) return
+    // A changed ticket invalidates this fight. Never let a low-level battle
+    // pay the prize or advance the record of a newly selected high level.
+    if (this.stage !== this.s.stage) return this.start()
     if (win) this.voyage.progress = 1
     const first = this.stage > this.s.best
+    const before = experience(this.s)
     this.advancing = this.s.auto
     const reward = win ? clearStage(this.s, this.kit.prize) : {}
     const duty = win && !this.preview ? dutyExperience(this.s, Math.round(this.time * 10) / 10) : null
@@ -568,16 +574,16 @@ export class Expedition {
         : null
     if (arrival && this.ride && !this.preview)
       settleJourney(this.s, arrival, reward, this.ride.pickup, siegeOutcome(this))
-    if (!win) {
+    if (!win && !this.tide) {
       if (this.leg) cancelItinerary(this.s)
-      this.s.auto = false
-      this.s.stage = Math.max(1, this.stage - 1)
+      retreat(this.s, this.stage)
     }
     const tide = this.preview ? null : settleTide(this.s, outcome(this.tide), win, reward.coins)
     this.result = {
       ...(tide ? { tide } : {}),
       win,
       first,
+      engineering: experience(this.s) - before,
       reward,
       ...(duty ? { duty } : {}),
       ...(arrival ? { arrival } : {}),

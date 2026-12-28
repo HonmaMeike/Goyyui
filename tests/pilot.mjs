@@ -376,6 +376,7 @@ test('partial offline intervals carry across reloads, do not replay, and cannot 
 
 test('a 48-hour break settles 144 battles once, even with a full passive bank', () => {
   const s = active()
+  s.pilot.priority = 'off'
   accrue(s, stamp + capacity)
   const bank = s.bank
   const back = s.lastAt + 4 * capacity
@@ -485,7 +486,7 @@ test('invalid automation data fails closed including unknown settings, malformed
     assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad', String(alter))
   }
   const newer = JSON.parse(serialized)
-  newer.run.data.format = 16
+  newer.run.data.format = s.format + 1
   assert.equal(slot.parse(JSON.stringify(newer)).problem, 'newer')
   assert.equal(slot.parse(serialized).value.run.data.pilot.away.wins, s.pilot.away.wins)
 })

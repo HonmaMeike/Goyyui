@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { newFleet, capacity } from '../src/fleetState.js'
+import { newFleet, capacity, clearStage } from '../src/fleetState.js'
 import { FleetSlot, validFleet, migrateFleet } from '../src/fleetSave.js'
 import { Expedition } from '../src/fleetBattle.js'
 import { beginLine } from '../src/line.js'
@@ -9,6 +9,7 @@ import { crossing } from '../src/lineBattle.js'
 import { selectGiant } from '../src/cataclysm/records.js'
 import { afterBattle, assist, catchUp, rehearsal } from '../src/fleetPilot.js'
 import { dutyInterval } from '../src/fleetOrders.js'
+import { settleTide } from '../src/tide/rewards.js'
 import { aimPart, breakThrough, stepBreaker } from '../src/tide/breakerBattle.js'
 import { threats, breeds, mutations, hornRates, tideDefaults, unlocked } from '../src/tide/catalog.js'
 import { stepTide, tideHit, moveSwarm, tideKill } from '../src/tide/raid.js'
@@ -56,10 +57,14 @@ test('1.5 saves add an empty rescue record only. Ordinary travel and tracked gia
   assert.deepEqual(migrateFleet(old), s)
   assert.deepEqual(old, before)
   assert.deepEqual(s.tide, tideDefaults())
-  assert.equal(unlocked(s, 1), true)
-  for (const lvl of [-1, 0, 2, 3, 4, 5, 6]) assert(!unlocked(s, lvl))
+  for (const level of [1, 2, 3, 4, 5]) {
+    assert(unlocked(s, level))
+    restored({ ...s, tide: { ...s.tide, level } })
+  }
+  for (const lvl of [-1, 0, 1.1, 6, '5', NaN]) assert(!unlocked(s, lvl))
   for (const patch of [
-    { level: 2 },
+    { level: 6 },
+    { level: '5' },
     { level: 1.1 },
     { limit: 4 },
     { limit: -1 },
@@ -81,6 +86,68 @@ test('1.5 saves add an empty rescue record only. Ordinary travel and tracked gia
   assert(!validFleet(s))
   assert(selectGiant(s, -1))
   assert(new Expedition(s).tide)
+  restored(s)
+})
+
+test('starter defeats preserve patrol progression and pay nothing, live and offline', () => {
+  for (const level of [2, 3, 4, 5]) {
+    for (const offline of [false, true]) {
+      const s = fresh()
+      clearStage(s)
+      s.pilot.on = true
+      s.tide.repeat = true
+      const b = launch(s, level)
+      const before = restored(s)
+      if (offline) {
+        const { report } = catchUp(s, s.lastAt + dutyInterval)
+        assert.equal(report.losses, 1)
+        assert.equal(report.wins, 0)
+      } else {
+        run(b)
+        afterBattle(b, true)
+      }
+      assert.equal(s.tide.level, 0)
+      assert.equal(s.tide.last.level, level)
+      assert.equal(s.tide.last.win, false)
+      assert.equal(s.tide.last.coins + s.tide.last.alloy + s.tide.last.stars, 0)
+      assert.deepEqual(s.tide.clears, before.tide.clears)
+      for (const k of ['stage', 'best', 'auto', 'wins', 'coins', 'stars', 'cars', 'gear', 'home', 'freight'])
+        assert.deepEqual(s[k], before[k], k)
+      assert.deepEqual(s.network.plan.path, before.network.plan.path)
+      assert.equal(s.network.plan.index, before.network.plan.index)
+      assert.equal(s.network.legs, 0)
+      assert.equal(s.pilot.retryIn, 0)
+      assert(s.pilot.loss)
+      restored(s)
+      assert.equal(new Expedition(s).tide, null)
+    }
+  }
+})
+
+test('skipping to V grants only its own first clear, leaving lower ranks available', () => {
+  const s = veteran()
+  s.line.auto = true
+  s.pilot.on = false
+  for (const level of [5, 5, 1]) {
+    const b = run(launch(s, level))
+    assert(b.result.win)
+    afterBattle(b, false)
+    const first = s.tide.clears[level - 1] === 1
+    assert.equal(s.tide.last.stars, first ? 30 * level : 0)
+    assert.equal(s.tide.last.alloy, first ? 2 * level : 1)
+    restored(s)
+  }
+  assert.deepEqual(s.tide.clears, [1, 0, 0, 0, 2])
+})
+
+test('the largest base prize keeps a three-horn V receipt saveable', () => {
+  const s = fresh()
+  clearStage(s)
+  s.kills = 1
+  const result = { level: 5, horns: 3, kills: 1, best: 1, elite: 0, parts: 0 }
+  const reward = settleTide(s, result, true, Number.MAX_SAFE_INTEGER)
+  assert.equal(reward.coins, Number.MAX_SAFE_INTEGER)
+  assert.equal(s.coins, Number.MAX_SAFE_INTEGER)
   restored(s)
 })
 

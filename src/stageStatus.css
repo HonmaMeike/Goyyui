@@ -1,0 +1,217 @@
+/* Keep the combat ticket separate from the route on the map. */
+#library .st-foot .st-readout > button:first-child {
+  flex: 1;
+  min-width: 0;
+  margin-right: 0;
+  justify-content: start;
+}
+#library .st-readout > button:first-child > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  min-width: 0;
+}
+#library .st-foot .st-readout .st-stages {
+  min-width: 85px;
+  flex: none;
+  display: grid;
+  margin: 0 3px;
+  gap: 0;
+  padding: 4px 10px;
+  align-items: center;
+  justify-items: center;
+  line-height: 1.25;
+  min-height: 41px;
+  border-radius: 8px;
+  background: var(--paint-button);
+  border: 1px solid var(--paint-dark);
+  box-shadow:
+    inset 0 1px var(--paint-stripe),
+    0 2px var(--paint-base);
+  color: white;
+  font-size: 15px;
+  font-weight: 800;
+}
+#library .st-readout .st-stages span {
+  display: block;
+  padding: 0;
+  color: white;
+  font-size: inherit;
+  margin: 0;
+}
+#library .st-foot .st-readout .st-stages i {
+  display: inline;
+  color: #fff0aa;
+  font: 900 18px/0.7 sans-serif;
+}
+#library .st-readout .st-stages small {
+  display: block;
+  font-weight: 600;
+  color: var(--paint-milk);
+  font-size: 11px;
+}
+#game.fleet #hud .fBattleTop .fHealth {
+  color: var(--paint-ink);
+  pointer-events: auto;
+  min-width: 0;
+}
+#game.fleet #hud .fHealth .fGauge,
+#game.fleet #hud .fHealth #fLv {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#game.fleet #hud .fHealth #fLv {
+  color: var(--paint-action);
+}
+#game.fleet #hud .fHealth .fGauge > span {
+  gap: 4px;
+}
+#game.fleet #hud .fHealth[data-march='retry'] #fLv {
+  background: #ffde85;
+  color: #663000;
+  border-radius: 4px;
+  padding-inline: 3px;
+}
+@media (max-width: 520px), (orientation: landscape) and (max-height: 555px) {
+  #library .st-foot .st-readout .st-stages {
+    min-width: 71px;
+    font-size: 13px;
+    padding: 3px 5px;
+    margin: 0;
+    min-height: 36px;
+  }
+  #game.fleet #hud .fHealth #fLv {
+    font-size: 12px;
+  }
+  #library .st-readout > button:first-child {
+    gap: 4px;
+  }
+}
+@media (max-width: 374px), (orientation: landscape) and (max-width: 720px) {
+  #library .st-foot .st-readout > button:first-child :is(.ar-unit, .geArt) {
+    display: none;
+  }
+  #library .st-foot .st-readout > button:first-child > b {
+    font-size: 13px;
+  }
+  #game.fleet #hud .fHealth .fLoc {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px), (max-width: 359px) {
+  #game.fleet #hud .fBattleTop .fHealth .fGauge > span:first-child {
+    flex-wrap: wrap;
+    gap: 0 4px;
+  }
+  #game.fleet #hud .fHealth #fLv {
+    font-size: 11px;
+  }
+}
+/* Keep the ticket between the station rails even on a square split screen. */
+#library .st-foot .st-readout {
+  min-width: 0;
+}
+#library .st-readout .st-stages {
+  max-width: 42%;
+}
+#library .st-readout .st-stages :is(span, small) {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  #library .st-readout > span {
+    display: none;
+  }
+  #library .st-foot .st-readout .st-stages {
+    min-width: 59px;
+    padding: 2px 3px;
+  }
+  #library .st-foot .st-controls {
+    flex-shrink: 0;
+  }
+}
+@media (orientation: landscape) and (max-width: 532px), (max-height: 389px) and (max-width: 420px) {
+  #library .st-foot .st-readout .st-stages {
+    min-width: 46px;
+    font-size: 12px;
+    padding: 0 2px;
+    min-height: 29px;
+  }
+  #library .st-readout .st-stages small {
+    display: none;
+  }
+  #library .st-foot .st-readout > button:first-child > b {
+    font-size: 11px;
+  }
+  #library .st-foot .st-readout > button:first-child > b small {
+    display: block;
+    font-size: 10px;
+  }
+}
+@media (orientation: landscape) and (max-width: 475px) {
+  #library .st-foot {
+    width: calc(100vw - 196px);
+  }
+  #library .st-foot .st-readout {
+    padding-inline: 0;
+    gap: 0;
+  }
+  #library .st-foot .st-readout .st-chevron {
+    width: 22px;
+  }
+  #library .st-foot .st-controls {
+    gap: 3px;
+  }
+  #library .st-foot .st-controls button {
+    padding-inline: 4px;
+  }
+}
+@media (orientation: landscape) and (max-width: 420px) and (max-height: 389px) {
+  #library .st-foot {
+    width: calc(100% - 2 * (var(--st-x) + var(--st-side)) - 14px);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 559px) {
+  #game.fleet #hud .fArena:not(.tdFight, .ct-combat) .fHealth #fLv {
+    display: block;
+  }
+}
+#game.fleet #hud .fHealth {
+  container-type: inline-size;
+}
+#game.fleet #hud .fHealth #fBest {
+  display: none;
+  color: var(--paint-soft);
+  font-size: 11px;
+}
+@container (min-width: 210px) {
+  #game.fleet #hud .fArena:not(.tdFight, .ct-combat) .fHealth:not([data-march='retry']) #fBest {
+    display: inline;
+  }
+}
+#game.fleet .fArena #fResult .stageStamp {
+  position: absolute;
+  top: -23px;
+  left: 9px;
+  padding: 4px 14px;
+  line-height: 17px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+  background: var(--paint-button);
+  border: 1px solid var(--paint-hot);
+  border-bottom: 0;
+  border-radius: 8px 12px 0 0;
+  box-shadow: 0 -3px 8px #5b2c1433;
+  text-shadow: none;
+  white-space: nowrap;
+  max-width: 94%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}

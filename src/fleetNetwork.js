@@ -2,6 +2,7 @@ import { realms } from './meridian.js'
 import { chart, intercept } from './itinerary.js'
 import { beginLine, nextLeg } from './line.js'
 import { audio } from './audio.js'
+import { validStage } from './fleetRoutes.js'
 import { travel } from './fleetState.js'
 import { depart } from './fleetHunt.js'
 import {
@@ -139,11 +140,18 @@ export function lineCommand(f, cmd, id) {
       return
     }
     case 'netSeven': {
+      // Keep an uncommitted map behind the picker, even when arriving via
+      // the world view. Choosing a stage must not dispatch a draft train.
+      if (!p && m?.kind === 'netWorld') {
+        const draft = m.draft
+        f.open('netMap', { ...draft, path: draft.path.slice(), realm: stations[draft.path.at(-1)].realm })
+      }
+      const draft = f.modal
       const leg =
-        m?.kind === 'netMap' && !p && m.path.length > 1
-          ? forecastLeg(s.network, m.path[0], m.path[1], m.risk)
+        draft?.kind === 'netMap' && !p && draft.path.length > 1
+          ? forecastLeg(s.network, draft.path[0], draft.path[1], draft.risk)
           : nextLeg(s)
-      return f.open('route', { stage: m?.difficulty ?? s.stage, leg })
+      return f.open('route', { stage: draft?.difficulty ?? s.stage, leg, draft: draft?.kind === 'netMap' && !p })
     }
     case 'netBook': {
       const realm = m?.realm ?? stations[s.network.at].realm
@@ -172,7 +180,7 @@ export function lineCommand(f, cmd, id) {
       return
     case 'netStop':
       if (m?.kind !== 'netCancel' || !p) return
-      if (m.stage) {
+      if (m.stage !== undefined) {
         if (!travel(s, m.stage, m.advance)) return
         return go(f)
       }
@@ -273,6 +281,7 @@ export function lineCommand(f, cmd, id) {
       m.advance = !m.advance
       break
     case 'netGo':
+      if (!validStage(m.difficulty ?? s.stage) || typeof m.advance !== 'boolean') return f.toast('请重新选择难度')
       if (!setItinerary(s, m.path, m.risk, m.crew, m.loop)) return f.toast('请先选一条连通的线路')
       travel(s, m.difficulty ?? s.stage, m.advance)
       s.pilot.retryIn = 0

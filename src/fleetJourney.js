@@ -2,7 +2,8 @@ import { audio } from './audio.js'
 import { passengers } from './fleetCast.js'
 import { nextLeg } from './line.js'
 import { applyPlan, keepPlan, previewPlan, comparePlans, doctrines } from './fleetFormations.js'
-import { startOf, lastStop, circuit, lapOf } from './fleetRoutes.js'
+import { stageHint, stageForecast } from './fleetMap.js'
+import { startOf, lastStop, circuit, validStage, parseStage } from './fleetRoutes.js'
 import { readBeat, readyStory, ownsTrinket } from './fleetEpisodes.js'
 import {
   makeTask,
@@ -25,10 +26,26 @@ import { endTrip } from './fleetState.js'
 
 const setStage = (f, n) => {
   const m = f.modal
-  if (m?.kind !== 'route' || !Number.isSafeInteger(n) || n < 1 || n > (lapOf(lastStop(f.s)) + 1) * circuit)
-    return
+  if (m?.kind !== 'route' || !validStage(n)) return
   m.stage = n
   f.drawModal(true)
+}
+// Keep the real text field mounted so keyboards and caret positions survive
+// a forecast change. Invalid input must never launch the previous selection.
+export function updateStageInput(f, field) {
+  const m = f.modal
+  if (m?.kind !== 'route') return
+  const n = parseStage(field.value)
+  const forecast = f.box.querySelector('.vForecast')
+  field.setAttribute('aria-invalid', String(!n))
+  f.box.querySelector('#vStageHelp').textContent = n ? stageHint : '请输入 1 至 ' + Number.MAX_SAFE_INTEGER + ' 的整数'
+  if (!n) {
+    for (const button of forecast.querySelectorAll('[data-f=travel], [data-f=pioneer], [data-f=formations]'))
+      button.disabled = true
+    return
+  }
+  m.stage = n
+  forecast.innerHTML = stageForecast(f.s, m)
 }
 function restorePlans(f) {
   const k = f.stack.findIndex((p) => p.kind === 'formations')
@@ -99,13 +116,18 @@ export function activityTick(f, dt) {
   f.box.querySelector('#vSeconds').textContent = Math.ceil(task.limit - task.time) + ' 秒'
 }
 export function storyKeys(f, e, code) {
+  if (e.target.id === 'fRoute' && (code === 'Enter' || code === 'NumpadEnter')) {
+    e.preventDefault()
+    if (parseStage(e.target.value)) e.target.blur()
+    return true
+  }
   if (e.target.matches('input,select,textarea')) return false
   const m = f.modal
   if (!m) {
     if (e.repeat) return false
     if (code === 'KeyB') f.open('formations', { stage: f.battle.stage, leg: nextLeg(f.s) })
     else if (code === 'KeyM' || (code === 'KeyR' && f.page !== 'fight'))
-      f.open('route', { stage: f.battle.stage, leg: nextLeg(f.s) })
+      f.open('route', { stage: f.s.stage, leg: nextLeg(f.s) })
     else if (code === 'KeyJ') f.open('episodes')
     else return false
   } else if (m.kind === 'scene' && code === 'KeyF' && m.task?.type === 'cable' && !m.task.won) {
@@ -148,13 +170,15 @@ export function filterGuests(f) {
     : '没有符合条件的乘客'
 }
 export const journeyCommands = {
-  locate: (f) => setStage(f, f.battle.stage),
+  locate: (f) => setStage(f, f.s.stage),
+  highest: (f) => setStage(f, f.s.best),
   frontier: (f) => setStage(f, lastStop(f.s)),
+  upcoming: (f) => setStage(f, f.s.stage + 1),
   station: (f, key) => {
     const start = startOf(f.modal.stage, key)
     setStage(f, Math.max(start, Math.min(start + 4, lastStop(f.s))))
   },
-  lap: (f, id) => setStage(f, f.modal.stage + circuit * Number(id)),
+  lap: (f, id) => setStage(f, Math.min(Number.MAX_SAFE_INTEGER, f.modal.stage + circuit * Number(id))),
   pickStop: (f, id) => setStage(f, Number(id)),
   less: (f) => setStage(f, f.modal.stage - 1),
   more: (f) => setStage(f, f.modal.stage + 1),

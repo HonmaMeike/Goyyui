@@ -1,0 +1,170 @@
+/* The stage ticket shares the atlas palette, with the input outside the
+   refreshed forecast to keep the mobile numeric keyboard open. */
+#fModal[data-kind='route'] .vMap {
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr);
+  gap: 10px clamp(14px, 2vw, 28px);
+  align-items: stretch;
+}
+.vForecast {
+  display: contents;
+}
+.vForecast .vEast {
+  grid-area: 1 / 2 / 3;
+  gap: 9px;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.vStageEntry {
+  align-self: end;
+  min-width: 0;
+}
+.vStageMarks {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr 1fr;
+  gap: 5px;
+}
+#fModal .vStageMarks .fBtn {
+  min-width: 0;
+  padding: 6px 2px;
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--ivory);
+  color: var(--paint-ink);
+  border: 1px solid #bd7629;
+  border-radius: 6px;
+}
+.vStageEntry .vJump {
+  padding: 7px 0 4px;
+  font-weight: bold;
+  gap: 6px;
+}
+#fModal .vStageEntry #fRoute {
+  background: var(--ivory);
+  color: var(--paint-ink);
+  min-height: 39px;
+  margin: 0;
+  padding: 5px;
+  font-weight: bold;
+  font-size: 16px;
+  text-align: center;
+  border: 1px solid #995223;
+  box-shadow: inset 0 2px 3px #65290024;
+  border-radius: 6px;
+  cursor: text;
+}
+#fModal .vStageEntry #fRoute:focus {
+  outline: 2px solid #ca6e1c;
+}
+#vStageHelp {
+  display: block;
+  line-height: 1.4;
+  color: var(--dim);
+}
+.vStageEntry:has([aria-invalid='true']) #vStageHelp {
+  color: #a12612;
+}
+.vForecast .vLineNav {
+  margin: 0;
+}
+.vForecast .vLineNav div strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.vForecast .vStop b {
+  overflow-wrap: anywhere;
+}
+.vForecast .vStop span {
+  flex-shrink: 0;
+}
+.vForecast .vRisk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #d7ebce;
+  color: #20523a;
+  border-radius: 5px;
+  padding: 7px 4px;
+  font-weight: bold;
+  font-size: 0.94em;
+}
+.vForecast .vRisk.warn {
+  background: #ffdeb3;
+  color: #902411;
+}
+.vForecast .vBigStage {
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+}
+.vForecast .vBigStage button {
+  font-size: 13px;
+}
+.vForecast .vBigStage svg {
+  display: none;
+}
+.vForecast .vPrizes {
+  flex-wrap: wrap;
+}
+.vForecast .vPrizes .fRewards {
+  flex-wrap: wrap;
+}
+#fModal[data-kind='route'] .vForecast [data-f='pioneer'] {
+  background: linear-gradient(var(--paint-glow), #ffc443);
+}
+#fModal[data-kind='route'] .vForecast .vPack > span {
+  padding: 3px 6px;
+}
+#fModal[data-kind='route'] .vForecast .vPaper {
+  padding: 9px;
+  gap: 5px;
+}
+#fModal[data-kind='route'] .vDifficulty {
+  padding: 3px 6px;
+}
+@media (max-width: 860px) {
+  #fModal[data-kind='route'] .vMap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vForecast .vEast {
+    grid-area: 2 / 1;
+  }
+  .vForecast .vPaper {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .vForecast .vWideRows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vForecast .vLongRows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vForecast .vStop {
+    justify-content: center;
+    padding: 4px 0;
+  }
+  .vForecast .vStop b {
+    min-width: 0;
+    text-align: center;
+  }
+  .vForecast .vDifficulty {
+    grid-column: 1 / -1;
+  }
+  .vForecast .vStop :is(svg, i, span),
+  .vStageMarks svg {
+    display: none;
+  }
+  .vForecast .vDifficulty,
+  .vStageEntry .vJump,
+  #fModal .vStageMarks .fBtn {
+    font-size: 12px;
+  }
+}
+@media (max-width: 440px) {
+  .vStageEntry .vJump b {
+    font-size: 11px;
+  }
+}
+.nwChecks [data-f='netAdvance'],
+.nwRisk > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

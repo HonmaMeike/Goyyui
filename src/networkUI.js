@@ -178,7 +178,7 @@ function timetable(f, m) {
        'netCrew',
        m.crew,
      )}
-     <div class="nwChecks"><button data-f="netAdvance" aria-pressed="${m.advance}">${icon(m.advance ? 'check' : 'reset', 15)}${m.advance ? '逐步增难' : '难度 ' + (m.difficulty ?? s.stage)}</button>
+     <div class="nwChecks"><button data-f="netAdvance" aria-pressed="${m.advance}">${icon(m.advance ? 'check' : 'reset', 15)}${m.advance ? '逐步增难' : '固定'} ${m.difficulty ?? s.stage}</button>
      ${m.crew ? `<button data-f="netLoop" aria-pressed="${m.loop}">${icon(m.loop ? 'check' : 'switch', 15)}往返运行</button>` : `<span>来电时暂停</span>`}</div>
      </div>`
    }
@@ -269,7 +269,7 @@ function manual() {
     [
       'train',
       '难度跟随你的列车',
-      '「逐步增难」每胜一场提升挑战等级。也能固定难度收集资源。战败会退一档，从上一站重新出发。',
+      '在「调整难度」输入关卡，选固定难度或逐步增难。逐步增难从该关起每胜升一关。跳关只领本关首通奖励，推关失利回到已通过的难度整备，未通关则从第 1 关整备。固定难度胜败不变。',
     ],
     [
       'radio',
@@ -353,7 +353,7 @@ export function networkDialog(f, m) {
     case 'netCancel':
       return [
         m.stage ? '调整行驶难度？' : '结束本次行程？',
-        `<p class="fNote">${m.stage ? '以难度 ' + m.stage + ' 重新开始本段。保留已选路线和电台答复。' : '回到' + stations[f.s.network.at].name + '重新选路。'}本段暂不结算，已获得的奖励和已完成的交易保留。</p><div class="nwFooter">${button('back', '再想想') + button('netStop', m.stage ? '确认调整' : '回站改线', m.stage ? 'check' : 'back', 'primary')}</div>`,
+        `<p class="fNote">${m.stage ? '从第 ' + m.stage + ' 关重新开始本段，' + (m.advance ? '每胜升一关。' : '胜后难度不变。') + '保留已选路线和电台答复。' : '回到' + stations[f.s.network.at].name + '重新选路。'}本段暂不结算，已获得的奖励和已完成的交易保留。</p><div class="nwFooter">${button('back', '再想想') + button('netStop', m.stage ? '确认调整' : '回站改线', m.stage ? 'check' : 'back', 'primary')}</div>`,
       ]
   }
 }

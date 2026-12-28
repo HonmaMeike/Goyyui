@@ -22,7 +22,7 @@ export const scopes = [
   'member',
 ]
 export function quickReserve(s) {
-  return s.pilot.on || s.pilot.priority !== 'off' ? s.pilot.reserve : 0
+  return s.pilot.on || !['off', 'recovery'].includes(s.pilot.priority) ? s.pilot.reserve : 0
 }
 // Percentages protect a share of the initial balance for the whole order.
 // Dividing before multiplying also keeps the calculation safe for old saves.

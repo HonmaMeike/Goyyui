@@ -81,10 +81,8 @@ export const tideDefaults = () => ({
   parts: 0,
   last: null,
 })
-export const legGates = [0, 5, 15, 30, 60]
-export const unlocked = (s, level) =>
-  !!threats[level - 1] &&
-  (level === 1 || s.tide.clears[level - 2] > 0 || s.network.legs >= legGates[level - 1])
+// A saved order or first clear may start at any rank, including on the first leg.
+export const unlocked = (_s, level) => Number.isInteger(level) && level >= 1 && level <= threats.length
 const recordFields = ['level', 'horns', 'kills', 'best', 'elite', 'parts', 'coins', 'stars', 'alloy']
 export function validTide(s, exact, whole) {
   const t = s.tide
@@ -92,8 +90,7 @@ export function validTide(s, exact, whole) {
     !exact(t, Object.keys(tideDefaults())) ||
     !whole(t.limit) ||
     t.limit > 3 ||
-    !whole(t.level) ||
-    t.level > threats.length ||
+    (t.level !== 0 && !unlocked(s, t.level)) ||
     typeof t.repeat !== 'boolean' ||
     !whole(t.parts) ||
     t.parts > 31 ||
@@ -103,9 +100,7 @@ export function validTide(s, exact, whole) {
     t.clears.length !== threats.length ||
     !t.clears.every((n) => whole(n)) ||
     t.clears.reduce((a, n) => a + n, 0) > s.wins ||
-    t.clears.some((n, i) => n && !unlocked(s, i + 1)) ||
-    (t.level && s.tempest?.quarry >= 0) ||
-    (t.level && !unlocked(s, t.level))
+    (t.level && s.tempest?.quarry >= 0)
   )
     return false
   const r = t.last
@@ -114,8 +109,6 @@ export function validTide(s, exact, whole) {
     exact(r, ['win', ...recordFields]) &&
     typeof r.win === 'boolean' &&
     recordFields.every((k) => whole(r[k])) &&
-    r.level >= 1 &&
-    r.level <= 5 &&
     unlocked(s, r.level) &&
     r.horns <= 3 &&
     r.kills <= 8192 &&

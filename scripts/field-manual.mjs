@@ -9,7 +9,8 @@ const asset = (key) =>
   'data:image/webp;base64,' + readFileSync(file('../assets/' + key + '.webp')).toString('base64')
 const fragment = (id) => 'href="#' + id + '"'
 const shortcuts = [
-  ['第一趟车怎么开', '车站出发'],
+  ['跟汐月开第一趟车', '汐月的七节课'],
+  ['自由选关和战败再战', '选关与再战'],
   ['怎么迎战断轨巨神', '迎战巨神'],
   ['怎么修好第一座桥', '修第一座桥'],
   ['想从中央车站重新开始', '备份与重置'],
@@ -52,7 +53,7 @@ ${readFileSync(file('field-manual.css'), 'utf8')}
 <section class="cover" aria-labelledby="edition">
   <b>列车长手册　·　${version}</b>
   <h1 id="edition">末日列车 <span>末日狂潮</span></h1>
-  <p>鸣笛引怪，击穿巨神核心。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
+  <p>跟汐月发车，选一关试试火力。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
 </section>
 <nav class="first" aria-label="第一趟车">${steps}</nav>
 <section id="lookup" hidden role="search" aria-label="查阅手册">

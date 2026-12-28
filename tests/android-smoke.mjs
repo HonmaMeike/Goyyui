@@ -128,9 +128,18 @@ async function find(label, options = {}) {
         )
       )
         continue
-      const choices = controls.filter((e) =>
-        [e.text, e['content-desc']].some((s) => s?.toLowerCase().includes(label.toLowerCase())),
-      )
+      // Android WebView can expose only the numeric value of an EditText,
+      // with its accessible name in a separate node. The route has one field.
+      if (options.absent && controls.some((e) => [e.text, e['content-desc']].includes(options.absent)))
+        continue
+      const choices = options.routeField
+        ? controls.filter((e) => e.class === 'android.widget.EditText')
+        : controls.filter((e) =>
+            [e.text, e['content-desc']].some((s) =>
+              options.exact ? s === label : s?.toLowerCase().includes(label.toLowerCase()),
+            ),
+          )
+      if (options.routeField && choices.length !== 1) continue
       const el =
         (options.file && choices.find((e) => e.text?.startsWith(label))) ||
         choices.find((e) => e.clickable === 'true') ||
@@ -258,6 +267,8 @@ try {
   const atlasTrial = process.env.RAIL_ATLAS_TRIAL === '1'
   // A reset trial must not seed, open, force-stop or clear the production package.
   const revivalTrial = process.env.RAIL_REVIVAL_TRIAL === '1'
+  const coachTrial = process.env.RAIL_COACH_TRIAL === '1'
+  if (coachTrial) assert(revivalTrial && process.env.RAIL_TIDE_TRIAL === '1')
   if (revivalTrial) assert(atlasTrial && parallel)
   if (atlasTrial)
     assert(preview && !previous && pkg === (parallel ? isolated : base + '.preview') && pkg !== base)
@@ -301,13 +312,18 @@ try {
     await delay(1800)
   }
   const sibling = process.env.RAIL_SIBLING_APK
-  const siblingPackage = base + '.v10500.preview'
+  const siblingVersion = sibling && /Last-Train-(1\.[56]\.0)-preview\.apk$/.exec(sibling)?.[1]
+  const siblingHash = {
+    '1.5.0': '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
+    '1.6.0': '13a6d99026562ac4f5f6084ddd2440b3a09e5101b3a76d6597438ce119452af9',
+  }
+  const siblingPackage = base + (siblingVersion === '1.6.0' ? '.v10600.preview' : '.v10500.preview')
   if (sibling) {
-    assert(revivalTrial && pkg !== siblingPackage)
+    assert(siblingVersion && revivalTrial && pkg !== siblingPackage)
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
     assert.equal(
       createHash('sha256').update(readFileSync(sibling)).digest('hex'),
-      '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
+      siblingHash[siblingVersion],
     )
     assert.match(run('install', '--no-streaming', sibling).toString(), /Success/)
   }
@@ -316,7 +332,7 @@ try {
     const installed = sh('pm', 'list', 'packages', base).split(/\s+/)
     for (const id of [siblingPackage, pkg]) assert(installed.includes('package:' + id))
     assert(!installed.includes('package:' + base))
-    notify('PASS installed 1.5.0 plus ' + pkg + ' at the same time without removing either sandbox')
+    notify('PASS installed ' + siblingVersion + ' plus ' + pkg + ' at the same time without removing either sandbox')
   }
   if (process.env.RAIL_LAUNCHER_ONLY === '1') {
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -392,6 +408,66 @@ try {
       if (capture) shot('122-locked')
     }
 
+    const skipCoach = async () => {
+      await press('跳过引导', ['出发 · '])
+      await find('出发 · ', { absent: '跳过引导', together: ['世界地图'] })
+    }
+    if (coachTrial) {
+      // Use the untouched profile before the existing reset test. That reset
+      // restores the starter stage and budget for the 1.5 and 1.6 scenarios.
+      const first = '自由选关 · 第 1 关 · 最高通关 0 · 自动推关'
+      const second = '自由选关 · 第 2 关 · 最高通关 0 · 自动推关'
+      await see('跳过引导', [first, '出发 · '])
+      shot('170-first-guide')
+      await skipCoach()
+      await press('末日列车操作指南', [first])
+      await press('车站实操引导')
+      await see('跳过引导', [first])
+      shot('171-guide-reopened')
+      await skipCoach()
+      notify('PASS new player guide, skip and manual replay from station help')
+
+      await press('末日狂潮', [first])
+      for (const [rank, percent] of [['I', 32], ['II', 48], ['III', 72], ['IV', 110], ['V', 160]]) {
+        // Match the separator as well so that I cannot accidentally select IV.
+        await press('威胁 ' + rank + ' ·', ['自动鸣笛'])
+        const go = await see('迎战巨神', ['胜利铆币 +' + percent + '%', '本车秒伤', '建议'])
+        assert.equal(go.enabled, 'true', 'Starter crew cannot dispatch rank ' + rank)
+        assert.equal(go.clickable, 'true')
+      }
+      await see('高危', ['天灾降临', '迎战巨神'])
+      shot('172-threat-v')
+      back()
+      await station(false)
+      notify('PASS I through V selectable before first clear, with enabled dispatch and V risk warning')
+
+      await press(first, ['世界地图'])
+      await find('输入挑战关卡', {
+        together: ['当前 1', '最高通关 0', '前线 1'],
+        routeField: true,
+        tap: true,
+      })
+      await delay(650)
+      // End + delete removes the initial 1 regardless of the tap position.
+      sh('input', 'keyevent', 'KEYCODE_MOVE_END', 'KEYCODE_DEL', 'KEYCODE_2', 'KEYCODE_ENTER')
+      await see('挑战第 2 关', ['满血试算'])
+      sh('input', 'swipe', '330', '1100', '330', '420', '450')
+      await find('逐步增难', { exact: true, together: ['固定难度'] })
+      shot('173-stage-preview')
+      await find('逐步增难', { exact: true, tap: true, together: ['固定难度'] })
+      await see(second, ['出发 · '])
+      shot('174-stage-selected')
+      await press('出发 · ', [second])
+      // Open the route directly from the HUD. This pauses the simulation,
+      // avoiding any dependence on when a particular enemy appears.
+      await find(second, { tap: true, together: ['暂停战斗'], cockpit: true, attempts: 16 })
+      await see('当前 2', ['前线 1', '最高通关 0', '自由选关'])
+      shot('175-stage-in-battle')
+      await restart(false)
+      await see(second, ['出发 · '])
+      notify('PASS stage entry, saved selection, battle HUD route picker and cold restart at stage 2')
+    }
+
     // A real non-default setting makes cancellation and cold launches
     // observable without importing a fixture or inspecting WebView storage.
     await station(false)
@@ -432,6 +508,7 @@ try {
     await press('确认重置', ['保留存档'])
     await station(false)
     shot('125-cleared')
+    if (coachTrial) await skipCoach()
     await restart(false)
     await settings()
     await enableWatch()

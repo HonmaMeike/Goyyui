@@ -276,7 +276,7 @@ test('shop, daily gifts, tasks, simulated receipts and first clears never charge
   assert(!takeGoal(s, 'story', { wins: 2 }))
   assert(takeGoal(s, 'saved', { reunion: true }))
   assert(takeGoal(s, 'rush', { rush: 1200 }))
-  assert(!travel(s, 3))
+  assert(!travel(s, 0))
   const expected = stagePrize(s, 1)
   assert.deepEqual(clearStage(s), expected)
   assert(travel(s, 1, false))
@@ -317,7 +317,7 @@ test('separate save keys, conflict recovery, local-only export, damaged data and
   assert.equal(recovered.status, 'recovered')
   assert.deepEqual(recovered.snapshot(), s)
   const future = JSON.parse(other.serialize())
-  future.run.data.format = 16
+  future.run.data.format = 17
   mem.setItem(key, JSON.stringify(future))
   const newOnly = new FleetSlot(mem)
   assert.equal(newOnly.status, 'newer')
@@ -374,7 +374,7 @@ test('untrusted profile data, impossible sockets, duplicate placements and negat
     (a) => (a.sinceSSR = 40),
     (a) => (a.medals = 1.5),
     (a) => a.log.push({ id: 93 }),
-    (a) => (a.stage = 4),
+    (a) => (a.stage = 0),
     (a) => (a.idleMs = capacity + 1),
     (a) => (a.ticketMs = hour),
     (a) => a.claimed.push('welcome', 'welcome'),

@@ -1,3 +1,4 @@
+import { shortLevel, stageLabel, march } from './stageStatus.js'
 import { toggleTideHud, toggleTideMenu, updateTideHud } from './tide/hud.js'
 import { aimPart } from './tide/breakerBattle.js'
 import { tideInfo } from './tide/raid.js'
@@ -43,6 +44,7 @@ import { lines, chassis, weapons, compact, bodyForm, exchangeCost } from './flee
 import { exportPrint, stepPerson, enlarge } from './fleetCards.js'
 import {
   accrue,
+  travel,
   pending,
   capacity,
   hour,
@@ -100,8 +102,8 @@ import {
   rewardText,
   navItems,
 } from './fleetPanels.js'
-import { journeyCommands, storyKeys, activityTick, filterGuests } from './fleetJourney.js'
-import { regionAt, weatherHigh } from './fleetRoutes.js'
+import { journeyCommands, storyKeys, activityTick, filterGuests, updateStageInput } from './fleetJourney.js'
+import { regionAt, weatherHigh, lastStop, validStage } from './fleetRoutes.js'
 import { unread, company } from './fleetActivities.js'
 import { cabinPage, guestDetails } from './fleetCabinUI.js'
 import { content } from './fleetDialogs.js'
@@ -298,6 +300,7 @@ export class Fleet {
   }
   input(e) {
     const n = e.target
+    if (n.id === 'fRoute') return updateStageInput(this, n)
     if (n.id === 'vFindGuest') return filterGuests(this)
     if (n.closest('.fFilters')) {
       this.filters[n.dataset.by || 'q'] = n.value
@@ -319,10 +322,6 @@ export class Fleet {
         this.box.querySelector('#htThreatPick')?.focus({ preventScroll: true })
       }
       return
-    }
-    if (n.id === 'fRoute' && m?.kind === 'route') {
-      m.stage = Number(n.value)
-      this.drawModal(true)
     }
     if (n.id === 'fImport' && m?.kind === 'settings') this.readFile(n)
   }
@@ -814,9 +813,11 @@ export class Fleet {
         this.savePoint()
         return this.toast('已导入远征存档')
       }
+      case 'chooseStage':
+        return this.open('route', { stage: s.stage })
       case 'routes':
         if (id === undefined) return railMap(this)
-        return this.open('route', { stage: b.stage })
+        return this.open('route', { stage: id === 'frontier' ? lastStop(s) : s.stage })
       case 'fitNext':
         this.car =
           id === 'second' ? s.cars.find((c) => c.mounts.some((o) => !o.gun))?.id || 'engine' : 'engine'
@@ -827,14 +828,21 @@ export class Fleet {
       case 'pioneer':
       case 'travel': {
         const push = f === 'pioneer'
-        if (s.network.plan) return this.open('netCancel', { stage: push ? s.best + 1 : n, advance: push })
+        const target = push && id === undefined ? lastStop(s) : n
+        if (!validStage(target)) return
+        if (m?.fromDepot && this.stationDoor === 'network') {
+          if (!travel(s, target, push)) return
+          this.savePoint()
+          return host.menu()
+        }
+        if (s.network.plan) return this.open('netCancel', { stage: target, advance: push })
         const plan = this.stack.at(-2)
         if (plan?.kind === 'netMap') {
-          plan.difficulty = push ? s.best + 1 : n
+          plan.difficulty = target
           plan.advance = push
           return this.back()
         }
-        if (b.jump(push ? s.best + 1 : n, push)) {
+        if (b.jump(target, push)) {
           beginLine(s)
           b.start()
           this.stopped = false
@@ -1360,7 +1368,7 @@ export class Fleet {
         this.render(true, true)
         const title = purchaseTitle(purchase)
         this.toast(
-          `值守升级 · ${title} −${purchase.parts ? purchase.parts + ' 同名卡' : compact(purchase.price) + ' 铆币'}`,
+          `${this.s.pilot.priority === 'recovery' ? '战败整备' : '值守升级'} · ${title} −${purchase.parts ? purchase.parts + ' 同名卡' : compact(purchase.price) + ' 铆币'}`,
         )
       }
       this.poll = 0
@@ -1493,7 +1501,15 @@ export class Fleet {
       'active',
       leg ? weatherAt(leg, b.time) !== 'clear' : b.region !== 'rust' && weatherHigh(b.time),
     )
-    text('#fLv', '机车 Lv.' + s.cars[0].lv)
+    const health = $('.fBattleTop .fHealth')
+    const level = b.result ? s.stage : b.stage
+    const state = s.pilot.retryIn ? '整备' + (3 - s.pilot.retryIn) + '/3' : s.auto ? '推关' : '固定'
+    text('#fLv', shortLevel(level) + '关 · ' + state + ' ›')
+    text('#fBest', '最高 ' + shortLevel(s.best))
+    const hint = stageLabel(s) + ' · 机车 Lv.' + s.cars[0].lv + ' · 耐久 ' + Math.ceil(b.hp) + '/' + b.kit.hp
+    setAttr(health, 'aria-label', hint)
+    setField(health, 'title', hint)
+    setAttr(health, 'data-march', s.pilot.retryIn ? 'retry' : s.auto ? 'on' : 'hold')
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
     text('#fCount', b.defeated + (b.tide?.detonated || 0) + '/' + (b.wave.length + (b.tide?.total || 0)))
     const location = leg
@@ -1523,7 +1539,9 @@ export class Fleet {
               ? Math.floor(b.voyage.distance * b.voyage.progress) + '/' + b.voyage.distance + ' km'
               : '剩余 ' + Math.max(0, Math.ceil(b.limit - b.time)) + ' 秒',
     )
-    text('#fTip', currentTip(s, b))
+    text('#fTip', s.pilot.retryIn && !b.tide && !b.waiting && !b.result
+      ? march(s) + '再战第 ' + lastStop(s) + ' 关'
+      : currentTip(s, b))
     text('#fBank', activeHint(s))
     setHTML($('.fLive'), liveRow(b.lastShot || b.kit.turrets[0], this.recentTalent()))
     const pilot = s.pilot
@@ -1546,7 +1564,7 @@ export class Fleet {
     }
     const next = $('#fChallenge')
     setField(next, 'hidden', !!leg || s.auto || !!b.result)
-    if (!next.hidden) text('#fChallenge', '挑战第 ' + (s.best + 1) + ' 关 ›')
+    if (!next.hidden) text('#fChallenge', '挑战第 ' + lastStop(s) + ' 关 ›')
     for (const el of this.main.querySelectorAll('.fSkill')) {
       const skill = el.dataset.id,
         t = b.cool[skill]

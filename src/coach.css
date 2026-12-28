@@ -1,0 +1,424 @@
+:root {
+  --coach-picture: url(asset:rail-coach.webp);
+}
+/* A cut-out over the actual control. Only the three soft actions catch
+   touches. The player can still steer, change pages or open settings. */
+.coachLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  pointer-events: none;
+  text-shadow: none;
+  font-style: normal;
+  text-align: left;
+  --coach-shadow: rgba(48, 19, 7, 0.28);
+  --coach-edge: #ffb439;
+}
+.coachLayer .coachRing {
+  position: absolute;
+  border: 3px solid #fff8b3;
+  border-radius: 13px;
+  box-shadow:
+    0 0 0 2px #f38d1d,
+    0 0 19px 4px #ffbb3bde,
+    0 0 0 150vmax rgb(50 16 9 / 0.22);
+}
+.coachLayer[data-step='train'] .coachRing,
+.coachLayer[data-step='leave'] .coachRing {
+  box-shadow:
+    0 0 0 2px #e8720c,
+    0 0 15px 3px #ffbb3bdd,
+    0 0 0 150vmax rgb(55 17 8 / 0.11);
+}
+.coachLayer .coachHand {
+  width: 37px;
+  height: 43px;
+  position: absolute;
+  right: -12px;
+  bottom: -29px;
+  filter: drop-shadow(0 2px 3px #963d12a6);
+  rotate: -20deg;
+  animation: coachPoint 0.87s infinite ease-in-out alternate;
+}
+.coachRing.pointDown .coachHand {
+  bottom: auto;
+  top: -31px;
+  rotate: 204deg;
+}
+.coachRing.pointLeft .coachHand {
+  right: auto;
+  left: -8px;
+}
+@keyframes coachPoint {
+  to {
+    transform: translateY(6px);
+  }
+}
+@keyframes coachIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.coachLayer .coachCard {
+  position: absolute;
+  width: min(420px, calc(100vw - 20px));
+  padding: 6px 10px 6px 99px;
+  background:
+    repeating-linear-gradient(120deg, var(--paint-action) 0 9px, transparent 9px 16px) 0 0/100% 4px no-repeat,
+    linear-gradient(
+      102deg,
+      var(--paint-stripe),
+      var(--paint-milk) 19%,
+      var(--paint-paper) 68%,
+      var(--paint-glow)
+    );
+  border-radius: 19px 9px 15px 8px;
+  box-shadow:
+    inset 0 -2px var(--paint-edge),
+    0 4px 0 var(--paint-base),
+    0 6px 16px var(--coach-shadow);
+  border: 2px solid #fff4d1;
+  color: var(--paint-ink);
+  font-size: 15px;
+  line-height: 1.45;
+  animation: coachIn 0.18s ease-out;
+}
+.coachLayer .coachFace {
+  position: absolute;
+  width: 116px;
+  aspect-ratio: 1 / 1.01;
+  left: -14px;
+  bottom: 1px;
+  background: var(--coach-picture) 0% center/300% 100% no-repeat;
+  filter: drop-shadow(0 2px 1px #fff) drop-shadow(0 2px 3px var(--coach-shadow));
+}
+.coachCard[data-pose='1'] .coachFace {
+  background-position: 50% center;
+}
+.coachCard[data-pose='2'] .coachFace {
+  background-position: 100% center;
+}
+.coachLayer .coachSay header {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 3px;
+  background: none;
+  white-space: nowrap;
+}
+.coachLayer .coachSay header b {
+  background: var(--paint-button);
+  color: white;
+  padding: 2px 12px;
+  border-radius: 3px 9px;
+  font-size: 14px;
+}
+.coachLayer .coachSay header em {
+  margin-left: auto;
+  color: var(--paint-soft);
+  font-weight: 800;
+  font-style: normal;
+  font-size: 12px;
+}
+.coachLayer .coachSay p {
+  margin: 0;
+  font-size: inherit;
+  color: var(--paint-ink);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.coachLayer .coachBtns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-end;
+  margin: 3px -4px -2px -8px;
+}
+:is(body, #library, #game #fModal) .coachLayer .coachBtns button {
+  pointer-events: auto;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--paint-soft);
+  text-shadow: none;
+  font-weight: 700;
+  font-size: 13px;
+  min-height: 35px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  line-height: 1.25;
+}
+.coachBtns button:first-child {
+  margin-right: auto;
+}
+:is(body, #library, #game #fModal) .coachLayer .coachBtns button[data-guide-act='menu'] {
+  color: var(--paint-action);
+  border-color: var(--paint-edge);
+  background: var(--paint-paper);
+}
+:is(body, #library, #game #fModal) .coachLayer .coachBtns button[data-guide-act='next'] {
+  color: var(--paint-paper);
+  background: var(--paint-button);
+  box-shadow:
+    inset 0 1px var(--paint-hot),
+    0 2px var(--paint-base);
+  padding-inline: 13px;
+}
+.coachLayer .coachBtns button:is(:hover, :focus-visible),
+#veil .coachList button:is(:hover, :focus-visible) {
+  outline: 3px solid var(--paint-hot);
+  outline-offset: 1px;
+}
+#library .st-readout [data-ui='st-work'] b i {
+  display: none;
+}
+#veil[data-panel='lessons'] #sheet {
+  width: min(650px, calc(100vw - 24px));
+  color: var(--paint-ink);
+  border-color: var(--paint-stripe);
+  background: var(--lt-paper);
+  padding: clamp(15px, 3.2vw, 30px);
+}
+#veil[data-panel='lessons'] #sheet :is(h2, .eyebrow) {
+  color: var(--paint-action);
+  text-shadow: none;
+}
+.coachList {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(236px, 100%), 1fr));
+}
+#veil .coachList button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--paint-card);
+  border: 1px solid var(--paint-edge);
+  border-radius: 11px;
+  color: var(--paint-ink);
+  padding: 8px;
+  text-align: left;
+  box-shadow: 0 2px #b9723436;
+  font-size: 16px;
+  line-height: 1.35;
+  text-shadow: none;
+}
+.coachList em {
+  margin-left: auto;
+  color: var(--paint-action);
+  font-weight: 900;
+}
+.coachList small {
+  display: block;
+  color: var(--paint-soft);
+  font-size: 12px;
+}
+@media (max-width: 415px), (max-height: 570px) {
+  .coachLayer .coachCard {
+    font-size: 14px;
+    padding: 6px 9px 5px 86px;
+  }
+  .coachLayer .coachFace {
+    left: -8px;
+    width: 93px;
+  }
+  .coachLayer .coachBtns {
+    gap: 4px;
+  }
+  .coachLayer .coachHand {
+    width: 32px;
+    height: 39px;
+  }
+}
+@media (max-width: 350px), (max-height: 440px) {
+  .coachLayer .coachCard {
+    font-size: 13px;
+    padding-left: 71px;
+  }
+  .coachLayer .coachFace {
+    left: -6px;
+    width: 78px;
+  }
+  .coachLayer .coachSay header {
+    margin-bottom: 1px;
+    font-size: 12px;
+  }
+  .coachLayer .coachSay header b {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  :is(body, #library, #game #fModal) .coachLayer .coachBtns button {
+    font-size: 12px;
+    padding-inline: 5px;
+    min-height: 32px;
+  }
+  .coachLayer .coachBtns {
+    gap: 3px;
+  }
+}
+@media (max-height: 495px) and (min-width: 500px) {
+  .coachLayer .coachCard {
+    width: 337px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coachLayer .coachHand,
+  .coachLayer .coachCard {
+    animation: none;
+  }
+}
+:is(body, #library, #game #fModal) .coachLayer .coachResume {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 10px 7px 38px;
+  color: var(--paint-ink);
+  background: var(--paint-paper);
+  background-clip: padding-box;
+  border: 2px solid var(--paint-stripe);
+  border-radius: 22px;
+  box-shadow: 0 2px 6px #71391560;
+  pointer-events: auto;
+  text-shadow: none;
+}
+:is(body, #library, #game #fModal) .coachLayer .coachSay header button {
+  pointer-events: auto;
+  color: var(--paint-action);
+  font-size: 13px;
+  font-weight: bold;
+  text-shadow: none;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px;
+  min-height: 29px;
+  line-height: 1;
+  box-shadow: none;
+}
+#veil[data-panel='lessons'] #sheet {
+  background:
+    linear-gradient(100deg, var(--paint-paper) 50%, var(--paint-stripe) 98%) top / 100% 88px no-repeat,
+    var(--lt-paper);
+}
+#veil[data-panel='lessons'] #sheet h2 {
+  margin-bottom: 18px;
+}
+#veil .coachList button:hover {
+  border-color: var(--paint-hot);
+}
+#veil .coachList button svg {
+  flex-shrink: 0;
+}
+#veil .coachList em {
+  font-size: 20px;
+  opacity: 0.8;
+}
+@media (max-width: 370px) {
+  .coachLayer .coachSay header {
+    gap: 5px;
+  }
+  .coachLayer .coachSay header b {
+    padding-inline: 4px;
+  }
+  .coachLayer .coachBtns {
+    margin-left: -15px;
+  }
+  :is(body, #library, #game #fModal) .coachLayer .coachBtns button {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  :is(body, #library, #game #fModal) .coachLayer .coachBtns button[data-guide-act='next'] {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 600px) and (min-width: 350px) {
+  #library .coachLayer .coachCard {
+    width: min(365px, calc(100vw - 104px));
+    font-size: 13px;
+    padding-left: 66px;
+  }
+  #library .coachLayer .coachSay header {
+    gap: 5px;
+  }
+  #library .coachLayer .coachSay header b {
+    padding-inline: 6px;
+  }
+  #library .coachLayer .coachFace {
+    width: 72px;
+  }
+  #library .coachLayer .coachBtns {
+    margin-left: -50px;
+  }
+  #library .coachLayer .coachBtns button {
+    padding-inline: 4px;
+    white-space: nowrap;
+    background: var(--paint-paper);
+  }
+  #library .coachLayer .coachBtns button[data-guide-act='next'] {
+    padding-inline: 7px;
+  }
+}
+
+.coachLayer .coachResume::before,
+#veil[data-panel='lessons'] #sheet .eyebrow::after {
+  content: '';
+  position: absolute;
+  background: var(--coach-picture) right center/300% 100% no-repeat;
+  width: 37px;
+  height: 37px;
+  left: -1px;
+  top: -2px;
+  pointer-events: none;
+}
+#veil[data-panel='lessons'] .eyebrow {
+  position: relative;
+}
+#veil[data-panel='lessons'] #sheet .eyebrow::after {
+  left: auto;
+  right: -6px;
+  top: -11px;
+  width: 84px;
+  height: 84px;
+}
+.coachLayer [hidden] {
+  display: none !important;
+}
+@media (max-height: 610px) and (max-width: 349px) {
+  #library .coachLayer .coachCard {
+    width: calc(100vw - 101px);
+    padding: 6px;
+  }
+  #library .coachLayer .coachFace {
+    display: none;
+  }
+  #library .coachLayer .coachBtns {
+    margin-inline: 0;
+  }
+  #library .coachLayer .coachSay header {
+    gap: 3px;
+    font-size: 11px;
+  }
+  #library .coachLayer .coachSay header b,
+  #library .coachLayer .coachSay header button {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+}
+@media (max-height: 510px), (max-width: 320px) {
+  :is(body, #library, #game #fModal) .coachLayer .coachResume {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    font-size: 0;
+    color: transparent;
+  }
+}
+/* A tap on a sentence in the shop or on a ticket must never reach a hidden
+   purchase action. Uncovered areas and the entire 3D scene stay interactive. */
+.coachOverMenu .coachCard {
+  pointer-events: auto;
+}

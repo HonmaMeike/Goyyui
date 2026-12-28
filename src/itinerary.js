@@ -60,11 +60,12 @@ export function estimate(s, m) {
     p?.pick,
   ].join(',')
   if (m.check?.key === key) return m.check
-  const stage =
-    advance && offset
-      ? Math.min(Number.MAX_SAFE_INTEGER, s.best + offset + Number(difficulty > s.best))
-      : difficulty
+  const stage = advance ? Math.min(Number.MAX_SAFE_INTEGER, difficulty + offset) : difficulty
   const leg = p && step === 1 ? nextLeg(s) : forecastLeg(s.network, from, to, risk, offset)
+  m.check = { key, ...forecastBattle(s, leg, stage) }
+  return m.check
+}
+export function forecastBattle(s, leg, stage) {
   const sample = previewLeg(s, leg, stage)
   const b = new Expedition(sample)
   b.preview = true
@@ -74,8 +75,8 @@ export function estimate(s, m) {
     b.tick(1 / 60)
   }
   const readout = b.result?.win ? Math.ceil((100 * b.hp) / b.kit.hp) : 0
-  m.check = {
-    key,
+  return {
+    wave: b.wave,
     leg,
     stage,
     readout,
@@ -87,5 +88,4 @@ export function estimate(s, m) {
     dps: Math.round(b.kit.dps),
     radar: b.kit.values.radar > 0,
   }
-  return m.check
 }

@@ -16,12 +16,17 @@ const tabs = [
   ['report', '战报', 'journal'],
 ]
 const reserveTitle = (v) => (typeof v === 'number' ? compact(v) : v)
-const labels = ['关闭', '均衡', '车头', '铁壁', '炮位']
+const labels = ['关闭', '均衡', '车头', '铁壁', '炮位', '战败']
 const choices = { repair: repairLevels, priority: priorities, reserve: reserves, jobs: [0, 1, 2, 3] }
 
 export function pilotSummary(o, order = []) {
-  if (!o.on) return '智能值守已关闭'
-  return `值守已开 · 离线作战${o.offline ? '开' : '关'} · 升级${order.length ? '自定义' : labels[priorities.indexOf(o.priority)]}${!order.length && o.priority === 'off' ? '' : '（留 ' + reserveTitle(o.reserve) + ' 铆币）'} · 自动外勤${o.jobs ? o.jobs + '人' : '关闭'}`
+  const recovery = !order.length && o.priority === 'recovery'
+  const reserve = '留 ' + reserveTitle(o.reserve) + ' 铆币'
+  const retry = !o.retry ? '不自动再战' : recovery ? '战败整备再战 · ' + reserve : '战败后再战'
+  if (!o.on) return '未开启值守 · ' + retry
+  const upgrade = order.length ? '自定义' : labels[priorities.indexOf(o.priority)]
+  const policy = recovery ? retry : '升级' + upgrade + (upgrade === '关闭' ? '' : '（' + reserve + '）')
+  return `值守已开 · 离线作战${o.offline ? '开' : '关'} · ${policy} · 自动外勤${o.jobs ? o.jobs + '人' : '关闭'}`
 }
 const light = (o, k, title, symbol, body) =>
   `<button type="button" class="pSwitch" data-f="order" ${code(k)} aria-pressed="${o[k]}">
@@ -40,9 +45,9 @@ function selectRow(o, k, title, options, aside = '') {
 function tactics(o) {
   return `${light(o, 'team', '自动换队', 'formation', '开战前先试打。当前队打不过，才换能赢的编组。')}
  ${light(o, 'pulse', '自动主炮', 'pulse', '清理聚集的敌人，首领蓄力时优先打断。')}
- ${light(o, 'retry', '整备后再战', 'reset', '推进失败后先退回巡航，连胜 3 场再挑战前线。')}
- ${light(o, 'offline', '离线作战', 'moon', '每 5 分钟结算 1 场，单次最多 12 小时。未满 5 分钟的时间可累积。')}
- <p class="pNote">换队保留你的三套编组，可在「编组」撤回。自动升级与外勤需在「整备」单独开启。</p>`
+ ${light(o, 'retry', '整备后再战', 'reset', '推进失败后巡航，连胜 3 场再挑战前线。无需开启值守，手动固定难度会取消重试。')}
+ ${light(o, 'offline', '离线作战', 'moon', '需开启值守。每 5 分钟结算 1 场，单次最多 12 小时，余时累积。')}
+ <p class="pNote">换队可在「编组」撤回。选择「整备 → 自动升级 → 战败」可在重试前用铆币强化。</p>`
 }
 
 function supply(s) {
@@ -52,6 +57,7 @@ function supply(s) {
   const budget = buy && (buy.parts || s.coins >= required)
   const custom = !!s.tempest.order.length
   const target = buy && purchaseTitle(buy)
+  const recovery = !custom && o.priority === 'recovery'
   return `<div class="pGroups"><section>${selectRow(custom ? { ...o, priority: '' } : o, 'priority', '自动升级', labels, '每胜一场最多升级一次')}
  ${upgradeList(s)}
  </section><section>${selectRow(o, 'reserve', '保留铆币', reserves.map(reserveTitle), '持有 ' + compact(s.coins))}
@@ -61,12 +67,16 @@ function supply(s) {
  <small>${buy.parts ? '只消耗已持有的装备同名卡' : budget ? '预计剩余 ' + compact(s.coins - buy.price) + ' 铆币' : '再获得 ' + compact(required - s.coins) + ' 铆币后可升级'}</small>`
      : custom
        ? '当前没有符合条件的目标。炮位受车头等级限制，升星需要同名卡。'
-       : o.priority === 'off'
-         ? '关闭时不会自动花费铆币。'
-         : '当前目标已达上限。提升工程阶段或更换升级策略。'
+       : recovery && (!o.retry || !o.retryIn)
+         ? o.retry
+           ? '仅在推进失利后的巡航胜利时升级。'
+           : '请在「战术」开启「整备后再战」。'
+         : o.priority === 'off'
+           ? '关闭时不会自动花费铆币。'
+           : '当前目标已达上限。提升工程阶段或更换升级策略。'
  }
  </div>
- <p class="pNote">${custom ? '只执行已选项目，不抽卡。' : o.priority === 'guard' ? '只升铁壁战车上已装炮的炮位，动力不足先升车头。' : o.priority === 'even' ? '均衡升级车头和已装炮的炮位。' : o.priority === 'engine' ? '只升级车头，提高全列伤害、车厢星级与炮位等级上限。' : o.priority === 'gun' ? '优先强化全列已装炮的炮位，动力不足先升车头。' : '自动升级只花铆币，不会抽卡或升星。'}${typeof o.reserve === 'string' ? '每次结算以升级前余额为准，至少留下 ' + o.reserve + '。' : '不会花掉保留的铆币。'}${s.tempest.order.includes('star') ? '你已允许消耗同名卡，请留意顺序。' : '同名卡留给你手动升星。'}</p>
+ <p class="pNote">${custom ? '只执行已选项目，不抽卡。' : recovery ? '战败整备无需开启值守。仅在等待再战时强化已装炮的炮位，动力不足先升车头。' : o.priority === 'guard' ? '只升铁壁战车上已装炮的炮位，动力不足先升车头。' : o.priority === 'even' ? '均衡升级车头和已装炮的炮位。' : o.priority === 'engine' ? '只升级车头，提高全列伤害、车厢星级与炮位等级上限。' : o.priority === 'gun' ? '优先强化全列已装炮的炮位，动力不足先升车头。' : '自动升级只花铆币，不会抽卡或升星。'}${typeof o.reserve === 'string' ? '每次结算以升级前余额为准，至少留下 ' + o.reserve + '。' : '不会花掉保留的铆币。'}${s.tempest.order.includes('star') ? '你已允许消耗同名卡，请留意顺序。' : '同名卡留给你手动升星。'}</p>
  ${selectRow(o, 'jobs', '自动外勤', ['关闭', '1 人', '2 人', '3 人'], '在途 ' + s.trips.length + ' / 3')}
  <p class="pNote">自动接站，优先派还没写过信的待命乘客。跳过在岗、做客、已存编组与撤回编组的成员。减少人数不会召回在途乘客。</p>
  ${light(o, 'eco', '省电模式', 'lamp', '远征画面最高 30 帧，降低渲染分辨率和阴影。独立生效，不改变战斗速度。')}</section></div>`
@@ -142,10 +152,10 @@ function report(s, station) {
 export function pilotPanel(s, m) {
   const o = s.pilot,
     lead = s.cars[0].work
-  const status = !o.on
-    ? '未开启值守'
-    : o.retryIn
-      ? '再胜 ' + o.retryIn + ' 场挑战前线'
+  const status = o.retryIn
+    ? '再胜 ' + o.retryIn + ' 场挑战前线'
+    : !o.on
+      ? '未开启值守'
       : s.auto
         ? '胜利后提升难度'
         : '固定难度巡航'
@@ -157,8 +167,8 @@ export function pilotPanel(s, m) {
  </div>
  <div class="pTabs" role="group" aria-label="值守面板">${tabs.map(([id, text, sym]) => `<button data-f="pilotTab" ${code(id)} aria-pressed="${m.tab === id}">${icon(sym, 18)}${text}</button>`).join('')}</div>
  <div class="pBody fScroll">
- ${m.tab === 'report' ? report(s, m.station) : `<p class="pHint">${o.on ? pilotSummary(o, s.tempest.order) : '值守已关闭。先调整策略，开启后再执行。'}</p>` + (m.tab === 'supply' ? supply(s) : `<div class="pGroups"><section>${autoOptions(s)}${selectRow(o, 'repair', '紧急抢修', ['关闭', '40%', '60%', '75%'], '耐久降至此值时触发')}</section><section>${tactics(o)}</section></div>`)}
- <p class="pFoot">${m.tab === 'report' ? (m.station ? '进入巡航的作战分析可演练最近失利的关卡。' : '演练不消耗资源，按不使用主动技能的结果比较。') : '换队、升级和派遣仅在战场无弹窗或离线作战时执行。'}</p>
+ ${m.tab === 'report' ? report(s, m.station) : `<p class="pHint">${pilotSummary(o, s.tempest.order)}</p>` + (m.tab === 'supply' ? supply(s) : `<div class="pGroups"><section>${autoOptions(s)}${selectRow(o, 'repair', '紧急抢修', ['关闭', '40%', '60%', '75%'], '耐久降至此值时触发')}</section><section>${tactics(o)}</section></div>`)}
+ <p class="pFoot">${m.tab === 'report' ? (m.station ? '进入巡航的作战分析可演练最近失利的关卡。' : '演练不消耗资源，按不使用主动技能的结果比较。') : '战败整备可独立生效，其他升级需开启值守。升级仅在战场无弹窗或离线作战时执行。'}</p>
  <div class="pLinks">${action(m.dispatcher || m.settings ? 'back' : 'close', m.dispatcher ? '返回铁路图' : '完成', 'check', 'fGold')}</div></div></div>`
 }
 
@@ -174,7 +184,7 @@ export function editPilot(s, tab, command, id) {
     if (key === 'priority') s.tempest.order = []
     o[key] = choices[key][i]
   } else return false
-  if (!o.on || !o.retry) o.retryIn = 0
+  if (!o.retry) o.retryIn = 0
   return true
 }
 function save(f) {

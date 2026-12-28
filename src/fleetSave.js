@@ -1,3 +1,4 @@
+import { validStage } from './fleetRoutes.js'
 import { tideDefaults, validTide } from './tide/catalog.js'
 import { stormDefaults, validStorm } from './cataclysm/records.js'
 import { validArena } from './arena/validation.js'
@@ -28,7 +29,7 @@ import {
 } from './fleetState.js'
 import { gearDefaults, validGear } from './fleetGear.js'
 import { validPlan } from './fleetFormations.js'
-import { newOrders, validOrders } from './fleetOrders.js'
+import { newOrders, validOrders, recoverLegacyPatrol } from './fleetOrders.js'
 import { progressDefaults, validProgress } from './fleetProgress.js'
 import { episodes, ownsTrinket, readyStory } from './fleetEpisodes.js'
 import { passengers } from './fleetCast.js'
@@ -116,7 +117,22 @@ function extendCatalog(s, format) {
     },
   }
 }
-export function migrateFleet(s) {
+// A freely selected challenge may now exceed the previous record. Only
+// interpret a stopped patrol as a pending retry while upgrading an old save.
+export function migrateFleet(raw) {
+  if (raw?.format >= 16) return raw
+  const s = toTide(raw)
+  if (s?.format !== 15 || !exact(s, keys)) return raw
+  const old = s.pilot
+  if (
+    s.stage > s.best + 1 || s.best > s.wins ||
+    old?.loss?.stage > s.best + 1 ||
+    (old?.retryIn && !old.on) ||
+    (old?.away && old.away.to - old.away.from > old.away.wins)
+  ) return raw
+  return recoverLegacyPatrol({ ...s, format: 16 })
+}
+function toTide(s) {
   const format = s?.format
   if (s?.format === 1 && exact(s, older)) s = { ...s, ...journeyDefaults(), format: 2 }
   if (s?.format === 2 && exact(s, v2)) s = { ...s, pilot: newOrders(), format: 3 }
@@ -222,7 +238,7 @@ export function validFleet(s) {
 function validate(s, legacy) {
   if (
     !exact(s, keys) ||
-    s.format !== (legacy ? 12 : 15) ||
+    s.format !== (legacy ? 12 : 16) ||
     typeof s.auto !== 'boolean' ||
     ![1, 2].includes(s.speed)
   )
@@ -248,9 +264,8 @@ function validate(s, legacy) {
   )
     return false
   if (
-    !whole(s.stage, 1) ||
-    s.stage > s.best + 1 ||
-    s.best > s.wins ||
+    !validStage(s.stage) ||
+    (s.best > 0 && !s.wins) ||
     s.sinceSR > 9 ||
     s.sinceSSR > 39 ||
     s.sinceSR > s.sinceSSR ||
@@ -423,13 +438,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 15
+      result.migrated = run.data.format < 16
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 15) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 16) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

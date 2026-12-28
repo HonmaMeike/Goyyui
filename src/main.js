@@ -1,3 +1,5 @@
+import { Coach } from './coach.js'
+import { syllabus } from './lessons.js'
 import { recoverReset } from './resetProgress.js'
 import { startLivery } from './livery.js'
 import { resetDialog } from './resetUI.js'
@@ -65,6 +67,7 @@ function showHome() {
   depot = home(slotData, rushRecords.read(), fleetSlot, () =>
     launch(gameId, null, false, true, false, 'depart'),
   )
+  coach.station(depot)
 }
 const slotData = new SaveSlot(gameId, (data) => Rail.validSave(data), progressStorage)
 recoverBackup(slotData, fleetSlot)
@@ -85,6 +88,12 @@ const game = $('#game')
 const album = $('#album')
 const gallery = $('#portraitGallery')
 const photo = $('#album img')
+const coach = new Coach(fleetSlot, () => ({
+  depot, current, blocked: !!panel || gallery.open || album.open || camera.free,
+}), () => {
+  if (depot && !panel)
+    modal(gameId, '汐月的乘车手册', '选择实操课程', syllabus(), btn('resume', '返回车站', 'back'), 'lessons')
+})
 const homeLabel = () => '返回主菜单'
 const playing = () => !!current && !panel && !current.rewards?.locked
 const camera = new TrainCamera(game, () => (playing() ? current : null))
@@ -108,6 +117,7 @@ function modal(id, tag, title, content, buttons, kind) {
   blurKeys()
   panel = kind
   panelId = id
+  if (coach.layer.isConnected) coach.hide()
   $('#veil').className = id + (consolePages.has(kind) ? ' cxSheet' : '')
   $('#veil').dataset.panel = kind
   const sheet = $('#sheet')
@@ -686,6 +696,15 @@ function ui(action) {
         current.go('cabin')
       }
       break
+    case 'stages': {
+      if (!depot || panel || depot.sheet) return
+      launch(gameId, null, false, true)
+      if (!current?.fleet || current.slot.message) return
+      if (current.modal?.kind === 'idle') current.close()
+      current.stationDoor = 'network'
+      current.open('route', { stage: current.s.stage, fromDepot: true })
+      break
+    }
     case 'works':
     case 'network':
       launch(gameId, null, false, true)
@@ -820,6 +839,7 @@ function ui(action) {
         rushRecords,
         hasLedger && !!adState().book?.pending,
       )
+      if (result === 'ok' || result === 'memory') coach.move('off')
       showHome()
       const message = {
         ok: '存档已导入。',
@@ -856,10 +876,16 @@ function ui(action) {
       list.focus({ preventScroll: true })
       return
     }
+    case 'lesson':
+      if (panel === 'lessons' && depot) {
+        close()
+        coach.begin(depot, id)
+      }
+      break
     case 'coach':
       if (panel === 'help' && depot) {
         close()
-        depot.guide()
+        coach.begin(depot)
       }
       break
     case 'help':
@@ -899,7 +925,7 @@ function ui(action) {
 
 function dismiss() {
   if (panel === 'reset') return ui('reset-cancel')
-  if (panel === 'rapid') return close()
+  if (panel === 'rapid' || panel === 'lessons') return close()
   if (panel === 'inspection') return ui('unview')
   if (panel === 'confirm' || (panel === 'help' && current)) ui('back')
   else if (panel === 'import' || panel === 'new') ui('log-' + panelId)
@@ -1035,6 +1061,10 @@ window.addEventListener('keydown', (e) => {
   if (album.open || e.ctrlKey || e.metaKey || e.altKey) return
   if (inspection && !e.target.matches('input') && !(e.repeat && k === 'Space') && inspection.key(k))
     return e.preventDefault()
+  if (e.target.closest('.coachLayer') && (k === 'Enter' || k === 'Space')) {
+    if (e.repeat) e.preventDefault()
+    return
+  }
   if (camera.key(e, k)) return
   if (current?.fleet && !panel) {
     if (
@@ -1234,6 +1264,7 @@ function frame(t) {
       nextSave = t + 1800
     }
   }
+  coach.tick(t)
   requestAnimationFrame(frame)
 }
 function boot() {
@@ -1253,6 +1284,7 @@ function boot() {
   if (new URLSearchParams(location.search).has('inspect')) {
     window.inspectGame = () => ({
       panel,
+      guide: coach.step,
       inspection: inspection?.snapshot(),
       depot: depot?.snapshot(),
       camera: camera.snapshot(),

@@ -1,3 +1,4 @@
+import { arrivalStamp } from './stageStatus.js'
 import { tideReceipt } from './tide/arrival.js'
 import { carArt, carName } from './equipmentArt.js'
 import { showSwitch } from './arrival.js'
@@ -158,7 +159,7 @@ function dutyBoard(s, visible) {
 export function arena(s, showDuty) {
   return `<div class="fArena">
   <div class="fBattleTop">
-   <div class="fHealth fGlass"><span class="fLoc">${icon('train', 22)}</span><span class="fGauge"><span><strong id="fLv"></strong><small id="fHP"></small></span><span class="fBar"><i id="fHPbar"></i><i id="fShield"></i></span></span></div>
+   <button type="button" data-f="chooseStage" class="fHealth fGlass"><span class="fLoc">${icon('train', 22)}</span><span class="fGauge"><span><strong id="fLv"></strong><small id="fBest"></small><small id="fHP"></small></span><span class="fBar"><i id="fHPbar"></i><i id="fShield"></i></span></span></button>
    <button class="fArea fGlass" data-f="routes" id="vWeatherPin" aria-label="铁路地图与行程">
      <span id="fWeather"></span><span class="fGauge"><span><strong id="fLocation"></strong><small id="fCount"></small></span><span class="fBar"><i id="fProgress"></i></span></span>${icon('arrow', 16)}
    </button>
@@ -176,7 +177,7 @@ export function arena(s, showDuty) {
     ${partHud()}
     <div class="fDestinations">
       <button class="fGlass" data-f="netMap" id="nwEntry" aria-label="荒原铁路"></button>
-      <button data-f="routes" id="fChallenge" hidden class="fGold"></button>
+      <button data-f="routes" data-id="frontier" id="fChallenge" hidden class="fGold"></button>
     </div>
     ${lineRadio()}
     <button class="fGlass htEntry" data-f="ride" data-id="park" aria-label="到站停车"></button>
@@ -195,10 +196,10 @@ export function arena(s, showDuty) {
 }
 export function resultRibbon(b) {
   if (b.result.tide) return tideReceipt(b, b.result.arrival ? arrivalRibbon(b) : '')
-  if (b.result.arrival) return arrivalRibbon(b)
+  if (b.result.arrival) return arrivalStamp(b) + arrivalRibbon(b)
   const { win, first, reward, stage, timeout } = b.result
-  return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${first ? 5 : 1}` : timeout ? '作战超时' : '装甲耗尽'}</strong>
- <span>${win ? money(reward) + (b.result.duty?.people ? ` · ${b.result.duty.levels.length ? b.result.duty.levels.length + ' 人升级' : '值班经验 +' + b.result.duty.earned}` : '') : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '巡航 3 胜再战' : '难度降至 ' + b.s.stage} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
+  return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${compact(b.result.engineering)}` : '第 ' + compact(stage) + ' 关 · ' + (timeout ? '作战超时' : '装甲耗尽')}</strong>
+ <span>${win ? money(reward) + (b.result.duty?.people ? ` · ${b.result.duty.levels.length ? b.result.duty.levels.length + ' 人升级' : '值班经验 +' + b.result.duty.earned}` : '') : `<button data-f="pilot" data-id="report">${b.s.pilot.retryIn ? '再胜 ' + b.s.pilot.retryIn + ' 场重试' : (b.s.stage === stage ? '保持第 ' : '退回第 ') + b.s.stage + ' 关'} · 查看分析 ${icon('arrow', 15)}</button>`}</span>`
 }
 export function liveRow(t, ability) {
   if (ability) {

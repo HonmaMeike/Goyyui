@@ -7,6 +7,13 @@ export const zone = (n) => sectors[Math.floor((n - 1) / stops) % sectors.length]
 export const isBoss = (n) => n % stops === 0
 export const lapOf = (n) => Math.floor((n - 1) / circuit)
 export const startOf = (n, key = zone(n)) => lapOf(n) * circuit + sectors.indexOf(key) * stops + 1
+export const validStage = (n) => Number.isSafeInteger(n) && n > 0
+export function parseStage(text) {
+  if (typeof text !== 'string' || !/^\d+$/.test(text.trim())) return null
+  const n = Number(text)
+  return validStage(n) ? n : null
+}
+// A shortcut to the next record, independent of the chosen difficulty.
 export const lastStop = (s) => Math.min(s.best + 1, Number.MAX_SAFE_INTEGER)
 export const regions = {
   rust: {

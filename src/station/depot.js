@@ -1,3 +1,4 @@
+import { stagePin } from '../stageStatus.js'
 import { tidePin, syncTidePin, tidePanel, tideAction } from '../tide/dispatch.js'
 import { bestFit, fitResult } from '../autoFit.js'
 import { canUndoFit, undoFit } from '../fleetFormations.js'
@@ -222,7 +223,7 @@ export class Depot {
     this.el.querySelector('.st-readout').innerHTML =
       `<button data-ui="st-work" aria-label="管理${carName(s, c.id)}">
    ${carArt(s, c.id)}<b>${carName(s, c.id)} <small>${grade(c)}</small>${lesson ? `<i>${hint}</i>` : ''}</b></button>
-   ${chevron('left', '上一节')}<span>${this.focus + 1}<em> / ${s.cars.length}</em></span>${chevron('right', '下一节')}`
+   ${stagePin(s)}${chevron('left', '上一节')}<span>${this.focus + 1}<em> / ${s.cars.length}</em></span>${chevron('right', '下一节')}`
     this.el.querySelector('.st-badge').innerHTML = badge(s)
     this.el.querySelector('.st-name span').textContent = stations[s.network.at].name
     const start = this.el.querySelector('.st-depart')

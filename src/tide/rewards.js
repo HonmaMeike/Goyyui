@@ -1,5 +1,5 @@
 import { hornRates, threats } from './catalog.js'
-import { earn, plus } from '../fleetState.js'
+import { earn, plus, max } from '../fleetState.js'
 import { receiveSupplies } from '../fleetSupply.js'
 
 // A preview only returns measurements. The live arrival and offline duty
@@ -15,7 +15,7 @@ export function settleTide(s, outcome, win, base = 0) {
   const t = s.tide,
     spec = threats[level - 1]
   const first = win && !t.clears[level - 1]
-  const coins = win ? Math.floor((base * (spec.coins + hornRates[horns])) / 100) : 0
+  const coins = win ? Math.min(max, Math.floor((base * (spec.coins + hornRates[horns])) / 100)) : 0
   const stars = first ? 30 * level : 0
   const alloy = win ? (first ? 2 * level : Number(level >= 3)) : 0
   if (win) {

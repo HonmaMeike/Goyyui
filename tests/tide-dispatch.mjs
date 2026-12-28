@@ -1,13 +1,8 @@
-// Exercise the dispatcher's real hit areas, including the locked state and
-// the densest wave. A returning player unlocks V via four simulated trips.
+// Exercise every rank on a fresh profile and send a migrated crew straight into V.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { newFleet } from '../src/fleetState.js'
 import { FleetSlot, validFleet } from '../src/fleetSave.js'
-import { beginLine } from '../src/line.js'
-import { crossing } from '../src/lineBattle.js'
-import { Expedition } from '../src/fleetBattle.js'
-import { afterBattle } from '../src/fleetPilot.js'
 import { breeds, swarms, mutations, traits } from '../src/tide/catalog.js'
 import { archiveFleet } from './journey-fixture.mjs'
 import { play } from './play.mjs'
@@ -19,19 +14,7 @@ function returning() {
   s.line.auto = true
   s.pilot.on = false
   s.speed = 2
-  for (let level = 1; level <= 4; level++) {
-    s.tide.level = level
-    beginLine(s)
-    const b = new Expedition(s)
-    while (!b.result && b.time < 240) {
-      if (b.waiting) b.choose(0)
-      if (b.ride.incoming) crossing(b, 1, true)
-      b.tick(1 / 60)
-    }
-    assert(b.result?.win)
-    afterBattle(b, false)
-    assert(validFleet(s))
-  }
+  assert(validFleet(s))
   return s
 }
 const { browser, p, touch, state, errors, dir } = await play({ actionTimeout: 50000 })
@@ -108,9 +91,14 @@ try {
   await step()
   assert.equal((await state()).depot.sheet, 'tide')
   await shot('mission')
-  await cmd('tideLevel5')
-  assert(await p.locator(ui('tideGo')).isDisabled())
-  assert.match(await p.locator('.tdRating').innerText(), /60 程/)
+  for (let rank = 1; rank <= 5; rank++) {
+    await cmd('tideLevel' + rank)
+    assert.equal(await p.locator(ui('tideLevel' + rank)).getAttribute('aria-pressed'), 'true')
+    assert(await p.locator(ui('tideGo')).isEnabled())
+    assert.match(await p.locator('.tdRating').innerText(), /本车秒伤.*建议/)
+  }
+  assert.match(await p.locator('.tdRating').innerText(), /高危/)
+  await shot('early-five')
   await cmd('tideLevel1')
   for (const [i, rate] of [32, 52, 77, 107].entries()) {
     await cmd('tideAuto' + i)

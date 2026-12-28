@@ -107,7 +107,10 @@ async function panelCheck(name, profile) {
 async function check(name, profile) {
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height })
-    const issues = await p.evaluate((help) => {
+    const issues = await p.evaluate(async (help) => {
+      // JS aligns the coach with the real controls on the next animation frame.
+      // Sample the rendered size after layout, including the resize handler.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const rect = (n) => n.getBoundingClientRect()
       const visible = (el) => !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'
       const root = document.querySelector(help ? '#sheet' : '#library')

@@ -77,7 +77,7 @@ export function firstCircuit(now = Date.now()) {
 export function patrol(s) {
   for (const car of s.cars) {
     for (const [i, m] of car.mounts.entries()) {
-      if (car.id === 'engine' && i === 0) {
+      if (car.id === 'guard' && i === 0) {
         if (m.gun !== 'burst') assert(install(s, car.id, i, 'burst'))
         if (m.op !== null) assert(assign(s, car.id, i, null))
       } else if (m.gun) assert(install(s, car.id, i, null))

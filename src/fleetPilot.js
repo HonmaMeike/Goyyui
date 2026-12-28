@@ -30,7 +30,7 @@ import { chassis, weapons } from './fleetCatalog.js'
 import { Expedition } from './fleetBattle.js'
 import { isBoss } from './fleetRoutes.js'
 import { doctrines, previewPlan, outfit } from './fleetFormations.js'
-import { dutyInterval, totals, requiredBalance } from './fleetOrders.js'
+import { dutyInterval, totals, requiredBalance, retreat } from './fleetOrders.js'
 import { carLimit } from './fleetProgress.js'
 
 function count(o, key, n = 1) {
@@ -151,7 +151,9 @@ export function autoTeam(s, plan) {
 
 export function nextPurchase(s) {
   if (s.tempest.order.length) return customPurchase(s)
-  const pref = s.pilot.priority
+  const o = s.pilot
+  if (o.priority === 'recovery' && (!o.retry || !o.retryIn)) return null
+  const pref = o.priority === 'recovery' ? 'gun' : o.priority
   if (pref === 'off') return null
   const engine = s.cars[0]
   const canRaise = engine.lv < carLimit(s, engine)
@@ -179,7 +181,7 @@ export function purchaseTitle(buy) {
 }
 export function provision(s) {
   const o = s.pilot
-  if (!o.on) return null
+  if (!o.on && (o.priority !== 'recovery' || s.tempest.order.length)) return null
   const buy = nextPurchase(s)
   if (!buy || (buy.price && s.coins < requiredBalance(o.reserve, buy.price))) return null
   if (
@@ -190,8 +192,10 @@ export function provision(s) {
         : upgradeSlot(s, buy.car, buy.slot))
   )
     return null
-  count(o, 'upgrades')
-  count(o, 'spent', buy.price)
+  if (o.on) {
+    count(o, 'upgrades')
+    count(o, 'spent', buy.price)
+  }
   return buy
 }
 
@@ -236,27 +240,26 @@ export function dispatch(s) {
 
 // A failed frontier wave goes back to normal patrol. Three patrol wins are
 // needed before another attempt. Choosing a map stop manually clears the order.
-function settle(s, loss, advancing, allowPurchase) {
+function settle(s, loss, advancing, allowPurchase, tide) {
   const o = s.pilot
   if (loss) {
     o.loss = loss
-    s.freight = { ...s.freight, defeat: s.lastAt, story: false }
-  }
-  if (!o.on) return null
-  if (loss) {
-    count(o, 'losses')
-    if (o.retry && (advancing || o.retryIn)) o.retryIn = 3
+    if (!tide) s.freight = { ...s.freight, defeat: s.lastAt, story: false }
+    if (o.on) count(o, 'losses')
+    if (!tide && o.retry && (advancing || o.retryIn)) o.retryIn = 3
     return null
   }
-  count(o, 'wins')
+  if (o.on) count(o, 'wins')
+  // The third patrol win still qualifies for recovery before we advance.
+  const purchase = allowPurchase ? provision(s) : null
   if (o.retryIn && --o.retryIn === 0) {
     s.stage = plus(s.best, 1)
     s.auto = true
   }
-  return allowPurchase ? provision(s) : null
+  return purchase
 }
 export function afterBattle(b, allowPurchase) {
-  return settle(b.s, b.result.win ? null : diagnosis(b), b.advancing, allowPurchase)
+  return settle(b.s, b.result.win ? null : diagnosis(b), b.advancing, allowPurchase, b.result.tide)
 }
 
 // Offline time is charged once against lastAt. A patrol can repeat exactly,
@@ -354,11 +357,12 @@ export function catchUp(s, now = Date.now(), allow = true) {
       }
     } else {
       settleTide(s, f.tide, false)
-      cancelItinerary(s)
-      s.stage = Math.max(1, s.stage - 1)
-      s.auto = false
+      if (!f.tide) {
+        cancelItinerary(s)
+        retreat(s, s.stage)
+      }
     }
-    settle(s, f.loss, advancing, true)
+    settle(s, f.loss, advancing, true, f.tide)
   }
   if (resumeTide) s.tide.level = resumeTide
   o.carry += until - s.lastAt

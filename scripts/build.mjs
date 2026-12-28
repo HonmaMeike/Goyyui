@@ -135,6 +135,9 @@ const overlays = [
   'revivalPass.css',
   'tide/dispatch.css',
   'tide/hud.css',
+  'chooseStage.css',
+  'stageStatus.css',
+  'coach.css',
 ]
 await bundle('Rail.html', 'main.js', 'page.html', [
   'palette.css',
