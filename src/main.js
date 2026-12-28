@@ -1068,6 +1068,8 @@ window.addEventListener('keydown', (e) => {
       return
     }
     if (depot.photo && k !== 'KeyX' && k !== 'KeyZ' && k !== 'Tab' && !k.startsWith('Arrow')) return
+    if (k === 'KeyV' && !depot.sheet) return depot.act('tide')
+    if (depot.sheet === 'tide' && /^Digit[1-5]$/.test(k)) return depot.act('tideLevel' + k.at(-1))
     if (k === 'KeyX' && !depot.sheet && !depot.failed) return depot.act('camera')
     if (k === 'KeyZ') return depot.act('reset')
     if (k === 'BracketLeft' || k === 'BracketRight') return depot.act(k === 'BracketLeft' ? 'left' : 'right')

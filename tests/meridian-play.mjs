@@ -123,7 +123,8 @@ try {
   )
 } catch (e) {
   console.log('Page errors', JSON.stringify(errors).slice(0, 400))
-  await shot('error')
+  // Preserve the failed assertion even when Chromium cannot capture the page.
+  await shot('error').catch((err) => console.warn('Diagnostic screenshot unavailable', err.message))
   throw e
 } finally {
   await browser.close()

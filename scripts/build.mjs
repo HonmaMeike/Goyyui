@@ -133,6 +133,8 @@ const overlays = [
   'trackTable.css',
   'revival.css',
   'revivalPass.css',
+  'tide/dispatch.css',
+  'tide/hud.css',
 ]
 await bundle('Rail.html', 'main.js', 'page.html', [
   'palette.css',

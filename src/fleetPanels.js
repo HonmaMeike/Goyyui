@@ -1,3 +1,4 @@
+import { tideReceipt } from './tide/arrival.js'
 import { carArt, carName } from './equipmentArt.js'
 import { showSwitch } from './arrival.js'
 import { types as cannonTypes } from './arena/catalog.js'
@@ -193,6 +194,7 @@ export function arena(s, showDuty) {
  </div>`
 }
 export function resultRibbon(b) {
+  if (b.result.tide) return tideReceipt(b, b.result.arrival ? arrivalRibbon(b) : '')
   if (b.result.arrival) return arrivalRibbon(b)
   const { win, first, reward, stage, timeout } = b.result
   return `<strong>${win ? `第 ${stage} 关${first ? ' · 首通' : ' · 胜利'} · 工程 +${first ? 5 : 1}` : timeout ? '作战超时' : '装甲耗尽'}</strong>

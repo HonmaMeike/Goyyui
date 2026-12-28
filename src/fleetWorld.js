@@ -1,3 +1,5 @@
+import { TideStage } from './tide/stage.js'
+import { breakerCamera } from './tide/breakerArt.js'
 import { TextureLoader, SRGBColorSpace } from 'three'
 import { giantCamera, puppet, impactPoint } from './cataclysm/puppet.js'
 import { sightWindow } from './cataclysm/framing.js'
@@ -380,9 +382,18 @@ export class FleetWorld {
             (this.sunDown === null ? 1 : 1 - ease(clamp((b.time - this.sunDown) * 0.9, 0, 1)))
       // Keep the far edge of the route below the top controls for short
       // trains. The giant and the hidden sun have their own full framing.
-      const vista = !b.leg || boss || b.ride?.storm || this.orbit.lens ? 0 : clamp((7 - n) / 4, 0, 1)
+      // Frame both flanks during a rush. Keep the train's ordinary lenses
+      // and any camera the player has already moved.
+      const tide = b.tide && !b.result && !this.orbit.free && !this.orbit.lens && !engaged
+      const vista = tide || !b.leg || boss || b.ride?.storm || this.orbit.lens ? 0 : clamp((7 - n) / 4, 0, 1)
       const a = narrow ? 1.14 - 0.22 * scene - 0.31 * vista : 0.347 - 0.19 * scene,
-        pitch = narrow ? 0.75 - 0.13 * scene - 0.24 * vista : 0.61 - 0.15 * scene - 0.245 * vista
+        pitch = tide
+          ? narrow
+            ? 0.73
+            : 0.74
+          : narrow
+            ? 0.75 - 0.13 * scene - 0.24 * vista
+            : 0.61 - 0.15 * scene - 0.245 * vista
       // Keep the yellow train clear of the distance readout as it pulls
       // alongside. Respect the player's camera, motion settings and boss shots.
       const convoy =
@@ -395,7 +406,8 @@ export class FleetWorld {
       const depth = narrow ? Math.max(19, 5 + length * 4.42) : Math.max(13.45, 8.85 + length * 1.2)
       const dist =
         Math.max(18, (side * f) / r.width, (depth * f) / (r.height * (narrow ? 1 : 1.24))) *
-        (1 + scene * (narrow ? 0.18 : 0.12) + 0.12 * convoy)
+        (1 + scene * (narrow ? 0.18 : 0.12) + 0.12 * convoy) *
+        (tide && !narrow ? 1.07 + 0.2 * clamp((8 - n) / 5, 0, 1) : 1)
       this.orbit.aim(
         v,
         n,
@@ -407,6 +419,7 @@ export class FleetWorld {
         Math.cos(a) * Math.cos(pitch) * dist,
       )
       giantCamera(this, b, r, f)
+      if (b.tide?.boss && !b.result) breakerCamera(this, b, r, f)
     }
   }
   trainCrew(dt) {
@@ -440,8 +453,15 @@ export class FleetWorld {
       }
     this.targetScreen.clear()
     puppet(this, b, dt)
+    if (b.tide && !b.result) {
+      this.tideStage ??= new TideStage(this)
+      this.tideStage.sync(b, dt, this.targetScreen)
+    } else if (this.tideStage) {
+      this.tideStage.destroy()
+      this.tideStage = null
+    }
     for (const e of b.enemies) {
-      if (e.giant !== undefined) continue
+      if (e.giant !== undefined || e.tide || e.breaker) continue
       const def = monsters[e.kind],
         fly = airborne(e),
         boss = e.kind === 'queen'
@@ -682,6 +702,10 @@ export class FleetWorld {
   }
   event(key, data) {
     if (this.page !== 'fight') return
+    if (this.battle.tide) {
+      this.tideStage?.event(key, data, this.battle)
+      if ((key === 'kill' && (data.tide || data.breaker)) || (key === 'impact' && data.e.tide)) return
+    }
     this.stormFx.event(key, data, this.battle)
     const v = this.view
     if (key === 'fire') drawVolley(this, data)
@@ -712,7 +736,7 @@ export class FleetWorld {
       v.burst(data.x, data.y, data.z, 0xff6a30, 24)
       audio.fx('storm')
     }
-    if (key === 'impact' && (data.e.giant !== undefined || data.e.id === -3)) {
+    if (key === 'impact' && (data.e.giant !== undefined || data.e.breaker || data.e.id === -3)) {
       if (data.source !== 'toxin') {
         v.number(0, 2.84, 0, data.value > 0 ? '−' + compact(Math.round(data.value)) : '抵挡', '#ffcb87', true)
         if (this.state.tempest.fx.shake && !this.still && data.value > 0) harm()
@@ -819,6 +843,7 @@ export class FleetWorld {
     }
   }
   destroy() {
+    this.tideStage?.destroy()
     this.hall?.dispose()
     this.chase?.destroy()
     this.stormFx.clear()

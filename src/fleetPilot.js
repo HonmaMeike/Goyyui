@@ -1,3 +1,5 @@
+import { breakerCounter } from './tide/breakerBattle.js'
+import { outcome, settleTide } from './tide/rewards.js'
 import { startNext } from './line.js'
 import { siegeOutcome } from './cataclysm/siege.js'
 import { afterAction } from './cataclysm/records.js'
@@ -44,6 +46,7 @@ export function assist(b, orders = b.s.pilot, counters = orders.stats) {
     counters.repairs = plus(counters.repairs, 1)
   if (!orders.pulse || b.cool.pulse > 0 || !b.enemies.length) return
   const boss = b.enemies.find((e) => e.kind === 'queen')
+  if (b.tide?.boss && !breakerCounter(b)) return
   const urgent = b.hp <= b.kit.hp * 0.25
   if (!urgent && (boss ? !boss.mark : isBoss(b.stage) && b.time < 5)) return
   if (
@@ -64,7 +67,7 @@ function diagnosis(b) {
     h = Math.round(air + heavy)
   return {
     stage: b.stage,
-    count: b.wave.length,
+    count: b.wave.length + (b.tide?.total || 0),
     defeated: b.defeated,
     timeout: b.result.timeout,
     air: a,
@@ -103,6 +106,7 @@ export function rehearsal(s, cars = s.cars, head = s.arena.owned.head) {
     mail: b.voyage.delivered,
     ...(b.freighter ? { freighter: b.freighter } : {}),
     storm: siegeOutcome(b),
+    tide: outcome(b.tide),
     switches: b.ride?.storm ? b.s.line.forks.slice() : null,
     loss: b.result.win ? null : diagnosis(b),
   }
@@ -272,6 +276,9 @@ export function catchUp(s, now = Date.now(), allow = true) {
     !allow ||
     !o.on ||
     !o.offline ||
+    // Leave an explicitly manual core shot for the player. Wall-clock
+    // income is still credited, just like a parked or pending pursuit.
+    (s.line.active && s.tide.level && (!s.line.auto || !o.pulse)) ||
     (s.line.active &&
       (s.line.standby || s.line.duel?.state === 'active' || s.line.duel?.state === 'trail')) ||
     (s.network.plan && !s.network.plan.crew)
@@ -279,6 +286,10 @@ export function catchUp(s, now = Date.now(), allow = true) {
     accrue(s, now)
     return { gap, report: null }
   }
+  // Settle the accepted raid once, then use patrols for the rest of
+  // this absence. Never block an Android cold start on up to 144 separate
+  // simulations of 4,000 opponents. Resume a winning repeat order on return.
+  let resumeTide = 0
   const detail = afterAction()
   const start = { ...o.stats },
     from = s.best
@@ -290,6 +301,9 @@ export function catchUp(s, now = Date.now(), allow = true) {
       s.network.plan ? s.network.legs : null,
       s.home.crew.map((r) => (r ? [levelOf(r), r.tier] : 1)),
       s.arena.owned.head,
+      s.tide.level,
+      s.tide.limit,
+      s.line.auto,
       s.tempest.socket,
       s.tempest.quarry,
       s.tempest.scar,
@@ -322,6 +336,11 @@ export function catchUp(s, now = Date.now(), allow = true) {
       const stage = s.stage
       const reward = clearStage(s)
       dutyExperience(s, f.seconds)
+      if (f.tide) {
+        settleTide(s, f.tide, true, reward.coins)
+        resumeTide = s.tide.level
+        s.tide.level = 0
+      }
       if (s.network.plan) {
         const p = s.network.plan
         if (p.pick < 0) p.pick = 0
@@ -334,12 +353,14 @@ export function catchUp(s, now = Date.now(), allow = true) {
         }
       }
     } else {
+      settleTide(s, f.tide, false)
       cancelItinerary(s)
       s.stage = Math.max(1, s.stage - 1)
       s.auto = false
     }
     settle(s, f.loss, advancing, true)
   }
+  if (resumeTide) s.tide.level = resumeTide
   o.carry += until - s.lastAt
   accrue(s, now)
   dispatch(s)

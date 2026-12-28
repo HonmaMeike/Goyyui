@@ -117,9 +117,9 @@ export const regions = {
 }
 export const regionAt = (n) => regions[zone(n)]
 export const airborne = (e) =>
-  ['fly', 'rime', 'swift', 'drone'].includes(e.kind) ||
+  ['fly', 'rime', 'swift', 'drone', 'wingbeast'].includes(e.kind) ||
   (e.kind === 'queen' && !e.warden && (e.region === 'lake' || e.region === 'wind'))
-export const armored = (e) => ['brute', 'moss', 'drone'].includes(e.kind)
+export const armored = (e) => ['brute', 'moss', 'drone', 'ironhide'].includes(e.kind)
 export const forecast = (n) =>
   isBoss(n) && !['lake', 'wind', 'hive'].includes(zone(n)) ? 2 : regionAt(n).preset
 export const weatherHigh = (time) => time % 8 >= 4

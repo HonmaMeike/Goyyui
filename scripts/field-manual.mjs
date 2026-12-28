@@ -10,9 +10,9 @@ const asset = (key) =>
 const fragment = (id) => 'href="#' + id + '"'
 const shortcuts = [
   ['第一趟车怎么开', '车站出发'],
+  ['怎么迎战断轨巨神', '迎战巨神'],
   ['怎么修好第一座桥', '修第一座桥'],
   ['想从中央车站重新开始', '备份与重置'],
-  ['深渊复战与战利品', '决战领奖'],
 ]
 
 export function fieldManual(version, body) {
@@ -43,7 +43,7 @@ export function fieldManual(version, body) {
 <meta name="referrer" content="no-referrer">
 <title>末日列车 ${version} · 试玩说明</title>
 <meta name="theme-color" content="#fff2e2">
-<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('works-dawn')}")}
+<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('tide-breaker')}")}
 ${readFileSync(file('field-manual.css'), 'utf8')}
 </style>
 <body id="top">
@@ -51,8 +51,8 @@ ${readFileSync(file('field-manual.css'), 'utf8')}
 <main>
 <section class="cover" aria-labelledby="edition">
   <b>列车长手册　·　${version}</b>
-  <h1 id="edition">末日列车 <span>铁道复兴</span></h1>
-  <p>修好晨钟高架，护送工务车。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
+  <h1 id="edition">末日列车 <span>末日狂潮</span></h1>
+  <p>鸣笛引怪，击穿巨神核心。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
 </section>
 <nav class="first" aria-label="第一趟车">${steps}</nav>
 <section id="lookup" hidden role="search" aria-label="查阅手册">

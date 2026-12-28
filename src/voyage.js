@@ -102,7 +102,12 @@ export function chargeFactor(b) {
 }
 export function voyageTick(b) {
   const v = b.voyage
-  v.progress = Math.min(1, b.time / v.arrival)
+  // Horn reinforcements do not roll the train backwards. Reserve the
+  // final stretch for the roadblock, without moving mail or rescue timers.
+  if (b.tide) {
+    const g = b.tide.boss
+    v.progress = g ? 1 - 0.1 * Math.max(0, g.e.hp / g.e.max) : 0.9 * Math.min(1, b.time / b.tide.end)
+  } else v.progress = Math.min(1, b.time / v.arrival)
   v.sector = Number(b.time >= 18.6) + Number(b.time >= v.hunt)
   if (inRange(b) && b.time >= 25) support(b, b.hp < b.kit.hp * 0.72 ? 'cover' : 'charge')
   if (!v.delivered && !v.missed && b.time >= v.hunt + 6) {

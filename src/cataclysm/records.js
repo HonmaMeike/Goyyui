@@ -66,6 +66,7 @@ export function selectGiant(s, id) {
   if (id !== -1 && (!Number.isInteger(id) || !giants[id] || !canHunt(t, id))) return false
   if (t.quarry !== id) t.scar = 0
   t.quarry = id
+  if (id >= 0) s.tide.level = 0
   if (id === -1) t.loop = false
   return true
 }

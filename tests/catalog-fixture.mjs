@@ -3,6 +3,7 @@ import { weapons, sockets, carIds } from '../src/fleetCatalog.js'
 // A pre-1.3.1 profile for simulations that start on an older format.
 export function legacyOf(original) {
   const s = structuredClone(original)
+  delete s.tide
   delete s.works
   if (s.network) {
     delete s.network.bridges
@@ -21,7 +22,7 @@ export function legacyOf(original) {
   return s
 }
 export function relayed(old) {
-  return { ...old, format:14, works: newFleet(1).works, network:{...networkDefaults(old.lastAt), ...old.network} }
+  return { ...old, format:15, tide:newFleet(1).tide, works:old.works || newFleet(1).works, network:{...networkDefaults(old.lastAt), ...old.network} }
 }
 import { networkDefaults } from '../src/railNetwork.js'
 import { newFleet } from '../src/fleetState.js'
@@ -31,7 +32,8 @@ import { newFleet } from '../src/fleetState.js'
 export function expanded(old) {
   const { line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 14
+  next.format = 15
+  next.tide = newFleet(1).tide
   next.tempest = tempest
   next.line = { ...line, origin: old.network?.legs || 0 }
   next.arena ??= arena

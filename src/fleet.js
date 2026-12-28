@@ -1,3 +1,6 @@
+import { toggleTideHud, toggleTideMenu, updateTideHud } from './tide/hud.js'
+import { aimPart } from './tide/breakerBattle.js'
+import { tideInfo } from './tide/raid.js'
 import { mountAtlas } from './railAtlas.js'
 import { playArrival, switchShow, warmShow } from './arrival.js'
 import { consolePages } from './railConsole.js'
@@ -640,6 +643,29 @@ export class Fleet {
     if (f === 'tieTurn' || f === 'tieUndo') audio.fx('switchRail')
     else if (!['aimEnemy', 'skill', 'sound', 'taskTap', 'rrLight', 'rrBuild'].includes(f)) audio.fx('tap')
     if (f === 'close' && m?.kind === 'htEnd') return leaveHunt(this)
+    if (f.startsWith('tide') && this.page === 'fight' && !m) {
+      if (f === 'tideHide') return toggleTideHud(this)
+      if (f === 'tideMenu') return toggleTideMenu(this)
+      if (this.paused) return
+      if (b.result?.tide && ['tideHome', 'tideCruise', 'tideReplay'].includes(f)) {
+        if (f === 'tideHome') {
+          s.line.standby = true
+          s.tide.level = 0
+          this.savePoint()
+          return host.menu()
+        }
+        s.line.standby = false
+        s.tide.level = f === 'tideReplay' ? b.result.tide.level : 0
+        beginLine(s)
+        b.start()
+        this.savePoint()
+        this.world.box = null
+        return this.refresh()
+      }
+      if (f === 'tideHorn') b.use('horn')
+      if (f === 'tidePart' && aimPart(b, n)) audio.fx('inRange')
+      return this.refresh()
+    }
     if (f === 'rapid') return quickCommand(this, button)
     if (f === 'giant' && !this.paused && this.page === 'fight') {
       if (targetGiant(b, n)) battleInstruments(this)
@@ -844,6 +870,9 @@ export class Fleet {
         this.refresh()
         return this.toast(s.auto ? '胜利后逐步增难' : '保持难度继续行驶')
       case 'pause':
+        // The dispatch receipt covers the combat pause button. Do not let
+        // the keyboard suspend the choices behind an unreachable control.
+        if (b.result?.tide) return
         if (b.waiting) return this.open('netSignal')
         this.stopped = !this.stopped
         return this.refresh()
@@ -1197,6 +1226,11 @@ export class Fleet {
   }
   focusEnemy(x, y) {
     if (this.hunt) return this.hunt.pick(x, y)
+    if (!this.paused && this.world.tideStage?.pick(this.battle, x, y)) {
+      audio.fx('inRange')
+      this.refresh()
+      return
+    }
     if (!this.paused && (this.world.giant?.aim(x, y) || this.battle.target(this.world.pick(x, y))))
       audio.fx('inRange')
   }
@@ -1256,6 +1290,8 @@ export class Fleet {
         return this.refresh()
       }
       const button = {
+        KeyV: '[data-f="tideHorn"]',
+        KeyU: '.tdQuiet .tdRestore, .fArena:not(.tdQuiet) .tdEye',
         KeyP: '[data-f="pause"]',
         KeyQ: '[data-id="pulse"]',
         KeyS: '[data-id="awaken"]',
@@ -1281,6 +1317,7 @@ export class Fleet {
     if (key === 'guardTrain') audio.fx('raiseGuard')
     if (key === 'convoyHit') audio.fx(data ? 'deflect' : 'impact')
     if (this.page === 'fight' && this.s.tempest.fx.cinema && !this.world.still && !this.s.pilot.eco) {
+      if (key === 'kill' && data.breaker) this.hitStop = 0.68
       if (key === 'kill' && data.giant !== undefined && this.battle.siege?.final) this.hitStop = 0.48
       if (key === 'overload' && !data.index) this.hitStop = 0.18
     }
@@ -1458,7 +1495,7 @@ export class Fleet {
     )
     text('#fLv', '机车 Lv.' + s.cars[0].lv)
     text('#fHP', compact(Math.ceil(b.hp)) + ' / ' + compact(b.kit.hp))
-    text('#fCount', b.defeated + '/' + b.wave.length)
+    text('#fCount', b.defeated + (b.tide?.detonated || 0) + '/' + (b.wave.length + (b.tide?.total || 0)))
     const location = leg
       ? `第${leg.serial + 1}程 · ${stations[leg.to].short}`
       : `巡航 ${b.stage} · ${stageName(b.stage)}`
@@ -1495,13 +1532,18 @@ export class Fleet {
     text('[data-f="speed"]', s.speed + '×')
     setAttr($('[data-f="speed"]'), 'aria-label', '战斗速度 ' + s.speed + ' 倍，点击切换')
     const pause = $('[data-f="pause"]')
+    setField(pause, 'disabled', !!b.result?.tide)
     setHTML(pause, icon(this.stopped ? 'play' : 'pause', 18))
     setAttr(pause, 'aria-label', this.stopped ? '继续战斗' : '暂停战斗')
     const result = $('#fResult')
+    result.classList.toggle('tdArrival', !!b.result?.tide)
     result.classList.toggle('nwArrival', !!b.result?.arrival)
     result.classList.toggle('rrRain', !!b.result && !b.result.win)
     setField(result, 'hidden', !b.result)
-    if (b.result) setHTML(result, resultRibbon(b))
+    if (b.result) {
+      setHTML(result, resultRibbon(b))
+      if (b.result.tide) text('#fResult time', String(Math.max(0, Math.ceil(b.breakTime))))
+    }
     const next = $('#fChallenge')
     setField(next, 'hidden', !!leg || s.auto || !!b.result)
     if (!next.hidden) text('#fChallenge', '挑战第 ' + (s.best + 1) + ' 关 ›')
@@ -1516,13 +1558,16 @@ export class Fleet {
           t > 0 ||
           !!b.result ||
           (skill === 'pulse' && b.siege?.intro > 0 && b.focus === b.siege.e.id) ||
-          (skill === 'repair' ? b.hp >= b.kit.hp : !b.enemies.length),
+          (skill === 'repair'
+            ? b.hp >= b.kit.hp && !b.tide?.acid && !b.tide?.blocked
+            : !b.enemies.length || !!b.mainRound),
       )
       el.querySelector('i').style.transform = 'scaleY(' + t / (skill === 'repair' ? 16 : b.kit.pulseCd) + ')'
       const remain = t > 0 ? Math.ceil(t) + 's' : ''
       const em = el.querySelector('em')
       if (em.textContent !== remain) em.textContent = remain
     }
+    updateTideHud(this)
   }
   update(dt) {
     if (this.hunt) return this.hunt.update(dt)
@@ -1635,6 +1680,8 @@ export class Fleet {
       aid: b.aid,
       siege: siegeInfo(b),
       drive: driveInfo(b),
+      tide: tideInfo(b),
+      breakerPoints: this.world.tideStage?.breaker.points.map((p) => this.view.project(p.x, p.y, p.z)),
       beast: this.world.giant?.projected.map(({ x, y }) => ({ x, y })) || [],
       locomotive: this.world.cars[0]?.main?.index,
       firing: this.world.round?.k,

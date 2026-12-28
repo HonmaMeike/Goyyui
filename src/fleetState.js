@@ -1,3 +1,4 @@
+import { tideDefaults } from './tide/catalog.js'
 import { worksDefaults, workShift } from './railWorks.js'
 import { capacityOf, fits, ownedCars } from './loadout.js'
 import { activeLinks, linkPower } from './cataclysm/links.js'
@@ -54,7 +55,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 14,
+    format: 15,
+    tide: tideDefaults(),
     works: worksDefaults(),
     reserve: [],
     vouchers: 0,

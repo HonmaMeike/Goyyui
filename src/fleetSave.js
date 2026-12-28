@@ -1,3 +1,4 @@
+import { tideDefaults, validTide } from './tide/catalog.js'
 import { stormDefaults, validStorm } from './cataclysm/records.js'
 import { validArena } from './arena/validation.js'
 import { heads } from './arena/catalog.js'
@@ -40,7 +41,8 @@ const exact = (v, keys) =>
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
-const v13 = keys.filter((k) => k !== 'works')
+const v14 = keys.filter((k) => k !== 'tide')
+const v13 = v14.filter((k) => k !== 'works')
 const oldNetwork = Object.keys(networkDefaults(1)).filter((k) => !Object.hasOwn(expressDefaults(), k))
 const v12 = v13.filter((k) => k !== 'reserve' && k !== 'vouchers')
 const v11 = v12.filter((k) => k !== 'tempest')
@@ -142,11 +144,17 @@ export function migrateFleet(s) {
   if ((s?.format === 12 && exact(s, v12)) || (s?.format === 13 && exact(s, v13))) {
     // Only our own migration from versions 1–7 creates today's network.
     if (format >= 8 && !exact(s.network, oldNetwork)) return s
-    const upgraded = { ...s, network: { ...s.network, ...expressDefaults() }, works: worksDefaults() }
-    if (s.format === 13) return { ...upgraded, format: 14 }
+    const upgraded = {
+      ...s,
+      network: { ...s.network, ...expressDefaults() },
+      works: worksDefaults(),
+      tide: tideDefaults(),
+    }
+    if (s.format === 13) return { ...upgraded, format: 15 }
     const result = refitLegacy(upgraded, format)
-    return result.format === 14 ? result : s
+    return result.format === 15 ? result : s
   }
+  if (s?.format === 14 && exact(s, v14)) return { ...s, tide: tideDefaults(), format: 15 }
   return s
 }
 const claimIds = new Set([...goals, ...bundles.filter((b) => b.once)].map((b) => b.id))
@@ -205,7 +213,7 @@ function refitLegacy(input, source) {
   s.cars = convert(s.cars, true)
   s.plans = s.plans.map((p) => convert(p))
   s.previous = convert(s.previous)
-  s.format = 14
+  s.format = 15
   return s
 }
 export function validFleet(s) {
@@ -214,7 +222,7 @@ export function validFleet(s) {
 function validate(s, legacy) {
   if (
     !exact(s, keys) ||
-    s.format !== (legacy ? 12 : 14) ||
+    s.format !== (legacy ? 12 : 15) ||
     typeof s.auto !== 'boolean' ||
     ![1, 2].includes(s.speed)
   )
@@ -370,6 +378,7 @@ function validate(s, legacy) {
     validHunt(s, exact, whole) &&
     validNetwork(s, exact, whole) &&
     validWorks(s, exact, whole) &&
+    validTide(s, exact, whole) &&
     railHonours.every((g) => !s.claimed.includes(g.id) || g.metric(s) >= g.target) &&
     validLine(s, exact, whole) &&
     validStorm(s, exact, whole) &&
@@ -414,13 +423,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 14
+      result.migrated = run.data.format < 15
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 14) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 15) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

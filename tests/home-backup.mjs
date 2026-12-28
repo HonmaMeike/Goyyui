@@ -8,13 +8,15 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { homeDefaults } from '../src/companions.js'
 
-const works = process.argv.includes('--revival')
+const tide = process.argv.includes('--tide')
+const works = tide || process.argv.includes('--revival')
 const meridian = works || process.argv.includes('--meridian')
 const workshop = meridian || process.argv.includes('--workshop')
 const tempest = process.argv.includes('--tempest')
 const station = workshop || tempest || process.argv.includes('--station')
-const version = works ? '1.4.0-preview.1' : meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
+const version = tide ? '1.5.0' : works ? '1.4.0-preview.1' : meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
 const releaseHashes = {
+  '1.5.0': '2f4671789c552dd8f7466079e00d25b6d13d65dbd123dd88cbdc4315c11ca934',
   '1.4.0-preview.1': 'ac4b4afb6bd7192d3eb76f881850633e6102aacc91e10e52178ccc39d13d49df',
   '1.3.3': 'dcfa4767ce00b9ede4eb703fec6b6f2f7023898e472512e6bca0a2e8f19a2076',
   '1.3.2': '1239b8a1184326cafce6175b0663b3fcfce8679f2e053067b27f44c3c3fc20d6',
@@ -68,7 +70,7 @@ try {
   assert.deepEqual(file.story.run, JSON.parse(story).run)
   if (station) {
     const data = file.fleet.run.data
-    assert.equal(data.format, workshop ? 13 : tempest ? 11 : 10)
+    assert.equal(data.format, tide ? 14 : workshop ? 13 : tempest ? 11 : 10)
     assert.equal(data.cars[0].lv, 2)
     assert.deepEqual(
       data.cars.map((c) => c.id),
@@ -134,7 +136,7 @@ try {
   const run = original.fleet.run
   const expected = workshop ? relayed(run.data) : expanded(run.data)
   if (tempest && !workshop) expected.line = run.data.line
-  assert.equal(rebuilt.fleet.run.data.format, 14)
+  assert.equal(rebuilt.fleet.run.data.format, 15)
   assert.deepEqual(rebuilt.fleet.run, { ...run, data: expected })
   await p.screenshot({ path: dir + '/bundle-current.jpg', quality: 94 })
   assert.deepEqual(now.errors, [])

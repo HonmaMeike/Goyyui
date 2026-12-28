@@ -1,3 +1,4 @@
+import { tidePin, syncTidePin, tidePanel, tideAction } from '../tide/dispatch.js'
 import { bestFit, fitResult } from '../autoFit.js'
 import { canUndoFit, undoFit } from '../fleetFormations.js'
 import { trainLimit } from '../loadout.js'
@@ -37,7 +38,13 @@ const shortcuts = {
 const action = (act, label, content, cl = '') =>
   `<button data-ui="${act}" aria-label="${label}" title="${label}" class="${cl}"${shortcuts[act] ? ` aria-keyshortcuts="${shortcuts[act]}"` : ''}>${content}</button>`
 const rail = (act, text, art, label = text, tip = '') =>
-  action(act, label, art + `${shortcuts[act] ? `<kbd aria-hidden="true">${shortcuts[act][0]}</kbd>` : ''}<strong>${text}</strong>${tip ? `<small>${tip}</small>` : ''}`, 'st-dock')
+  action(
+    act,
+    label,
+    art +
+      `${shortcuts[act] ? `<kbd aria-hidden="true">${shortcuts[act][0]}</kbd>` : ''}<strong>${text}</strong>${tip ? `<small>${tip}</small>` : ''}`,
+    'st-dock',
+  )
 const chevron = (id, label) =>
   action('st-' + id, label, icon(id === 'left' ? 'back' : 'arrow', 20), 'st-chevron')
 const motor = (s) => s.arena.owned.head
@@ -60,7 +67,7 @@ function layout(s, best, story, faces) {
  <canvas id="st-world" aria-label="站台列车，可拖动旋转，点选车厢管理"></canvas>
  <div class="st-film"></div>
  <div class="st-ui">
- ${stationPins()}
+ ${stationPins()}${tidePin()}
  <button class="st-badge" data-ui="st-work" aria-label="列车总览与编组">${badge(s)}</button>
  <div class="st-name"><button type="button" data-ui="works" class="rvStation" aria-keyshortcuts="B" aria-label="铁道复兴 · ${station}，管理五境车站">${icon('lamp', 20)}<span>${station}</span><strong>复兴 ${icon('arrow', 12)}</strong></button></div>
  <nav class="st-port" aria-label="车站服务">
@@ -225,6 +232,7 @@ export class Depot {
     start.setAttribute('aria-label', start.title)
     this.caption = nextCaption(s)
     syncPins(this)
+    syncTidePin(this)
     this.foot.hidden = !!this.sheet
     this.drawer.hidden = !this.sheet
     this.el.classList.toggle('st-manage', !!this.sheet)
@@ -232,7 +240,8 @@ export class Depot {
     if (switched && !this.slot.message) this.notice.hidden = true
     this.openPanel = this.sheet
     this.frameDispatch = true
-    const panel = desk(this)
+    this.el.classList.toggle('tdDesk', this.sheet === 'tide')
+    const panel = tidePanel(this) || desk(this)
     this.el.classList.toggle('ct-full', !!panel)
     this.drawer.classList.toggle('ct-sheet', !!panel)
     if (this.sheet) {
@@ -366,7 +375,7 @@ export class Depot {
     if (this.leaving) return id === 'skip' && this.finish()
     const { s } = this
     if (this.photo && id !== 'camera' && id !== 'reset') return
-    if (atDesk(this, id)) return
+    if (tideAction(this, id) || atDesk(this, id)) return
     if (/^choose\d+$/.test(id)) return this.choose(Number(id.slice(6)))
     if (/^head\d+$/.test(id)) {
       const k = Number(id.slice(4))
@@ -486,6 +495,7 @@ export class Depot {
       order: this.s.cars.map((c) => c.id),
       level: this.s.cars[0].lv,
       tempest: this.s.tempest,
+      tide: this.s.tide,
       coins: this.s.coins,
       head: motor(this.s),
       guide: this.el.dataset.guide,

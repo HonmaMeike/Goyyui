@@ -1,0 +1,861 @@
+/* Keep the camera's measuring rectangle and hit plane in place in photo mode. */
+#game #hud .fToggles :is(.tdEye, .tdMore) {
+  flex: none;
+  width: clamp(36px, 5vw, 46px);
+  padding: 0;
+  justify-content: center;
+}
+#game #hud .fToggles button .tdGlyph,
+#game #hud .tdRestore svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  background: none;
+  transform: none;
+  filter: none;
+}
+#game #hud svg.tdGlyph > * {
+  visibility: inherit;
+}
+#game #hud .fShell[data-page='fight'].tdClean > :is(.fDock, .fTop, .fToast),
+#game #hud .tdQuiet > :not(.fFocus, .fSceneInput, .tdRestore),
+#game:has(.tdQuiet) :is(#numbers, #marks, .cmCut, #notice) {
+  visibility: hidden;
+  pointer-events: none;
+}
+#game #hud .tdQuiet {
+  background: none;
+}
+#game #hud .tdRestore {
+  position: fixed;
+  z-index: 10;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  background: var(--paint-paper);
+  color: var(--paint-ink);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  opacity: 0.85;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px #3d12092e;
+}
+#game #hud .fArena:not(.tdFight) :is(.tdScore, .tdHorn, .tdBoss, .tdAlert) {
+  display: none;
+}
+
+/* The navigation and wallet open together. The middle grid track is also
+   the render camera's reference area, including on short landscape phones. */
+#game #hud .tdBattle[data-page='fight']:not(.tdOpen) {
+  grid-template-rows: minmax(0, 1fr);
+}
+#game #hud .tdBattle[data-page='fight']:not(.tdOpen) > :is(.fTop, .fDock),
+#game #hud .tdBattle:not(.tdOpen) .tdFight :is(.fReceive, .fLive) {
+  display: none;
+}
+#game #hud .tdFight {
+  --td-gap: clamp(5px, 0.72vw, 12px);
+  --td-shadow: drop-shadow(0 2px 3px #42180640);
+  --td-wing: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  --td-edge: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  --td-glass: linear-gradient(115deg, var(--paint-paper) 56%, var(--paint-glow));
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(var(--gap), env(safe-area-inset-top)) var(--inset) max(var(--gap), env(safe-area-inset-bottom));
+  font-variant-numeric: tabular-nums;
+  color: var(--paint-ink);
+}
+#game #hud .tdFight .fFocus {
+  grid-area: 3/1;
+  margin: 0;
+}
+#game #hud .tdFight :is(.fBattleTop, .fBattleBar, .fFieldTools) {
+  gap: var(--td-gap);
+  filter: var(--td-shadow);
+}
+#game #hud .tdFight .fBattleTop {
+  grid-area: 1/1;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--td-gap);
+}
+#game #hud .tdFight .fBattleTop :is(.fArea, .fHealth) {
+  min-height: 48px;
+  padding: 8px 20px 9px 12px;
+  border: none;
+  box-shadow: none;
+  clip-path: var(--td-edge);
+  border-radius: 6px;
+  flex: 1 1 24%;
+  max-width: 380px;
+  min-width: 0;
+  gap: 5px;
+}
+#game #hud .tdFight .fArea {
+  margin-right: auto;
+}
+#game #hud .tdFight .fBar {
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 1px;
+  transform: skewX(-14deg);
+}
+#game #hud .tdFight .fGauge,
+#game #hud .tdFight #fLocation {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#game #hud .tdFight .fGauge > span {
+  gap: 4px;
+}
+#game #hud .tdFight .fToggles {
+  flex: none;
+  width: auto;
+  gap: 4px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+#game #hud .tdFight .fToggles button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 11px;
+  clip-path: var(--td-wing);
+  border-radius: 5px;
+  box-shadow: none;
+  border: none;
+  width: auto;
+}
+#game #hud .tdFight .fToggles :is(.tdEye, .tdMore, [data-f='pause']) {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+#game #hud .tdFight .fFieldTools {
+  grid-area: 2/1;
+  grid-template-areas: 'map signal park lens';
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  margin-top: var(--td-gap);
+  align-items: start;
+}
+#game #hud .tdFight .fFieldTools :is(.htEntry, .cameraTools button, #nwEntry) {
+  border: none;
+  border-radius: 5px;
+  clip-path: var(--td-wing);
+  box-shadow: none;
+}
+#game #hud .tdFight .fFieldTools #lineRadio:not([hidden]) {
+  border-radius: 5px;
+  clip-path: var(--td-wing);
+  grid-area: signal;
+}
+#game #hud .tdFight .fBattleBar {
+  grid-area: 4/1;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  pointer-events: none;
+  position: relative;
+}
+#game #hud .tdFight .fBattleBar .fSpeedTip {
+  position: static;
+  transform: none;
+  translate: none;
+  max-width: none;
+  margin: 0;
+  clip-path: var(--td-wing);
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+  background: var(--paint-base);
+}
+#game #hud .tdFight .fSpeedTip #fTip {
+  display: none;
+}
+#game #hud .tdFight .fSkills {
+  display: flex;
+  gap: var(--td-gap);
+  margin-left: auto;
+  justify-content: end;
+  align-items: end;
+}
+#game #hud .tdFight .fSkills button {
+  height: 70px;
+  min-height: 0;
+  min-width: 0;
+  width: 73px;
+  padding: 5px 2px;
+  border: none;
+  font-size: 14px;
+  gap: 3px;
+  border-radius: 7px;
+  clip-path: var(--td-wing);
+  box-shadow:
+    inset 0 -4px 0 #7926042b,
+    inset 0 2px #fffa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  font-weight: 850;
+}
+#game #hud .tdFight .fSkills .fSkill[data-id='pulse'] {
+  order: 1;
+  height: 84px;
+  width: 94px;
+  border-radius: 50% 50% 12% 50%;
+  clip-path: none;
+  outline: 2px solid var(--paint-paper);
+  outline-offset: -4px;
+}
+#game #hud .tdFight .fSkills .ct-power {
+  color: var(--paint-ink);
+}
+#game #hud .tdFight .fSkills .ct-power::before {
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: 90%;
+  height: auto;
+  opacity: 0.2;
+}
+#game #hud .tdFight .fSkills kbd {
+  display: block;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: none;
+  background: none;
+  inset-inline-start: auto;
+  padding: 0;
+  font:
+    750 11px Arial,
+    sans-serif;
+  color: inherit;
+}
+#game #hud .tdFight .fSkills .tdHorn {
+  position: relative;
+  color: var(--paint-ink);
+  background: linear-gradient(125deg, var(--paint-paper), var(--paint-stripe));
+  width: 100px;
+  gap: 5px;
+  flex-direction: row;
+  opacity: 1;
+}
+#game #hud .tdFight .tdHorn .tdGlyph {
+  width: 32px;
+  height: 32px;
+  color: var(--paint-action);
+}
+.tdHorn span {
+  display: grid;
+  gap: 3px;
+}
+.tdHorn small {
+  font:
+    900 13px Arial,
+    sans-serif;
+  color: var(--paint-dark);
+}
+.tdHorn i {
+  position: absolute;
+  bottom: 8px;
+  width: 68%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--paint-action) var(--use, 0%), #69290530 0);
+  clip-path: polygon(
+    0 0,
+    30% 0,
+    30% 100%,
+    35% 100%,
+    35% 0,
+    65% 0,
+    65% 100%,
+    70% 100%,
+    70% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.tdHorn[data-used='1'] {
+  --use: 33%;
+}
+.tdHorn[data-used='2'] {
+  --use: 66%;
+}
+.tdHorn[data-used='3'] {
+  --use: 100%;
+}
+#game #hud .tdFight .tdHorn:disabled {
+  background: var(--paint-milk);
+}
+#game #hud .tdFight.tdFinal .fSkills [data-id='pulse'] {
+  color: white;
+  background: #be2215;
+  box-shadow:
+    0 0 0 3px #ffd248,
+    0 0 25px #ff471f;
+}
+
+/* A slanted hit counter, separate from the total at the bottom of the flag. */
+.tdScore {
+  display: grid;
+  align-content: center;
+  flex: none;
+  font-size: clamp(12px, 1.05vw, 16px);
+  font-weight: 900;
+  color: white;
+}
+.tdScore div {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.18em 1.25em 0.18em 0.55em;
+  background: linear-gradient(110deg, var(--paint-action), var(--paint-dark));
+  clip-path: var(--td-edge);
+}
+.tdScore b {
+  font:
+    italic 950 clamp(23px, 2.4vw, 42px)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.tdScore span {
+  background: var(--td-glass);
+  clip-path: var(--td-edge);
+  color: var(--paint-ink);
+  padding: 0.2em 1.1em 0.2em 0.7em;
+  margin-right: 10px;
+}
+.tdAlert {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65em 1.2em;
+  gap: 0.45em;
+  font-size: clamp(13px, 1.1vw, 18px);
+  font-weight: 850;
+  background: var(--td-glass);
+  clip-path: var(--td-wing);
+  position: relative;
+}
+.tdAlert.tdUrgent {
+  color: white;
+  background: linear-gradient(115deg, #ac1b15, #d13112);
+}
+.tdAlert b {
+  font:
+    italic 900 1.25em Arial,
+    sans-serif;
+}
+.tdAlert i,
+.tdBoss i,
+.tdHorn i {
+  display: block;
+  transform-origin: left;
+}
+.tdAlert i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: #ffe960;
+}
+.tdBoss {
+  grid-area: signal;
+  width: min(100%, 630px);
+  justify-self: center;
+  display: grid;
+  gap: 4px;
+}
+#game #hud .tdFight .tdBoss button {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--paint-ink);
+  background: var(--td-glass);
+  border-radius: 4px;
+  opacity: 1;
+  padding: 6px 8px 9px;
+  min-height: 39px;
+  clip-path: var(--td-wing);
+}
+#game #hud .tdFight .tdBoss .tdCore {
+  gap: 10px;
+  color: white;
+  background: var(--paint-deep);
+  padding: 5px 15px;
+}
+.tdCore strong {
+  font:
+    900 1.15em Arial,
+    sans-serif;
+}
+.tdCore > i {
+  position: relative;
+  flex: 1;
+  height: 9px;
+  background: #ffffff40;
+}
+.tdCore > i::after {
+  content: '';
+  position: absolute;
+  inset: 0 30%;
+  border-inline: 2px solid var(--paint-deep);
+}
+.tdBoss i > i {
+  height: 100%;
+  background: linear-gradient(to right, #ff3e39, #ff9d37);
+}
+.tdParts {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.tdParts button > i {
+  position: absolute;
+  inset: auto 10px 4px;
+  height: 4px;
+  background: #57290837;
+}
+#game #hud .tdFight .tdBoss button[aria-pressed='true'] {
+  background: var(--paint-action);
+  color: white;
+}
+#game #hud .tdFight .tdBoss button[aria-pressed='true'] i > i {
+  background: #ffe562;
+}
+
+@media (max-width: 1080px), (max-height: 580px) {
+  #game #hud .tdFight .fToggles button {
+    min-height: 38px;
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  #game #hud .tdFight .fBattleTop :is(.fArea, .fHealth) {
+    min-height: 40px;
+    padding: 5px 15px 5px 7px;
+    font-size: 13px;
+  }
+  #game #hud .tdFight .fBattleTop :is(.fLoc, .fArea > svg) {
+    display: none;
+  }
+  #game #hud .tdFight .fSkills button {
+    height: 58px;
+    width: 59px;
+    font-size: 13px;
+  }
+  #game #hud .tdFight .fSkills [data-id='pulse'].fSkill {
+    width: 70px;
+    height: 64px;
+  }
+  #game #hud .tdFight .fSkills :is(kbd, .tdHorn i) {
+    display: none;
+  }
+  #game #hud .tdFight .fSkills .tdHorn {
+    width: 81px;
+    gap: 2px;
+  }
+  #game #hud .tdFight .tdHorn .tdGlyph {
+    width: 26px;
+    height: 26px;
+  }
+  #game #hud .tdFight .fBattleBar .fSpeedTip {
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) {
+  #game #hud .tdFight .fToggles button:not([data-f='pause'], .tdEye, .tdMore) svg {
+    display: none;
+  }
+  #game #hud .tdFight .fFieldTools {
+    grid-template-areas: 'map signal park lens';
+  }
+  #game #hud .tdFight .fFieldTools :is(.htEntry, .cameraTools button) {
+    min-height: 38px;
+    width: 40px;
+    padding: 3px;
+    font-size: 11px;
+  }
+  #game #hud .tdFight .fFieldTools :is(.htEntry svg, .cameraTools button span) {
+    display: none;
+  }
+  #game #hud .tdFight .tdParts button {
+    flex-flow: column;
+    padding: 4px 1px 10px;
+    gap: 1px;
+    font-size: 12px;
+  }
+  #game #hud .tdFight .tdParts button b {
+    font:
+      bold 11px Arial,
+      sans-serif;
+  }
+  #game #hud .tdFight.tdGiant .fFieldTools {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'signal';
+  }
+  #game #hud .tdBattle:not(.tdOpen) .tdGiant .fFieldTools :is(.fDestinations, .htEntry, .cameraTools) {
+    display: none;
+  }
+  #game #hud .tdFight.tdGiant .tdCore {
+    min-height: 34px;
+    padding: 3px 12px;
+  }
+  #game #hud .tdOpen .tdFight.tdGiant .fFieldTools {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: 'map park lens' 'signal signal signal';
+  }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  #game #hud .tdFight {
+    --td-gap: 4px;
+    --td-wing: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    padding: max(5px, env(safe-area-inset-top))
+      max(6px, env(safe-area-inset-left), env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom));
+  }
+  #game #hud .tdFight .fToggles button {
+    min-width: 36px;
+    width: auto;
+    padding: 0 6px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+  #game #hud .tdFight .fToggles :is(.tdEye, .tdMore, [data-f='pause']) {
+    width: 36px;
+  }
+  #game #hud .tdFight .fBattleTop :is(.fArea, .fHealth) {
+    min-height: 36px;
+    padding: 5px 13px 5px 6px;
+    font-size: 12px;
+  }
+  #game #hud .tdFight .fBar {
+    margin-top: 3px;
+    height: 6px;
+    min-height: 5px;
+  }
+  #game #hud .tdFight .fSkills button {
+    height: 50px;
+    width: 48px;
+    font-size: 12px;
+  }
+  #game #hud .tdFight .fSkills [data-id='pulse'].fSkill {
+    width: 58px;
+    height: 56px;
+  }
+  #game #hud .tdFight .fSkills .fSkill em:not(:empty) {
+    display: block;
+    position: absolute;
+    text-align: center;
+    font-size: 12px;
+    padding: 1px;
+    line-height: 14px;
+  }
+  #game #hud .tdFight .fSkills .tdHorn {
+    width: 68px;
+  }
+  #game #hud .tdFight .fSkills .tdHorn small {
+    font-size: 12px;
+  }
+  #game #hud .tdFight .fBattleBar .fSpeedTip {
+    display: none;
+  }
+  .tdScore {
+    font-size: 11px;
+  }
+  .tdScore svg {
+    display: none;
+  }
+  .tdScore div {
+    padding: 3px 13px 3px 5px;
+  }
+  .tdScore b {
+    font-size: 19px;
+  }
+  .tdAlert {
+    font-size: 12px;
+    padding: 0.5em 0.8em;
+    gap: 4px;
+  }
+  .tdAlert svg {
+    height: 16px;
+    width: 16px;
+  }
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  #game #hud .tdFight .fBattleTop :is(#fWeather, #fLv, #fCount) {
+    display: none;
+  }
+  #game #hud .tdFight .fBattleTop .fGauge > span {
+    justify-content: center;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait), (max-width: 439px) {
+  #game #hud .tdFight .fBattleTop {
+    display: grid;
+    grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+  }
+  #game #hud .tdFight .fBattleTop :is(.fArea, .fHealth) {
+    width: 100%;
+  }
+  #game #hud .tdFight .fToggles {
+    width: 100%;
+  }
+  #game #hud .tdFight .fToggles button {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0;
+    text-align: center;
+    justify-content: center;
+  }
+  #game #hud .tdFight .fFieldTools {
+    grid-template-areas: 'map . park lens' 'signal signal signal signal';
+  }
+  #game #hud .tdFight.tdGiant .fFieldTools {
+    grid-template-areas: 'signal';
+  }
+  #game #hud .tdFight .fFieldTools :is(.htEntry, .cameraTools button) {
+    min-width: 42px;
+  }
+  #game #hud .tdFight .fBattleBar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: 'score warning' 'score skills';
+    gap: 5px 3px;
+    align-items: end;
+  }
+  #game #hud .tdFight .tdScore {
+    grid-area: score;
+    align-self: end;
+  }
+  #game #hud .tdFight .tdAlert {
+    grid-area: warning;
+    justify-self: end;
+    max-width: 100%;
+  }
+  #game #hud .tdFight .fSkills {
+    grid-area: skills;
+  }
+}
+@media (max-width: 360px) {
+  #game #hud .tdFight .fSkills button {
+    width: 40px;
+  }
+  #game #hud .tdFight .fSkills [data-id='pulse'].fSkill {
+    width: 47px;
+  }
+  #game #hud .tdFight .fSkills .tdHorn {
+    width: 53px;
+  }
+  #game #hud .tdFight .fSkills {
+    gap: 3px;
+  }
+  .tdScore div,
+  .tdScore span {
+    --td-edge: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    padding-inline: 2px 8px;
+    gap: 1px;
+    margin: 0;
+  }
+  .tdScore b {
+    font-size: 16px;
+  }
+  #game #hud .tdFight .tdHorn .tdGlyph {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 429px) {
+  #game #hud .fArena:not(.tdFight) .fToggles button:not(.tdEye, [data-f='pause']) svg {
+    display: none;
+  }
+}
+#game #hud .tdQuiet > :not(.tdRestore, .fFocus, .fSceneInput) * {
+  visibility: hidden;
+}
+
+#game #hud .tdOpen .tdFight :is(.tdScore, .fLive) {
+  display: none;
+}
+#game #hud .tdOpen .tdFight .fReceive {
+  grid-area: score;
+  order: -1;
+  flex: none;
+  min-width: 0;
+  max-width: 100px;
+  font-size: 12px;
+  padding: 4px 8px;
+  white-space: normal;
+}
+#game #hud .tdOpen .tdFight .fReceive svg {
+  display: none;
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  #game #hud .tdFight .tdAlert {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 0;
+    max-width: min(260px, 62vw);
+    font-size: 12px;
+    padding: 0.35em 1em;
+  }
+}
+@media (max-width: 359px) {
+  #game #hud .tdOpen .tdFight .fReceive {
+    max-width: 62px;
+    padding: 4px;
+  }
+  #game #hud .tdFight #fWeather {
+    display: none;
+  }
+}
+
+#game #hud .tdFight .fSkills [data-id='pulse'] kbd {
+  top: 14px;
+  right: 18px;
+}
+#game #hud .fArena:not(.tdFight) .fSkill .tdGlyph,
+#game #hud .tdFight .fSkill svg:not(.tdGlyph) {
+  display: none;
+}
+#game #hud .tdFight .fSkill .tdGlyph {
+  width: clamp(24px, 3.3vw, 37px);
+  height: clamp(24px, 3.3vw, 37px);
+  background: none;
+  opacity: 1;
+  transform: none;
+  filter: drop-shadow(0 1px 0 #78250d20);
+}
+#game #hud .tdFight .fSkill:disabled .tdGlyph {
+  color: var(--paint-soft);
+}
+#game #hud .tdFight .fSkills .fSkill em:not(:empty) {
+  inset: auto 50% 0 auto;
+  translate: 50% 0;
+  width: auto;
+  min-width: 34px;
+  border-radius: 4px;
+}
+@media (max-width: 1080px), (max-height: 580px) {
+  #game #hud .tdFight .fSkills .fSkill .tdGlyph {
+    width: 26px;
+    height: 26px;
+  }
+  #game #hud .tdFight .fSkills .fSkill em:not(:empty) {
+    bottom: 4px;
+    min-width: 28px;
+  }
+}
+
+.tdHorn span:first-child {
+  justify-items: center;
+  gap: 0;
+}
+.tdHorn em {
+  font:
+    850 11px/1.05 Arial,
+    sans-serif;
+}
+#game #hud .tdFight .ct-cut {
+  grid-area: 3/1;
+  align-self: end;
+  margin: 0 0 12px;
+  width: clamp(152px, 22vw, 260px);
+  font-size: clamp(11px, 1.1vw, 16px);
+  height: clamp(38px, 6vh, 70px);
+}
+#game #hud .tdFight .ct-cut .fArt {
+  width: auto;
+  height: 120%;
+}
+#game #hud .tdFight .ct-cut small {
+  color: var(--paint-milk);
+}
+/* A single targeting row leaves the boss's shoulders in view. */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 440px) {
+  #game #hud .tdFight .tdBoss {
+    width: min(100%, 790px);
+    grid-template-columns: 1fr 2.1fr;
+  }
+  #game #hud .tdFight .tdBoss .tdCore {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 3px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .tdCore svg {
+    display: none;
+  }
+  .tdCore > i {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 7px;
+  }
+  .tdCore span {
+    font-size: 11px;
+  }
+  #game #hud .tdFight .ct-cut {
+    width: 136px;
+    margin: 0 0 6px;
+    height: 31px;
+  }
+  #game #hud .tdFight .ct-cut small {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 620px) {
+  #game #hud .tdFight .ct-cut {
+    margin-bottom: 39px;
+  }
+}
+
+/* The ordinary giant duel can run in a 320px landscape split pane.
+   Reserve one more thumb target and keep the emblem inside its key. */
+@media (max-width: 439px) and (orientation: landscape) {
+  #game #hud .fArena:not(.tdFight) .vWayTools {
+    gap: 2px;
+  }
+  #game #hud .fArena:not(.tdFight) .vWayTools button {
+    flex: none;
+    width: 31px;
+    min-width: 31px;
+    font-size: 11px;
+    padding: 2px;
+  }
+  #game #hud .fArena:not(.tdFight) .fBattleTop :is(.fGauge, #fHP, #fLocation) {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 545px) {
+  #game #hud .ct-combat .ct-power::before {
+    width: 34px;
+  }
+}
+
+#game #hud .tdFight .tdBoss button.tdBroken {
+  color: var(--paint-soft);
+  background: repeating-linear-gradient(125deg, var(--paint-glow) 0 6px, var(--paint-milk) 6px 10px);
+}
+#game #hud .tdFight .tdBoss .tdBroken > i {
+  background: var(--paint-edge);
+}
+#game #hud .tdFight.tdFinal .tdAlert {
+  font-size: clamp(14px, 1.45vw, 22px);
+}
+#game #hud .tdFight.tdFinal .tdAlert b {
+  color: #fff4a8;
+}

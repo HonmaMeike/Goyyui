@@ -1,3 +1,17 @@
+import { spaceCrowd } from './tide/spacing.js'
+import { swarms } from './tide/catalog.js'
+import {
+  startTide,
+  stepTide,
+  moveSwarm,
+  tideKill,
+  tideHit,
+  heldForTide,
+  horn,
+  clearAcid,
+} from './tide/raid.js'
+import { breakerCounter, hitBreaker, interruptBreaker } from './tide/breakerBattle.js'
+import { outcome, settleTide } from './tide/rewards.js'
 import { startFreighter, stepFreighter } from './freightRun.js'
 import { departureAid, aidFor } from './railWorks.js'
 import { chargeFactor, voyageFor, longHaul, voyageTick, recoverMail } from './voyage.js'
@@ -56,6 +70,7 @@ import {
 export { sectors, zone, isBoss } from './fleetRoutes.js'
 export const carX = (n, i) => ((n - 1) / 2 - i) * 4.65 + (i ? -0.16 : 0.46)
 export const monsters = {
+  ...swarms,
   ...hazards,
   bug: { name: '沙虫', life: 58, damage: 14, speed: 2.9, reach: 2.05, attack: 1.75, size: 0.78 },
   fly: { name: '飞翼', life: 45, damage: 12, speed: 3.85, reach: 4.7, attack: 2.15, size: 0.73 },
@@ -270,6 +285,7 @@ export class Expedition {
     this.dashAt = -100
     startDrive(this)
     this.ride = prepareRide(this)
+    this.tide = startTide(this, difficulty(this.stage))
     this.advanceWave()
   }
   refit() {
@@ -371,6 +387,8 @@ export class Expedition {
     if (e.slow > 0) value *= k.shatter
     if (e.exposed > 0) value *= 1.18
     if (e.id === this.focus) value *= 1.22
+    if (e.tide) value = tideHit(this, e, value, kind)
+    if (e.breaker) value = hitBreaker(this, value, kind)
     if (e.giant !== undefined) value = hitGiant(this, value, kind)
     if (value <= 0) return 0
     const actual = Math.min(e.hp, value)
@@ -386,6 +404,7 @@ export class Expedition {
     }
     if (e.hp <= 0) {
       recoverMail(this, e)
+      if (this.tide) tideKill(this, e)
       this.defeated++
       this.s.kills = plus(this.s.kills, 1)
       if (this.focus === e.id) this.focus = -1
@@ -400,19 +419,26 @@ export class Expedition {
     return respond(this, id)
   }
   use(key) {
+    if (key === 'horn') return horn(this)
     if (key === 'awaken') return awaken(this)
     if (key === 'drift') return sidestep(this)
     if (this.waiting || !Object.hasOwn(operations, key) || this.result || this.cool[key] > 0) return false
     let target
     if (key === 'pulse') {
-      if (this.mainRound || (this.siege?.intro > 0 && this.focus === this.siege.e.id)) return false
+      if (
+        this.mainRound ||
+        this.tide?.boss?.age < 2.5 ||
+        (this.siege?.intro > 0 && this.focus === this.siege.e.id)
+      )
+        return false
       target = this.enemies.find((e) => e.id === this.focus && e.hp > 0) || this.enemies.find((e) => e.hp > 0)
       if (!target) return false
       const interrupted = this.enemies.some((e) => e.hp > 0 && e.mark)
       mainSalvo(this, this.kit.pulse, target)
       if (interrupted) interruptGiant(this)
+      if (this.tide?.boss) interruptBreaker(this)
       for (const e of this.enemies) {
-        if (e.giant !== undefined) continue
+        if (e.giant !== undefined || e.breaker) continue
         if (e.kind === 'queen' && !e.warden && e.region === 'city') e.exposed = 3
         if (e.special === 'titan' && e.mark) {
           e.exposed = 3.5
@@ -430,7 +456,8 @@ export class Expedition {
         (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
       if (interrupted) parry(this)
     } else {
-      if (this.hp >= this.kit.hp) return false
+      if (this.hp >= this.kit.hp && !this.tide?.acid && !this.tide?.blocked) return false
+      clearAcid(this)
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
       linkHeal(this, true)
       this.cool.repair = weatherAt(this.leg, this.time) === 'mist' ? 12 : 16
@@ -458,6 +485,8 @@ export class Expedition {
       e.burn = Math.max(0, e.burn - dt)
       if (e.hp <= 0) return
     }
+    if (e.tide) return moveSwarm(this, e, dt)
+    if (e.breaker) return
     if (e.giant !== undefined) return stepGiant(this, e, dt)
     if (this.drive.freeze > 0) return
     const air = airborne(e),
@@ -544,7 +573,9 @@ export class Expedition {
       this.s.auto = false
       this.s.stage = Math.max(1, this.stage - 1)
     }
+    const tide = this.preview ? null : settleTide(this.s, outcome(this.tide), win, reward.coins)
     this.result = {
+      ...(tide ? { tide } : {}),
       win,
       first,
       reward,
@@ -556,12 +587,12 @@ export class Expedition {
       taken: Math.round(this.taken),
       seconds: Math.round(this.time * 10) / 10,
     }
-    this.breakTime = arrival?.terminus ? 4.8 : arrival ? 3.5 : win ? 2.3 : 4.6
+    this.breakTime = tide ? 12 : arrival?.terminus ? 4.8 : arrival ? 3.5 : win ? 2.3 : 4.6
     this.notify('result', this.result)
   }
   tick(dt) {
     if (this.result) {
-      this.breakTime -= dt
+      this.breakTime -= this.result.tide ? dt / this.s.speed : dt
       if (this.breakTime <= 0) {
         if (this.ride && this.s.line.standby) return
         if (this.ride) startNext(this.s)
@@ -585,25 +616,33 @@ export class Expedition {
     this.advanceWave()
     watchTracks(this, dt)
     stormStep(this, dt)
+    stepTide(this, dt)
     if (this.hp <= 0) return this.finish(false)
     stepDrive(this, dt)
     advanceMain(this, dt)
     landShots(this, dt)
-    this.hp = Math.min(this.kit.hp, this.hp + (this.kit.regen + (this.leg ? frontierRegen(this) : 0)) * dt)
+    this.hp = Math.min(
+      this.kit.hp,
+      this.hp + (this.kit.regen + (this.leg ? frontierRegen(this) : 0)) * dt * (this.tide?.acid ? 0.4 : 1),
+    )
     for (const key of Object.keys(this.cool)) this.cool[key] = Math.max(0, this.cool[key] - dt)
     autoSupport(this)
     if (this.ride && this.s.line.auto && !this.s.pilot.on) {
       if (this.hp <= this.kit.hp * 0.48) this.use('repair')
       const boss = this.enemies.find((e) => e.kind === 'queen')
       if (
-        boss?.mark ||
-        (!boss && this.time > 3 && this.enemies.length >= 3) ||
-        (this.cursor === this.wave.length && this.enemies.some((e) => e.age > 1.1))
+        this.tide?.boss
+          ? breakerCounter(this)
+          : boss?.mark ||
+            (!boss && this.time > 3 && this.enemies.length >= 3) ||
+            (this.cursor === this.wave.length && this.enemies.some((e) => e.age > 1.1))
       )
         this.use('pulse')
     }
     const firing = fireLine(this)
     const rate =
+      (this.tide?.blocked ? 1 - Math.min(0.36, this.tide.blocked * 0.09) : 1) *
+      (this.tide?.jammed ? 0.84 : 1) *
       (this.stamps[1] ? 1.03 : 1) *
       (this.leg ? frontierSpeed(this) : 1) *
       (this.ride && this.s.line.forks[0] === 1 ? 1.12 : 1)
@@ -623,9 +662,10 @@ export class Expedition {
       cannon.reload += (t.cd * this.fire(t, target, cannon)) / rate
     }
     for (const e of this.enemies) if (e.hp > 0 && this.hp > 0) this.move(e, dt)
+    if (this.tide && !this.tide.boss) spaceCrowd(this, dt)
     this.enemies = this.enemies.filter((e) => e.hp > 0)
     if (this.hp <= 0) this.finish(false)
-    else if (this.cursor === this.wave.length && !this.enemies.length) {
+    else if (!heldForTide(this) && this.cursor === this.wave.length && !this.enemies.length) {
       if (!onApproach(this)) this.finish(true)
     } else if (this.time >= this.limit && !onApproach(this)) this.finish(false)
   }

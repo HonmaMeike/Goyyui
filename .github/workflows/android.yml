@@ -17,7 +17,7 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,17 +56,18 @@ jobs:
         run: |
           mkdir -p sibling
           cd sibling
-          gh release download v1.4.0-preview.1 -p Last-Train-1.4.0-preview.apk --repo HonmaMeike/Goyyui
-          echo 'c83d4a8834216d9af063348edc60c952e85569a1458d955d7385479d421864be  Last-Train-1.4.0-preview.apk' | sha256sum -c -
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Last-Train-1.4.0-preview.apk | grep -E "^package: name='io.github.honmameike.lasttrain.preview' .*versionName='1.4.0'"
+          gh release download v1.5.0 -p Last-Train-1.5.0-preview.apk --repo HonmaMeike/Goyyui
+          echo '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c  Last-Train-1.5.0-preview.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Last-Train-1.5.0-preview.apk | grep -E "^package: name='io.github.honmameike.lasttrain.v10500.preview' .*versionName='1.5.0'"
       - name: Install and play on an Android emulator
         env:
           API_LEVEL: ${{ inputs.api }}
           RAIL_OFFLINE_TRIAL: '1'
           RAIL_ATLAS_TRIAL: '1'
           RAIL_REVIVAL_TRIAL: '1'
+          RAIL_TIDE_TRIAL: '1'
           RAIL_PARALLEL_PREVIEW: '1'
-          RAIL_SIBLING_APK: 'sibling/Last-Train-1.4.0-preview.apk'
+          RAIL_SIBLING_APK: 'sibling/Last-Train-1.5.0-preview.apk'
         run: bash scripts/test-android.sh dist/Last-Train-*-preview.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

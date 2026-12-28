@@ -74,7 +74,7 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   const s = value.run.data
   assert.deepEqual(s, {
     ...expanded(old),
-    format: 14,
+    format: 15,
     tempest: stormDefaults(),
     line: lineDefaults(old.network.legs),
     home: homeDefaults(),
@@ -83,7 +83,7 @@ test('0.9.0 unmodified release save keeps every train and network field, never w
   assert.equal(migrateFleet(s), s)
   assert.deepEqual(roundTrip(s), s)
   const future = JSON.parse(raw)
-  future.run.data.format = 15
+  future.run.data.format = 16
   assert.equal(slot.parse(JSON.stringify(future)).problem, 'newer')
   assert(!validFleet(migrateFleet({ ...old, home: s.home })))
   assert(!validFleet({ ...s, home: undefined }))

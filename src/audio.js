@@ -1,5 +1,6 @@
 import { Soundtrack, loadMixer, saveMixer, fxLevel, musicLevel } from './soundtrack.js'
 
+import { TideFoley } from './tide/foley.js'
 import { arrivalSound } from './arrivalSound.js'
 import { createMaster, EffectDeck } from './effectDeck.js'
 
@@ -13,7 +14,7 @@ const scales = {
   ],
   library: [57, 64, 69, 71, 72, 67, 64, 60, 55, 62, 67, 69, 71, 67, 62, 59],
 }
-let ctx, master, effects, music, noiseBuffer, deck, arrivalCue
+let ctx, master, effects, music, noiseBuffer, deck, arrivalCue, tide
 const samples = new WeakMap()
 const voices = new Set()
 export const audio = {
@@ -73,7 +74,18 @@ export const audio = {
     arrivalCue?.stop(this.held || this.mutedWindow || ctx.state !== 'running')
     arrivalCue = null
   },
+  tide(cue, data, speed) {
+    if (!this.audible() || ctx.state !== 'running') return
+    tide ??= new TideFoley(ctx, effects, noiseBuffer)
+    tide.play(cue, data, speed)
+  },
+  stopTide() {
+    if (!tide) return
+    tide.stop(this.held || this.mutedWindow || ctx.state !== 'running')
+    tide = null
+  },
   stopSamples() {
+    this.stopTide()
     this.stopArrival()
     deck?.stop()
     for (const source of voices) source.stop()
@@ -95,7 +107,8 @@ export const audio = {
       held: this.held,
       mix: this.mix,
       preview: this.preview,
-      active: voices.size + (deck?.voices.size || 0) + (arrivalCue?.active ? 1 : 0),
+      active:
+        voices.size + (deck?.voices.size || 0) + (arrivalCue?.active ? 1 : 0) + (tide?.channels.size || 0),
       effects: deck?.snapshot(),
       ...music?.snapshot(),
     }
@@ -116,6 +129,7 @@ export const audio = {
   },
   tick(driving = false, chapter = this.scene, track = 'title', paused = false, at = null, dim = false) {
     if (!ctx) return
+    if (paused) this.stopTide()
     const silent =
       !this.on || this.held || this.mutedWindow || this.mix.music === 0 || (paused && !this.preview)
     if (music.set(this.preview || track, silent, this.preview ? null : at, !this.preview && dim)) return

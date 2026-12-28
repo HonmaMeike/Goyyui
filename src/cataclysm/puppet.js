@@ -225,6 +225,8 @@ export function puppet(w, b, dt) {
   w.giant.update(b, dt)
 }
 export const impactPoint = (world, e) =>
-  e?.giant !== undefined && world.giant?.ride === world.battle.ride
-    ? world.giant.points[world.battle.siege.aim]
-    : e
+  e?.breaker && world.tideStage && world.battle.tide?.boss
+    ? world.tideStage.breaker.point(world.battle.tide.boss.target)
+    : e?.giant !== undefined && world.giant?.ride === world.battle.ride
+      ? world.giant.points[world.battle.siege.aim]
+      : e

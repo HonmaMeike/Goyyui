@@ -301,21 +301,22 @@ try {
     await delay(1800)
   }
   const sibling = process.env.RAIL_SIBLING_APK
+  const siblingPackage = base + '.v10500.preview'
   if (sibling) {
-    assert(revivalTrial && pkg !== base + '.preview')
+    assert(revivalTrial && pkg !== siblingPackage)
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
     assert.equal(
       createHash('sha256').update(readFileSync(sibling)).digest('hex'),
-      'c83d4a8834216d9af063348edc60c952e85569a1458d955d7385479d421864be',
+      '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
     )
     assert.match(run('install', '--no-streaming', sibling).toString(), /Success/)
   }
   assert.match(run('install', '--no-streaming', ...(previous ? ['-r'] : []), apk).toString(), /Success/)
   if (sibling) {
     const installed = sh('pm', 'list', 'packages', base).split(/\s+/)
-    for (const id of [base + '.preview', pkg]) assert(installed.includes('package:' + id))
+    for (const id of [siblingPackage, pkg]) assert(installed.includes('package:' + id))
     assert(!installed.includes('package:' + base))
-    notify('PASS installed 1.4.0 plus ' + pkg + ' at the same time without removing either sandbox')
+    notify('PASS installed 1.5.0 plus ' + pkg + ' at the same time without removing either sandbox')
   }
   if (process.env.RAIL_LAUNCHER_ONLY === '1') {
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -563,6 +564,48 @@ try {
     await press('继续战斗')
     await see('暂停战斗')
     notify('PASS real WebView departure, pause and resume in airplane mode')
+
+    if (process.env.RAIL_TIDE_TRIAL === '1') {
+      assert(revivalTrial && parallel)
+      // A cold restart leaves normal station orders intact. Exercise a
+      // full raid using the same profile, real clock and WebView controls.
+      await restart(true)
+      await press('末日狂潮', ['世界地图'])
+      await see('迎战巨神', ['怪物图鉴', '巨神攻略', '自动鸣笛'])
+      shot('160-depart')
+      await press('怪物图鉴')
+      await see('飞翼兽', ['精英特性', '狂奔者'])
+      await press('飞翼兽')
+      await see('俯冲攻击', ['寄生体'])
+      shot('161-album')
+      await press('巨神攻略')
+      await see('终结时机', ['轨道重炮', '机械臂'])
+      shot('162-core')
+      await press('出击', ['部件破坏'])
+      await press('迎战巨神', ['自动鸣笛'])
+      await press('鸣笛引怪', ['暂停战斗'])
+      await see('已鸣笛 1/3')
+      shot('163-swarm')
+      await press('暂停战斗')
+      await see('继续战斗')
+      sh('cmd', 'window', 'user-rotation', 'lock', '1')
+      await delay(1700)
+      await see('继续战斗', ['已鸣笛 1/3'])
+      shot('164-side', true)
+      sh('cmd', 'window', 'user-rotation', 'lock', '0')
+      await delay(1700)
+      await press('继续战斗', ['已鸣笛 1/3'])
+      await find('左肩导弹架', { together: ['机械臂', '胸口装甲'], attempts: 75 })
+      shot('165-breaker')
+      await find('突破狂潮', { together: ['再战一程', '整备站'], attempts: 65 })
+      shot('166-receipt')
+      await press('整备站', ['再战一程'])
+      await press('末日狂潮', ['世界地图'])
+      await press('战报', ['迎战巨神'])
+      await see('最近一程', ['鸣笛 1 次', '突破次数'])
+      shot('167-record')
+      notify('PASS offline raid, horn, rotation, five components, victory and saved report on Android')
+    }
     process.exit(0)
   }
   const tempest = process.env.RAIL_TEMPEST_TRIAL

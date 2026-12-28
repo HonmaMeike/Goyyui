@@ -1,0 +1,946 @@
+/* One embedded key visual doubles as the station pennant and end-of-trip print. */
+.tdPainting {
+  background-image: url('asset:tide-breaker.webp');
+  background-position: 30% 39%;
+  background-size: cover;
+}
+.tdPlate {
+  background: url('asset:tide-bestiary.webp') no-repeat;
+  background-size: 500% 200%;
+  aspect-ratio: 1;
+  display: block;
+}
+#library .st-depot .tdPin {
+  position: absolute;
+  top: calc(var(--st-t) + var(--st-face) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 162px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(106deg, #4c2017 20%, var(--paint-face) 79%, var(--paint-dark));
+  border: 1px solid #ffeab8;
+  box-shadow: var(--st-shadow);
+  padding: 0 8px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: white;
+  font-weight: 900;
+  font-size: 15px;
+  text-shadow: 0 2px 2px #401509a8;
+}
+.st-depot .tdPin i {
+  align-self: stretch;
+  flex: 1;
+  border-radius: inherit;
+  mask-image: linear-gradient(103deg, black 68%, transparent 100%);
+  background-size: 225%;
+  background-position: 9% 20%;
+}
+.st-depot .tdPin span {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  white-space: nowrap;
+}
+.st-depot .tdPin small {
+  color: #fff1b1;
+  font-size: 11px;
+}
+#library .st-depot .tdPin.tdArmed {
+  outline: 2px solid var(--paint-hot);
+  outline-offset: 2px;
+}
+#library .st-depot.st-manage .tdPin {
+  display: none;
+}
+@media (orientation: portrait) {
+  #library .st-depot .tdPin {
+    top: calc(var(--st-t) + var(--st-face) + 98px);
+  }
+}
+@media (orientation: landscape) and (max-width: 899px),
+  (orientation: landscape) and (max-height: 608px),
+  (orientation: portrait) and (max-height: 638px) {
+  #library .st-depot .tdPin {
+    top: calc(var(--st-t) + var(--st-face) + 9px);
+    width: 119px;
+    height: 35px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+  .tdPin > svg {
+    display: none;
+  }
+  .st-depot .tdPin small {
+    font-size: 10px;
+  }
+}
+@media (orientation: portrait) and (max-height: 638px) {
+  #library .st-depot .tdPin {
+    top: calc(var(--st-t) + var(--st-face) + 82px);
+  }
+}
+@media (orientation: landscape) and (max-width: 515px) {
+  #library .st-depot .tdPin {
+    top: calc(var(--st-t) + var(--st-face) + 46px);
+  }
+}
+/* An edge-to-edge dispatch table. The navigation stays pinned while the
+   dossier scrolls on a narrow screen, including in landscape. */
+#library .tdDesk .ct-sheet {
+  --ink: var(--paint-soft);
+  --bar: clamp(46px, 8.2vh, 69px);
+  --g: clamp(9px, 1.9vh, 21px);
+  --fold: clamp(16px, 3.75vw, 78px);
+  --ts: clamp(14px, 2.22vmin, 21px);
+  inset: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--paint-milk);
+  color: var(--paint-ink);
+  font-size: var(--ts);
+  grid-template-rows: auto minmax(0, 1fr);
+  touch-action: pan-y;
+  user-select: none;
+  text-shadow: none;
+  isolation: isolate;
+}
+#library .tdDesk .ct-sheet button {
+  font-size: inherit;
+  font-weight: 850;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  white-space: nowrap;
+  text-shadow: none;
+  min-height: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+#library .tdDesk .ct-sheet button:focus-visible {
+  outline: 3px solid #ae4100;
+  outline-offset: -3px;
+}
+#library .tdDesk .ct-sheet svg {
+  color: inherit;
+}
+#library .tdDesk .tdTabs {
+  padding: max(0px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0
+    max(8px, env(safe-area-inset-left));
+  display: flex;
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(108deg, var(--paint-deep), #241616 70%, var(--paint-deep));
+  color: var(--paint-glow);
+  box-shadow: 0 3px 13px #33110c36;
+  gap: clamp(2px, 2vw, 39px);
+}
+#library .tdDesk .tdTabs button {
+  height: var(--bar);
+  width: clamp(60px, 14vw, 156px);
+  position: relative;
+}
+#library .tdDesk .tdTabs .tdBack {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: 0;
+  width: var(--bar);
+  color: var(--paint-stripe);
+}
+#library .tdDesk .tdTabs button[aria-pressed='true'] {
+  color: white;
+  background: linear-gradient(0deg, rgba(var(--paint-hot-rgb), 0.32), transparent);
+}
+.tdTabs [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline: 8%;
+  height: 4px;
+  background: var(--paint-stripe);
+  transform: skewX(-22deg);
+}
+#library .tdDesk .tdBoard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(min(45%, 426px), 1fr);
+  grid-template-rows: minmax(100%, max-content);
+  gap: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
+  align-items: stretch;
+  background:
+    repeating-linear-gradient(120deg, transparent 0 6px, #bb6b3310 6px 7px),
+    radial-gradient(ellipse at right center, var(--paint-paper) 40%, var(--paint-wash));
+}
+.tdPoster {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--fold) var(--fold) max(7vh, env(safe-area-inset-bottom))
+    max(var(--fold), env(safe-area-inset-left));
+  margin-right: -1.4vw;
+  clip-path: polygon(0 0, 100% 0, 91% 100%, 0 100%);
+  isolation: isolate;
+  overflow: hidden;
+}
+.tdPoster::after {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #240d0df2, #32191199 23%, transparent 58%);
+}
+.tdPoster section {
+  color: white;
+  text-shadow: 0 3px 5px #270b06b0;
+  max-width: 92%;
+}
+#library .tdPoster h2 {
+  margin: 0.16em 0 0.22em;
+  font-size: clamp(44px, 6.15vw, 128px);
+  font-weight: 1000;
+  letter-spacing: -0.06em;
+  transform: skew(-9deg) translateX(-0.025em);
+  line-height: 1;
+  color: white;
+  text-shadow:
+    0.045em 0.058em var(--paint-dark),
+    0.078em 0.086em #47140e;
+}
+.tdPoster h2 span {
+  color: #ffdb80;
+}
+#library .tdPoster small {
+  font-size: 0.88em;
+  font-weight: 900;
+  padding: 0.2em 0.65em;
+  line-height: 1.7;
+  background: var(--paint-dark);
+  color: white;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+#library .tdPoster p {
+  color: #fff3de;
+  line-height: 1.55;
+  font-weight: 650;
+  font-size: 1.04em;
+}
+.tdBrief {
+  position: relative;
+  padding: max(12px, 3vh) max(var(--fold), env(safe-area-inset-right))
+    max(3vh, env(safe-area-inset-bottom), 12px) min(1.7vw, 27px);
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 780px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--g);
+}
+.tdRanks,
+.tdHorns,
+.tdTraits,
+.tdAlbum {
+  display: grid;
+  gap: clamp(4px, 0.66vw, 13px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#library .tdDesk .tdRanks button {
+  flex-direction: column;
+  background: linear-gradient(140deg, var(--paint-glow), var(--paint-wash));
+  gap: 0.04em;
+  padding: 0.44em 0;
+  border-radius: 5px;
+  box-shadow: inset 0 -3px 0 rgba(var(--paint-edge-rgb), 0.38);
+  transform: skew(-7deg);
+}
+.tdRanks b {
+  font:
+    italic 900 1.65em/1.07 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+#library .tdDesk .tdRanks small {
+  color: inherit;
+  font-size: 0.74em;
+  font-weight: 800;
+}
+#library .tdDesk .tdBrief :is(.tdRanks, .tdTraits, .tdHorns, .tdAlbum) [aria-pressed='true'],
+#library .tdDesk .tdBrief .tdGo {
+  color: white;
+  background: linear-gradient(108deg, var(--paint-action), var(--paint-face) 65%, var(--paint-dark));
+  box-shadow:
+    inset 0 -3px 0 #47040033,
+    0 3px 9px rgba(var(--paint-action-rgb), 0.19);
+  text-shadow: 0 1px 2px #491c0f96;
+}
+.tdBrief strong {
+  font-weight: 950;
+  font-size: clamp(22px, 2.95vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.tdThreat,
+.tdSettings > div:first-child,
+.tdOptions,
+.tdQuota,
+.tdBrief h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+}
+.tdThreat b {
+  color: var(--paint-action);
+  font-size: 1.1em;
+}
+.tdQuota {
+  background: linear-gradient(102deg, var(--paint-wash), rgba(var(--paint-glow-rgb), 0.64));
+  font-size: 0.89em;
+  font-weight: 700;
+  color: var(--paint-soft);
+  padding: 0.9em 0.54em;
+  border-left: 4px solid var(--paint-face);
+}
+.tdQuota b {
+  font-size: 1.1em;
+  color: var(--paint-dark);
+  white-space: nowrap;
+}
+.tdSettings {
+  display: grid;
+  gap: calc(var(--g) * 0.59);
+  margin-top: 0.2em;
+}
+.tdHorns {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#library .tdDesk :is(.tdTraits, .tdHorns) button {
+  min-height: clamp(36px, 5.75vh, 60px);
+  background: var(--paint-paper);
+  border: 1px solid var(--paint-edge);
+  border-radius: 7px;
+}
+#library .tdDesk .tdOptions button {
+  min-height: 35px;
+  font-size: 0.93em;
+}
+#library .tdDesk .tdOptions .tdCancel {
+  color: var(--paint-action);
+}
+.tdRepeat i {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-content: center;
+  border: 1px solid var(--paint-action);
+  border-radius: 5px;
+  color: white;
+}
+.tdRepeat[aria-pressed='true'] i {
+  background: var(--paint-action);
+}
+.tdRepeat[aria-pressed='false'] svg {
+  opacity: 0;
+}
+.tdRating {
+  text-align: center;
+  font-size: 0.86em;
+  font-weight: bold;
+  margin-top: 0.32em;
+}
+.tdRisk {
+  color: #ab2414;
+}
+#library .tdDesk .tdBrief .tdGo {
+  font-size: 1.32em;
+  min-height: clamp(45px, 8.46vh, 88px);
+  letter-spacing: 0.12em;
+  border-radius: 10px;
+  transform: skew(-7deg);
+  margin-top: calc(-0.52 * var(--g));
+}
+#library .tdDesk .tdBrief button:disabled {
+  filter: grayscale(0.92);
+  opacity: 0.65;
+}
+#library .tdDesk .tdBrief .tdGo svg {
+  color: inherit;
+}
+.tdPaper {
+  background: #ffefcb;
+  justify-content: center;
+}
+.tdPaper .tdPlate {
+  position: absolute;
+  width: min(103%, 72vh);
+  top: 41%;
+  left: 48%;
+  transform: translate(-50%, -50%);
+  z-index: -2;
+  mix-blend-mode: multiply;
+}
+.tdPaper::after {
+  background: linear-gradient(0deg, #25120dfd, #501806c4 23%, transparent 55%);
+}
+.tdPaper section {
+  width: 100%;
+}
+.tdBrief h3 {
+  font-size: 1.17em;
+  line-height: 1.1;
+}
+.tdBrief h3 small {
+  font-size: 0.68em;
+  letter-spacing: 0;
+}
+#library .tdDesk .tdAlbum button {
+  flex-direction: column;
+  font-size: 0.83em;
+  background: var(--paint-paper);
+  border-radius: 7px;
+  border: 1px solid var(--paint-edge);
+  overflow: hidden;
+  padding-bottom: 0.42em;
+  gap: 0.25em;
+}
+.tdAlbum .tdPlate {
+  width: 100%;
+  max-width: 13vh;
+}
+.tdTraits {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 0.9em;
+}
+#library .tdDesk .tdExplain {
+  line-height: 1.6;
+  color: var(--paint-ink);
+  font-size: 0.95em;
+}
+.tdExplain b {
+  color: var(--paint-dark);
+}
+.tdBrief ol {
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+.tdBrief li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.54em 0.5em;
+  font-size: 0.96em;
+  border-bottom: 1px solid rgba(var(--paint-edge-rgb), 0.54);
+}
+.tdBrief li span {
+  margin-left: auto;
+  color: var(--paint-soft);
+}
+.tdBrief li i {
+  display: grid;
+  width: 1.8em;
+  text-align: center;
+  justify-content: center;
+  font-weight: 900;
+  color: var(--paint-action);
+}
+.tdLog > div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.61em;
+  color: var(--paint-action);
+}
+@media (orientation: portrait) {
+  #library .tdDesk .ct-sheet {
+    --g: clamp(9px, 1.38vh, 23px);
+    --fold: 5vw;
+    --ts: clamp(14px, 3.78vw, 22px);
+    --bar: clamp(44px, 6.2vh, 68px);
+  }
+  #library .tdDesk .tdTabs {
+    gap: 0;
+    padding-left: max(44px, env(safe-area-inset-left));
+    justify-content: space-evenly;
+  }
+  #library .tdDesk .tdTabs button {
+    width: auto;
+    padding-inline: 0.45em;
+    font-size: 0.96em;
+  }
+  #library .tdDesk .tdTabs .tdBack {
+    left: 0;
+    width: 44px;
+  }
+  #library .tdDesk .tdBoard {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(22vh, 1fr) auto;
+    align-content: start;
+  }
+  .tdPoster {
+    clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+    margin: 0;
+    padding: 3vh var(--fold) 4.2vh;
+    background-position: 34% 32%;
+  }
+  #library .tdPoster h2 {
+    font-size: clamp(32px, 11.8vw, 85px);
+    margin: 0.12em 0 0.17em;
+  }
+  #library .tdPoster small {
+    font-size: 0.82em;
+  }
+  #library .tdPoster p {
+    font-size: 0.92em;
+    line-height: 1.4;
+  }
+  .tdPoster section {
+    max-width: 100%;
+  }
+  .tdPaper {
+    justify-content: flex-start;
+  }
+  .tdPaper section {
+    max-width: 60%;
+  }
+  .tdPaper .tdPlate {
+    width: min(57%, 38vh);
+    top: 51%;
+    left: 74%;
+  }
+  .tdPaper::after {
+    background: linear-gradient(75deg, #2e120af2, #5f250dc4 35%, transparent 71%);
+  }
+  .tdBrief {
+    padding: var(--g) var(--fold) max(env(safe-area-inset-bottom), var(--g) * 2);
+  }
+  .tdBrief strong {
+    font-size: 1.68em;
+  }
+  .tdBrief h3 {
+    font-size: 1.15em;
+  }
+}
+@media (orientation: portrait) and (max-height: 735px) {
+  #library .tdDesk .ct-sheet {
+    --g: 7px;
+    --ts: clamp(13px, 3.7vw, 15px);
+  }
+  .tdPoster {
+    padding-block: 9px 22px;
+  }
+  #library .tdPoster h2 {
+    font-size: clamp(28px, 8.8vw, 44px);
+  }
+  #library .tdDesk .tdRanks button {
+    padding: 0.25em 0;
+  }
+  .tdQuota {
+    padding-block: 0.58em;
+  }
+}
+@media (orientation: landscape) and (max-height: 565px) {
+  #library .tdDesk .ct-sheet {
+    --bar: 37px;
+    --g: clamp(5px, 1.75vh, 9px);
+    --ts: clamp(12px, 3.6vh, 16px);
+  }
+  .tdBrief {
+    padding-block: max(8px, env(safe-area-inset-bottom));
+  }
+  #library .tdDesk .tdBoard {
+    grid-template-columns: 47fr 53fr;
+  }
+  #library .tdDesk .tdRanks button {
+    flex-direction: row;
+    gap: 0.33em;
+    height: clamp(32px, 10vh, 52px);
+    font-size: 0.86em;
+  }
+  .tdQuota {
+    padding-block: 0.44em;
+  }
+  .tdSettings {
+    margin-top: 0;
+  }
+  #library .tdDesk :is(.tdHorns, .tdTraits) button {
+    min-height: 32px;
+  }
+  #library .tdDesk .tdOptions button {
+    min-height: 30px;
+  }
+  .tdRating {
+    margin: 0;
+  }
+  #library .tdDesk .tdBrief .tdGo {
+    min-height: 39px;
+  }
+  #library .tdPoster h2 {
+    font-size: clamp(31px, 7vw, 78px);
+  }
+  .tdPoster {
+    padding-bottom: var(--fold);
+  }
+  .tdBrief li {
+    padding-block: 0.32em;
+  }
+  .tdGuide .tdPlate {
+    max-width: 12vh;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #library .tdDesk .ct-sheet {
+    --g: 4px;
+    --bar: 34px;
+  }
+  .tdBrief {
+    padding-block: 5px;
+  }
+  .tdBrief strong {
+    font-size: 1.49em;
+  }
+  #library .tdDesk .tdRanks button small {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  #library .tdDesk .tdTabs button {
+    padding-inline: 0.38em;
+    font-size: 12px;
+  }
+}
+@media (hover: hover) {
+  #library .tdDesk .ct-sheet button:enabled:hover {
+    filter: brightness(1.09);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* The post-battle ticket is a single foreground surface. Keep the ordinary
+   route letter and map buttons reachable inside the same receipt. */
+#game.fleet #hud .fArena #fResult.tdArrival {
+  position: absolute;
+  inset: 0;
+  transform: none;
+  z-index: 15;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  pointer-events: auto;
+  display: grid;
+  overflow: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(100%, max-content);
+  align-items: center;
+  justify-items: center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #210f0ba8;
+  padding: 8px;
+  line-height: 1.25;
+  text-shadow: none;
+  color: var(--paint-ink);
+  animation: none;
+  font-size: clamp(14px, 2.1vmin, 19px);
+  white-space: normal;
+  touch-action: pan-y;
+}
+#game.fleet #hud #fResult.tdArrival[hidden] {
+  display: none;
+}
+.tdReceipt {
+  display: grid;
+  grid-template-columns: 37fr 63fr;
+  align-items: stretch;
+  border-radius: 14px;
+  outline: 2px solid var(--paint-stripe);
+  box-shadow: 0 12px 45px #2609008a;
+  overflow: hidden;
+  width: min(880px, 98%);
+  background: var(--paint-paper);
+}
+.tdMast {
+  display: flex;
+  align-items: flex-end;
+  text-align: left;
+  position: relative;
+  isolation: isolate;
+  color: white;
+  background-position: 14% 34%;
+}
+.tdMast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #2a0b0df0, #52160a80 35%, transparent 66%);
+  z-index: -1;
+}
+.tdMast > div {
+  display: grid;
+  gap: 0.49em;
+  padding: 1.55em;
+  text-shadow: 0 2px 5px #451404;
+}
+#game.fleet #fResult .tdMast strong {
+  font-size: clamp(26px, 4.2vw, 54px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  transform: skew(-7deg);
+  color: #fff3cd;
+  text-shadow: 3px 4px var(--paint-dark);
+}
+#game.fleet #fResult .tdMast small {
+  font-size: 0.85em;
+  color: white;
+  font-weight: bold;
+}
+.tdDetails {
+  display: grid;
+  gap: clamp(8px, 1.7vh, 16px);
+  padding: 1.35em;
+  align-content: center;
+  min-width: 0;
+}
+.tdGrade {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.55em;
+  text-align: center;
+}
+.tdGrade > div {
+  display: grid;
+  gap: 2px;
+  border-inline-start: 1px solid var(--paint-wash);
+}
+.tdGrade > div:first-child {
+  border: 0;
+}
+.tdGrade small,
+.tdResume {
+  color: var(--paint-soft);
+  font-size: 0.84em;
+  font-weight: 700;
+}
+.tdGrade strong {
+  color: var(--paint-dark);
+  font:
+    bold italic 1.85em/1.15 system-ui,
+    sans-serif;
+}
+.tdPrizes {
+  display: grid;
+  gap: 0.33em;
+  background: var(--paint-glow);
+  border-left: 4px solid var(--paint-face);
+  padding: 0.64em 0.66em;
+  font-size: 0.96em;
+  text-align: left;
+}
+.tdPrizes span {
+  font-weight: 750;
+}
+.tdPrizes b {
+  color: var(--paint-dark);
+}
+.tdJourney {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28em 0.8em;
+  font-size: 0.87em;
+}
+.tdJourney > span {
+  flex: 1 1 auto;
+  text-align: left;
+}
+.tdJourney .nwAmount {
+  margin: 0 0.35em 0 0;
+  white-space: nowrap;
+}
+#game.fleet #hud .fArena #fResult.tdArrival button {
+  min-width: 0;
+  min-height: 35px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  grid-area: auto;
+  padding: 0.2em 0.32em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18em;
+  color: var(--paint-dark);
+  font-size: 1em;
+  box-shadow: none;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: normal;
+  text-shadow: none;
+}
+.tdDecision {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 0.4em;
+}
+#game.fleet #hud .fArena #fResult.tdArrival .tdDecision button {
+  background: var(--paint-glow);
+  min-height: clamp(40px, 6.77vh, 60px);
+}
+#game.fleet #hud .fArena #fResult.tdArrival .tdDecision button:last-child {
+  color: white;
+  background: var(--paint-action);
+}
+#game.fleet #hud .fArena #fResult.tdArrival button svg {
+  color: inherit;
+  margin: 0;
+}
+#game.fleet #hud .fArena #fResult.tdArrival .tdResume {
+  text-align: center;
+  font-size: 0.85em;
+  color: var(--paint-soft);
+}
+@media (orientation: portrait), (max-width: 530px) and (min-height: 420px) {
+  .tdReceipt {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(96%, 576px);
+  }
+  .tdMast {
+    background-position: 27% 29%;
+    min-height: clamp(105px, 22vh, 255px);
+  }
+  .tdMast > div {
+    padding: 1em;
+    gap: 0.3em;
+  }
+  #game.fleet #fResult .tdMast strong {
+    font-size: clamp(29px, 8.6vw, 53px);
+  }
+  .tdDetails {
+    padding: 0.8em;
+    gap: 0.67em;
+  }
+}
+@media (max-height: 528px) and (orientation: landscape) {
+  #game.fleet #hud .fArena #fResult.tdArrival {
+    font-size: clamp(11px, 3.4vh, 15px);
+  }
+  .tdDetails {
+    gap: 0.45em;
+    padding: 0.71em;
+  }
+  .tdMast > div {
+    padding: 1em;
+  }
+  .tdPrizes {
+    padding: 0.42em 0.5em;
+  }
+  #game.fleet #hud .fArena #fResult.tdArrival .tdDecision button {
+    min-height: 34px;
+  }
+  .tdJourney {
+    font-size: 0.95em;
+  }
+}
+@media (max-width: 360px) {
+  #game.fleet #hud .fArena #fResult.tdArrival {
+    font-size: 12px;
+  }
+  #game.fleet #hud .fArena #fResult.tdArrival button svg {
+    display: none;
+  }
+}
+
+#game.fleet #hud .fArena #fResult.tdArrival .tdJourney button {
+  min-width: 38px;
+}
+@media (orientation: portrait) and (max-height: 528px) {
+  .tdMast {
+    min-height: 72px;
+  }
+  .tdMast > div {
+    padding: 0.55em 0.78em;
+    gap: 0.24em;
+  }
+  .tdDetails {
+    gap: 0.37em;
+    padding: 0.52em 0.68em;
+  }
+  .tdPrizes {
+    padding: 0.34em 0.46em;
+  }
+  .tdGrade strong {
+    font-size: 1.46em;
+  }
+  #game.fleet #fResult .tdMast strong {
+    font-size: 25px;
+  }
+  #game.fleet #hud .fArena #fResult.tdArrival .tdDecision button {
+    min-height: 34px;
+  }
+  #library .tdDesk .ct-sheet {
+    --g: 5px;
+    --bar: 38px;
+  }
+  #library .tdDesk .tdTabs .tdBack {
+    height: 38px;
+  }
+  .tdBrief {
+    padding-block: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  .tdDetails {
+    gap: 3px;
+    padding: 0.29em 0.65em;
+  }
+  .tdPrizes {
+    padding: 0.3em 0.48em;
+    gap: 2px;
+  }
+  .tdGrade strong {
+    font-size: 1.53em;
+  }
+  .tdJourney {
+    gap: 1px 0.5em;
+  }
+  .tdJourney > span {
+    flex-basis: 100%;
+  }
+  #game.fleet #hud .fArena #fResult.tdArrival .tdJourney button {
+    min-height: 32px;
+  }
+  #game.fleet #hud .fArena #fResult.tdArrival {
+    padding-block: 5px;
+  }
+}
+.tdPaper .tdPlate {
+  mask-image: radial-gradient(ellipse, black 56%, #000c 68%, transparent 76%);
+}
