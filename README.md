@@ -3,9 +3,11 @@
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
   <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip">下载离线网页版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk">安卓并装预览版</a></strong>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk">安卓正式版 1.3.3</a>
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android.apk">安卓正式版 1.6.1</a></strong>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk">并装预览版</a>
 </p>
+
+**旧正式版请先备份，别直接卸载。** 1.6.1 启用新签名，[按当前版本迁移存档](docs/ANDROID.md)。
 
 [![鸣笛，引开怪群，迎战断轨巨神。点击播放 50 秒游戏实录](assets/tide-breaker.webp)](https://honmameike.github.io/media/tide.mp4)
 
@@ -23,7 +25,7 @@
   <a href="试玩说明.md">列车长手册</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.6.1">发布说明</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Full-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
@@ -59,7 +61,7 @@
 
 </details>
 
-> **安卓安装与存档**　1.6.1 是 GitHub 最新正式发行版。安卓附件为独立包名的并装预览版，可以和 1.6.0 预览版、1.3.3 正式版同时保留。在旧版「行车日志」导出完整备份，再到新版导入副本。请保留原备份，格式 16 的新档无法导回 1.6.0。原签名的安卓正式包仍为 1.3.3。
+> **首次切换签名请先备份。** 预览版玩家可保留原应用，安装正式版后从车站「行车日志」导入完整备份。1.3.3 及更早的正式版无法直接覆盖。请先导出到应用外，在并装预览版中导入并核对，再移除旧正式版。[查看迁移步骤](docs/ANDROID.md)
 
 ## 1.6.0 · 末日狂潮
 
@@ -237,7 +239,7 @@
 
 [**七页战术与装备图鉴**](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.0/Last-Train-1.3.0-Field-Guide.pdf)　·　[六组车厢搭配和八招觉醒](试玩说明.md#相邻联动和觉醒)　·　[80 位乘客手册](docs/CREW.md)　·　[后续计划](docs/ROADMAP.md)
 
-> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。安卓正式版之间更新可覆盖安装。1.6.1、1.6.0、1.5.0 和 1.4.0 并装预览包各自需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
+> **请先导出备份。** 浏览器换目录或换设备时，在新位置导入副本。从 1.6.1 开始的同签名安卓正式版可覆盖更新。1.6.1、1.6.0、1.5.0 和 1.4.0 并装预览包各自需要单独导入进度。0.8 和 0.9 系列从主菜单导出完整备份，0.7.x 分别导出主线和远征。[旧版升级步骤](试玩说明.md#完整备份与旧档)
 
 ## 用同一列车挑战 60 秒
 
@@ -459,13 +461,15 @@
 
 ## 安装和更新
 
+- **安卓正式版 1.6.1**　[下载正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android.apk.sha256) · [存档迁移和更新](docs/ANDROID.md)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。保留包名 `io.github.honmameike.lasttrain`。车站点「更新」可检查后续正式版，下载校验后由安卓确认安装。
 - **安卓并装预览版 1.6.1**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk.sha256) · [Android 15 断网测试截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android15.zip)。打开「末日列车 1.6.1 预览」。包名 `io.github.honmameike.lasttrain.v10601.preview`，签名和存档独立。更换或卸载预览包前务必导出。
-- **安卓正式版 1.3.3**　[正式签名 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk.sha256)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。沿用 `io.github.honmameike.lasttrain` 和原签名。已有更新入口的版本可点「检查更新」，游戏校验后由安卓系统确认安装。
 - **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
 - **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.6.1/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.6.1/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
-- **从 0.7.3 测试版升级**　保留燃料、合金、维修包与原有进度。1.3.3 正式包不含广告 SDK。Google 测试广告的验证资料保留在[测试记录](docs/AD_TESTS.md)和[接入说明](docs/ADS.md)。
+- **旧版玩家**　[1.3.3 历史发行版](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)使用旧证书。0.7.x 需要分别导出主线与远征。1.6.1 正式版和预览版均不含广告 SDK。历史广告测试的[验证记录](docs/AD_TESTS.md)与[接入说明](docs/ADS.md)单独保存。
 
 ## 版本与验证
+
+[Android 15 正式包迁移](https://github.com/HonmaMeike/Goyyui/actions/runs/52243274766) · [系统安装器跨版本演练](https://github.com/HonmaMeike/Goyyui/actions/runs/52242526280) · [迁移和更新实测截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Install-check.zip) · [安卓补充源码](https://github.com/HonmaMeike/Goyyui/tree/android-v1.6.1)
 
 [1.6.1 自由选关与整备](试玩说明.md#自由选关和战败再战) · [Android 15 并装及三种浏览器离线验证](https://github.com/HonmaMeike/Goyyui/actions/runs/52208368629) · [60 组游戏回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52207327633)
 

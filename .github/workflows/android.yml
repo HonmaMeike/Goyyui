@@ -5,6 +5,11 @@ name: Build Android preview
 on:
   workflow_dispatch:
     inputs:
+      suite:
+        description: Run a preview, an isolated update or the 1.6.1 save migration
+        type: choice
+        options: ['preview', 'updater', 'migration-1.6.1']
+        default: 'preview'
       api:
         description: Android API level for the emulator
         type: choice
@@ -16,6 +21,7 @@ permissions:
 
 jobs:
   preview:
+    if: inputs.suite == 'preview' || inputs.suite == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
@@ -74,6 +80,99 @@ jobs:
         if: always()
         with:
           name: Android-check-${{ github.run_number }}
+          path: playtest-output/android/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  updater:
+    if: inputs.suite == 'updater'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install build tools
+        run: |
+          npm ci --no-audit --no-fund
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          fi
+      - name: Rehearse update, rejection and save retention in a disposable package
+        env:
+          API_LEVEL: ${{ inputs.api }}
+        run: bash scripts/test-android.sh --updates
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Update-check-${{ github.run_number }}
+          path: playtest-output/android/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  migration:
+    if: inputs.suite == 'migration-1.6.1'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        source: ['preview', 'legacy']
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check published inputs and signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir sibling
+          cd sibling
+          gh release download v1.6.1 -p Last-Train-1.6.1-preview.apk --repo HonmaMeike/Goyyui
+          echo '4d205e65a64ff7a5c4b542e4e5ab3d3a265ea8be2751b9485c19178c9d502638  Last-Train-1.6.1-preview.apk' | sha256sum -c -
+          if [[ "${{ matrix.source }}" == legacy ]]; then
+            gh release download v1.3.3 -p Last-Train-1.3.3.apk --repo HonmaMeike/Goyyui
+            echo '18f184b3b3ee6c4db14efb2b2fd4e72c0ed8624f5f7b7362475adad30f2fe21a  Last-Train-1.3.3.apk' | sha256sum -c -
+            echo 'RAIL_MIGRATE_LEGACY=sibling/Last-Train-1.3.3.apk' >> "$GITHUB_ENV"
+          fi
+          cd ../dist
+          a=Last-Train-1.6.1-Android.apk
+          gh release download v1.6.1 -p "$a" -p "$a.sha256" --repo HonmaMeike/Goyyui
+          echo "44d6f190b88786abfdab986ece51893805f8ac9a065ace2311314d640f543422  $a" | sha256sum -c -
+          sha256sum -c "$a.sha256"
+          t="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$t/apksigner" ]];then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"; fi
+          "$t/apksigner" verify --verbose --print-certs "$a" > "$RUNNER_TEMP/verified"
+          grep -F "certificate SHA-256 digest: $(cat ../android/signer.sha256)" "$RUNNER_TEMP/verified"
+          "$t/aapt" dump badging "$a" | grep -F "package: name='io.github.honmameike.lasttrain' versionCode='10601' versionName='1.6.1'"
+          unzip -p "$a" assets/Rail.html > "$RUNNER_TEMP/installed.html"
+          echo "b16ffbce236b15fd7ad68b8abd9e9bb81478ea38c9478ded0b2a9e9b0046f5c1  $RUNNER_TEMP/installed.html" | sha256sum -c -
+          echo "::notice::PASS signed release certificate, package, version, independent APK checksum and identical Rail.html"
+      - name: Import a genuine release backup offline and verify reinstallation
+        env:
+          API_LEVEL: ${{ inputs.api }}
+          RAIL_MIGRATION_TRIAL: '1'
+          RAIL_SIBLING_APK: 'sibling/Last-Train-1.6.1-preview.apk'
+        run: bash scripts/test-android.sh dist/Last-Train-1.6.1-Android.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Release-check-${{ matrix.source }}-${{ github.run_number }}
           path: playtest-output/android/*.png
           if-no-files-found: warn
           retention-days: 7

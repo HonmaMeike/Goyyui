@@ -3,7 +3,6 @@
 import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -15,6 +14,7 @@ import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomBytes, createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { releaseSigner } from './android-key.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const env = process.env
@@ -41,15 +41,19 @@ const useGradle = mode !== 'off' || play || process.argv.includes('--gradle')
 // Keep .preview as the last segment for UpdateBridge's production guard.
 const parallel = process.argv.includes('--parallel-preview')
 if (parallel && (release || useGradle)) throw Error('Parallel builds require the offline preview mode')
-const name = `Last-Train-${version}${testing ? '-AdTest' : ''}${play ? '-PlayStore' : ''}${release ? '' : '-preview'}.apk`
+// Legacy installations request Last-Train-V.apk and have a different signing
+// certificate. Never offer them an APK that the system installer must reject.
+const channelSuffix = release && !testing && !play ? '-Android' : ''
+const name = `Last-Train-${version}${testing ? '-AdTest' : ''}${play ? '-PlayStore' : ''}${release ? channelSuffix : '-preview'}.apk`
 const app = 'io.github.honmameike.lasttrain' + (parallel ? `.v${code}.preview` : release ? '' : '.preview')
 const target = join(root, 'dist', name)
 const input = join(root, 'dist', 'Rail.html')
 const src = join(root, 'android')
+const signer = release ? releaseSigner() : null
 const tmp = mkdtempSync(join(tmpdir(), 'rail-android-'))
-const key = release ? env.ANDROID_SIGNING_STORE : join(tmp, 'preview.p12')
-const pass = release ? env.ANDROID_SIGNING_PASSWORD_FILE : join(tmp, 'preview.pass')
-const alias = release ? env.ANDROID_SIGNING_ALIAS || 'lasttrain' : 'preview'
+const key = signer?.key ?? join(tmp, 'preview.p12')
+const pass = signer?.pass ?? join(tmp, 'preview.pass')
+const alias = signer?.alias ?? 'preview'
 const file = (path) => join(tmp, path)
 const command = (exe, args, quiet = false) =>
   execFileSync(exe, args, {
@@ -58,8 +62,6 @@ const command = (exe, args, quiet = false) =>
     stdio: quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit',
   })
 try {
-  if (release && (!key || !pass || !existsSync(key) || !existsSync(pass)))
-    throw Error('Provide ANDROID_SIGNING_STORE and ANDROID_SIGNING_PASSWORD_FILE for the release keystore')
   if (!release) {
     writeFileSync(pass, randomBytes(32).toString('hex'), { mode: 0o600 })
     command(java('keytool'), [
@@ -182,7 +184,7 @@ try {
   const cert = verification.match(/certificate SHA-256 digest: ([0-9a-f]{64})/i)?.[1]
   assert(cert)
   if (release) {
-    const pinned = readFileSync(join(src, 'signer.sha256'), 'utf8').trim()
+    const pinned = signer.fingerprint
     assert.equal(
       cert,
       pinned,

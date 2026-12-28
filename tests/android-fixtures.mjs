@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,15 +23,15 @@ export const previous = patch
 
 export function fixtures() {
   const temp = mkdtempSync(join(tmpdir(), 'last-train-test-'))
-  const file = (path) => join(temp, path)
+  const file = (path) => join(temp, 'app', path)
   const read = (path) => readFileSync(file(path), 'utf8')
   const write = (path, data) => writeFileSync(file(path), data)
   const sdk = process.env.ANDROID_HOME
   const run = (cmd, args) => execFileSync(cmd, args, { cwd: temp })
   const sign = join(sdk, 'build-tools', '36.0.0', 'apksigner')
-  const password = file('test.pass')
-  const key = file('test.p12')
-  const createKey = (store) =>
+  const password = join(temp, 'test.pass')
+  const key = join(temp, 'test.p12')
+  const createKey = (store) => {
     run('keytool', [
       '-genkeypair',
       '-storetype',
@@ -51,23 +51,36 @@ export function fixtures() {
       '-dname',
       'CN=Temporary emulator fixture',
     ])
+    chmodSync(store, 0o600)
+  }
+  const env = {
+    ...process.env,
+    ANDROID_SIGNING_STORE: key,
+    ANDROID_SIGNING_PASSWORD_FILE: password,
+    ANDROID_SIGNING_ALIAS: 'fixture',
+  }
+  const rejectKey = (overrides, reason) => {
+    assert.throws(
+      () => execFileSync(process.execPath, [file('scripts/android-key.mjs')], {
+        cwd: temp, env: { ...env, ...overrides }, stdio: 'pipe',
+      }),
+      (error) => reason.test(String(error.stderr)),
+    )
+  }
   const build = (v) => {
     write('package.json', JSON.stringify({ version: v }))
     execFileSync(process.execPath, [file('scripts/android.mjs'), '--release'], {
       cwd: temp,
-      env: {
-        ...process.env,
-        ANDROID_SIGNING_STORE: key,
-        ANDROID_SIGNING_PASSWORD_FILE: password,
-        ANDROID_SIGNING_ALIAS: 'fixture',
-      },
+      env,
     })
-    return file(`dist/Last-Train-${v}.apk`)
+    return file(`dist/Last-Train-${v}-Android.apk`)
   }
   try {
-    for (const dir of ['android', 'dist', 'scripts', 'src']) mkdirSync(file(dir))
+    for (const dir of ['android', 'dist', 'scripts', 'src', 'assets']) mkdirSync(file(dir), { recursive: true })
     for (const path of [
       'android/src',
+      'assets/rail-skyport.webp',
+      'scripts/android-key.mjs',
       'src/rewardPolicy.json',
       'android/offline',
       'android/AndroidManifest.xml',
@@ -93,8 +106,18 @@ export function fixtures() {
     const builder = 'scripts/android.mjs'
     write(builder, read(builder).replace(`const app = '${gameId}'`, `const app = '${trialId}'`))
     const next = build(version)
-    const different = file('other.p12')
+    const different = join(temp, 'other.p12')
     createKey(different)
+    rejectKey({ ANDROID_SIGNING_STORE: different }, /Wrong release certificate/)
+    rejectKey({ ANDROID_SIGNING_STORE: file('package.json') }, /outside the checkout/)
+    rejectKey({ ANDROID_SIGNING_PASSWORD_FILE: '' }, /absolute path/)
+    if (process.platform !== 'win32') {
+      // A public, non-secret placeholder exercises the permission check.
+      const placeholder = join(temp, 'nothing.txt')
+      writeFileSync(placeholder, 'not a credential')
+      chmodSync(placeholder, 0o644)
+      rejectKey({ ANDROID_SIGNING_PASSWORD_FILE: placeholder }, /private to its owner/)
+    }
     const other = file('unrelated.apk')
     run(sign, [
       'sign',

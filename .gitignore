@@ -3,6 +3,11 @@ playtest-output/
 *.keystore
 *.jks
 *.p12
+*.pfx
+*.pass
+*.key
+*.pkcs12
+*.password
 *.apks
 *.apk
 *.aab

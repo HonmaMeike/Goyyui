@@ -1,6 +1,10 @@
 # 安卓自选视频补给
 
-1.3.3 · HonmaMeike Studio
+1.6.1 · HonmaMeike Studio
+
+当前 [1.6.1 正式包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android.apk)、并装预览版和网页均不含广告 SDK。正式包从 1.6.1 起改用新签名。1.3.3 的 AdTest 也需[备份后迁移](ANDROID.md)。
+
+## 历史版本 1.3.3
 
 **正式投放关闭。** [正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3.apk) 和网页不含广告 SDK，商城充值仅为本机模拟。[AdTest 安装包](https://github.com/HonmaMeike/Goyyui/releases/download/v1.3.3/Last-Train-1.3.3-AdTest.apk) 只使用 Google 官方测试应用和激励广告单元，没有可结算收入。不要点击广告素材进行测试。
 

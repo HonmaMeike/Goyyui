@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { play } from './play.mjs'
 import { readFileSync } from 'node:fs'
 
-const { browser, p, dir, ui, state, errors, select, wait } = await play()
+const { browser, p, dir, ui, state, errors, select, wait, touch } = await play()
 const root = 'http://127.0.0.1/?inspect'
 const { version: local } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const version = local
@@ -154,7 +154,7 @@ try {
   assert.equal((await state()).dialog, 'settings')
   assert.deepEqual(errors, [])
   console.log(
-    'PASS touch · native update interface, progress, cancellation, failure, separate permission and install taps, offline restore and idle throttle',
+    'PASS ' + (touch ? 'touch' : 'pointer') + ' · native update interface, progress, cancellation, failure, separate permission and install taps, offline restore and idle throttle',
   )
 } catch (error) {
   await shot('failure')

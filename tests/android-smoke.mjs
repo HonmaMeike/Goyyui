@@ -8,14 +8,14 @@ import assert from 'node:assert/strict'
 
 const [serial, apk] = process.argv.slice(2)
 assert(/^emulator-\d+$/.test(serial))
-assert(/Last-Train-\d+\.\d+\.\d+(-AdTest)?(-preview)?\.apk$/.test(apk))
+assert(/Last-Train-\d+\.\d+\.\d+(-AdTest|-Android)?(-preview)?\.apk$/.test(apk))
 const preview = apk.endsWith('-preview.apk')
 const base = 'io.github.honmameike.lasttrain'
 const parallel = process.env.RAIL_PARALLEL_PREVIEW === '1'
 if (parallel) assert(preview && !apk.includes('-AdTest'))
 const [, major, minor, patch] = /Last-Train-(\d+)\.(\d+)\.(\d+)/.exec(apk)
 const isolated = base + '.v' + (Number(major) * 10000 + Number(minor) * 100 + Number(patch)) + '.preview'
-const pkg = parallel ? isolated : base + (preview ? '.preview' : '')
+let pkg = parallel ? isolated : base + (preview ? '.preview' : '')
 const run = (...args) =>
   execFileSync('adb', ['-s', serial, ...args], {
     timeout: 45000,
@@ -272,11 +272,13 @@ try {
   if (revivalTrial) assert(atlasTrial && parallel)
   if (atlasTrial)
     assert(preview && !previous && pkg === (parallel ? isolated : base + '.preview') && pkg !== base)
-  if (process.env.RAIL_OFFLINE_TRIAL === '1') {
+  const migration = process.env.RAIL_MIGRATION_TRIAL === '1'
+  if (migration) assert(!previous && !preview && !parallel && !atlasTrial && pkg === base)
+  if (process.env.RAIL_OFFLINE_TRIAL === '1' || migration) {
     // Change radios only in the blank disposable CI image checked above.
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
     assert.equal(process.env.GITHUB_ACTIONS, 'true')
-    assert((previous || atlasTrial) && ['34', '35', '36'].includes(sdk))
+    assert((previous || atlasTrial || migration) && ['34', '35', '36'].includes(sdk))
     sh('cmd', 'connectivity', 'airplane-mode', 'enable')
     sh('svc', 'wifi', 'disable')
     sh('svc', 'data', 'disable')
@@ -290,8 +292,20 @@ try {
     notify('API ' + sdk + ' airplane mode, cellular data and Wi-Fi off before installation')
   }
   if (sdk === '34' && process.env.RUNNER_ENVIRONMENT === 'github-hosted') await waitForFontService()
+  if (migration) {
+    const { rehearseMigration } = await import('./android-migration.mjs')
+    await rehearseMigration({
+      apk, base, isolated, run, sh, start, find, shot, notify,
+      select: (target, legacy = false) => {
+        assert(target === base || target === isolated)
+        pkg = target
+        waitingForLegacy = legacy
+      },
+    })
+    process.exit(0)
+  }
   if (previous) {
-    assert(!preview && /^.*Last-Train-\d+\.\d+\.\d+(-AdTest)?\.apk$/.test(previous))
+    assert(!preview && /^.*Last-Train-\d+\.\d+\.\d+(-AdTest|-Android)?\.apk$/.test(previous))
     assert.match(run('install', '--no-streaming', previous).toString(), /Success/)
     notify('Booting previous APK before the upgrade')
     waitingForLegacy = true

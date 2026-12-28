@@ -39,7 +39,9 @@ final class GameRelease {
         this.digest = digest;
     }
 
-    private static String name(String version) { return "Last-Train-" + version + ".apk"; }
+    // Only this signing generation accepts the Android asset. Old clients look
+    // for the unsuffixed filename. Do not fall back to a preview or legacy key.
+    private static String name(String version) { return "Last-Train-" + version + "-Android.apk"; }
 
     String url() { return WEB + "download/v" + version + "/" + name(version); }
 

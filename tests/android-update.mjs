@@ -32,7 +32,7 @@ const shot = async (label) =>
 const notice = (label) => console.log('::notice::' + label)
 const file = join(process.env.RUNNER_TEMP, 'older-test.apk')
 const { initial, update, other } = fixtures()
-const path = '/github.com/HonmaMeike/Goyyui/releases/download/v' + version + '/Last-Train-' + version + '.apk'
+const path = '/github.com/HonmaMeike/Goyyui/releases/download/v' + version + '/Last-Train-' + version + '-Android.apk'
 const api = '/api.github.com/repos/HonmaMeike/Goyyui/releases/latest'
 const cdn = 'release-assets.githubusercontent.com'
 const journal = []
@@ -56,11 +56,12 @@ const server = createServer(async (req, res) => {
       res.writeHead(302, { Location: 'https://' + cdn + '/sum' })
       return res.end()
     }
-    if (req.url === '/' + cdn + '/sum') return res.end(digest(payload) + '  Last-Train-' + version + '.apk\n')
+    if (req.url === '/' + cdn + '/sum') return res.end(digest(payload) + '  Last-Train-' + version + '-Android.apk\n')
   }
   if (req.url === api) {
     const tag = mode === 'current' ? previous : version
-    const name = `Last-Train-${version}.apk`
+    const name = `Last-Train-${version}-Android.apk`
+    const legacy = name.replace('-Android.apk', '.apk')
     const info = {
       draft: false,
       prerelease: false,
@@ -71,10 +72,10 @@ const server = createServer(async (req, res) => {
           ? [
               {
                 state: 'uploaded',
-                name,
+                name: mode === 'legacy' ? legacy : name,
                 size: payload.length,
                 digest: 'sha256:' + (mode === 'digest' ? '0'.repeat(64) : digest(payload)),
-                browser_download_url: 'https:/' + path,
+                browser_download_url: 'https:/' + (mode === 'legacy' ? path.replace('-Android.apk', '.apk') : path),
               },
             ]
           : [],
@@ -137,7 +138,7 @@ async function tap(node) {
   await shell('input', 'tap', String(Math.round((a + x) / 2)), String(Math.round((b + y) / 2)))
 }
 async function find(label, click = false, belongs = isGame) {
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 14; i++) {
     await delay(550)
     let list
     try {
@@ -230,15 +231,23 @@ try {
   assert.match((await adb('install', '--no-streaming', file)).toString(), /Success/)
   await start()
   assert.equal(await packageVersion(), previous)
-  await find('列车巡航', true)
-  await find('智能值守已关闭', true)
-  await find('开启值守', true)
-  await find('关闭值守')
+  await find('跳过引导', true)
+  await find('自由选关 · 第 1 关', true)
+  await find('下一关 2', true)
+  await find('挑战第 2 关')
+  await shell('input', 'swipe', '330', '1100', '330', '420', '450')
+  await find(/^逐步增难$/, true)
+  await find('自由选关 · 第 2 关')
   await shell('am', 'force-stop', trialId)
   await start()
-  await find('值守中')
+  await find('自由选关 · 第 2 关')
   await find('检查更新', true)
   await find('已是最新版本')
+  mode = 'legacy'
+  await find('重新检查', true)
+  await find('新版附件尚未就绪')
+  assert(!journal.some(([m, u]) => m === 'legacy' && u !== api))
+  notice('PASS legacy filename ignored without offering an incompatible APK')
   await download('redirect', '重新检查')
   await find('未能确认正式版本')
   assert(!journal.some(([m, u]) => m === 'redirect' && u.includes('example.invalid')))
@@ -288,14 +297,14 @@ try {
   const done = await tree()
   if (done.some(isInstaller)) await find(/^(open|打开)$/i, true, isInstaller)
   else if (!done.some(isGame)) await start()
-  await find('值守中')
+  await find('自由选关 · 第 2 关')
   await shot('retained')
   notice(
     'PASS Android system installer upgraded the isolated test app ' +
       previous +
       ' to ' +
       version +
-      ' and preserved watch settings',
+      ' and preserved the selected stage',
   )
 } catch (error) {
   await shot('failure').catch(() => {})
