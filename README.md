@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://honmameike.github.io/media/fate.mp4">70 秒岔道实录</a>　·
+  <a href="docs/preview/fate-guide.pdf">命运岔道速查卡 PDF</a>　·
   <a href="https://honmameike.github.io/trials/endless/">无尽逐波战报</a>　·
   <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip">112 张实测截图</a>　·
   <a href="https://honmameike.github.io/media/coach.mp4">44 秒新手实录</a>　·
@@ -41,6 +42,8 @@
 | 第 3 波结束，选一条线 | 拨动道岔，车队驶进雪地 |
 | :---: | :---: |
 | [![红蓝两盏灯，左边是极寒冻土，右边是熔岩工业区](docs/preview/fate-signals.jpg)](docs/preview/fate-signals.jpg) | [![列车沿冰雪支线转弯](docs/preview/fate-turn.jpg)](docs/preview/fate-turn.jpg) |
+
+[下载双面速查卡](docs/preview/fate-guide.pdf)　正面是开局七波和四种融合，背面是六区首领、无线电与撤离。可按 A4 纸双面打印。
 
 **第一趟可以试试火系。** 第 1 波后拿「天火坠击」，第 2 波后拿「熔核点火」，第 3 波就有「灭世陨星」。看见熔岩工业区再转进去，火系伤害提高 35%。偏爱控场就选「零度脉冲」和「跃迁电弧」，带着「极寒雷狱」走冰线。信号灯左右会换位，看地名和效果选。
 
@@ -532,9 +535,9 @@
 
 ## 版本与验证
 
-[1.7.0 断网覆盖到 1.8.0](https://github.com/HonmaMeike/Goyyui/actions/runs/52432236881) · [并装与离线解压](https://github.com/HonmaMeike/Goyyui/actions/runs/52432340178) · [三种浏览器选路复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52434033929) · [24 组回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52432379976) · [离线图册和逐波战报](https://github.com/HonmaMeike/Goyyui/actions/runs/52435646603) · [验证资料与截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Checks.zip)
+[安卓游戏内下载与系统安装](https://github.com/HonmaMeike/Goyyui/actions/runs/52436532463) · [官网手机版试玩与公开下载](https://github.com/HonmaMeike/Goyyui/actions/runs/52436900057) · [1.7.0 断网覆盖到 1.8.0](https://github.com/HonmaMeike/Goyyui/actions/runs/52432236881) · [并装与离线解压](https://github.com/HonmaMeike/Goyyui/actions/runs/52432340178) · [三种浏览器选路复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52434033929) · [24 组回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52432379976) · [离线图册和逐波战报](https://github.com/HonmaMeike/Goyyui/actions/runs/52435646603) · [验证资料与截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Checks.zip)
 
-1.8.0 通过 388 项单元与模拟测试。Android 15、16 的验证环境是模拟器。70 秒实录剪辑自多局离线游戏，用了初始车队和养成后的历史存档。部分镜头从逐波模拟得到的存档点开拍，保留了游戏原声。
+1.8.0 通过 388 项单元与模拟测试。Android 15、16 模拟器都从 1.7.0 的更新器下载了正式包，通过校验后由系统安装并恢复旧战局。[查看安装截图](docs/ANDROID.md#游戏内更新实测)。70 秒实录剪辑自多局离线游戏，用了初始车队和养成后的历史存档。部分镜头从逐波模拟得到的存档点开拍，保留了游戏原声。
 
 [1.7.0 正式包断网覆盖安装与重启续战](https://github.com/HonmaMeike/Goyyui/actions/runs/52410285692) · [并装预览版与三种浏览器解压试玩](https://github.com/HonmaMeike/Goyyui/actions/runs/52411170750) · [键鼠、触屏与历史存档回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52410325583) · [布局、触控与存档复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52413887699)
 

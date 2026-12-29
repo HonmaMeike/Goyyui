@@ -38,6 +38,18 @@
 
 1.3.3 及以前的更新器可能显示「新版附件尚未就绪」，旧签名包不能直接换签。并装预览包的存档和更新渠道也独立。
 
+## 游戏内更新实测
+
+[Android 15 和 16 模拟器的测试记录](https://github.com/HonmaMeike/Goyyui/actions/runs/52436532463)　·　[断网覆盖安装](https://github.com/HonmaMeike/Goyyui/actions/runs/52432236881)　·　[手机中文网页实测](https://github.com/HonmaMeike/Goyyui/actions/runs/52438691190)
+
+两台模拟器先安装 GitHub 上的 1.7.0 正式版，选择第 2 关、开启自动推进，并在万怪无尽的第 1 波中途保存。游戏内检查更新，下载并校验 1.8.0，经安卓系统确认安装。重开后核对关卡和设置，再从原来的第一波继续。拿到「灭世陨星」后，在岔道保存并重启，走极寒冻土路线，打开战报并撤离。
+
+以下截图来自 Android 16 模拟器。不同系统的安装面板和按钮位置可能不同。尚未验证实体手机。
+
+| 游戏内校验通过 | 安卓确认安装 | 旧战局到达岔道 | 恢复后查看融合 |
+| :---: | :---: | :---: | :---: |
+| [![游戏内校验通过](preview/fate-update-02-verified.png)](preview/fate-update-02-verified.png) | [![安卓确认安装](preview/fate-update-04-confirm.png)](preview/fate-update-04-confirm.png) | [![旧战局到达岔道](preview/fate-update-16-points.png)](preview/fate-update-16-points.png) | [![恢复后查看融合](preview/fate-update-20-bonds.png)](preview/fate-update-20-bonds.png) |
+
 ## 核对下载
 
 | 项目 | 1.8.0 正式版 |
