@@ -9,6 +9,8 @@ import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
+import { archiveFleet } from './journey-fixture.mjs'
+import { intermission } from './infinity-field.mjs'
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const engine = process.argv[2] || 'chromium'
 const engines = { chromium, firefox, webkit }
@@ -103,6 +105,10 @@ try {
   assert.equal(await p.locator('.first a').count(), 6)
   const lookup = p.getByRole('searchbox', { name: '搜索手册' })
   assert.equal(await p.locator('.cover a[href="Railway.pdf"]').count(), 1)
+  await lookup.fill('第一次岔道怎么选')
+  assert.equal(await p.locator('#results a').first().getAttribute('href'), '#第一次岔道怎么选')
+  await lookup.fill('怎么找到永夜君王')
+  assert.equal(await p.locator('#results a').first().getAttribute('href'), '#怎么找到永夜君王')
   await lookup.fill('蚀日母体怎么打')
   assert.equal(await p.locator('#results a').first().getAttribute('href'), '#蚀日母体怎么打')
   await lookup.fill('跳关')
@@ -335,7 +341,7 @@ try {
   const before = JSON.parse(await readFile(save, 'utf8')).fleet.run.data
   assert.equal(before.network.saved, 1)
   assert.equal(before.network.at, 1)
-  assert.equal(before.format, 17)
+  assert.equal(before.format, 18)
   assert.deepEqual(before.works.yards[0].level, [1, 0, 0])
   assert.equal(before.home.crew[0].story, 2)
   assert(before.home.crew[0].worn)
@@ -429,6 +435,56 @@ try {
   await p.locator('dialog [data-f="close"]').click()
   await p.locator('#select [data-f="reset"]').click()
   assert.equal(await p.locator('#pages .fTile').count(), 80)
+  // An independent player arrives at the third intermission using a normal saved run.
+  // Only seed an empty profile. Subsequent navigation must use the save written by Rail.html.
+  await p.close()
+  p = await clean(1220, 710)
+  const ixKey = 'goyyui.rail.fleet.progress'
+  const archived = archiveFleet(intermission(3))
+  await p.addInitScript(
+    ({ key, data }) => {
+      if (location.protocol === 'file:' && !sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1')
+        localStorage.setItem(key, data)
+      }
+    },
+    { key: ixKey, data: archived },
+  )
+  const ixResume = async () => {
+    await p.goto(home, { timeout: 90000 })
+    await ui('st-tide')
+    await ui('st-tideTab4')
+    await ui('st-tideEndless')
+  }
+  const hand = async () => {
+    await p.locator('.ixCard').first().waitFor({ state: 'visible' })
+    const cards = await p
+      .locator('.ixCard')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+    assert.equal(cards.length, 3)
+    return cards
+  }
+  const persistedRoute = () =>
+    p.evaluate((key) => JSON.parse(localStorage.getItem(key)).run.data.infinity.run.fate.route, ixKey)
+  await ixResume()
+  await p.locator('[data-ix="left"]').waitFor({ state: 'visible' })
+  assert.equal(await p.locator('.ixRoute').count(), 2)
+  await screen('junction')
+  await p.locator('.ixRoute').filter({ hasText: '极寒冻土' }).click()
+  const draft = await hand()
+  assert.equal(await persistedRoute(), 'ice')
+  await screen('frost')
+  await ck('[data-ix="station"]')
+  await p.locator('[data-ui="st-tide"]').first().waitFor({ state: 'visible' })
+  await ixResume()
+  assert.deepEqual(await hand(), draft)
+  assert.equal(await persistedRoute(), 'ice')
+  await ck('[data-ix="report"]')
+  await ck('[data-ix="log-tactics"]')
+  await screen('record')
+  await ck('[data-ix="back"]')
+  assert.deepEqual(await hand(), draft)
+  note('PASS offline junction, ice route, preserved hand on reload and tactics report in ' + engine)
   assert.deepEqual(remote, [])
   assert.deepEqual(errors, [])
   note(

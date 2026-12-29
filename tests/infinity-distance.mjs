@@ -1,3 +1,4 @@
+import { resolveSignal } from '../src/infinity/signals.js'
 import { newFleet } from '../src/fleetState.js'
 import { validFleet } from '../src/fleetSave.js'
 import { regions } from '../src/fleetRoutes.js'
@@ -17,10 +18,7 @@ function test(s, player, policy) {
   const a = s.infinity,
     model = simulation(s),
     prev = { coins: s.coins, stars: s.stars, kills: s.kills }
-  const keyed = ['stage', 'cars', 'pilot', 'line', 'tide', 'network'].map((k) => [
-    k,
-    structuredClone(s[k]),
-  ])
+  const keyed = ['stage', 'cars', 'pilot', 'line', 'tide', 'network'].map((k) => [k, structuredClone(s[k])])
   beginRun(s)
   const totals = []
   let elapsed = 0,
@@ -64,6 +62,11 @@ function test(s, player, policy) {
         elapsed: Math.round(elapsed),
         first,
         gate,
+        route: b.plan.route,
+        boss: gate ? b.plan.boss : null,
+        horde: b.plan.horde,
+        rescue: b.plan.rescue,
+        fusions: Object.keys(b.fusions).filter((k) => b.fusions[k]),
         name,
         tip,
         base: count,
@@ -78,6 +81,8 @@ function test(s, player, policy) {
       assert(checkpoint(s, b))
       assert.equal(a.run.kills, kills)
       assert(!checkpoint(s, b))
+      assert(validFleet(s))
+      resolveSignal(s)
       assert.equal(choices(a.run).length, 3)
       assert(validFleet(s))
       const pick = recommend(a.run)

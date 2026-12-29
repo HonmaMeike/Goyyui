@@ -140,10 +140,10 @@ try {
   assert.equal(rebuilt.best, 717)
   const run = original.fleet.run
   const expected = advance
-    ? { ...run.data, format: 17, infinity: infinityDefaults() }
+    ? { ...run.data, format: 18, infinity: infinityDefaults() }
     : workshop ? relayed(run.data) : expanded(run.data)
   if (tempest && !workshop) expected.line = run.data.line
-  assert.equal(rebuilt.fleet.run.data.format, 17)
+  assert.equal(rebuilt.fleet.run.data.format, 18)
   assert.deepEqual(rebuilt.fleet.run, { ...run, data: expected })
   await p.screenshot({ path: dir + '/bundle-current.jpg', quality: 94 })
   assert.deepEqual(now.errors, [])

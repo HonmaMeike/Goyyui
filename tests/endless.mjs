@@ -380,7 +380,7 @@ test('version 10 saves keep the exact route, radio answer, crew, selected engine
   delete old.line
   delete old.tempest
   const v = migrateFleet(old)
-  assert.equal(v.format, 17)
+  assert.equal(v.format, 18)
   assert.equal(v.line.origin, old.network.legs)
   assert.equal(v.line.auto, false)
   assert.equal(chapterAt(v), 0)

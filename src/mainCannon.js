@@ -48,7 +48,8 @@ export function advanceMain(b, dt) {
     b.hurt(e, damage * (1 + boost), 'pulse')
     if (k === 2) e.exposed = Math.max(e.exposed, 2)
     if (k === 3) e.slow = Math.max(e.slow, 2.4)
-    if (k === 4 && e.hp > 0) e.embers.push({ time: 2, rate: damage * 0.134 })
+    if (k === 4 && e.hp > 0)
+      e.embers.push({ time: 2, rate: damage * 0.134, ...(b.infinity && { main: true }) })
     if (!b.hull && e.giant === undefined && !e.breaker && !e.eclipse) e.z += e.side * 2
     struck.push({ e, x, y, z, damage: before - e.hp })
   }

@@ -1,3 +1,4 @@
+import { resolveSignal } from '../src/infinity/signals.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { newFleet } from '../src/fleetState.js'
@@ -20,7 +21,7 @@ export function advance(b, until = () => b.result, dt = 1 / 60) {
 }
 // Fast forward the same simulation used on screen. Never invent victories,
 // add power or use a live-page backdoor to skip the passage of a wave.
-export function readyAt(wave, s = newFleet(startedAt), horn = false) {
+export function readyAt(wave, s = newFleet(startedAt), horn = false, signal = resolveSignal) {
   const sim = simulation(s)
   beginRun(s)
   for (let i = 1; i < wave; i++) {
@@ -29,8 +30,19 @@ export function readyAt(wave, s = newFleet(startedAt), horn = false) {
     if (horn) assert(b.use('horn'))
     advance(b)
     assert(checkpoint(s, b))
-    assert(choosePerk(s, recommend(s.infinity.run)))
+    signal(s)
+    assert(choosePerk(s, recommend(s.infinity.run, s.infinity.policy)))
     assert(validFleet(s))
   }
   return s
+}
+
+// Real format-17 checkpoint, archived with the v1.7.0 simulator after four
+// victories. Its original duel must remain available even after the upgrade.
+export function firstEclipse() {
+  const raw = readFileSync(new URL('./fixtures/rail-fleet-1.7.0-gate.json', import.meta.url), 'utf8')
+  const slot = new FleetSlot(null).parse(raw)
+  assert.equal(slot.sourceFormat, 17)
+  assert(slot.migrated)
+  return slot.value.run.data
 }

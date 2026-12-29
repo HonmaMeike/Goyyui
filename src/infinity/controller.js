@@ -1,3 +1,8 @@
+import { between, policies } from './routes.js'
+import { steer, destinations, bestSide, bestAnswer, answer } from './signals.js'
+import { junctionPanel, switchPanel, incidentPanel, reportPanel, bondFor, bondPopup } from './fatePanels.js'
+import { bossTitle, bossHint } from './bosses.js'
+import { railCue } from './railCue.js'
 import { audio } from '../audio.js'
 import { FleetWorld } from '../fleetWorld.js'
 import { InfinityBattle, simulation } from './battle.js'
@@ -62,10 +67,12 @@ export class Endurance {
   prepare() {
     const r = beginRun(this.s)
     this.oldBest = this.a.bestKills
+    this.finished = this.bond = null
+    this.returnTo = ''
     this.commit()
     this.enter(r.draft)
   }
-  enter(held = false) {
+  enter(held = false, turn = null) {
     const b = (this.battle = new InfinityBattle(this.copy, this.a.run, (key, data) => this.event(key, data)))
     b.assist = this.assist
     this.live.innerHTML = battleHUD(b, this.a)
@@ -83,16 +90,71 @@ export class Endurance {
     this.world.impact = false
     this.host.camera.refresh()
     this.viewDirty = true
+    if (turn) {
+      b.junction = turn
+      this.show('switching')
+      railCue('points')
+      return
+    }
     if (held) {
-      // A restored draft always waits for a fresh choice. It cannot make
-      // a selection while the user is still returning from another app.
-      this.untilChoice = 0
-      this.show('draft')
+      // Never resume a countdown on reload. It takes a fresh choice to move.
+      this.present(false)
       return
     }
     this.show('run')
-    this.say(b.plan.gate ? '首领波 · 清场后迎战蚀日母体' : b.plan.tip, 3.5)
+    this.msgFor = 0
+    if (this.bond) {
+      this.hud.radio.innerHTML = bondPopup(this.bond)
+      this.hud.radio.hidden = false
+      this.msgFor = 2.7
+      railCue('merge')
+      this.bond = null
+    } else this.say(b.plan.gate ? bossTitle(b.plan.boss) + ' · ' + bossHint(b.plan.boss) : b.plan.tip, 3.5)
     b.open()
+  }
+  present(automatic = true) {
+    const r = this.a.run,
+      phase = between(r)
+    if (phase === 'junction') {
+      this.battle.junction = { routes: destinations(r).map((x) => x.id), time: 0, from: r.fate.route }
+      railCue('signal')
+    }
+    if (phase === 'incident') railCue('radio')
+    this.show(phase)
+    this.timer(automatic)
+  }
+  timer(enabled = true) {
+    this.untilChoice =
+      enabled && this.a.auto && !this.issue && ['draft', 'junction', 'incident'].includes(this.phase)
+        ? this.phase === 'draft'
+          ? 5
+          : 7
+        : 0
+  }
+  travel(side) {
+    const j = this.battle.junction
+    if (this.phase !== 'junction' || !steer(this.s, side)) return
+    this.commit()
+    const quick = this.world.still || this.view.preferences?.cinema === false
+    this.continueAuto = true
+    this.enter(false, { ...j, side, time: 0, duration: quick ? 0.45 : 2.8 })
+  }
+  arrive() {
+    if (this.phase !== 'switching') return
+    this.battle.junction = null
+    this.present(this.continueAuto)
+  }
+  decide(n) {
+    if (this.phase !== 'incident' || !answer(this.s, n)) return
+    this.commit()
+    railCue('install')
+    this.present()
+  }
+  report(view = 'cars') {
+    if (this.phase !== 'report') this.returnTo = this.phase
+    this.untilChoice = 0
+    this.reportTab = view
+    this.show('report')
   }
   event(key, data) {
     this.world.event(key, data)
@@ -106,7 +168,7 @@ export class Endurance {
       this.host.camera.reset()
     }
     if (key === 'eclipseDeath' && !this.world.still && this.view.preferences?.cinema !== false)
-      this.hitStop = 0.36
+      this.hitStop = this.battle.plan.boss === 'eclipse' ? 0.36 : 0.5
   }
   say(message, seconds = 2.55) {
     if (this.paused) return
@@ -119,20 +181,25 @@ export class Endurance {
   }
   show(phase) {
     this.phase = phase
+    if (!['draft', 'junction', 'incident'].includes(phase)) this.untilChoice = 0
     this.battle.infinitePhase = phase === 'run' ? 'battle' : phase
     this.page = this.paused ? 'infinity' : 'fight'
     this.release()
     this.root.dataset.scene = phase
     this.live.inert = this.paused
     this.layer.hidden = !this.paused
-    this.layer.innerHTML =
-      phase === 'pause'
-        ? pausePanel(this)
-        : phase === 'draft'
-          ? draftPanel(this)
-          : phase === 'result'
-            ? receiptPanel(this)
-            : ''
+    const draw = {
+      pause: pausePanel,
+      draft: draftPanel,
+      result: receiptPanel,
+      incident: incidentPanel,
+      junction: junctionPanel,
+      switching: switchPanel,
+      report: reportPanel,
+    }[phase]
+    this.layer.innerHTML = draw ? draw(this) : ''
+    this.msgFor = 0
+    this.layer.setAttribute('aria-label', this.layer.querySelector('h2')?.textContent || '战斗')
     this.layer.scrollTop = 0
     this.viewDirty = true
     if (this.paused) {
@@ -148,19 +215,24 @@ export class Endurance {
     if (b.result.win) {
       if (!checkpoint(this.s, b)) return
       this.commit()
-      this.untilChoice = this.a.auto && !this.issue ? 5 : 0
-      this.show('draft')
+      this.present()
       this.world.event('infClear', { gate: b.plan.gate })
     } else this.closeRun(b)
   }
   closeRun(loss = null) {
+    const r = this.a.run
     if (!settle(this.s, loss)) return
+    this.untilChoice = 0
+    this.finished = r
     this.commit()
     this.show('result')
     this.world.event('infRetreat', { lost: !!loss })
   }
   pick(i) {
+    const r = this.a.run
     if (this.phase !== 'draft' || !choosePerk(this.s, i)) return
+    const bond = bondFor(r, i)
+    this.bond = bond?.gain ? bond : null
     this.world.event('infPick', { tier: Math.min(3, this.a.run.picks[i]) })
     this.commit()
     this.enter()
@@ -176,16 +248,27 @@ export class Endurance {
   command(id) {
     if (!id || this.suspended) return
     if (this.phase !== 'run' && id === 'station') return this.host.menu()
+    if (this.phase === 'report') {
+      if (id === 'back') return this.back()
+      if (/^log-(cars|crew|guns|tactics)$/.test(id)) this.report(id.slice(4))
+      return
+    }
+    if (id === 'report' && ['result', 'pause', 'draft'].includes(this.phase)) return this.report()
+    if (id === 'manual' && ['pause', 'draft'].includes(this.phase)) return this.report('tactics')
+    if (this.phase === 'switching') {
+      if (id === 'skip') this.arrive()
+      return
+    }
     if (this.phase === 'result') {
       if (id === 'again') this.prepare()
       return
     }
-    if (id === 'auto' || (id === 'assist' && this.phase !== 'draft')) {
+    if (id === 'auto' || (id === 'assist' && ['run', 'pause'].includes(this.phase))) {
       if (id === 'auto') {
         this.a.auto = !this.a.auto
         this.commit()
-        this.untilChoice = this.a.auto && !this.issue ? 5 : 0
-        this.say(this.a.auto ? '已开启自动续战 · 波间 5 秒后选推荐战术' : '已关闭自动续战 · 波间等待选择')
+        this.timer()
+        this.say(this.a.auto ? '自动续战 · 按偏好选路和战术' : '已关闭自动续战 · 波间等待选择')
       } else {
         this.battle.assist = this.assist = !this.assist
         this.say(this.assist ? '乘客接管主炮、觉醒与抢修' : '已切换手动技能')
@@ -194,9 +277,17 @@ export class Endurance {
       if (this.paused) this.show(this.phase)
       return
     }
+    if (id === 'retreat' && this.a.run?.draft) return this.closeRun()
+    if (this.phase === 'junction') {
+      if (id === 'left' || id === 'right') this.travel(id === 'left' ? -1 : 1)
+      return
+    }
+    if (this.phase === 'incident') {
+      if (id === 'answer1' || id === 'answer2') this.decide(Number(id.at(-1)))
+      return
+    }
     if (this.phase === 'draft') {
-      if (id === 'retreat') this.closeRun()
-      else if (/^pick\d+$/.test(id)) this.pick(Number(id.slice(4)))
+      if (/^pick\d+$/.test(id)) this.pick(Number(id.slice(4)))
       return
     }
     if (this.phase === 'pause') {
@@ -227,6 +318,18 @@ export class Endurance {
         this.focusEnemy(e.clientX, e.clientY)
     })
     on('pointercancel', () => this.release())
+    // Opening the system picker on a phone must not spend its timer.
+    on('focusin', (e) => {
+      if (e.target.matches('[data-ix-policy]')) this.untilChoice = 0
+    })
+    on('change', (e) => {
+      const el = e.target
+      if (!el.matches('[data-ix-policy]') || !Object.hasOwn(policies, el.value)) return
+      this.a.policy = el.value
+      this.commit()
+      this.show(this.phase)
+      this.timer()
+    })
     on('click', (e) => {
       const el = e.target.closest('[data-ix]')
       if (el && !el.disabled && (!e.detail || this.pressed === el)) this.command(el.dataset.ix)
@@ -234,6 +337,7 @@ export class Endurance {
     })
   }
   keyboard(e, k) {
+    if (e.target.closest('[data-ix-policy]')) return
     if (k === 'Tab' || ((k === 'Enter' || k === 'Space') && e.target.closest('button'))) return
     if (e.repeat) return
     let id
@@ -243,6 +347,11 @@ export class Endurance {
     }
     if (this.phase === 'draft' && /^Digit[1-3]$/.test(k))
       id = 'pick' + choices(this.a.run)[Number(k.at(-1)) - 1]
+    else if (this.phase === 'junction')
+      id = { Digit1: 'left', Digit2: 'right', ArrowLeft: 'left', ArrowRight: 'right', KeyB: 'auto' }[k]
+    else if (this.phase === 'switching' && ['Enter', 'Space'].includes(k)) id = 'skip'
+    else if (this.phase === 'incident') id = { Digit1: 'answer1', Digit2: 'answer2', KeyB: 'auto' }[k]
+    else if (this.phase === 'draft' && k === 'KeyB') id = 'auto'
     else if (this.phase === 'run') id = hotkeys[k]
     else if (this.phase === 'pause' && k === 'Enter') id = 'resume'
     if (!id) return
@@ -251,9 +360,23 @@ export class Endurance {
     this.command(id)
   }
   update(dt) {
-    if (this.phase === 'draft' && this.untilChoice > 0) {
+    if (this.suspended) return
+    const j = this.battle.junction
+    if (this.phase === 'junction' || this.phase === 'switching') {
+      j.time += dt
+      if (this.phase === 'switching') {
+        if (j.time >= j.duration) this.arrive()
+        return
+      }
+    }
+    if (this.untilChoice > 0 && ['draft', 'junction', 'incident'].includes(this.phase)) {
       this.untilChoice = Math.max(0, this.untilChoice - dt)
-      if (!this.untilChoice) this.pick(recommend(this.a.run))
+      if (!this.untilChoice) {
+        const { run, policy } = this.a
+        if (this.phase === 'junction') this.travel(bestSide(run, policy))
+        else if (this.phase === 'incident') this.decide(bestAnswer(run, policy))
+        else this.pick(recommend(run, policy))
+      }
       return
     }
     if (this.paused) return
@@ -263,31 +386,45 @@ export class Endurance {
     this.world.impact = this.hitStop > 0
     if (this.world.impact) this.hitStop -= dt
     const step = this.world.impact ? dt * 0.37 : dt
-    for (let n = 0; n < this.copy.speed && !this.battle.result; n++) {
+    const speed =
+      this.battle.eclipse?.dead &&
+      this.battle.plan.boss !== 'eclipse' &&
+      !this.world.still &&
+      this.view.preferences?.cinema !== false
+        ? 1
+        : this.copy.speed
+    for (let n = 0; n < speed && !this.battle.result; n++) {
       this.view.ordnance.advance(step)
       this.battle.tick(step)
     }
     if (this.battle.result) this.finish()
   }
   draw(dt) {
-    if (this.phase === 'draft') {
-      const text = this.untilChoice ? Math.ceil(this.untilChoice) + ' 秒后选推荐' : ''
+    if (['draft', 'junction', 'incident'].includes(this.phase)) {
+      const text = this.untilChoice
+        ? Math.ceil(this.untilChoice) + ' 秒后选推荐'
+        : this.a.auto
+          ? '等待手选'
+          : ''
       setField(this.layer.querySelector('#ixAutoTime'), 'textContent', text)
     }
-    if (!this.viewDirty && this.paused) return
+    if (!this.viewDirty && this.paused && !['junction', 'switching'].includes(this.phase)) return
     this.world.draw(dt, this.paused)
     if (this.phase === 'run' || this.phase === 'pause') refreshHUD(this)
     this.viewDirty = false
   }
   back() {
-    if (this.phase === 'pause') this.show('run')
+    if (this.phase === 'report') this.show(this.returnTo)
+    else if (this.phase === 'switching') this.arrive()
+    else if (this.phase === 'pause') this.show('run')
     else if (this.phase === 'run') this.show('pause')
     else this.host.menu()
   }
   suspend() {
     this.suspended = true
     if (this.phase === 'run') this.show('pause')
-    if (this.phase === 'draft') this.untilChoice = 0
+    this.untilChoice = 0
+    this.continueAuto = false
     this.release()
     this.savePoint()
   }
@@ -326,6 +463,15 @@ export class Endurance {
       auto: this.a.auto,
       assist: this.assist,
       wave: b.plan.wave,
+      route: b.plan.route,
+      boss: b.plan.boss,
+      horde: b.plan.horde,
+      junction: b.junction,
+      policy: this.a.policy,
+      countdown: this.untilChoice,
+      fusions: b.fusions,
+      damage: b.damage,
+      report: this.phase === 'report' ? this.reportTab : null,
       pending: this.a.run,
       choices: choices(this.a.run),
       last: this.a.last,

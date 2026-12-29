@@ -26,7 +26,7 @@ export function relayed(old) {
   const { infinity, tide, works } = newFleet(1)
   return {
     ...old,
-    format: 17,
+    format: 18,
     infinity,
     tide,
     works: old.works || works,
@@ -41,7 +41,7 @@ import { newFleet } from '../src/fleetState.js'
 export function expanded(old) {
   const { infinity, tide, line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 17
+  next.format = 18
   next.infinity = infinity
   next.tide = tide
   next.tempest = tempest

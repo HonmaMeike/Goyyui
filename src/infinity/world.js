@@ -1,12 +1,14 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { EclipseArt } from './eclipseArt.js'
 import { Resonance } from './resonance.js'
+import { SwitchLine } from './switchLine.js'
 
 // A wave replaces Expedition, not the renderer or the sound mixer. Keep the
 // selection cue playing through the switch and the crowd's instance pools warm.
 export class InfinityStage {
   constructor(world) {
     this.world = world
+    this.line = new SwitchLine(world)
     this.eclipse = new EclipseArt(world)
     this.resonance = new Resonance(world)
   }
@@ -25,6 +27,7 @@ export class InfinityStage {
     if (p.visible) this.world.targetScreen.set(g.e.id, p)
   }
   destroy() {
+    this.line.destroy()
     this.eclipse.destroy()
     this.resonance.destroy()
   }
@@ -40,7 +43,8 @@ export function eclipseCamera(world, boss, rect, f) {
   const tall = rect.height > rect.width
   const yaw = (tall ? -0.07 : -0.2) + pose.yaw
   const pitch = MathUtils.clamp((tall ? 0.53 : 0.32) + pose.tilt, 0.16, 1.42)
-  const base = Math.max(16, (16.7 * f) / rect.width, (14.5 * f) / rect.height)
+  const branch = !tall && boss.boss && boss.boss !== 'eclipse'
+  const base = Math.max(16, (16.7 * f) / rect.width, ((branch ? 16.4 : 14.5) * f) / rect.height)
   const distance = Math.max(12, base * pose.zoom)
   const flat = Math.cos(pitch) * distance
   const cinema = !still && view.preferences?.cinema !== false
@@ -51,7 +55,7 @@ export function eclipseCamera(world, boss, rect, f) {
   const camera = view.camera
   before.copy(camera.position)
   rotation.copy(camera.quaternion)
-  view.aim(0, 3.4, -5, Math.sin(yaw) * flat, Math.sin(pitch) * distance, Math.cos(yaw) * flat)
+  view.aim(0, branch ? 4.15 : 3.4, -5, Math.sin(yaw) * flat, Math.sin(pitch) * distance, Math.cos(yaw) * flat)
   if (weight < 1) {
     camera.position.lerp(before, 1 - weight)
     camera.quaternion.slerp(rotation, 1 - weight)

@@ -8,10 +8,11 @@ import {
   MeshBasicMaterial,
   Vector3,
 } from 'three'
+import { fusionFx, fusionLife } from './fusionFx.js'
 import { ResonanceSound } from './resonanceSound.js'
 
 const tau = Math.PI * 2
-const life = { infArc: 0.38, infFrost: 0.73, infMeteor: 0.68, infAegis: 0.96, infBoost: 0.87 }
+const life = { ...fusionLife, infArc: 0.38, infFrost: 0.73, infMeteor: 0.68, infAegis: 0.96, infBoost: 0.87 }
 const overlay = new Set(['infPick', 'infClear', 'infRetreat'])
 const palette = new Map()
 function color(hex) {
@@ -321,7 +322,11 @@ export class Resonance {
   event(key, data = {}, b) {
     if (!this.world || b.infinitePhase === 'pause') return
     const menu = overlay.has(key)
-    if (!menu && (b.infinitePhase === 'draft' || b.infinitePhase === 'result')) return
+    if (!menu && b.infinitePhase && b.infinitePhase !== 'battle') return
+    if (key === 'infWave') {
+      this.active.length = 0
+      this.batch.mesh.visible = false
+    }
     this.sound.play(key, data, menu || key === 'infTen' || key === 'eclipseDeath')
     if (!Object.hasOwn(life, key)) return
     if (key === 'infArc' && data.points.length < 2) return
@@ -334,13 +339,14 @@ export class Resonance {
   }
   sync(b, dt) {
     if (!this.world) return
-    if (!dt) {
-      const menu = b.infinitePhase === 'draft' || b.infinitePhase === 'result'
+    if (!dt || (b.infinitePhase && b.infinitePhase !== 'battle')) {
+      const menu = b.infinitePhase && b.infinitePhase !== 'battle' && b.infinitePhase !== 'pause'
+      if (menu) this.batch.mesh.visible = false
       return this.sound.stop(!menu)
     }
     if (!this.active.length) return
     const { view, still, cars } = this.world
-    const lite = still || view.eco || view.quality < 0.8
+    const lite = still || view.eco || view.powerSave || view.quality < 0.8 || b.enemies?.length > 120
     const sparks = !lite && view.preferences?.sparks !== false
     const q = this.batch
     q.begin(view.camera, lite)
@@ -349,6 +355,7 @@ export class Resonance {
       e.age += dt
       const t = e.age / life[e.key]
       if (t >= 1) this.active.splice(i, 1)
+      else if (fusionFx[e.key]) fusionFx[e.key](q, e, t, lite, still, sparks, cars)
       else if (e.key === 'infArc') arc(q, e, t, lite, still)
       else if (e.key === 'infAegis' || e.key === 'infBoost') convoy(q, e, t, lite, still, sparks, cars)
       else eruption(q, e, t, lite, still, sparks)

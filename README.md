@@ -1,19 +1,20 @@
-# 末日列车 · 万怪无尽
+# 末日列车 · 命运岔道
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Play.zip">下载离线网页版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk">安卓正式版 1.7.0</a></strong>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk">并装预览版</a>
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Android.apk">安卓正式版 1.8.0</a></strong>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-preview.apk">并装预览版</a>
 </p>
 
-**1.6.1 安卓正式版可以直接更新。** 在车站点「更新」即可。1.3.3 及更早的正式版使用旧签名，请[先导出并核对备份](docs/ANDROID.md)，保留原应用直到确认能恢复。
+**1.7.0 和 1.6.1 安卓正式版可以直接更新。** 建议先在行车日志导出备份，再到车站点「更新」。1.3.3 及更早的正式版使用旧签名，请[先导出并核对备份](docs/ANDROID.md)，保留原应用直到确认能恢复。
 
-[![举起主炮，迎战蚀日母体。点击播放 40 秒游戏实录](assets/rail-infinity.webp)](https://honmameike.github.io/media/infinity.mp4)
+[![冰原和熔炉，你会走哪边？点击看 70 秒游戏实录](assets/rail-fate.webp)](https://honmameike.github.io/media/fate.mp4)
 
 <p align="center">
-  <a href="https://honmameike.github.io/media/infinity.mp4">40 秒无尽实录</a>　·
+  <a href="https://honmameike.github.io/media/fate.mp4">70 秒岔道实录</a>　·
   <a href="https://honmameike.github.io/trials/endless/">无尽逐波战报</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip">112 张实测截图</a>　·
   <a href="https://honmameike.github.io/media/coach.mp4">44 秒新手实录</a>　·
   <a href="https://honmameike.github.io/media/tide.mp4">50 秒巨神实录</a>　·
   <a href="https://honmameike.github.io/media/revival.mp4">36 秒护送实录</a>　·
@@ -26,53 +27,70 @@
   <a href="docs/TIDE.md">七波怪潮攻略</a>　·
   <a href="试玩说明.md">列车长手册</a>　·
   <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.7.0">发布说明</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-SHA256SUMS.txt">SHA-256</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.8.0">发布说明</a>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-SHA256SUMS.txt">SHA-256</a>　·
   <a href="docs/ROADMAP.md">后续计划</a>
 </p>
 
 《末日列车》是一款能放置游玩的 3D 列车塔防游戏。一台星火号、两节车厢、六名乘客。你来编排车队，沿途的炮手负责开火。遇到难缠的对手，可以随时接管主炮。
 
-## 1.7.0 · 万怪无尽
+## 1.8.0 · 命运岔道
 
-**你能把这列车开过第几波？** 打开车站的 **末日狂潮 → 万怪无尽 → 进入无尽挑战**。电脑上依次按 `V`、`I` 也能找到。带上自己编好的车队就能出发，初始列车也能玩。无需门票，随时可以回去跑原来的线路。
+**在车站点「末日狂潮 → 万怪无尽 → 进入无尽挑战」。** 直接开现在这辆车，初始编组也能玩。电脑按 **V** 打开狂潮，再按 **I** 切到无尽。
 
-[![第 24 波鸣笛，雪地上成群的重甲怪围向列车。点击看带原声的 40 秒实录](docs/preview/infinity-swarm.jpg)](https://honmameike.github.io/media/infinity.mp4)
-
-- **敢不敢再来一批？** 第一波基础敌群有 88 只，鸣一次笛再引来 22 只。以后每波也能多引约四分之一，守住再拿 24 铆币。八种怪群会轮番围攻，战场同时最多容纳 220 个敌人。
-- **每过一波，选一张战术。** 从 12 种战术里抽三选一。先用零度脉冲减速，再靠跃迁电弧打出双倍伤害。想看一片火海，就让天火坠击砸向已经燃烧的敌人。
-- **每五波，迎战蚀日母体。** 它盯上车头时先别急着开炮。等到红色蓄力条出现，点主炮打断，再集火暴露的核心。击破母体就能锁定这五波收入。
-
-| [![手机上选择万怪无尽](docs/preview/infinity-dispatch.jpg)](docs/preview/infinity-dispatch.jpg) | [![波间三选一](docs/preview/infinity-cards.jpg)](docs/preview/infinity-cards.jpg) | [![蚀日母体准备开火](docs/preview/infinity-warning.jpg)](docs/preview/infinity-warning.jpg) | [![主炮击中核心](docs/preview/infinity-counter.jpg)](docs/preview/infinity-counter.jpg) |
-| :---: | :---: | :---: | :---: |
-| 看纪录和奖励 | 临场改打法 | 观察蓄力条 | 主炮打断 |
-
-**单局击破一万只后，列车继续开。** 六档首次达成奖励从 100 只开始。想把战利品全部带回去，在选卡时点「撤离结算」。战败仍保留已锁定的铆币、未锁定铆币的一半、合金和达成的首破奖励。
-
-| [![击破数越过一万，战斗继续](docs/preview/infinity-ten.jpg)](docs/preview/infinity-ten.jpg) | [![本局战果与运回的物资](docs/preview/infinity-record.jpg)](docs/preview/infinity-record.jpg) |
+| 第 3 波结束，选一条线 | 拨动道岔，车队驶进雪地 |
 | :---: | :---: |
-| 雪地突破万杀 | 撤离结算 |
+| [![红蓝两盏灯，左边是极寒冻土，右边是熔岩工业区](docs/preview/fate-signals.jpg)](docs/preview/fate-signals.jpg) | [![列车沿冰雪支线转弯](docs/preview/fate-turn.jpg)](docs/preview/fate-turn.jpg) |
 
-想轻松一点，可以开「辅助」和「续战」，也能调到三倍速。要换车厢或休息时，暂停后点「保存回站」。回来从本波起点重打，之前选的战术和已完成波次都还在。选卡时回站会留住原来的三张卡。关掉游戏后，无尽挑战等待你回来。
+**第一趟可以试试火系。** 第 1 波后拿「天火坠击」，第 2 波后拿「熔核点火」，第 3 波就有「灭世陨星」。看见熔岩工业区再转进去，火系伤害提高 35%。偏爱控场就选「零度脉冲」和「跃迁电弧」，带着「极寒雷狱」走冰线。信号灯左右会换位，看地名和效果选。
 
-[战术搭配与六档奖励](试玩说明.md#怎么挑战万怪无尽) · [蚀日母体的三种攻击](试玩说明.md#蚀日母体怎么打) · [下载 40 秒游戏实录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Tour.mp4)
+| 战术搭档 | 选择路线 | 沿途加成 | 战术战报 |
+| :---: | :---: | :---: | :---: |
+| [![天火坠击的搭档熔核点火](docs/preview/fate-android-15-fusion.png)](docs/preview/fate-android-15-fusion.png) | [![第 3 波结束后进入命运岔道](docs/preview/fate-android-16-points.png)](docs/preview/fate-android-16-points.png) | [![抵达极寒冻土，冰系伤害提升](docs/preview/fate-android-18-ice.png)](docs/preview/fate-android-18-ice.png) | [![战斗报告里查看融合配方和临时增幅](docs/preview/fate-android-20-bonds.png)](docs/preview/fate-android-20-bonds.png) |
+
+这四张竖屏图来自 Android 16 模拟器。在 1.7.0 打到第 1 波中途，断网覆盖安装 1.8.0，接着打到第一次岔道，保存并重开后再走冰线。
+
+### 让车队跟着战术走
+
+- 第 **3、8、13……** 波通过后，点路线牌或按 **← / →**。每三次岔道能看到全部六个地区。每条路线持续五波，转弯时暂停刷怪，可以跳过演出。
+- 每 **5** 波遇到一位首领。看见红色蓄力，留好 **Q** 主炮。第 **6、11、16……** 波后回应无线电，能遇到神秘商人、搜查军火库，或救援幸存者。
+- 第 **7、17、27……** 波迎战巨潮。第一轮基础数 2,000 只，后续每轮多 300 只，上限 3,200 只。分批进场，别急着鸣笛。
+- 想挂机就开「自动续战」。智能、稳健、稀有、冰雷、熔火五种偏好都能随时切换。看战报时会停止倒计时，保存回站后可以接着选。
+
+| 熔炉暴君 · 留抢修灭火 | 冰晶利维坦 · 主炮破冰 |
+| :---: | :---: |
+| [![熔岩工业区的熔炉暴君](docs/preview/fate-furnace.jpg)](docs/preview/fate-furnace.jpg) | [![打断极寒冻土的利维坦](docs/preview/fate-disrupt.jpg)](docs/preview/fate-disrupt.jpg) |
+
+| 雷霆主宰 · 倒转后重新集火 | 腐朽之神 · 先清飞翼 |
+| :---: | :---: |
+| [![雷暴峡谷的机械雷兽](docs/preview/fate-thunder.jpg)](docs/preview/fate-thunder.jpg) | [![在腐化禁区阻止吞噬回血](docs/preview/fate-decay.jpg)](docs/preview/fate-decay.jpg) |
 
 <details>
-<summary>每波都鸣笛，能早几波打到一万？</summary>
+<summary>深渊裂谷的隐藏首领怎么找？内含实拍</summary>
 
-**先冲一万，再守长线。** 同一支养成车队，每波鸣笛时在第 21 波破万，全程不鸣笛则是第 24 波。如果从第 22 波起停鸣，车队能多守 13 波，和全程不鸣笛一样守过第 82 波。换成你的车队，试试在主炮来不及冷却或护盾吃紧时早点收手。
+同一局先打掉**虚空巨鲸**。带着至少**两种不同的融合**再次选择深渊裂谷，路线牌上就能认出三阶段的**永夜君王**。同一种融合升到二级只算一种。
 
-| 测试车队 | 引怪方式 | 通过波数 | 单局击破 | 最终带回铆币 |
-| --- | --- | ---: | ---: | ---: |
-| 初始列车 | 不鸣笛 | 9 | 2,172 | 348 |
-| 初始列车 | 每波鸣笛 | 9 | 2,727 | 516 |
-| 养成车队 | 不鸣笛 | 82 | 74,402 | 13,224 |
-| 养成车队 | 每波鸣笛 | 69 | 75,046 | 11,908 |
-| 养成车队 | 破万后停鸣 | 82 | 76,470 | 13,728 |
-
-在[逐波战报](https://honmameike.github.io/trials/endless/)中拖动进度条，可以看每一波的耐久、战术和撤离收益。这是[固定车队的五次战斗模拟](tests/infinity-distance.mjs)。使用乘客辅助和推荐选卡，按每秒 60 步结算至战败。怪群顺序、编组和选卡都会改变结果。
+| 第一次进深渊 | 终夜阶段 |
+| :---: | :---: |
+| [![虚空巨鲸张开引力场](docs/preview/fate-whale.jpg)](docs/preview/fate-whale.jpg) | [![第 30 波，永夜君王进入末段](docs/preview/fate-last.jpg)](docs/preview/fate-last.jpg) |
 
 </details>
+
+[四种融合配方](试玩说明.md#选哪张战术卡) · [六条线与首领应对](试玩说明.md#第一次岔道怎么选) · [三种无线电事件](试玩说明.md#收到无线电信号怎么办) · [战报怎么看](试玩说明.md#战报怎么看) · [撤离与奖励](试玩说明.md#撤离和单局奖励) · [保存实录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Tour.mp4)
+
+### 要不要每波都鸣笛？
+
+这五次离线模拟里，初始车队关掉鸣笛多过了 30 波。养成车队三次都在第 17 波破万，其中破万后停笛比一路鸣笛多过 10 波、多带回 304 铆币。车队、战术和路线都会改变结果。
+
+| 车队 | 鸣笛 | 通过波数 | 击破 | 铆币 | 合金 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 初始 | 关 | 39 | 34,773 | 4,128 | 41 |
+| 初始 | 每波 | 9 | 4,960 | 516 | 11 |
+| 养成 | 关 | 102 | 125,806 | 17,384 | 73 |
+| 养成 | 每波 | 92 | 139,886 | 17,488 | 70 |
+| 养成 | 破万后停 | 102 | 128,416 | 17,792 | 73 |
+
+[逐波查看五趟车的 349 波战报](https://honmameike.github.io/trials/endless/) · [回顾 1.7.0「万怪无尽」](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.7.0) · [40 秒鸣笛与万杀实录](https://honmameike.github.io/media/infinity.mp4)
 
 ## 1.6.1 · 新手启程与自由推关
 
@@ -189,7 +207,7 @@
 
 ## 玩法与历次更新
 
-以下保留各版本发布时的画面。当前界面可看上方的 1.7.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
+以下保留各版本发布时的画面。当前界面可看上方的 1.8.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
 
 <details>
 <summary>1.3 系列 · 车库、编组、乘务、巨兽与环轨挑战</summary>
@@ -487,6 +505,7 @@
 | 操作 | 手机 | 键鼠 |
 | --- | --- | --- |
 | 选择玩法 | 车站点出发、世界 BOSS、竞技场，或从铁路选择委托 | `1` / `2` 出发，`3` 世界 BOSS，`4` / `N` 铁路，`5` 车厢，`6` 竞技场 |
+| 万怪无尽 | 末日狂潮 → 万怪无尽，战斗中点鸣笛，波间点路线牌或战术卡 | 车站 `V` 后按 `I`。战斗中 `V` 鸣笛，`B` 自动续战，`←` / `→` 选路，`1` 至 `3` 选战术 |
 | 车站整备 | 拖场景旋转，捏合缩放，点车厢、编组或出发 | 拖动、滚轮、`[` `]` 换车、`X` 观景、`Z` 回正 |
 | 沿途开火 | 点敌人集火，点主炮、抢修、接应或自动 | `Q` / 空格主炮，`E` 抢修，`F` 接应，`A` 自动技能，`I` 值守，`P` 暂停 |
 | 机械天灾 | 点目标部件、预警条旁的变速和觉醒 | `7` / `8` 部件，`9` 核心，`D` 闪避，`Q` 截击，`S` 觉醒 |
@@ -504,14 +523,18 @@
 
 ## 安装和更新
 
-- **安卓正式版 1.7.0**　[下载正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk.sha256) · [存档迁移和更新](docs/ANDROID.md)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。保留包名 `io.github.honmameike.lasttrain`。车站点「更新」可检查后续正式版，下载校验后由安卓确认安装。
-- **安卓并装预览版 1.7.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk.sha256)。打开「末日列车 1.7.0 预览」。包名 `io.github.honmameike.lasttrain.v10700.preview`，签名和存档独立。更换或卸载预览包前务必导出。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **实测图册**　[下载 78 张截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Screenshots.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Screenshots.zip.sha256)。解压后打开 `index.html`。按测试环境或横竖屏筛选，点开大图后左右滑动翻页，电脑可用方向键。图册收录 26 张安卓模拟器截图和[安装中文字体后重新实测的 52 张浏览器截图](https://github.com/HonmaMeike/Goyyui/actions/runs/52419546935)。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.7.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.7.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
-- **旧版玩家**　[1.3.3 历史发行版](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)使用旧证书。0.7.x 需要分别导出主线与远征。1.7.0 正式版和预览版均不含广告 SDK。历史广告测试的[验证记录](docs/AD_TESTS.md)与[接入说明](docs/ADS.md)单独保存。
+- **安卓正式版 1.8.0**　[下载正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Android.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Android.apk.sha256) · [存档迁移和更新](docs/ANDROID.md)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。保留包名 `io.github.honmameike.lasttrain`。车站点「更新」可检查后续正式版，下载校验后由安卓确认安装。
+- **安卓并装预览版 1.8.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-preview.apk.sha256)。打开「末日列车 1.8.0 预览」。包名 `io.github.honmameike.lasttrain.v10800.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **实测图册**　[下载 112 张实测截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip.sha256)。解压后打开 `index.html`，可以按环境和横竖屏筛选。左右滑动或按方向键翻页。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.8.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.8.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **旧版玩家**　[1.3.3 历史发行版](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)使用旧证书。0.7.x 需要分别导出主线与远征。1.8.0 正式版和预览版均不含广告 SDK。历史广告测试的[验证记录](docs/AD_TESTS.md)与[接入说明](docs/ADS.md)单独保存。
 
 ## 版本与验证
+
+[1.7.0 断网覆盖到 1.8.0](https://github.com/HonmaMeike/Goyyui/actions/runs/52432236881) · [并装与离线解压](https://github.com/HonmaMeike/Goyyui/actions/runs/52432340178) · [三种浏览器选路复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52434033929) · [24 组回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52432379976) · [离线图册和逐波战报](https://github.com/HonmaMeike/Goyyui/actions/runs/52435646603) · [验证资料与截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Checks.zip)
+
+1.8.0 通过 388 项单元与模拟测试。Android 15、16 的验证环境是模拟器。70 秒实录剪辑自多局离线游戏，用了初始车队和养成后的历史存档。部分镜头从逐波模拟得到的存档点开拍，保留了游戏原声。
 
 [1.7.0 正式包断网覆盖安装与重启续战](https://github.com/HonmaMeike/Goyyui/actions/runs/52410285692) · [并装预览版与三种浏览器解压试玩](https://github.com/HonmaMeike/Goyyui/actions/runs/52411170750) · [键鼠、触屏与历史存档回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52410325583) · [布局、触控与存档复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52413887699)
 

@@ -331,7 +331,7 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
     if (!rushMode && !fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict')
       fleetSlot.load()
     if (fleetMode === 'infinity') {
-      document.title = '末日列车 · 万怪无尽'
+      document.title = '末日列车 · 命运岔道'
       game.classList.add('endurance')
       current = new Endurance(fleetSlot, { menu, camera, resumeClock: () => { previous = performance.now() } })
     } else if (fleetMode === 'arena') {

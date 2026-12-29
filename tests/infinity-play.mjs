@@ -4,11 +4,11 @@ import { resizeGame } from './storm-sizes.mjs'
 import { archiveFleet } from './journey-fixture.mjs'
 import { newFleet } from '../src/fleetState.js'
 import { validFleet } from '../src/fleetSave.js'
-import { trained, readyAt, startedAt } from './infinity-fixture.mjs'
+import { trained, readyAt, startedAt, firstEclipse } from './infinity-fixture.mjs'
 const { p, state, touch, browser, dir, errors } = await play({ actionTimeout: 40000 })
 const big = process.argv.includes('--ten')
 const duel = process.argv.includes('--boss')
-const s = big ? readyAt(24, trained()) : duel ? readyAt(5) : newFleet(startedAt)
+const s = big ? readyAt(17, trained()) : duel ? firstEclipse() : newFleet(startedAt)
 const home = touch ? { width: 390, height: 844 } : { width: 1280, height: 760 }
 const url = 'http://127.0.0.1/?inspect'
 s.infinity.speed = 3
@@ -235,7 +235,7 @@ async function ten() {
   await until((g) => g.living >= 30)
   await snap('swarm')
   const g = await until((g) => g.pending.kills + g.tide.kills >= 10000)
-  assert.equal(g.wave, 24)
+  assert.equal(g.wave, 17)
   assert(await p.locator('.ixCelebrate').isVisible())
   for (let i = 0; i < 5; i++) await step(100)
   await snap('ten')

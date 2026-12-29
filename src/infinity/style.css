@@ -1,6 +1,6 @@
 /* Keep each illustration embedded just once in the single-file edition. */
 .ixPaint {
-  background: #372033 url('asset:rail-infinity.webp') 70% 48% / cover no-repeat;
+  background: #372033 url('asset:rail-fate.webp') 70% 48% / cover no-repeat;
 }
 .ixTile {
   display: block;
@@ -433,6 +433,8 @@
   top: calc(var(--top) + env(safe-area-inset-top) + 8px);
   left: 50%;
   transform: translateX(-50%);
+  /* Switching orientation also changes the anchor from center to left. */
+  transition: background-color 0.12s;
   background: var(--ixWindow);
   width: min(86%, 430px);
   padding: 0.55em 1.35em;
@@ -703,13 +705,12 @@
     transform: translateY(-5px);
   }
 }
-.ixCard .ixTile {
+.ixCard :is(.ixTile, .ixEmblem) {
   width: 100%;
   max-height: 32vh;
   overflow: hidden;
   flex: none;
   position: relative;
-  background-size: 400% 300%;
 }
 .ixCard > div {
   padding: 0.9em 1em 1.12em;
@@ -945,7 +946,7 @@
     align-items: center;
     box-shadow: 0 4px 0 rgba(var(--paint-dark-rgb), 0.75);
   }
-  .ixCard .ixTile {
+  .ixCard :is(.ixTile, .ixEmblem) {
     width: 100%;
   }
   .ixCard > div {
@@ -1110,7 +1111,7 @@
     margin: 2px 0 0;
     gap: 9px;
   }
-  .ixCard .ixTile {
+  .ixCard :is(.ixTile, .ixEmblem) {
     height: clamp(62px, 21vh, 100px);
     width: auto;
     max-height: none;

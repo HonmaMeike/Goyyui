@@ -15,7 +15,7 @@ const fire = 0x1ff3312,
 const sides = [-1, 1]
 
 // Bevelled armour cut to a silhouette, mirrored around the central furnace.
-function panel(b, s, tint, z, depth, xy, bevel = 0.84) {
+export function panel(b, s, tint, z, depth, xy, bevel = 0.84) {
   const points = xy.map(([x, y]) => new Vector3(x * s, y, z))
   const mean = new Vector3()
   let area = 0

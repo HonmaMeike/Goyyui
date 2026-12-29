@@ -50,6 +50,37 @@ function synth(key, variant) {
   }
   const lift = 1 + (variant - 1) * 0.12
   switch (key) {
+    case 'infPrison':
+      glint(0, 1260 * lift, 0.12)
+      for (let i = 0; i < 3; i++) {
+        air(0.043 * i, 0.09, 4990, 340, 0.27)
+        layer(0.043 * i, 0.16, 1092 * lift, 89, 0.095)
+      }
+      layer(0.09, 0.37, 148, 49, 0.19, 0.02)
+      break
+    case 'infStar':
+      slam(0, 0.88)
+      layer(0.032, 0.49, 102, 34, 0.18)
+      air(0.024, 0.45, 307, 2900, 0.19, 0.114)
+      for (let i = 0; i < 5; i++) air(0.11 + i * 0.048, 0.042, 3120, 520, 0.23)
+      break
+    case 'infBastion':
+      layer(0, 0.37, 91, 221, 0.19, 0.039)
+      layer(0.068, 0.53, 374 * lift, 383 * lift, 0.11, 0.046)
+      glint(0.077, 868 * lift, 0.12)
+      glint(0.15, 1319 * lift, 0.072)
+      break
+    case 'infSlayer':
+      air(0, 0.095, 620, 4300, 0.29, 0.046)
+      layer(0, 0.084, 189, 1248 * lift, 0.21, 0.056)
+      slam(0.068, 0.91)
+      layer(0.069, 0.49, 904 * lift, 82, 0.16)
+      layer(0.072, 0.66, 867 * lift, 48, 0.115)
+      break
+    case 'infShort':
+      air(0, 0.12, 3200, 870, 0.14)
+      layer(0, 0.12, 912, 85, 0.057)
+      break
     case 'infArc':
       for (let i = 0; i < 3; i++) {
         const t = i * 0.042
@@ -139,6 +170,12 @@ function synth(key, variant) {
 
 function variation(key, data) {
   switch (key) {
+    case 'infShort':
+    case 'infStar':
+      return 1
+    case 'infSlayer':
+    case 'infBastion':
+    case 'infPrison':
     case 'infArc':
     case 'infFrost':
     case 'infMeteor':
@@ -173,7 +210,7 @@ export class ResonanceSound {
     this.last.set(key, now)
     const id = key + variant
     if (!cache.has(id)) cache.set(id, synth(key, variant))
-    const source = audio.sample(cache.get(id), rate)
+    const source = audio.sample(cache.get(id), rate, data.pulse > 0 ? 0.62 : 1)
     if (!source) return
     this.voices.set(source, overlay)
     source.addEventListener('ended', () => this.voices.delete(source), { once: true })

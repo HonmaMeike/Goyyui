@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 const mode = process.env.RAIL_RELEASE_TRIAL
 const previous = process.env.RAIL_RELEASE_PREVIOUS
 const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
-const oldHash = '44d6f190b88786abfdab986ece51893805f8ac9a065ace2311314d640f543422'
+const oldHash = '3ce3344a3b8cd0fb7d256c44707e2dd10ae4563199583c5a957e46e3e4ff681d'
 let step = 'runner and mode checks'
 let newHash
 let diagnoseWindow
@@ -23,7 +23,7 @@ const statuses = [
   '已是最新版本',
   '新版附件尚未就绪',
   '发现新版本',
-  '正式版 v1.7.0',
+  '正式版 v1.8.0',
   '正在下载更新',
   '正在校验安装包',
   '已丢弃安装包',
@@ -132,7 +132,7 @@ export function preflight({ serial, apk, base, run, sh }) {
   assert(/^package:android$/m.test(packages) && !packages.includes(base))
   assert.equal(sh('pm', 'list', 'packages', '-3', '-u'), '')
 
-  step = 'public 1.6.1 APK checksum'
+  step = 'public 1.7.0 APK checksum'
   assert.equal(digest(previous), oldHash)
   const sdk = (name, ...args) =>
     execFileSync(join(process.env.ANDROID_HOME, 'build-tools/36.0.0', name), args, {
@@ -143,8 +143,8 @@ export function preflight({ serial, apk, base, run, sh }) {
   const pinned = readFileSync('android/signer.sha256', 'utf8').trim()
   assert.match(pinned, /^[0-9a-f]{64}$/)
   for (const [file, version, code] of [
-    [previous, '1.6.1', 10601],
-    [apk, '1.7.0', 10700],
+    [previous, '1.7.0', 10700],
+    [apk, '1.8.0', 10800],
   ]) {
     step = 'production package and certificate ' + version
     assert.equal(basename(file), 'Last-Train-' + version + '-Android.apk')
@@ -192,14 +192,14 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify: r
     assert.equal(sh('sha256sum', path).split(/\s+/)[0], hash)
     notify('PASS installed production ' + expected + ' SHA-256 ' + hash)
   }
-  step = 'install public 1.6.1'
+  step = 'install public 1.7.0'
   assert.match(run('install', '--no-streaming', previous).toString(), /Success/)
-  check('1.6.1', oldHash)
+  check('1.7.0', oldHash)
   legacy(true)
-  step = '1.6.1 skip guide'
+  step = '1.7.0 skip guide'
   await start()
   await press('跳过引导', { together: [first] })
-  step = '1.6.1 select stage 2'
+  step = '1.7.0 select stage 2'
   await press(first, { absent: '跳过引导' })
   await press('输入挑战关卡', { routeField: true })
   await delay(650)
@@ -208,78 +208,12 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify: r
   sh('input', 'swipe', '330', '1100', '330', '420', '450')
   await press('逐步增难', { exact: true, together: ['固定难度'] })
   await home()
-  step = '1.6.1 cold start and progress'
+  step = '1.7.0 cold start and progress'
   await stop()
   await start()
   await home()
   capture('01-before')
-  notify('PASS 1.6.1 stage 2 automatic progression persisted after cold start')
-
-  if (mode === 'offline') {
-    step = 'offline same-signature install -r'
-    await stop()
-    assert.equal(sh('settings', 'get', 'global', 'airplane_mode_on'), '1')
-    assert.match(run('install', '--no-streaming', '-r', apk).toString(), /Success/)
-  } else {
-    step = '1.6.1 live GitHub check for 1.7.0'
-    await press('检查更新')
-    const versions = ['本机 v1.6.1', '正式版 v1.7.0']
-    await press('下载更新 · ', { together: [...versions, '发现新版本'], attempts: 30 })
-    notify('PASS 1.6.1 offered public 1.7.0 via GitHub')
-    step = 'live download and in-game package verification'
-    await find('安装包已校验', { together: [...versions, '允许此来源安装'], attempts: 60 })
-    capture('02-verified')
-    await confirmUpdate({ base, sh, find, press, capture, tap, version, notify })
-  }
-
-  legacy(false)
-  step = mode + ' installed 1.7.0 byte comparison'
-  check('1.7.0', newHash)
-  if (mode === 'online') {
-    step = 'Android installer handoff to 1.7.0'
-    await openInstalled({ sh, start, base, tap, notify })
-  } else {
-    step = 'first 1.7.0 launch'
-    await start()
-  }
-  step = 'first 1.7.0 station with stage 2'
-  await home()
-  capture('05-upgraded')
-  notify('PASS 1.7.0 first launch retained stage 2 and automatic progression')
-  if (mode === 'online') {
-    step = 'resume upgraded game from installed icon'
-    await openIcon({ sh, find })
-    await home()
-    notify('PASS upgraded game reopened from its Android icon')
-  }
-  step = 'stop upgraded game before cold restart'
-  await stop()
-  if (mode === 'online') {
-    // An installer handoff can leave an empty task behind. A normal launcher
-    // intent can report "task brought to the front" with the package still
-    // force-stopped. Start a fresh task and require a real cold process.
-    step = 'cold start 1.7.0 with a fresh task after installer handoff'
-    assert.match(sh('dumpsys', 'package', base), /\bstopped=true\b/)
-    const status = sh(
-      'am', 'start', '-W',
-      '-a', 'android.intent.action.MAIN',
-      '-c', 'android.intent.category.LAUNCHER',
-      '-f', '0x10008000', // FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK
-      '-n', base + '/' + base + '.TrainActivity',
-    )
-    assert.match(status, /Status: ok/)
-    assert.match(status, /LaunchState: COLD/)
-    assert.match(sh('dumpsys', 'package', base), /\bstopped=false\b/)
-    await delay(4500)
-    notify('PASS Android confirmed a cold start in a new task')
-  } else {
-    step = 'start 1.7.0 again via launcher intent'
-    await start()
-  }
-  step = '1.7.0 station after cold restart'
-  await home()
-  capture('06-restarted')
-  notify('PASS ' + mode + ' 1.6.1 to 1.7.0 retained stage 2, auto progression and tide entry after restart')
+  notify('PASS 1.7.0 stage 2 automatic progression persisted after cold start')
 
   const openTide = async () => {
     await press('末日狂潮', { together: [second] })
@@ -287,12 +221,6 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify: r
     // the dispatch menu, not the subtitle on the station screen.
     return find('万怪无尽', { exact: true, together: ['怪物图鉴', '巨神攻略'], attempts: 14 })
   }
-  step = '1.7.0 endless tab in tide dispatch'
-  const tab = await openTide()
-  assert.equal(tab.enabled, 'true')
-  capture('07-tide')
-  notify('PASS 1.7.0 endless challenge tab in tide dispatch')
-
   const launch = async (button, label, name) => {
     tap(button)
     await find('最高波次', { together: ['最高连击'] })
@@ -309,8 +237,89 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify: r
     tap(back)
     await home()
   }
-  step = 'open new endless challenge'
-  await launch(tab, '进入无尽挑战', '08-endless')
+  // Leave an actual v17 wave in the production WebView before replacing
+  // the package. A new run would also pass a stage-only migration check.
+  step = '1.7.0 save an active endless checkpoint'
+  await launch(await openTide(), '进入无尽挑战', '01-legacy-dispatch')
+  const before = await waveControls(sh, base)
+  tap(before.pause)
+  await saveAndReturn('01-legacy-save')
+  notify('PASS 1.7.0 saved first wave through in-game pause')
+
+  if (mode === 'offline') {
+    step = 'offline same-signature install -r'
+    await stop()
+    assert.equal(sh('settings', 'get', 'global', 'airplane_mode_on'), '1')
+    assert.match(run('install', '--no-streaming', '-r', apk).toString(), /Success/)
+  } else {
+    step = '1.7.0 live GitHub check for 1.8.0'
+    await press('检查更新')
+    const versions = ['本机 v1.7.0', '正式版 v1.8.0']
+    await press('下载更新 · ', { together: [...versions, '发现新版本'], attempts: 30 })
+    notify('PASS 1.7.0 offered public 1.8.0 via GitHub')
+    step = 'live download and in-game package verification'
+    await find('安装包已校验', { together: [...versions, '允许此来源安装'], attempts: 60 })
+    capture('02-verified')
+    await confirmUpdate({ base, sh, find, press, capture, tap, version, notify })
+  }
+
+  legacy(false)
+  step = mode + ' installed 1.8.0 byte comparison'
+  check('1.8.0', newHash)
+  if (mode === 'online') {
+    step = 'Android installer handoff to 1.8.0'
+    await openInstalled({ sh, start, base, tap, notify })
+  } else {
+    step = 'first 1.8.0 launch'
+    await start()
+  }
+  step = 'first 1.8.0 station with stage 2'
+  await home()
+  capture('05-upgraded')
+  notify('PASS 1.8.0 first launch retained stage 2 and automatic progression')
+  if (mode === 'online') {
+    step = 'resume upgraded game from installed icon'
+    await openIcon({ sh, find })
+    await home()
+    notify('PASS upgraded game reopened from its Android icon')
+  }
+  step = 'stop upgraded game before cold restart'
+  await stop()
+  if (mode === 'online') {
+    // An installer handoff can leave an empty task behind. A normal launcher
+    // intent can report "task brought to the front" with the package still
+    // force-stopped. Start a fresh task and require a real cold process.
+    step = 'cold start 1.8.0 with a fresh task after installer handoff'
+    assert.match(sh('dumpsys', 'package', base), /\bstopped=true\b/)
+    const status = sh(
+      'am', 'start', '-W',
+      '-a', 'android.intent.action.MAIN',
+      '-c', 'android.intent.category.LAUNCHER',
+      '-f', '0x10008000', // FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK
+      '-n', base + '/' + base + '.TrainActivity',
+    )
+    assert.match(status, /Status: ok/)
+    assert.match(status, /LaunchState: COLD/)
+    assert.match(sh('dumpsys', 'package', base), /\bstopped=false\b/)
+    await delay(4500)
+    notify('PASS Android confirmed a cold start in a new task')
+  } else {
+    step = 'start 1.8.0 again via launcher intent'
+    await start()
+  }
+  step = '1.8.0 station after cold restart'
+  await home()
+  capture('06-restarted')
+  notify('PASS ' + mode + ' 1.7.0 to 1.8.0 retained stage 2, auto progression and tide entry after restart')
+
+  step = '1.8.0 endless tab in tide dispatch'
+  const tab = await openTide()
+  assert.equal(tab.enabled, 'true')
+  capture('07-tide')
+  notify('PASS 1.8.0 endless challenge tab in tide dispatch')
+
+  step = 'resume migrated 1.7.0 endless run in 1.8.0'
+  await launch(tab, '继续第 1 波', '08-endless')
   step = 'wave 1 live controls'
   // Take both button bounds from the same live snapshot. A second UI
   // Automator idle wait while the swarm is moving can outlast wave one.
@@ -335,6 +344,48 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify: r
   notify(
     'PASS ' + mode + ' endless wave 1 horn, pause, saved restart and playable resume without changing stage 2',
   )
+  // Drive the real WebView through two offers and the first route signal.
+  // Leave the controls at 1x so slower emulators get a full targeting window.
+  step = 'new encounter and tactical fusion'
+  await launch(await openTide(), '继续第 1 波', '14-enter')
+  const choose = async (text, together) => {
+    const card = await find(text, { together, attempts: 52 })
+    assert.equal(card.enabled, 'true')
+    tap(card)
+  }
+  // The legacy save predates wave 1. A player who started with no battles
+  // completed must still get a guaranteed partner on the second offer.
+  await choose('天火坠击', ['选择战术'])
+  const offered = await find('熔核点火', { together: ['选择战术', '灭世陨星'], attempts: 52 })
+  capture('15-fusion')
+  tap(offered)
+  step = 'fork and return to a saved signal'
+  const both = ['极寒冻土', '熔岩工业区']
+  await find('命运岔道', { together: both, attempts: 52 })
+  capture('16-points')
+  await press('保存回站', { together: both })
+  await home()
+  await stop()
+  await start()
+  await home()
+  await launch(await openTide(), '继续选择路线', '17-fork-resume')
+  await press('极寒冻土', { together: ['熔岩工业区'] })
+  await find('选择战术', { together: ['极寒冻土'], attempts: 18 })
+  capture('18-ice')
+  step = 'route report, fusion manual, bank a single reward'
+  await press('战报')
+  await find('战斗报告', { together: ['车厢', '乘客', '炮塔'] })
+  capture('19-log')
+  await press('战术', { exact: true })
+  await find('灭世陨星', { together: ['极寒雷狱'] })
+  capture('20-bonds')
+  await press('返回', { together: ['战斗报告'] })
+  await press('撤离结算', { together: ['选择战术'] })
+  await find('再战一局', { together: ['返回车站'], attempts: 16 })
+  capture('21-result')
+  await press('返回车站')
+  await home()
+  notify('PASS v17 save, real wave 3 fusion, cold restart at fork, ice choice, report, payout and stage 2')
   report(milestones.join(' • '))
 }
 
@@ -449,7 +500,7 @@ async function confirmUpdate({ base, sh, find, press, capture, tap, version, not
   if (current.package === 'com.android.settings') sh('input', 'keyevent', 'KEYCODE_BACK')
   await delay(1800)
   step = 'verified package after returning from Settings'
-  assert.equal(version(), '1.6.1')
+  assert.equal(version(), '1.7.0')
   await find('安装更新', { exact: true, together: ['安装包已校验'], attempts: 14 })
   await press('安装更新', { exact: true })
   step = 'Android installer Update prompt'
@@ -460,8 +511,8 @@ async function confirmUpdate({ base, sh, find, press, capture, tap, version, not
   capture('04-confirm')
   await tap(update)
   step = 'Android installer completion'
-  for (let n = 0; n < 45 && version() !== '1.7.0'; n++) await delay(900)
-  assert.equal(version(), '1.7.0')
+  for (let n = 0; n < 45 && version() !== '1.8.0'; n++) await delay(900)
+  assert.equal(version(), '1.8.0')
   await delay(2400)
   notify('PASS Android system installer updated production app through game UI')
 }

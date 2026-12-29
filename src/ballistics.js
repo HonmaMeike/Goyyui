@@ -90,6 +90,14 @@ export function landShots(battle, dt, settle = turretImpact) {
 }
 
 import { linkHit } from './cataclysm/links.js'
+function burn(battle, t, e, duration, rate) {
+  // Stacked flames extend the timer, but only the strongest source deals damage.
+  if (!e.burn || rate > e.flame) {
+    e.flame = rate
+    if (battle.infinity) e.flameSource = { mount: t }
+  }
+  e.burn = Math.max(e.burn || 0, duration)
+}
 function turretImpact(battle, volley) {
   const { t, cluster } = volley
   // Blast areas are evaluated at detonation, including enemies which
@@ -121,15 +129,12 @@ function turretImpact(battle, volley) {
     if (t.gun === 'acid') {
       const duration = (t.mod === 1 ? 4 : 2.5) + 0.3 * (t.bonus || 0)
       e.exposed = Math.max(e.exposed || 0, duration)
-      if (!e.burn) e.flame = 0
-      e.burn = Math.max(e.burn || 0, duration)
-      e.flame = Math.max(e.flame, t.hit * 0.68 * armorFactor(t, e))
+      burn(battle, t, e, duration, t.hit * 0.68 * armorFactor(t, e))
     }
     if (t.gun === 'frost') e.slow = Math.max(e.slow || 0, (t.mod === 1 ? 3.2 : 2) + 0.25 * (t.bonus || 0))
     if (t.gun === 'ember') {
-      if (!e.burn) e.flame = 0
-      e.burn = Math.max(e.burn || 0, (t.mod === 1 ? 3.6 : 2.4) + 0.3 * (t.bonus || 0))
-      e.flame = Math.max(e.flame, t.hit * 1.6 * armorFactor(t, e))
+      const duration = (t.mod === 1 ? 3.6 : 2.4) + 0.3 * (t.bonus || 0)
+      burn(battle, t, e, duration, t.hit * 1.6 * armorFactor(t, e))
     }
     const reaction = respond(t, e, battle.time)
     if (reaction) hit.combo = reaction.name

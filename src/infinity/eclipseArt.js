@@ -1,6 +1,11 @@
 import { MathUtils, Vector3 } from 'three'
 import { forgeEclipse } from './eclipseModel.js'
 import { EclipseFx } from './eclipseFx.js'
+import { bossId } from './bosses.js'
+import { forgeBoss } from './bossModels.js'
+import { animateBranch } from './bossRig.js'
+import { BossFx } from './bossFx.js'
+import { BossSound } from './bossSound.js'
 
 const { sin, cos, PI, max, min } = Math
 const ease = (n) => MathUtils.smoothstep(n, 0, 1)
@@ -9,6 +14,7 @@ const spread = [0.55, 0.19, -0.19, -0.57]
 const vec = () => new Vector3()
 
 export class EclipseArt {
+  sound = new BossSound()
   core = vec()
   nozzles = [vec(), vec()]
   bombs = Array.from({ length: 6 }, vec)
@@ -17,12 +23,15 @@ export class EclipseArt {
   }
   event(key, data, b) {
     if (!b?.eclipse || (this.boss && b.eclipse !== this.boss)) return
+    if (b.infinitePhase !== 'pause' && key.startsWith('eclipse')) this.sound.event(key, data, b.eclipse)
     if (key === 'eclipseFire' || key === 'eclipseStop')
-      this.release = { type: key === 'eclipseStop' ? 'stop' : data.type, age: 0 }
+      this.release = { type: key === 'eclipseStop' ? 'stop' : data.type, cast: data.type, age: 0 }
+    if (key === 'eclipseBreak') this.release = { type: 'break', age: 0 }
     if (key === 'eclipseDeath') this.release = null
   }
   sync(b, dt) {
     const g = b.eclipse
+    if (!dt && b.infinitePhase === 'pause') this.sound.stop()
     if (!g) {
       if (this.model) this.destroy()
       return
@@ -37,11 +46,14 @@ export class EclipseArt {
     if (!this.model) {
       this.boss = g
       this.lite = lite
-      this.model = forgeEclipse(rail || v.scene, lite)
-      this.fx = new EclipseFx(rail || v.scene, lite)
+      const id = bossId(g.boss)
+      const parent = rail || v.scene
+      this.model = id === 'eclipse' ? forgeEclipse(parent, lite) : forgeBoss(parent, lite, id)
+      this.fx = id === 'eclipse' ? new EclipseFx(parent, lite) : new BossFx(parent, lite)
       this.drive = g.phase === 2 ? 1 : 0
       this.spin = g.age * 0.24
     }
+    this.enemies = b.enemies
     if (g.dead || (this.release && (this.release.age += dt) >= 1.25)) this.release = null
     const m = this.model,
       { e, age, dead } = g
@@ -54,6 +66,7 @@ export class EclipseArt {
     const folded = still || v.preferences?.cinema === false ? 0 : 1 - ease((age - 0.22) / 1.08)
     const stun = ease((g.stun || 0) / 0.47)
     const recoil = !still && this.release ? 1 - ease(this.release.age / 0.51) : 0
+    if (m.motion) return animateBranch(this, g, t, charge, folded, stun, recoil, fall)
     const open = attack ? charge : recoil
     const drop = ease((fall - 0.41) / 1.12)
     const shake = still ? 0 : (stun * 0.035 + (dead ? 0.09 : 0)) * sin(t * 37)
@@ -121,6 +134,7 @@ export class EclipseArt {
     this.fx.draw(this, g, t, charge)
   }
   destroy() {
+    this.sound.stop()
     if (!this.model) return
     const { root, mesh } = this.model
     root.removeFromParent()
@@ -128,6 +142,6 @@ export class EclipseArt {
     mesh.material.uniforms.dust.value.dispose()
     mesh.material.dispose()
     this.fx.destroy()
-    this.fx = this.model = this.release = this.boss = null
+    this.fx = this.model = this.release = this.boss = this.enemies = null
   }
 }

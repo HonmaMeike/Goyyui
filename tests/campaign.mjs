@@ -137,7 +137,7 @@ test('in-memory export, partial files and higher scores are preserved without me
   assert.equal(a.story.value.wins, 1)
   assert.equal(a.story.value.run, null)
   assert.equal(c.restore(JSON.stringify({ ...parsed, fleet: JSON.parse(prior), story: null })), 'ok')
-  assert.equal(c.fleet.value.run.data.format, 17)
+  assert.equal(c.fleet.value.run.data.format, 18)
   assert.deepEqual(c.fleet.value.run.data.freight, JSON.parse(prior).run.data.freight)
   assert.equal(c.story.value.wins, 1)
 })
@@ -152,7 +152,7 @@ test('format 16 preserves a freely selected stage and upgrades only once across 
   const parsedOld = target.fleet.parse(JSON.stringify(old.fleet))
   assert.equal(parsedOld.sourceFormat, 16)
   assert.equal(parsedOld.migrated, true)
-  const expected = { ...data, format: 17, infinity: infinityDefaults() }
+  const expected = { ...data, format: 18, infinity: infinityDefaults() }
   assert.deepEqual(parsedOld.value.run.data, expected)
   assert.equal(target.restore(JSON.stringify(old)), 'ok')
   assert.deepEqual(target.fleet.snapshot(), expected)

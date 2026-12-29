@@ -185,7 +185,11 @@ export class FleetWorld {
         : this.battle.ride?.storm?.id === 0 && [2, 4].includes(this.battle.ride.chapter)
           ? 'storm'
           : route || this.battle.region
-    const ground = key === 'storm' ? key : oldBed[to] || routeBed[realm] || key
+    const ground = this.infinityStage?.line.active
+      ? 'junction'
+      : key === 'storm'
+        ? key
+        : oldBed[to] || routeBed[realm] || key
     // A giant can change the lighting during a delivery. The parallel rail
     // and its escort still belong to the leg.
     const line = bridgeLine(this.battle.leg)
@@ -211,7 +215,7 @@ export class FleetWorld {
       this.biome = key
       this.bridge?.dispose()
       this.bridge = line ? new Skybridge(this.rail, line, v.eco) : null
-      this.tiles = this.bridge ? [] : corridor(this.rail, ground, 39017, skyline)
+      this.tiles = this.bridge || ground === 'junction' ? [] : corridor(this.rail, ground, 39017, skyline)
       if (key === 'city' && !skyline)
         this.tiles.forEach((tile) => {
           tile.userData.windows.visible = true
@@ -600,7 +604,7 @@ export class FleetWorld {
                     : ''
       if (el.lastChild.textContent !== text) el.lastChild.textContent = text
     }
-    if (this.still || !dt) return
+    if (this.still || !dt || this.infinityStage?.line.junction) return
     this.sparks -= dt
     if (this.sparks <= 0) {
       this.sparks = 0.095
@@ -862,12 +866,13 @@ export class FleetWorld {
         if (tile.userData.beacon && !this.still) tile.userData.beacon.rotation.y = this.battle.time * 1.24
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
       })
-      if (delta && !this.still) {
+      if (delta && !this.still && !this.infinityStage?.line.active) {
         if (!this.battle.leg || this.biome === 'wind') weather(this, delta)
         if (!this.battle.leg) weatherFront(this, delta)
       }
       this.camera()
       this.frontier.update()
+      this.infinityStage?.line.sync(this.battle)
       this.bridge?.update(this)
       this.trainCrew(delta)
       this.align(delta)

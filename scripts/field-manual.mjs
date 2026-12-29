@@ -45,7 +45,7 @@ export function fieldManual(version, body) {
 <meta name="referrer" content="no-referrer">
 <title>末日列车 ${version} · 试玩说明</title>
 <meta name="theme-color" content="#fff2e2">
-<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('rail-infinity')}")}
+<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('rail-fate')}")}
 ${readFileSync(file('field-manual.css'), 'utf8')}
 </style>
 <body id="top">
@@ -53,8 +53,8 @@ ${readFileSync(file('field-manual.css'), 'utf8')}
 <main>
 <section class="cover" aria-labelledby="edition">
   <b>列车长手册　·　${version}</b>
-  <h1 id="edition">末日列车 <span>万怪无尽</span></h1>
-  <p>在怪潮中迎战蚀日母体。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
+  <h1 id="edition">末日列车 <span>命运岔道</span></h1>
+  <p>两张战术，一次融合。第 3 波后选路。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
 </section>
 <nav class="first" aria-label="第一趟车">${steps}</nav>
 <section id="lookup" hidden role="search" aria-label="查阅手册">

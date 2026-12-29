@@ -1,3 +1,4 @@
+import { resolveSignal } from '../src/infinity/signals.js'
 import assert from 'node:assert/strict'
 import { FleetSlot, validFleet } from '../src/fleetSave.js'
 import { newFleet } from '../src/fleetState.js'
@@ -98,6 +99,8 @@ function test(initial, veteran, trips) {
       cleared++
       assert(checkpoint(s, battle))
       assert(!checkpoint(s, battle))
+      s = reload(s)
+      resolveSignal(s)
       const hand = choices(s.infinity.run)
       loose += plan.prize + (horn ? 24 : 0)
       if (horn) bonus += 24
@@ -135,9 +138,15 @@ function test(initial, veteran, trips) {
       receipt.stars,
       unlocked.reduce((total, mark) => total + mark[1], 0),
     )
+    const { wins, saved } = receipt.fate
     assert.equal(
       receipt.alloy,
-      Math.floor(cleared / 5) + unlocked.reduce((total, mark) => total + mark[2], 0),
+      Math.floor(cleared / 5) +
+        saved +
+        wins.decay +
+        2 * wins.whale +
+        3 * wins.night +
+        unlocked.reduce((total, mark) => total + mark[2], 0),
     )
     most = Math.max(most, runKills)
     stars += receipt.stars

@@ -56,7 +56,7 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 17,
+    format: 18,
     infinity: infinityDefaults(),
     tide: tideDefaults(),
     works: worksDefaults(),

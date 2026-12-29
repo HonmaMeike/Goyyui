@@ -1,9 +1,10 @@
+import { resolveSignal } from '../src/infinity/signals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FleetSlot, migrateFleet, validFleet } from '../src/fleetSave.js'
 import { newFleet } from '../src/fleetState.js'
 import { archiveFleet } from './journey-fixture.mjs'
-import { readyAt, trained, advance, startedAt } from './infinity-fixture.mjs'
+import { readyAt, trained, advance, startedAt, firstEclipse } from './infinity-fixture.mjs'
 import {
   beginRun,
   choosePerk,
@@ -47,7 +48,7 @@ test('format 16 keeps every field including a far stage, stopped pilot and exist
   s.pilot.on = false
   s.auto = false
   const upgraded = migrateFleet(s)
-  assert.deepEqual(upgraded, { ...s, format: 17, infinity: infinityDefaults() })
+  assert.deepEqual(upgraded, { ...s, format: 18, infinity: infinityDefaults() })
   assert(!s.infinity)
   reload(upgraded)
   assert(!validFleet(migrateFleet({ ...s, infinity: null })))
@@ -60,11 +61,13 @@ test('512 seeded drafts are deterministic, unique, uncapped and never suggest a 
     const s = { infinity: infinityDefaults(), network: { seed: n } }
     const first = beginRun(s)
     seeds.add(first.seed)
-    let prior = wavePlan(first).breed
+    let prior = wavePlan(first)
     for (let w = 1; w <= 52; w++) {
+      s.infinity.run.cleared = w
+      s.infinity.run.draft = true
+      s.infinity.run.fate.front = prior.index
+      resolveSignal(s)
       const r = s.infinity.run
-      r.cleared = w
-      r.draft = true
       const options = choices(r)
       assert.equal(new Set(options).size, 3)
       assert.deepEqual(choices({ ...r }), options)
@@ -74,10 +77,10 @@ test('512 seeded drafts are deterministic, unique, uncapped and never suggest a 
       assert(choosePerk(s, options[n % 3]))
       assert.equal(choosePerk(s, options[0]), false)
       const plan = wavePlan(s.infinity.run)
-      assert.notEqual(plan.breed, prior)
+      assert.notEqual(plan.breed, prior.breed)
       assert.equal(plan.gate, (w + 1) % 5 === 0)
-      assert(plan.count + plan.burst + Math.floor(plan.count * 0.1) < 1600)
-      prior = plan.breed
+      assert(plan.count + plan.burst + Math.floor(plan.count * 0.1) <= (plan.horde ? 6696 : 2261))
+      prior = plan
     }
   }
   assert.equal(seeds.size, 512)
@@ -192,7 +195,7 @@ test('self-destructs count towards a cleared pack but never towards actual kills
   reload(s)
 })
 test('the first gate can be countered manually, has a vulnerable second phase and banks the earnings', () => {
-  const s = readyAt(5)
+  const s = firstEclipse()
   const events = []
   const b = start(s, (key) => events.push(key))
   advance(b, (x) => x.eclipse)
@@ -228,6 +231,7 @@ test('the first gate can be countered manually, has a vulnerable second phase an
   assert(choosePerk(s, recommend(s.infinity.run)))
   assert(checkpoint(s, play(s, true)))
   const loose = s.infinity.run.loose
+  resolveSignal(s)
   assert(choosePerk(s, recommend(s.infinity.run)))
   const lost = start(s)
   lost.assist = false
@@ -240,7 +244,7 @@ test('the first gate can be countered manually, has a vulnerable second phase an
   reload(s)
 })
 test('all three signals damage the unguarded convoy. Crew effects never move the core or downgrade a stronger shield', () => {
-  const s = readyAt(5)
+  const s = firstEclipse()
   const b = start(s)
   advance(b, (x) => x.eclipse)
   b.assist = false
@@ -303,7 +307,10 @@ test('real veteran train crosses 10,000 once, continues through wave 26, and set
     assert.equal(b.tide.kills + b.tide.detonated, b.tide.total + Number(i % 5 === 0))
     assert(checkpoint(s, b))
     reload(s)
-    if (i !== 26) assert(choosePerk(s, recommend(s.infinity.run)))
+    if (i !== 26) {
+      resolveSignal(s)
+      assert(choosePerk(s, recommend(s.infinity.run)))
+    }
   }
   assert(peak > 20 && peak <= 220)
   assert.equal(events, 1)
@@ -312,7 +319,8 @@ test('real veteran train crosses 10,000 once, continues through wave 26, and set
   assert(l.kills > 10000)
   assert.equal(l.first, 6)
   assert.equal(l.stars, 340)
-  assert.equal(l.alloy, 31)
+  const { wins, saved } = l.fate
+  assert.equal(l.alloy, 31 + wins.decay + 2 * wins.whale + 3 * wins.night + saved)
   assert.equal(s.kills, original + l.kills)
   assert.equal(s.infinity.bestWave, 26)
   reload(s)

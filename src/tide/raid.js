@@ -264,9 +264,9 @@ export function stepTide(b, dt) {
   )
     breakThrough(b)
 }
-export function spawnPacks(b) {
+export function spawnPacks(b, limit = maxLive) {
   const t = b.tide
-  let slots = maxLive - b.enemies.length
+  let slots = Math.min(maxLive, limit) - b.enemies.length
   while (slots > 0 && t.deferred.length) {
     spawn(b, false, t.deferred.pop())
     slots--

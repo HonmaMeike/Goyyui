@@ -458,7 +458,7 @@ export class Expedition {
         (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
       if (interrupted) parry(this)
     } else {
-      if (this.hp >= this.kit.hp && !this.tide?.acid && !this.tide?.blocked) return false
+      if (this.hp >= this.kit.hp && !this.tide?.acid && !this.tide?.blocked && !this.eclipse?.heat) return false
       clearAcid(this)
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
       linkHeal(this, true)
@@ -476,14 +476,14 @@ export class Expedition {
       m = monsters[kind]
     if (e.embers.length) {
       for (const burn of e.embers) {
-        this.hurt(e, Math.min(dt, burn.time) * burn.rate, 'ember')
+        this.hurt(e, Math.min(dt, burn.time) * burn.rate, 'ember', undefined, burn)
         burn.time -= dt
       }
       e.embers = e.embers.filter((b) => b.time > 0)
       if (e.hp <= 0) return
     }
     if (e.burn > 0) {
-      this.hurt(e, Math.min(dt, e.burn) * e.flame, 'ember')
+      this.hurt(e, Math.min(dt, e.burn) * e.flame, 'ember', undefined, e.flameSource)
       e.burn = Math.max(0, e.burn - dt)
       if (e.hp <= 0) return
     }

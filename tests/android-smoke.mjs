@@ -340,13 +340,15 @@ try {
     await delay(1800)
   }
   const sibling = process.env.RAIL_SIBLING_APK
-  const siblingVersion = sibling && /Last-Train-(1\.[56]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
+  const siblingVersion = sibling && /Last-Train-(1\.[567]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
   const siblingHash = {
+    '1.7.0': '3c688c605e3f6ef2773cea6797ddc322f0085adaa45b6a2b097a42cf16d6258f',
     '1.6.1': '4d205e65a64ff7a5c4b542e4e5ab3d3a265ea8be2751b9485c19178c9d502638',
     '1.5.0': '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
     '1.6.0': '13a6d99026562ac4f5f6084ddd2440b3a09e5101b3a76d6597438ce119452af9',
   }
-  const siblingPackage = base + (siblingVersion === '1.6.1' ? '.v10601.preview' : siblingVersion === '1.6.0' ? '.v10600.preview' : '.v10500.preview')
+  const siblingCode = { '1.7.0': 10700, '1.6.1': 10601, '1.6.0': 10600, '1.5.0': 10500 }
+  const siblingPackage = base + '.v' + siblingCode[siblingVersion] + '.preview'
   if (sibling) {
     assert(siblingVersion && revivalTrial && pkg !== siblingPackage)
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')

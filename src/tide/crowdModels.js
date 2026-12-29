@@ -381,8 +381,51 @@ function caller(m) {
 
 const forms = { infected, runner, climber, bomber, spitter, burrow, wingbeast, ironhide, leech, caller }
 
-export function crowdModel(kind, near) {
+// The canyon machines keep their species' gait and footprint. Insulated
+// metal ailerons and the exposed power rail are opaque parts of each rig.
+function interceptor(m) {
+  m.part(iron, [-0.84, 0.75, 0], [0.38, 0.76, 0], 0.18, 0.33, 1.19, 6)
+  m.part(lamp, [-0.88, 0.76, 0], [0.18, 1.02, 0], 0.09, 0.13)
+  mask(m, 0.49, 0.78, 0.91, 0xf6ab2a)
+  for (const s of sides) {
+    const pivot = [0.19, 0.78, s * 0.18]
+    m.joint(pivot, -2 * s)
+    const tip = [-0.3, 1.17, s * 1.47]
+    m.part(0xb9cbe1, pivot, tip, 0.21, 0.08, 3.45)
+    m.part(0xffa521, tip, [-0.62, 1.54, s * 1.47], 0.13, 0)
+    m.part(black, [-0.28, 0.87, s * 0.63], [-0.9, 1.12, s * 0.69], 0.21, 0.18, 1, 6)
+    m.part(lamp, [-0.75, 1.08, s * 0.69], [-1.02, 1.16, s * 0.69], 0.179, 0.08)
+    m.part(lamp, [0.24, 0.92, s * 0.33], tip, 0.077, 0.044)
+    if (m.near) {
+      m.part(steel, [-0.14, 0.85, s * 0.63], [-0.63, 1.04, s * 0.68], 0.25, 0.21, 1, 7)
+      m.part(0xffa521, [-0.69, 1.06, s * 0.68], [-0.76, 1.08, s * 0.69], 0.207, 0.201, 1, 7)
+    }
+  }
+}
+function capacitor(m) {
+  paws(m, steel, 1.276)
+  m.part(black, [-0.82, 0.71, 0], [0.59, 0.74, 0], 0.52, 0.6, 1.25, 6)
+  m.part(0xe38e1e, [-0.41, 0.92, 0], [0.46, 0.91, 0], 0.5, 0.38, 1.66)
+  mask(m, 0.66, 0.64, 1.36, 0xd0ddee)
+  m.part(lamp, [-0.69, 1.15, 0], [0.42, 1.23, 0], 0.13, 0.086, 1.27)
+  for (const s of sides) {
+    const socket = [-0.16, 1.01, s * 0.41]
+    m.part(iron, socket, [-0.72, 1.49, s * 0.49], 0.29, 0.18, 1, 6)
+    m.part(lamp, [-0.52, 1.32, s * 0.47], [-0.82, 1.56, s * 0.51], 0.21, 0.137, 1, 6)
+    m.part(0xbad0e8, [0.17, 0.9, s * 0.58], [0.86, 0.46, s * 0.58], 0.33, 0.19)
+    if (m.near) {
+      m.part(0xffbc30, socket, [-0.39, 1.21, s * 0.45], 0.31, 0.3, 1, 6)
+      m.part(iron, [0.59, 0.52, s * 0.58], [1.04, 0.66, s * 0.53], 0.21, 0.086)
+    }
+  }
+}
+
+export function crowdModel(kind, near, mechanical = false) {
   const m = new Forge(kind, near)
-  forms[kind](m)
+  if (mechanical) {
+    m.glow = 0x46fcff
+    if (kind === 'wingbeast') interceptor(m)
+    else capacitor(m)
+  } else forms[kind](m)
   return m.geometry()
 }

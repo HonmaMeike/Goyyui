@@ -129,7 +129,8 @@ export function callSupport(b) {
     for (const [member, time] of b.nextTalent) b.nextTalent.set(member, Math.max(b.time, time - 2))
   if (main) {
     if (extra === 3) main.slow = Math.max(main.slow, 4)
-    if (extra === 4) main.embers.push({ time: 2, rate: b.kit.dps * 0.22 })
+    if (extra === 4)
+      main.embers.push({ time: 2, rate: b.kit.dps * 0.22, ...(b.infinity && { person: id }) })
     if (extra === 6) main.exposed = Math.max(main.exposed, 4)
     if (extra === 7) disorient(b, main, 1.5)
     if (extra === 8)

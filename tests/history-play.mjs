@@ -100,7 +100,7 @@ for (const [version, expected, format] of history) {
     })
     await wait('s.fleet && s.paused', 25000)
     const live = (await state()).profile
-    assert.equal(live.format, 17)
+    assert.equal(live.format, 18)
     assert(validFleet(live))
     const departed = migrateFleet(structuredClone(old))
     beginLine(departed)

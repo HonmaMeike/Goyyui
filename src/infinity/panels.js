@@ -1,4 +1,7 @@
-import { regions } from '../fleetRoutes.js'
+import { bossTitle, bossHint, bossPhase, bossStatus } from './bosses.js'
+import { activeMods, bondFor, emblem, preference, reportLink } from './fatePanels.js'
+import { routes, policies, extraAlloy } from './routes.js'
+import { discovery } from './signals.js'
 import { icon } from '../icons.js'
 import { cameraTools } from '../trainCamera.js'
 import { perks, marks, reached } from './catalog.js'
@@ -24,16 +27,6 @@ const markText = (kills) => {
   return goal ? '距 ' + count(goal[0]) + ' 击破还差 ' + count(goal[0] - kills) : '已突破万杀　继续刷新纪录'
 }
 const strength = (p, rank) => p.text.replace(/(\d+) \/ (\d+) \/ (\d+)/g, (_, a, b, c) => [a, b, c][rank - 1])
-const formations = [
-  ['arc', 'frost', '冰雷共振'],
-  ['meteor', 'ignition', '熔火轰炸'],
-  ['aegis', 'scrap', '铁壁再生'],
-]
-function synergy(p, i) {
-  const key = perks[i].id
-  for (const [a, b, name] of formations) if ((key === a && p[b]) || (key === b && p[a])) return name
-  return ''
-}
 function carousel(r) {
   const tiles = r.picks
     .map((n, i) => (n ? `<span title="${perks[i].name} × ${n}">${tile(i)}<b>${n}</b></span>` : ''))
@@ -41,17 +34,18 @@ function carousel(r) {
   return tiles ? '<div class="ixHand">' + tiles + '</div>' : ''
 }
 export function battleHUD(b, a) {
-  return `<div class="ixBattle">
+  const zone = routes[b.plan.route]
+  return `<div class="ixBattle" data-region="${b.plan.route}">
     <div class="fSceneInput"></div><div class="fFocus"></div>
     <header class="ixTop">
-      <div class="ixWave"><small>${b.plan.gate ? '首领波' : '万怪无尽'}</small><b>第 ${b.plan.wave} 波</b></div>
-      <div class="ixTrack"><div><b>${b.plan.name}</b><span id="ixRemain"></span></div><em><i id="ixMeter"></i></em></div>
+      <div class="ixWave"><small>${zone?.name || (b.plan.gate ? '首领波' : '万怪无尽')}</small><b>第 ${b.plan.wave} 波</b></div>
+      <div class="ixTrack"><div><b id="ixKind">${b.plan.gate ? '首领波' : b.plan.rescue ? '救援战' : b.plan.name}</b><span id="ixRemain"></span></div><em><i id="ixMeter"></i></em></div>
       <div class="ixKills"><small>本局击破</small><b id="ixCount">${count(b.checkpoint.kills)}</b></div>
       ${button('speed', a.speed + '×', 'ixSpeed')}${pause()}
     </header>
     <div class="ixRadio" aria-live="polite" hidden></div>
     <button class="ixEnemy" data-ix="aim" hidden>
-      <div><b>蚀日母体</b><span></span></div><em><i></i></em>
+      <div><b>${bossTitle(b.plan.boss)}</b><span></span></div><em><i></i></em>
       <small></small>
     </button>
     <div class="ixStreak" hidden></div>
@@ -75,10 +69,12 @@ export function battleHUD(b, a) {
 function card(c, i, n) {
   const p = perks[i],
     rank = c.a.run.picks[i] + 1
-  const label = synergy(c.battle.build, i)
-  return `<button data-ix="pick${i}" class="ixCard" aria-label="${n + 1} · ${p.name} 第 ${rank} 级">
-    ${tile(i)}<div><aside><kbd>${n + 1}</kbd><b>${i === recommend(c.a.run) ? (label ? '推荐 · ' + label : '推荐') : label || (rank === 1 ? '新战术' : '强化')}</b></aside>
-    <h3>${p.name}<small>Lv.${rank}</small></h3><p>${strength(p, rank)}</p></div>
+  const bond = bondFor(c.a.run, i)
+  const label = bond?.gain ? bond.name : ''
+  const suggested = i === recommend(c.a.run, c.a.policy)
+  return `<button data-ix="pick${i}" class="ixCard ${label ? 'ixRare' : ''}" aria-label="${n + 1} · ${p.name} 第 ${rank} 级 ${label}" >
+    ${label ? emblem(bond.index) : tile(i)}<div><aside><kbd>${n + 1}</kbd><b>${label ? (suggested ? '<span class="ixSuggest">推荐 · </span>' : '') + label : suggested ? '推荐' : rank === 1 ? '新战术' : '强化'}</b></aside>
+    <h3>${p.name}<small>Lv.${rank}</small></h3><p>${label ? '融合 Lv.' + bond.level + ' · ' + strength(bond, bond.level) : strength(p, rank)}</p></div>
   </button>`
 }
 export function draftPanel(c) {
@@ -87,15 +83,20 @@ export function draftPanel(c) {
   const prize = !r.loose
     ? '首领击破 · 已保全 ' + count(r.bank) + ' 铆币'
     : '撤离可带走 ' + count(r.bank + r.loose) + ' 铆币'
-  const next = plan.gate ? '首领波 · 主炮可打断母体蓄力' : plan.name + ' · ' + plan.tip
+  const next = plan.gate
+    ? bossTitle(plan.boss) + ' · ' + bossHint(plan.boss)
+    : (plan.rescue ? '救援 · ' : '') + plan.name + ' · ' + plan.tip
+  const district = routes[r.fate.route],
+    found = discovery(r)
   return `<section class="ixMenu ixDraft">
     <small>第 ${r.cleared} 波通过　 /　击破 ${count(r.kills)}　 /　耐久 ${Math.ceil(r.hull / 100)}%</small>
     <h2>${r.kills >= 10000 && c.battle.checkpoint.kills < 10000 ? '万杀达成 · ' : ''}选择战术</h2><p>第 ${plan.wave} 波　${next}</p>
+    ${district ? `<small class="ixDistrict">${found || district.name + ' · ' + (r.fate.boss === 'night' ? '击破永夜君王额外得 3 合金' : district.benefit)}</small>` : ''}
     <div class="ixCards">${choices(r)
       .map((i, n) => card(c, i, n))
       .join('')}</div>
     <div class="ixClaim"><span>${prize}</span><b id="ixAutoTime" aria-live="off"></b></div>
-    <nav>${leave()}${toggle('auto', c.a.auto, '自动续战')}${button('retreat', icon('chest', 22) + '撤离结算', 'ixGo')}</nav>
+    <nav>${leave()}${reportLink}${toggle('auto', c.a.auto, '自动续战')}${button('retreat', icon('chest', 22) + '撤离结算', 'ixGo')}</nav>
   </section>`
 }
 export function pausePanel(c) {
@@ -103,12 +104,12 @@ export function pausePanel(c) {
     r = c.a.run
   return `<section class="ixMenu ixRest"><small>第 ${b.plan.wave} 波　 /　${b.plan.name}</small>
     <h2>战斗已暂停</h2>
-    <p>${b.plan.gate ? '主炮可以打断母体蓄力，打断后核心短暂易伤。' : b.plan.tip}</p>
-    ${carousel(r)}
-    <div class="ixSwitches">${toggle('assist', b.assist, '技能辅助')}${toggle('auto', c.a.auto, '自动续战')}</div>
-    <article><p>辅助会释放主炮、觉醒与抢修。自动续战会在波间选择推荐战术。鸣笛需手动触发。</p>
+    <p>${b.plan.rescue ? '通过本波可获得救援奖励。' : ''}${b.plan.gate ? bossTitle(b.plan.boss) + ' · ' + bossHint(b.plan.boss) : b.plan.tip}</p>
+    ${carousel(r)}${activeMods(r.fate)}${discovery(r) ? `<p>${discovery(r)}</p>` : ''}
+    <div class="ixSwitches">${toggle('assist', b.assist, '技能辅助')}${toggle('auto', c.a.auto, '自动续战')}${preference(c.a)}</div>
+    <article><p>${policies[c.a.policy].join(' · ')}。自动续战按偏好选路、处理事件与战术。技能辅助会抢修和开火，鸣笛需手动。</p>
       <p>回站后可重新编组，从第 ${b.plan.wave} 波起点续战。本波临时击破不会保留，通过后可撤离结算。</p></article>
-    <nav>${leave()}${button('resume', icon('play', 20) + '继续战斗', 'ixGo')}</nav></section>`
+    <nav>${leave()}${reportLink}${button('manual', '融合图鉴')}${button('resume', icon('play', 20) + '继续战斗', 'ixGo')}</nav></section>`
 }
 export function receiptPanel(c) {
   const l = c.a.last
@@ -130,8 +131,8 @@ export function receiptPanel(c) {
     <div class="ixStats"><b>精英 ${l.elite}</b><b>最高连击 ${count(l.combo)}</b><b>鸣笛 ${l.horns} 次</b><b>${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒</b></div>
     <p>${l.first ? '新达成 ' + l.first + ' 档首破奖励 · ' : l.kills > c.oldBest ? '刷新单局纪录 · ' : ''}${markText(l.kills)}</p>
     <div class="ixRewards">${receipt || '通过第一波可获得铆币'}</div>
-    <p>${l.lost ? '已保留锁定铆币和其余铆币的一半。' : '全部物资已存入车站。'} 本局战术已回收。</p>
-    <nav>${button('station', icon('home', 21) + '返回车站', 'ixGhost')}${button('again', '再战一局 ' + icon('arrow', 20), 'ixGo')}</nav>
+    <p>${extraAlloy(l.fate) ? '含路线与救援奖励 ' + extraAlloy(l.fate) + ' 合金。' : ''}${l.lost ? '已保留锁定铆币和其余铆币的一半。' : '全部物资已存入车站。'} 本局战术已回收。</p>
+    <nav>${button('station', icon('home', 21) + '返回车站', 'ixGhost')}${reportLink}${button('again', '再战一局 ' + icon('arrow', 20), 'ixGo')}</nav>
   </section>`
 }
 
@@ -145,9 +146,20 @@ export function refreshHUD(c) {
     setField(node.style, 'transform', 'scaleX(' + Math.min(1, Math.max(0, k)).toFixed(4) + ')')
   const total = b.checkpoint.kills + t.kills
   const remain = t.total - t.kills - t.detonated + Number(g?.dead || false)
+  if (b.plan.horde) {
+    let batch = 1,
+      groups = 0
+    // Only the regular packets advance the counter. The horn spawns a bonus pack.
+    for (const packet of t.packets)
+      if (packet.pattern) {
+        groups++
+        if (packet.used) batch = groups
+      }
+    label(h.kind, (b.plan.rescue ? '救援' : '巨潮') + ' ' + batch + '/' + groups)
+  }
   label(h.count, count(total))
-  label(h.remain, g ? regions[b.region].name : '剩余 ' + remain)
-  bar(h.meter, 1 - remain / t.total)
+  label(h.remain, g ? '本波击破 ' + count(t.kills) : '剩余 ' + remain)
+  bar(h.meter, g ? g.e.hp / g.e.max : 1 - remain / t.total)
   label(h.hp, Math.ceil(b.hp) + ' / ' + Math.ceil(b.kit.hp))
   label(h.field, b.shield + b.field >= 1 ? '护盾 ' + Math.ceil(b.shield + b.field) : '')
   label(h.goal, markText(total))
@@ -158,23 +170,21 @@ export function refreshHUD(c) {
   if (streak) label(h.combo, t.combo + ' 连击')
   setField(h.boss, 'hidden', !g)
   if (g) {
-    const { e, attack, phase } = g
+    const { e, attack } = g
     h.boss.classList.toggle('ixAlert', !!attack)
-    label(h.bossHP, (phase === 2 ? '狂暴　' : '') + Math.max(0, Math.ceil((e.hp / e.max) * 100)) + '%')
+    label(h.bossHP, bossPhase(g) + ' ' + Math.max(0, Math.ceil((e.hp / e.max) * 100)) + '%')
     bar(h.bossBar, e.hp / e.max)
     label(
       h.bossCue,
       g.dead
-        ? '母体坠毁'
+        ? '首领击破'
         : attack
           ? attacks[attack.type][0] + '　' + attack.left.toFixed(1) + ' 秒 · 主炮打断'
           : g.age < 1.35
-            ? '机群来袭'
+            ? bossHint(g.boss)
             : g.stun > 0
               ? '打断成功 · 核心易伤'
-              : b.focus === e.id
-                ? '核心集火 +22%'
-                : '点按锁定核心',
+              : bossStatus(g) || (b.focus === e.id ? '核心集火 +22%' : '点按锁定核心'),
     )
     setField(h.boss, 'disabled', g.age < 1.35 || g.dead)
   }
@@ -196,8 +206,8 @@ export function refreshHUD(c) {
   )
   ability(
     'repair',
-    repair ? repair + 's' : t.acid || t.blocked ? '净化' : '维修',
-    repair || (b.hp >= b.kit.hp && !t.acid && !t.blocked),
+    repair ? repair + 's' : t.acid || t.blocked || g?.heat ? (g?.heat ? '灭火' : '净化') : '维修',
+    repair || (b.hp >= b.kit.hp && !t.acid && !t.blocked && !g?.heat),
   )
   ability(
     'awaken',
@@ -228,6 +238,7 @@ export function hudElements(root) {
   const find = (sel) => root.querySelector(sel)
   const map = {
     count: '#ixCount',
+    kind: '#ixKind',
     remain: '#ixRemain',
     meter: '#ixMeter',
     hp: '#ixHP',

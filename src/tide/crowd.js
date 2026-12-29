@@ -100,16 +100,16 @@ export class TideCrowd {
 
   // Allocate on first appearance. An exceptionally large single-species
   // pack can spill into another page without dropping a live target.
-  batch(kind, near) {
+  batch(kind, near, mechanical) {
     const rows = near ? this.near : this.far
-    let key = kind
+    let key = mechanical ? kind + '-storm' : kind
     let mesh = rows.get(key)
     while (mesh && mesh.count === mesh.instanceMatrix.count) {
       key += '+'
       mesh = rows.get(key)
     }
     if (!mesh) {
-      const g = crowdModel(kind, near)
+      const g = crowdModel(kind, near, mechanical)
       const capacity = 256
       const action = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
       g.setAttribute('action', action.setUsage(T.DynamicDrawUsage))
@@ -128,6 +128,7 @@ export class TideCrowd {
       camera = v.camera
     const uniforms = this.material.uniforms
     const lite = v.eco || v.quality < 0.77
+    const storm = b.infinity && b.plan?.route === 'storm'
     if (v.key) uniforms.sun.value.copy(v.key.position).normalize()
     if (v.scene.fog) uniforms.mist.value.copy(v.scene.fog.color).convertLinearToSRGB()
     uniforms.fog.value = (v.scene.fog?.density || 0) * 0.7
@@ -155,7 +156,7 @@ export class TideCrowd {
 
       const chosen = e.id === b.focus
       const detailed = projected > (lite ? 54 : v.software ? 36 : 24) || (chosen && !lite)
-      const mesh = this.batch(kind, detailed)
+      const mesh = this.batch(kind, detailed, storm && (kind === 'wingbeast' || kind === 'ironhide'))
       const i = mesh.count++
       const [, rate, stride] = rigs[kind]
       const time = this.still ? 0 : age
@@ -194,7 +195,9 @@ export class TideCrowd {
       this.fx.mark(e, chosen, pixel, time, emergence, v.tideQuiet)
       if (engaged && e.wait < 0.57) this.fx.prepare(e)
     }
-    this.fx.advance(dt, lite)
+    // A junction freezes combat. Drain the previous wave's debris before
+    // swinging down for the track shot, even if that frame has zero delta.
+    this.fx.advance(b.infinity && b.infinitePhase === 'junction' ? 1 : dt, lite)
     for (const mesh of this.root.children) {
       mesh.visible = mesh.count > 0
       if (!mesh.visible) continue

@@ -1,5 +1,5 @@
 import { validStage } from './fleetRoutes.js'
-import { infinityDefaults, validInfinity } from './infinity/catalog.js'
+import { infinityDefaults, upgradeInfinity, validInfinity } from './infinity/catalog.js'
 import { tideDefaults, validTide } from './tide/catalog.js'
 import { stormDefaults, validStorm } from './cataclysm/records.js'
 import { validArena } from './arena/validation.js'
@@ -121,10 +121,14 @@ function extendCatalog(s, format) {
   }
 }
 export function migrateFleet(raw) {
-  if (raw?.format >= 17) return raw
+  if (raw?.format >= 18) return raw
+  if (raw?.format === 17) {
+    if (!exact(raw, keys) || !validInfinity(raw, exact, whole, true)) return raw
+    return { ...raw, format: 18, infinity: upgradeInfinity(raw.infinity) }
+  }
   const s = raw?.format === 16 ? raw : toAdvance(raw)
   if (s?.format !== 16 || !exact(s, v16)) return raw
-  return { ...s, format: 17, infinity: infinityDefaults() }
+  return { ...s, format: 18, infinity: infinityDefaults() }
 }
 // A freely selected challenge may now exceed the previous record. Only
 // interpret a stopped patrol as a pending retry while upgrading an old save.
@@ -246,7 +250,7 @@ export function validFleet(s) {
 function validate(s, legacy) {
   if (
     !exact(s, legacy ? v16 : keys) ||
-    s.format !== (legacy ? 12 : 17) ||
+    s.format !== (legacy ? 12 : 18) ||
     typeof s.auto !== 'boolean' ||
     ![1, 2].includes(s.speed)
   )
@@ -447,13 +451,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 17
+      result.migrated = run.data.format < 18
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 17) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 18) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }
