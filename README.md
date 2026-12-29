@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://honmameike.github.io/media/infinity.mp4">40 秒无尽实录</a>　·
+  <a href="https://honmameike.github.io/trials/endless/">无尽逐波战报</a>　·
   <a href="https://honmameike.github.io/media/coach.mp4">44 秒新手实录</a>　·
   <a href="https://honmameike.github.io/media/tide.mp4">50 秒巨神实录</a>　·
   <a href="https://honmameike.github.io/media/revival.mp4">36 秒护送实录</a>　·
@@ -38,7 +39,7 @@
 
 [![第 24 波鸣笛，雪地上成群的重甲怪围向列车。点击看带原声的 40 秒实录](docs/preview/infinity-swarm.jpg)](https://honmameike.github.io/media/infinity.mp4)
 
-- **敢不敢再来一批？** 第一波有 88 只，鸣一次笛再引来 22 只。以后每波也能多引约四分之一，守住再拿 24 铆币。八种怪群会轮番围攻，战场同时最多容纳 220 个敌人。
+- **敢不敢再来一批？** 第一波基础敌群有 88 只，鸣一次笛再引来 22 只。以后每波也能多引约四分之一，守住再拿 24 铆币。八种怪群会轮番围攻，战场同时最多容纳 220 个敌人。
 - **每过一波，选一张战术。** 从 12 种战术里抽三选一。先用零度脉冲减速，再靠跃迁电弧打出双倍伤害。想看一片火海，就让天火坠击砸向已经燃烧的敌人。
 - **每五波，迎战蚀日母体。** 它盯上车头时先别急着开炮。等到红色蓄力条出现，点主炮打断，再集火暴露的核心。击破母体就能锁定这五波收入。
 
@@ -59,7 +60,7 @@
 <details>
 <summary>每波都鸣笛，能早几波打到一万？</summary>
 
-同一支养成车队，每波鸣笛时在第 21 波破万，全程不鸣笛则是第 24 波。前一种打法更早吸引大量敌人，最终少守了 13 波。想冲击破数可以多鸣笛，想守更久就看耐久再决定。
+**先冲一万，再守长线。** 同一支养成车队，每波鸣笛时在第 21 波破万，全程不鸣笛则是第 24 波。如果从第 22 波起停鸣，车队能多守 13 波，和全程不鸣笛一样守过第 82 波。换成你的车队，试试在主炮来不及冷却或护盾吃紧时早点收手。
 
 | 测试车队 | 引怪方式 | 通过波数 | 单局击破 | 最终带回铆币 |
 | --- | --- | ---: | ---: | ---: |
@@ -67,8 +68,9 @@
 | 初始列车 | 每波鸣笛 | 9 | 2,727 | 516 |
 | 养成车队 | 不鸣笛 | 82 | 74,402 | 13,224 |
 | 养成车队 | 每波鸣笛 | 69 | 75,046 | 11,908 |
+| 养成车队 | 破万后停鸣 | 82 | 76,470 | 13,728 |
 
-这是[固定车队的四次战斗模拟](tests/infinity-distance.mjs)。使用乘客辅助和推荐选卡，按每秒 60 步结算至战败。怪群顺序、编组和选卡都会改变结果。
+在[逐波战报](https://honmameike.github.io/trials/endless/)中拖动进度条，可以看每一波的耐久、战术和撤离收益。这是[固定车队的五次战斗模拟](tests/infinity-distance.mjs)。使用乘客辅助和推荐选卡，按每秒 60 步结算至战败。怪群顺序、编组和选卡都会改变结果。
 
 </details>
 
@@ -545,7 +547,7 @@ npx playwright install chromium
 npm test
 npm run test:infinity  # 键鼠、触控、蚀日母体与万杀结算
 npm run test:infinity:render  # 战斗音效、资源释放和 220 怪压力测试
-node tests/infinity-distance.mjs  # 用同一车队比较鸣笛与不鸣笛的完整战果
+node tests/infinity-distance.mjs --until-ten  # 比较不鸣笛、每波鸣笛和破万后停鸣的完整战果
 npm run test:tide
 node tests/tide-starter.mjs
 node scripts/tide-guide.mjs
