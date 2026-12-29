@@ -488,7 +488,7 @@ export class Expedition {
       if (e.hp <= 0) return
     }
     if (e.tide) return moveSwarm(this, e, dt)
-    if (e.breaker) return
+    if (e.breaker || e.eclipse) return
     if (e.giant !== undefined) return stepGiant(this, e, dt)
     if (this.drive.freeze > 0) return
     const air = airborne(e),
@@ -624,6 +624,15 @@ export class Expedition {
     stormStep(this, dt)
     stepTide(this, dt)
     if (this.hp <= 0) return this.finish(false)
+    this.combatTick(dt)
+    if (this.hp <= 0) this.finish(false)
+    else if (!heldForTide(this) && this.cursor === this.wave.length && !this.enemies.length) {
+      if (!onApproach(this)) this.finish(true)
+    } else if (this.time >= this.limit && !onApproach(this)) this.finish(false)
+  }
+  // Campaign and endurance runs share the same guns, passengers, cooldowns,
+  // projectiles and damage resolution. Scheduling and settlement stay separate.
+  combatTick(dt) {
     stepDrive(this, dt)
     advanceMain(this, dt)
     landShots(this, dt)
@@ -670,9 +679,5 @@ export class Expedition {
     for (const e of this.enemies) if (e.hp > 0 && this.hp > 0) this.move(e, dt)
     if (this.tide && !this.tide.boss) spaceCrowd(this, dt)
     this.enemies = this.enemies.filter((e) => e.hp > 0)
-    if (this.hp <= 0) this.finish(false)
-    else if (!heldForTide(this) && this.cursor === this.wave.length && !this.enemies.length) {
-      if (!onApproach(this)) this.finish(true)
-    } else if (this.time >= this.limit && !onApproach(this)) this.finish(false)
   }
 }

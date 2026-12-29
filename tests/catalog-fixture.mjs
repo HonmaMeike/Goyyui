@@ -3,6 +3,7 @@ import { weapons, sockets, carIds } from '../src/fleetCatalog.js'
 // A pre-1.3.1 profile for simulations that start on an older format.
 export function legacyOf(original) {
   const s = structuredClone(original)
+  delete s.infinity
   delete s.tide
   delete s.works
   if (s.network) {
@@ -22,7 +23,15 @@ export function legacyOf(original) {
   return s
 }
 export function relayed(old) {
-  return { ...old, format:16, tide:newFleet(1).tide, works:old.works || newFleet(1).works, network:{...networkDefaults(old.lastAt), ...old.network} }
+  const { infinity, tide, works } = newFleet(1)
+  return {
+    ...old,
+    format: 17,
+    infinity,
+    tide,
+    works: old.works || works,
+    network: { ...networkDefaults(old.lastAt), ...old.network },
+  }
 }
 import { networkDefaults } from '../src/railNetwork.js'
 import { newFleet } from '../src/fleetState.js'
@@ -30,10 +39,11 @@ import { newFleet } from '../src/fleetState.js'
 // Preserve every previously recorded key, with only the new unowned types
 // and their empty, level-one hardpoints added.
 export function expanded(old) {
-  const { line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
+  const { infinity, tide, line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 16
-  next.tide = newFleet(1).tide
+  next.format = 17
+  next.infinity = infinity
+  next.tide = tide
   next.tempest = tempest
   next.line = { ...line, origin: old.network?.legs || 0 }
   next.arena ??= arena

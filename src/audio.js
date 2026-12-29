@@ -63,6 +63,7 @@ export const audio = {
     }
     voices.add(source)
     source.start()
+    return source
   },
   arrival(cue, rank = 0) {
     if (!this.audible() || ctx.state !== 'running') return

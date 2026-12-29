@@ -49,9 +49,10 @@ function run(b, until = () => b.result, observe = () => {}) {
   return b
 }
 
-test('1.5 saves add an empty rescue record only. Ordinary travel and tracked giants stay independent', () => {
+test('1.5 saves add empty rescue and infinity records. Ordinary travel and tracked giants stay independent', () => {
   const s = fresh()
   const old = { ...s, format: 14 }
+  delete old.infinity
   delete old.tide
   const before = structuredClone(old)
   assert.deepEqual(migrateFleet(old), s)

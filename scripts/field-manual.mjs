@@ -9,6 +9,7 @@ const asset = (key) =>
   'data:image/webp;base64,' + readFileSync(file('../assets/' + key + '.webp')).toString('base64')
 const fragment = (id) => 'href="#' + id + '"'
 const shortcuts = [
+  ['怎么挑战万怪无尽', '万怪无尽'],
   ['跟汐月开第一趟车', '汐月的七节课'],
   ['自由选关和战败再战', '选关与再战'],
   ['怎么迎战断轨巨神', '迎战巨神'],
@@ -44,7 +45,7 @@ export function fieldManual(version, body) {
 <meta name="referrer" content="no-referrer">
 <title>末日列车 ${version} · 试玩说明</title>
 <meta name="theme-color" content="#fff2e2">
-<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('tide-breaker')}")}
+<style>:root{--manual-paper:url("${asset('rail-parchment')}");--manual-station:url("${asset('rail-infinity')}")}
 ${readFileSync(file('field-manual.css'), 'utf8')}
 </style>
 <body id="top">
@@ -52,8 +53,8 @@ ${readFileSync(file('field-manual.css'), 'utf8')}
 <main>
 <section class="cover" aria-labelledby="edition">
   <b>列车长手册　·　${version}</b>
-  <h1 id="edition">末日列车 <span>末日狂潮</span></h1>
-  <p>跟汐月发车，选一关试试火力。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
+  <h1 id="edition">末日列车 <span>万怪无尽</span></h1>
+  <p>在怪潮中迎战蚀日母体。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
 </section>
 <nav class="first" aria-label="第一趟车">${steps}</nav>
 <section id="lookup" hidden role="search" aria-label="查阅手册">

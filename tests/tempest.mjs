@@ -87,7 +87,7 @@ test('1.2 safety: decode exactly once, preserve pending journals, reject invalid
   const copy = structuredClone(legacy)
   const live = migrateFleet(legacy)
   assert.deepEqual(legacy, copy)
-  assert.deepEqual(live, { ...s, format: 16, tempest: stormDefaults() })
+  assert.deepEqual(live, { ...s, format: 17, tempest: stormDefaults() })
   assert.equal(migrateFleet(live), live)
   restored(live)
   for (const invalid of [

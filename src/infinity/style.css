@@ -1,0 +1,1237 @@
+/* Keep each illustration embedded just once in the single-file edition. */
+.ixPaint {
+  background: #372033 url('asset:rail-infinity.webp') 70% 48% / cover no-repeat;
+}
+.ixTile {
+  display: block;
+  background: #31182a url('asset:rail-tactics.webp') var(--x) var(--y) / 400% 300% no-repeat;
+  aspect-ratio: 1;
+}
+#library .tdDesk .tdTabs .ixTab {
+  color: #ffda7c;
+  font-weight: 950;
+  text-shadow: 0 1px 12px #ff8b37ac;
+}
+#library .tdDesk .ixTab::before {
+  content: '∞';
+  font-size: 1.26em;
+  color: #ffbe64;
+}
+#library .tdDesk .tdBoard[data-log='4'] {
+  grid-template-columns: 1.55fr minmax(385px, 1fr);
+}
+.ixPortrait {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  min-width: 0;
+  color: white;
+  padding: var(--fold) var(--fold) max(var(--fold), 8vh);
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+}
+.ixPortrait:before,
+.ixBanner:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(24deg, #200d20ed, transparent 55%), linear-gradient(90deg, #230e2099, transparent 52%);
+}
+#library .ixPortrait small,
+.ixMenu > small,
+.ixBanner > small {
+  display: block;
+  color: #ffdb9c;
+  letter-spacing: 0.1em;
+  font-weight: 850;
+  font-size: 0.88em;
+}
+#library .ixPortrait h2,
+.ixRoot .ixMenu h2 {
+  font-size: clamp(36px, 5.4vw, 95px);
+  color: #fff9ea;
+  margin: 0.13em 0 0.22em;
+  font-weight: 1000;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  transform: skew(-7deg);
+  text-shadow:
+    0 0.055em 0 #7e3027,
+    0 5px 24px #20071999;
+}
+#library .ixPortrait h2 span {
+  color: #ffc45e;
+}
+#library .ixPortrait p {
+  margin: 0;
+  line-height: 1.6;
+  font-weight: 700;
+  font-size: 1.05em;
+  color: #fff5e4;
+}
+.ixBrief {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(15px, 3.25vh, 46px);
+  margin: auto 0;
+  padding: var(--fold) var(--fold) max(20px, env(safe-area-inset-bottom)) 1.4vw;
+  min-width: 0;
+}
+.ixLoad {
+  color: var(--paint-soft);
+}
+.ixLoad b,
+.ixPrizes h3 span {
+  color: var(--paint-action);
+}
+.ixRecords {
+  display: flex;
+  margin: 0 -0.4em;
+  color: var(--paint-soft);
+}
+.ixRecords > span {
+  flex: 1;
+  text-align: center;
+  border-right: 1px solid var(--paint-edge);
+  font-size: 0.87em;
+}
+.ixRecords > span:last-child {
+  border: 0;
+}
+.ixRecords b {
+  display: block;
+  font-size: 1.75em;
+  color: var(--paint-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ixSteps {
+  display: grid;
+  gap: 0.72em;
+}
+#library .ixBrief p {
+  color: var(--paint-soft);
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.58;
+}
+.ixSteps b {
+  color: var(--paint-ink);
+}
+#library .ixPrizes h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 1em;
+  font-size: 1em;
+}
+.ixPrizes h3 span {
+  font-size: 0.84em;
+}
+.ixPrizes ol {
+  list-style: none;
+  margin: 0 -0.64em;
+  padding: 0;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+}
+.ixPrizes ol:before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  height: 3px;
+  left: 8.33%;
+  right: 8.33%;
+  background: var(--paint-edge);
+  z-index: -1;
+}
+.ixPrizes li {
+  flex: 1;
+  text-align: center;
+  font-size: 0.79em;
+}
+.ixPrizes i {
+  display: grid;
+  place-items: center;
+  margin: 2px auto 0.5em;
+  height: 17px;
+  width: 17px;
+  border: 2px solid var(--paint-edge);
+  background: var(--paint-milk);
+  border-radius: 50%;
+  color: white;
+}
+.ixPrizes .ixNext i,
+.ixPrizes .ixEarned i {
+  background: var(--paint-action);
+  border-color: white;
+  box-shadow: 0 0 0 2px var(--paint-edge);
+}
+.ixNext {
+  color: var(--paint-action);
+}
+.ixLaunch {
+  text-align: center;
+  padding: 0 2%;
+}
+#library .ixBrief .ixLaunch p {
+  font-size: 0.84em;
+  margin-bottom: 0.7em;
+}
+#library .tdDesk .ct-sheet .ixGo,
+#game.endurance .ixMenu .ixGo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 46px;
+  padding: 0.75em 1.2em;
+  font-size: 1.12em;
+  color: white;
+  background: linear-gradient(103deg, var(--paint-dark), var(--paint-face) 65%, var(--paint-light));
+  clip-path: polygon(0.85em 0, 100% 0, calc(100% - 0.85em) 100%, 0 100%);
+}
+#library .tdDesk .ct-sheet .ixGo {
+  width: 100%;
+}
+@media (max-width: 820px) {
+  #library .tdDesk .tdTabs .ixTab:before {
+    display: none;
+  }
+  #library .tdDesk .tdTabs {
+    gap: 0;
+    padding-left: max(44px, env(safe-area-inset-left));
+    justify-content: space-evenly;
+  }
+  #library .tdDesk .tdTabs .tdBack {
+    left: 0;
+    width: 44px;
+  }
+  #library .tdDesk .tdTabs button {
+    padding-inline: 0.32em;
+    font-size: clamp(12px, 3.8vw, 16px);
+    width: auto;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 670px) {
+  #library .tdDesk .tdBoard[data-log='4'] {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(33vh, 1fr) auto;
+  }
+  .ixPortrait {
+    padding: 4vh var(--fold);
+    clip-path: polygon(0 0, 100% 0, 100% 94%, 0 100%);
+  }
+  .ixBrief {
+    padding: var(--g) var(--fold) max(20px, env(safe-area-inset-bottom));
+    gap: clamp(12px, 2vh, 24px);
+  }
+  #library .ixPortrait h2 {
+    font-size: clamp(36px, 10vw, 80px);
+  }
+  #library .ixPortrait p {
+    font-size: 0.88em;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #library .tdDesk .tdBoard[data-log='4'] {
+    grid-template-columns: minmax(220px, 1fr) minmax(315px, 1.36fr);
+    grid-template-rows: auto;
+  }
+  #library .ixPortrait {
+    padding: 15px;
+    clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
+    background-position: 65% center;
+  }
+  #library .ixPortrait h2 {
+    font-size: 2.25em;
+  }
+  .ixBrief {
+    padding: 12px 16px 18px 6px;
+    gap: 11px;
+  }
+  .ixLaunch {
+    order: -1;
+  }
+}
+/* The two diagonal rails leave the battlefield open, including at 320×568. */
+#game.endurance #hud {
+  font-size: clamp(14px, 1.8vmin, 21px);
+}
+.ixRoot {
+  --ixSafe: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --ixPaper: #fff6e3;
+  --ixGold: #ffcf77;
+  --ixInk: #241520;
+  --ixRail: rgba(var(--paint-deep-rgb), 0.96);
+  --ixWindow: linear-gradient(125deg, #231523ed, var(--ixRail));
+  color: var(--ixPaper);
+  isolation: isolate;
+}
+.ixRoot,
+.ixLive,
+.ixBattle,
+.ixPanel {
+  position: absolute;
+  inset: 0;
+}
+.ixRoot * {
+  box-sizing: border-box;
+}
+#game.endurance .ixRoot [hidden] {
+  display: none !important;
+}
+#game.endurance .ixRoot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  background: none;
+  color: inherit;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  font-size: inherit;
+  font-family: inherit;
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#game.endurance .ixRoot button:hover:not(:disabled) {
+  filter: brightness(1.13);
+}
+#game.endurance .ixRoot button:active:not(:disabled) {
+  filter: brightness(0.86);
+}
+#game.endurance .ixRoot button:focus-visible {
+  outline: 3px solid #ffcf69;
+  outline-offset: -4px;
+}
+.ixBattle {
+  font-variant-numeric: tabular-nums;
+  --edge: max(1vw, var(--ixSafe));
+  --top: clamp(64px, 10vh, 90px);
+  --bottom: clamp(102px, 15vh, 145px);
+}
+.ixBattle .fFocus {
+  position: absolute;
+  inset: calc(var(--top) + env(safe-area-inset-top)) 0 calc(var(--bottom) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.ixTop,
+.ixFoot,
+.ixSide {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+.ixTop {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 1050px);
+  height: calc(var(--top) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--edge) 7px;
+  gap: clamp(8px, 2vw, 36px);
+  background: linear-gradient(110deg, var(--paint-action), var(--ixRail) 27%, #281621ef 67%, var(--ixRail));
+  box-shadow: 0 7px 20px #14081448;
+  border-bottom: 2px solid var(--paint-edge);
+}
+.ixTop small {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 800;
+  color: #fff2cc;
+}
+.ixWave b,
+.ixKills b {
+  display: block;
+  font-size: 1.45em;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.ixKills b {
+  color: var(--ixGold);
+  text-align: right;
+}
+.ixTrack {
+  flex: 1;
+  min-width: 0;
+}
+.ixTrack > div,
+.ixHealth > div,
+.ixEnemy > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em;
+}
+.ixTrack span {
+  font-size: 0.92em;
+  color: var(--ixGold);
+}
+.ixBattle em {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 7px;
+  margin-top: 0.35em;
+  background: #180e19d9;
+  transform: skew(-18deg);
+  border-radius: 2px;
+}
+.ixBattle em i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(to right, var(--paint-hot), #ffdc71);
+}
+#game.endurance .ixRoot :is(.ixSpeed, .ixPause) {
+  height: 44px;
+  min-width: 43px;
+  font-size: 1.1em;
+  color: var(--ixPaper);
+  background: #fff1cc20;
+  border-radius: 16px;
+}
+#game.endurance .ixRoot .ixSpeed {
+  color: var(--ixGold);
+}
+.ixRadio,
+.ixNotice {
+  position: absolute;
+  top: calc(var(--top) + env(safe-area-inset-top) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: max-content;
+  max-width: 90%;
+  background: #211320d4;
+  padding: 0.55em 1.45em;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  font-weight: 700;
+  font-size: 0.9em;
+  pointer-events: none;
+}
+.ixNotice {
+  background: #81192b;
+  z-index: 4;
+  top: 25%;
+  pointer-events: none;
+}
+#game.endurance .ixRoot .ixEnemy {
+  position: absolute;
+  top: calc(var(--top) + env(safe-area-inset-top) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ixWindow);
+  width: min(86%, 430px);
+  padding: 0.55em 1.35em;
+  flex-flow: column;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  color: white;
+}
+.ixEnemy > div {
+  width: 100%;
+}
+.ixEnemy small,
+.ixEnemy span {
+  color: #ffda91;
+}
+.ixEnemy em {
+  height: 5px;
+  margin: 0;
+}
+.ixEnemy em i {
+  background: linear-gradient(90deg, #bc2634, #ff6245);
+}
+#game.endurance .ixRoot .ixEnemy.ixAlert {
+  background: linear-gradient(75deg, #6b1533, #be3219);
+}
+.ixStreak {
+  position: absolute;
+  top: calc(var(--top) + env(safe-area-inset-top) + 58px);
+  left: var(--edge);
+  font-size: 1.28em;
+  font-weight: 1000;
+  font-style: italic;
+  color: var(--ixGold);
+  text-shadow:
+    0 2px 3px #341223,
+    0 0 10px #3a0d12;
+  pointer-events: none;
+}
+.ixSide {
+  right: var(--edge);
+  bottom: calc(var(--bottom) + env(safe-area-inset-bottom) + 8px);
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 6px;
+}
+#game.endurance .ixRoot .cameraTools {
+  display: flex;
+  position: static;
+  flex-direction: row-reverse;
+  gap: 5px;
+}
+#game.endurance .ixRoot .ixSide button {
+  height: 41px;
+  padding: 0 0.7em;
+  border-radius: 14px 3px 14px 3px;
+  font-size: 0.88em;
+  background: #211621dc;
+}
+#game.endurance .ixRoot .ixSide button[aria-pressed='true'] {
+  background: var(--ixRail);
+}
+.ixRoot [aria-pressed] strong {
+  color: #ffe5b3;
+  font-weight: 700;
+}
+.ixRoot [aria-pressed='true'] strong {
+  color: var(--ixGold);
+}
+.ixTarget {
+  width: 46px;
+  height: 46px;
+  position: absolute;
+  left: -23px;
+  top: -23px;
+  pointer-events: none;
+  border-radius: 100%;
+  border: 2px dashed #fff3aa;
+  filter: drop-shadow(0 0 3px #9d1914);
+}
+.ixFoot {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  justify-content: center;
+  gap: clamp(18px, 5vw, 150px);
+  padding: 14px var(--edge) max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, #1d101ef5, rgba(var(--paint-deep-rgb), 0.78) 58%, transparent);
+}
+.ixHealth {
+  width: min(34%, 360px);
+  font-weight: 750;
+}
+.ixHealth b,
+.ixRewards span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.ixHealth > div {
+  gap: 0.25em;
+  font-size: 1.11em;
+}
+.ixHealth #ixField {
+  font-size: 0.75em;
+  color: #9fe5ff;
+}
+.ixHealth em {
+  height: 10px;
+  margin: 0.25em 0;
+}
+.ixHealth #ixLife {
+  background: linear-gradient(90deg, #ff8036, #ffdf85, #fff8c9);
+}
+.ixHealth #ixLife.ixLow {
+  background: #ff493f;
+}
+.ixHealth small {
+  font-size: 0.86em;
+}
+.ixSkills {
+  display: flex;
+  gap: clamp(5px, 1.25vw, 22px);
+}
+#game.endurance .ixRoot .ixSkills button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  position: relative;
+  height: clamp(78px, 12.6vh, 118px);
+  width: clamp(74px, 9.4vh, 99px);
+  clip-path: polygon(0.7em 0, 100% 0, 100% calc(100% - 0.74em), calc(100% - 0.7em) 100%, 0 100%, 0 0.7em);
+  gap: 0.12em;
+  background: linear-gradient(165deg, rgba(var(--paint-base-rgb), 0.88), #230f21ed);
+}
+#game.endurance .ixRoot .ixSkills [data-ix='pulse'] {
+  background: linear-gradient(155deg, var(--paint-hot), var(--paint-action) 80%);
+}
+.ixSkills small {
+  font-weight: 700;
+  font-size: 0.8em;
+  color: #ffe8ac;
+}
+.ixSkills svg {
+  width: clamp(28px, 5vh, 46px);
+  height: auto;
+}
+.ixRoot kbd {
+  font-family: inherit;
+  font-size: 12px;
+  color: #ffedae;
+}
+.ixSkills kbd {
+  position: absolute;
+  top: 0.4em;
+  right: 0.5em;
+}
+#game.endurance .ixRoot .ixSkills button:disabled {
+  cursor: default;
+  background: #2b1e2bd6;
+  color: #f3e3d9;
+  opacity: 0.92;
+}
+.ixSkills button:disabled svg {
+  opacity: 0.82;
+  filter: grayscale(0.3);
+}
+#game.endurance .ixRoot .ixSkills .ixReady {
+  box-shadow:
+    inset 0 0 18px #ffe177,
+    inset 0 0 0 2px #ffdc6b;
+}
+.ixOverlay {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 39%;
+  transform: translate(-50%, -50%) skew(-7deg);
+  text-align: center;
+  font-size: clamp(26px, 6vw, 72px);
+  color: #ffde7b;
+  text-shadow:
+    0 2px 2px #702017,
+    0 0 24px #e73c00;
+  pointer-events: none;
+  font-weight: 1000;
+}
+.ixOverlay.ixCelebrate {
+  display: grid;
+  animation: ixBurst 0.45s ease-out both;
+}
+.ixOverlay b {
+  font-size: 1.35em;
+  color: #fff8de;
+  line-height: 1.05;
+}
+.ixOverlay small {
+  font-size: 0.4em;
+}
+@keyframes ixBurst {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+}
+.ixPanel {
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  z-index: 2;
+  background: radial-gradient(ellipse at 48% 35%, rgba(var(--paint-deep-rgb), 0.81), #1b1020ef 85%);
+  padding: max(14px, env(safe-area-inset-top)) var(--ixSafe) max(14px, env(safe-area-inset-bottom));
+}
+.ixMenu {
+  width: min(100%, 970px);
+  margin: auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, 1.6vh, 20px);
+  align-items: stretch;
+  color: #fff4df;
+}
+.ixRoot .ixMenu h2 {
+  font-size: clamp(28px, 5.5vh, 57px);
+  margin: 0;
+  color: #fffafa;
+}
+.ixMenu p,
+.ixMenu h3 {
+  margin: 0;
+  font-size: 1em;
+}
+.ixMenu p {
+  font-size: 0.96em;
+  line-height: 1.6;
+  color: #fff0de;
+}
+.ixCards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(8px, 1.6vw, 28px);
+  margin: 1vh 0.55em;
+}
+#game.endurance .ixMenu .ixCard {
+  text-align: left;
+  white-space: normal;
+  color: var(--paint-ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--paint-wash), var(--paint-paper) 38%);
+  gap: 0;
+  border-radius: 20px 4px 20px 4px;
+  box-shadow:
+    0 8px 0 rgba(var(--paint-dark-rgb), 0.72),
+    0 16px 28px #110c1855;
+  position: relative;
+  transition: transform 0.15s;
+}
+#game.endurance .ixMenu .ixCard:focus-visible {
+  outline-color: white;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  #game.endurance .ixMenu .ixCard:hover {
+    transform: translateY(-5px);
+  }
+}
+.ixCard .ixTile {
+  width: 100%;
+  max-height: 32vh;
+  overflow: hidden;
+  flex: none;
+  position: relative;
+  background-size: 400% 300%;
+}
+.ixCard > div {
+  padding: 0.9em 1em 1.12em;
+  display: grid;
+  gap: 0.5em;
+}
+.ixCard aside {
+  position: absolute;
+  inset: 8px 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ixCard kbd {
+  background: #2b1a2bdb;
+  border-radius: 5px;
+  border: 1px solid #ffdd9f;
+  margin-left: 9px;
+  padding: 0.3em 0.58em;
+}
+.ixCard aside b {
+  color: white;
+  font-size: 0.84em;
+  letter-spacing: 0.04em;
+  background: linear-gradient(112deg, var(--paint-dark), var(--paint-face));
+  padding: 0.35em 0.8em 0.35em 1.2em;
+  clip-path: polygon(0.7em 0, 100% 0, 100% 100%, 0 100%);
+}
+.ixCard h3 {
+  font-weight: 1000;
+  font-size: 1.26em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ixCard h3 small {
+  font-size: 0.72em;
+  color: var(--paint-action);
+}
+.ixRoot .ixCard p {
+  color: var(--paint-soft);
+  font-size: 0.92em;
+  font-weight: 650;
+}
+.ixClaim {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  color: #ffdc9a;
+  font-size: 0.94em;
+}
+.ixMenu nav,
+.ixSwitches,
+.ixStats,
+.ixRewards,
+.ixHand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(5px, 1.4vw, 24px);
+}
+.ixMenu nav {
+  margin-top: 6px;
+}
+#game.endurance .ixMenu :is(nav, .ixSwitches) button:not(.ixGo) {
+  min-height: 46px;
+  padding: 0 1.5em;
+  background: #ffe4bd16;
+  color: #fff0d3;
+  border: 1px solid #ffd69357;
+  border-radius: 14px 3px 14px 3px;
+}
+#game.endurance .ixMenu :is(nav, .ixSwitches) [aria-pressed='true']:not(.ixGo) {
+  background: var(--paint-deep);
+  border-color: var(--ixGold);
+}
+.ixRest,
+.ixReceipt {
+  width: min(100%, 690px);
+}
+.ixRest article p {
+  text-align: left;
+  font-size: 0.96em;
+}
+.ixRest article {
+  display: grid;
+  gap: 0.75em;
+  padding: 1em 1.2em;
+  background: #1c101e6b;
+  border-radius: 17px;
+}
+.ixHand {
+  gap: 7px;
+}
+.ixHand span {
+  width: clamp(28px, 6.5vh, 56px);
+  position: relative;
+}
+.ixHand .ixTile {
+  border-radius: 10px 3px 10px 3px;
+}
+.ixHand b {
+  position: absolute;
+  right: -2px;
+  bottom: -4px;
+  padding: 0 0.32em;
+  background: var(--paint-action);
+  font-size: 0.83em;
+  border-radius: 45%;
+}
+.ixBanner {
+  position: relative;
+  isolation: isolate;
+  text-align: left;
+  padding: 2em;
+  min-height: min(28vh, 350px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.8em;
+  clip-path: polygon(0 0, 100% 0, 100% 94%, 0 100%);
+  background-position: 64% 39%;
+}
+.ixBanner:before {
+  background: linear-gradient(90deg, #210d1fe6, #241023aa 39%, transparent 75%);
+}
+.ixBanner div {
+  font-size: 2.1em;
+  line-height: 1.1;
+  font-weight: 1000;
+  color: var(--ixGold);
+}
+.ixBanner div small {
+  font-size: 0.52em;
+}
+.ixRewards {
+  font-size: 1.18em;
+  font-weight: 900;
+  color: var(--ixGold);
+}
+.ixStats {
+  font-size: 0.93em;
+}
+.ixStats b {
+  font-weight: 700;
+  color: #ffddaa;
+}
+@media (max-width: 720px) and (orientation: portrait), (max-aspect-ratio: 5/6) {
+  .ixBattle {
+    --top: 70px;
+    --bottom: 158px;
+  }
+  .ixTop {
+    gap: 8px;
+    padding-bottom: 3px;
+  }
+  .ixWave b,
+  .ixKills b {
+    font-size: 1.27em;
+  }
+  .ixTrack > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.91em;
+  }
+  .ixBattle em {
+    height: 5px;
+  }
+  .ixFoot {
+    flex-direction: column;
+    gap: 9px;
+    padding: 16px var(--edge) max(9px, env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, #1c1020f2 16%, rgba(var(--paint-deep-rgb), 0.85) 74%, transparent);
+  }
+  .ixHealth {
+    width: min(100%, 480px);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 0.4em;
+    align-items: center;
+  }
+  .ixHealth small {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ixHealth #ixField {
+    font-size: 0.72em;
+  }
+  .ixHealth > div {
+    font-size: 1em;
+    justify-content: flex-start;
+  }
+  .ixHealth em {
+    height: 7px;
+    grid-column: 1 / -1;
+    margin: 0.32em 0 0.07em;
+  }
+  .ixSkills {
+    width: min(100%, 480px);
+    justify-content: center;
+    gap: 6px;
+  }
+  #game.endurance .ixRoot .ixSkills button {
+    flex: 1;
+    min-width: 0;
+    height: clamp(78px, 11.5vh, 100px);
+    border: 0;
+  }
+  .ixSkills kbd {
+    display: none;
+  }
+  .ixSkills svg {
+    width: 35px;
+  }
+  .ixSide {
+    bottom: calc(165px + env(safe-area-inset-bottom));
+  }
+  .ixRoot .ixMenu h2 {
+    font-size: clamp(28px, 5vh, 46px);
+  }
+  .ixCards {
+    grid-template-columns: 1fr;
+    margin: 0.45em 0 0.19em;
+    gap: clamp(10px, 1.7vh, 17px);
+  }
+  #game.endurance .ixMenu .ixCard {
+    display: grid;
+    grid-template-columns: min(30%, 15.8vh) 1fr;
+    align-items: center;
+    box-shadow: 0 4px 0 rgba(var(--paint-dark-rgb), 0.75);
+  }
+  .ixCard .ixTile {
+    width: 100%;
+  }
+  .ixCard > div {
+    gap: 0.33em;
+    padding: 0.6em 0.8em;
+  }
+  .ixCard h3 {
+    font-size: 1.16em;
+  }
+  .ixCard aside {
+    inset: auto auto 0 0;
+  }
+  .ixCard aside b {
+    padding: 0.23em 1.15em 0.23em 0.6em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+  }
+  .ixCard aside kbd {
+    display: none;
+  }
+  .ixRoot .ixCard p {
+    line-height: 1.45;
+  }
+  .ixMenu nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .ixDraft nav .ixGo {
+    grid-column: 1/-1;
+  }
+  #game.endurance .ixMenu nav button {
+    width: 100%;
+  }
+  #game.endurance .ixMenu :is(nav, .ixSwitches) button:not(.ixGo) {
+    padding-inline: 0.48em;
+  }
+  .ixClaim {
+    font-size: 0.87em;
+  }
+  .ixBanner {
+    padding: 1.25em;
+  }
+  .ixStats {
+    justify-content: space-evenly;
+  }
+}
+@media (max-width: 375px) {
+  .ixTop {
+    gap: 5px;
+    --edge: 7px;
+  }
+  #game.endurance .ixRoot :is(.ixSpeed, .ixPause) {
+    min-width: 36px;
+    height: 42px;
+  }
+  .ixWave b,
+  .ixKills b {
+    font-size: 1.12em;
+  }
+  .ixHealth small {
+    font-size: 0.78em;
+  }
+  .ixSkills svg {
+    width: 28px;
+  }
+  .ixSkills small {
+    font-size: 11px;
+  }
+  .ixClaim {
+    font-size: 0.81em;
+  }
+  .ixRoot .ixCard p {
+    font-size: 12px;
+  }
+  .ixStats,
+  .ixRewards {
+    font-size: 0.85em;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .ixBattle {
+    --top: 49px;
+    --bottom: 72px;
+  }
+  .ixTop {
+    padding-bottom: 1px;
+    gap: 15px;
+  }
+  .ixTop small,
+  .ixTrack span,
+  .ixHealth small {
+    font-size: 11px;
+  }
+  .ixWave b,
+  .ixKills b {
+    font-size: 1.12em;
+  }
+  #game.endurance .ixRoot :is(.ixSpeed, .ixPause) {
+    height: 38px;
+  }
+  .ixFoot {
+    gap: 15px;
+    padding-top: 4px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .ixSkills svg {
+    width: 25px;
+  }
+  #game.endurance .ixRoot .ixSkills button {
+    height: 61px;
+    width: clamp(54px, 9.7vw, 88px);
+    font-size: 12px;
+  }
+  .ixSkills kbd {
+    display: none;
+  }
+  .ixStreak {
+    top: calc(var(--top) + 38px);
+  }
+  .ixSide {
+    gap: 4px;
+    bottom: calc(71px + env(safe-area-inset-bottom));
+  }
+  #game.endurance .ixRoot .ixSide button {
+    height: 34px;
+    font-size: 12px;
+  }
+  #game.endurance .ixRoot .ixEnemy {
+    width: min(55%, 375px);
+    top: calc(var(--top) + 4px);
+    display: grid;
+    grid-template-columns: 0.9fr 1.35fr;
+    align-items: center;
+    padding: 0.5em 0.9em;
+    gap: 2px 10px;
+    font-size: 12px;
+  }
+  .ixEnemy > div {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ixEnemy em {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .ixEnemy small {
+    grid-column: 2;
+    grid-row: 1/3;
+    white-space: normal;
+  }
+  .ixMenu {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .ixRoot .ixMenu h2 {
+    font-size: 23px;
+  }
+  .ixMenu > small {
+    font-size: 12px;
+  }
+  .ixCards {
+    margin: 2px 0 0;
+    gap: 9px;
+  }
+  .ixCard .ixTile {
+    height: clamp(62px, 21vh, 100px);
+    width: auto;
+    max-height: none;
+    align-self: center;
+  }
+  #game.endurance .ixMenu .ixCard {
+    background: linear-gradient(
+      to bottom,
+      var(--ixInk) clamp(62px, 21vh, 100px),
+      var(--paint-milk) clamp(62px, 21vh, 100px)
+    );
+  }
+  .ixCard > div {
+    padding: 5px 7px 0.52em;
+    gap: 3px;
+  }
+  .ixCard h3 {
+    font-size: 15px;
+  }
+  .ixRoot .ixCard p {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .ixCard aside {
+    top: 4px;
+  }
+  .ixCard aside kbd {
+    display: none;
+  }
+  .ixCard aside b {
+    margin-left: auto;
+  }
+  .ixBanner {
+    min-height: 36vh;
+    padding: 12px 20px;
+    gap: 5px;
+  }
+  .ixPanel {
+    padding-block: 8px;
+  }
+  .ixMenu nav {
+    margin-top: 2px;
+  }
+}
+@media (pointer: coarse) {
+  .ixSkills kbd,
+  .ixMenu kbd {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ixOverlay.ixCelebrate {
+    animation: none;
+  }
+  #game.endurance .ixMenu .ixCard {
+    transition: none;
+  }
+}
+
+.ixRoot:is([data-scene='draft'], [data-scene='result']) .ixLive {
+  visibility: hidden;
+}
+.ixRoot .ixSide .cameraTools {
+  inset: auto;
+  margin: 0;
+}
+.ixRoot .ixSide .cameraTools button span {
+  font-size: 1em;
+}
+.ixMenu > h2 {
+  overflow-wrap: anywhere;
+}
+@media (orientation: portrait) {
+  .ixRoot .ixSide .cameraTools button span {
+    display: none;
+  }
+}
+.ixOverlay.ixCelebrate {
+  top: 31%;
+  font-size: clamp(26px, 4.7vw, 66px);
+  padding: 0.25em 1.2em 0.4em;
+  background: radial-gradient(ellipse, #571623ec, rgba(67, 18, 24, 0.78) 45%, transparent 73%);
+  filter: drop-shadow(0 2px 2px #5b1426);
+}
+.ixOverlay.ixCelebrate::before,
+.ixOverlay.ixCelebrate::after {
+  content: '';
+  position: absolute;
+  width: 96%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffb441, #fff1cd, #ffb441, transparent);
+  left: 2%;
+  top: 7%;
+}
+.ixOverlay.ixCelebrate::after {
+  top: auto;
+  bottom: 9%;
+}
+@media (max-width: 380px) and (max-height: 638px) {
+  .ixPanel {
+    padding-block: 6px;
+  }
+  .ixDraft {
+    gap: 6px;
+  }
+  .ixDraft > p {
+    font-size: 12px;
+  }
+  .ixDraft .ixCards {
+    gap: 8px;
+    margin-block: 0;
+  }
+  .ixDraft .ixClaim {
+    margin-top: 3px;
+  }
+  .ixDraft nav {
+    gap: 6px;
+    margin-top: 2px;
+  }
+  #game.endurance .ixDraft nav .ixGo {
+    font-size: 1em;
+    padding-block: 6px;
+  }
+}

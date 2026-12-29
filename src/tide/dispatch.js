@@ -1,3 +1,4 @@
+import { manifest } from '../infinity/dispatch.js'
 import { audio } from '../audio.js'
 import { stats } from '../fleetState.js'
 import { compact } from '../fleetCatalog.js'
@@ -18,7 +19,7 @@ import {
 const btn = (id, body, cl = '', props = '') =>
   `<button class="${cl}" data-ui="st-${id}" ${props}>${body}</button>`
 const pressed = (v) => 'aria-pressed="' + !!v + '"'
-const tabs = ['出击', '怪物图鉴', '巨神攻略', '战报']
+const tabs = ['出击', '怪物图鉴', '巨神攻略', '战报', '万怪无尽']
 const passives = [
   '生命越低，攻击越快。优先补上最后一击。',
   '普通弹药威力减弱，用穿甲或主炮击破。',
@@ -31,7 +32,7 @@ const passives = [
 export const tidePin = () =>
   btn(
     'tide',
-    '<i class="tdPainting"></i><span>末日狂潮<small>断轨巨神</small></span>' + icon('arrow', 16),
+    '<i class="tdPainting"></i><span>末日狂潮<small>万怪无尽</small></span>' + icon('arrow', 16),
     'tdPin',
     'aria-keyshortcuts="V" title="末日狂潮 · V"',
   )
@@ -39,7 +40,7 @@ export function syncTidePin(d) {
   const level = d.s.tide.level
   const pin = d.el.querySelector('.tdPin')
   pin.classList.toggle('tdArmed', !!level)
-  pin.querySelector('small').textContent = level ? '已接令 · ' + threats[level - 1].rank : '断轨巨神'
+  pin.querySelector('small').textContent = level ? '已接令 · ' + threats[level - 1].rank : d.s.infinity.run ? '无尽 · 续战' : '万怪无尽'
 }
 
 const illustration = (i) =>
@@ -144,8 +145,8 @@ export function tidePanel(d) {
   if (d.sheet !== 'tide') return ''
   const o = d.dispatchOrder
   return `<nav class="tdTabs" aria-label="末日狂潮">${btn('close', icon('back', 22), 'tdBack', 'aria-label="返回整备站"')}
-    ${tabs.map((v, i) => btn('tideTab' + i, v, '', pressed(o.page === i))).join('')}</nav>
-    <section class="ct-body tdBoard" data-log="${o.page}">${[() => order(d), () => fieldGuide(o), () => bossGuide(d.s), () => logbook(d.s)][o.page]()}</section>`
+    ${[0,4,1,2,3].map((i) => btn('tideTab' + i, tabs[i], i === 4 ? 'ixTab' : '', pressed(o.page === i))).join('')}</nav>
+    <section class="ct-body tdBoard" data-log="${o.page}">${[() => order(d), () => fieldGuide(o), () => bossGuide(d.s), () => logbook(d.s), () => manifest(d.s)][o.page]()}</section>`
 }
 export function tideAction(d, id) {
   if (!id.startsWith('tide')) return false
@@ -170,7 +171,11 @@ export function tideAction(d, id) {
   const o = d.dispatchOrder,
     i = Number(id.slice(-1))
   const current = d.drawer.querySelector('.tdBoard')
-  if (/^tideTab[0-3]$/.test(id)) {
+  if (id === 'tideEndless') {
+    if (o.page === 4 && !d.settleForEdit()) d.depart('infinity')
+    return true
+  }
+  if (/^tideTab[0-4]$/.test(id)) {
     o.page = i
     current.scrollTop = 0
   } else if (/^tideLevel[1-5]$/.test(id)) o.level = i

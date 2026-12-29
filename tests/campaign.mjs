@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { SaveSlot } from '../src/saves.js'
+import { emptyRun, infinityDefaults } from '../src/infinity/catalog.js'
 import { FleetSlot } from '../src/fleetSave.js'
 import { validSave } from '../src/railJourney.js'
 import { RushRecords, rushKey } from '../src/railRush.js'
@@ -136,9 +137,46 @@ test('in-memory export, partial files and higher scores are preserved without me
   assert.equal(a.story.value.wins, 1)
   assert.equal(a.story.value.run, null)
   assert.equal(c.restore(JSON.stringify({ ...parsed, fleet: JSON.parse(prior), story: null })), 'ok')
-  assert.equal(c.fleet.value.run.data.format, 16)
+  assert.equal(c.fleet.value.run.data.format, 17)
   assert.deepEqual(c.fleet.value.run.data.freight, JSON.parse(prior).run.data.freight)
   assert.equal(c.story.value.wins, 1)
+})
+
+test('format 16 preserves a freely selected stage and upgrades only once across full exports', () => {
+  const old = structuredClone(parsed)
+  const data = old.fleet.run.data
+  delete data.infinity
+  data.format = 16
+  data.stage = data.best + 500
+  const target = open()
+  const parsedOld = target.fleet.parse(JSON.stringify(old.fleet))
+  assert.equal(parsedOld.sourceFormat, 16)
+  assert.equal(parsedOld.migrated, true)
+  const expected = { ...data, format: 17, infinity: infinityDefaults() }
+  assert.deepEqual(parsedOld.value.run.data, expected)
+  assert.equal(target.restore(JSON.stringify(old)), 'ok')
+  assert.deepEqual(target.fleet.snapshot(), expected)
+  const copy = open()
+  assert.equal(copy.restore(target.export()), 'ok')
+  assert.equal(copy.fleet.parse(copy.fleet.serialize()).migrated, false)
+  assert.deepEqual(copy.fleet.snapshot(), expected)
+  expected.infinity.run = emptyRun(1234)
+  assert(copy.fleet.persist(expected))
+  assert.equal(target.restore(copy.export()), 'ok')
+  assert.deepEqual(target.fleet.snapshot(), expected)
+  for (const bad of [
+    { ...data, infinity: infinityDefaults() },
+    { ...data, tide: undefined },
+    { ...data, unknown: 1 },
+    { ...data, format: 17 },
+    { ...expected, infinity: { ...expected.infinity, unknown: 1 } },
+    { ...expected, infinity: { ...expected.infinity, run: { ...emptyRun(1), seed: -1 } } },
+  ]) {
+    const broken = structuredClone(old)
+    broken.fleet.run.data = bad
+    assert.equal(target.restore(JSON.stringify(broken)), 'bad')
+    assert.deepEqual(target.fleet.snapshot(), expected)
+  }
 })
 
 test('invalid file, future format, out-of-range values and pending receipt cannot replace either progress slot', () => {

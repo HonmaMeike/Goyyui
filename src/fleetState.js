@@ -1,3 +1,4 @@
+import { infinityDefaults } from './infinity/catalog.js'
 import { tideDefaults } from './tide/catalog.js'
 import { worksDefaults, workShift } from './railWorks.js'
 import { capacityOf, fits, ownedCars } from './loadout.js'
@@ -55,7 +56,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 16,
+    format: 17,
+    infinity: infinityDefaults(),
     tide: tideDefaults(),
     works: worksDefaults(),
     reserve: [],

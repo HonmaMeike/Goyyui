@@ -6,17 +6,20 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { infinityDefaults } from '../src/infinity/catalog.js'
 import { homeDefaults } from '../src/companions.js'
 
-const advance = process.argv.includes('--advance')
+const infinity = process.argv.includes('--infinity')
+const advance = infinity || process.argv.includes('--advance')
 const tide = advance || process.argv.includes('--tide')
 const works = tide || process.argv.includes('--revival')
 const meridian = works || process.argv.includes('--meridian')
 const workshop = meridian || process.argv.includes('--workshop')
 const tempest = process.argv.includes('--tempest')
 const station = workshop || tempest || process.argv.includes('--station')
-const version = advance ? '1.6.0' : tide ? '1.5.0' : works ? '1.4.0-preview.1' : meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
+const version = infinity ? '1.6.1' : advance ? '1.6.0' : tide ? '1.5.0' : works ? '1.4.0-preview.1' : meridian ? '1.3.3' : workshop ? '1.3.2' : tempest ? '1.2.0' : station ? '1.0.1' : '0.9.0'
 const releaseHashes = {
+  '1.6.1': 'b16ffbce236b15fd7ad68b8abd9e9bb81478ea38c9478ded0b2a9e9b0046f5c1',
   '1.6.0': 'b31445a7c0b373bda34059f39f2a1c7062a6ec270a475e26598cb455ad24dbaf',
   '1.5.0': '2f4671789c552dd8f7466079e00d25b6d13d65dbd123dd88cbdc4315c11ca934',
   '1.4.0-preview.1': 'ac4b4afb6bd7192d3eb76f881850633e6102aacc91e10e52178ccc39d13d49df',
@@ -72,7 +75,7 @@ try {
   assert.deepEqual(file.story.run, JSON.parse(story).run)
   if (station) {
     const data = file.fleet.run.data
-    assert.equal(data.format, advance ? 15 : tide ? 14 : workshop ? 13 : tempest ? 11 : 10)
+    assert.equal(data.format, infinity ? 16 : advance ? 15 : tide ? 14 : workshop ? 13 : tempest ? 11 : 10)
     assert.equal(data.cars[0].lv, 2)
     assert.deepEqual(
       data.cars.map((c) => c.id),
@@ -136,9 +139,11 @@ try {
   assert.deepEqual(rebuilt.story.run, original.story.run)
   assert.equal(rebuilt.best, 717)
   const run = original.fleet.run
-  const expected = advance ? { ...run.data, format: 16 } : workshop ? relayed(run.data) : expanded(run.data)
+  const expected = advance
+    ? { ...run.data, format: 17, infinity: infinityDefaults() }
+    : workshop ? relayed(run.data) : expanded(run.data)
   if (tempest && !workshop) expected.line = run.data.line
-  assert.equal(rebuilt.fleet.run.data.format, 16)
+  assert.equal(rebuilt.fleet.run.data.format, 17)
   assert.deepEqual(rebuilt.fleet.run, { ...run, data: expected })
   await p.screenshot({ path: dir + '/bundle-current.jpg', quality: 94 })
   assert.deepEqual(now.errors, [])

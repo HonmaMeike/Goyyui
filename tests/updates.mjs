@@ -13,6 +13,12 @@ import {
   releaseSummary,
 } from '../src/releaseInfo.js'
 
+import { SaveSlot, epochKey } from '../src/saves.js'
+import { FleetSlot } from '../src/fleetSave.js'
+import { RushRecords, rushKey } from '../src/railRush.js'
+import { updateSaves } from '../src/updateSaves.js'
+import { readBackup } from '../src/campaign.js'
+
 const name = 'Last-Train-0.8.0-Play.zip'
 const url = 'https://github.com/HonmaMeike/Goyyui/releases/download/v0.8.0/' + name
 const asset = { name, state: 'uploaded', size: 18000000, browser_download_url: url }
@@ -118,4 +124,95 @@ test('startup checks are opt-in, at most once per 24 hours, with corrupt and una
   assert(savePreferences(store, pref))
   assert.deepEqual(preferences(store), pref)
   assert.equal(record.k, 'goyyui.rail.updates')
+})
+
+function profile() {
+  const data = new Map()
+  const storage = {
+    getItem: (k) => data.get(k) ?? null,
+    setItem(k, v) {
+      if (this.full) throw Error('quota')
+      data.set(k, v)
+    },
+  }
+  const story = new SaveSlot('rail', () => true, storage)
+  const fleet = new FleetSlot(storage)
+  const rush = new RushRecords(storage)
+  const guard = (capture = () => true) => updateSaves(story, fleet, rush, capture)
+  return { storage, story, fleet, rush, guard }
+}
+
+test('install rechecks the latest checkpoint after permission, with export and explicit retry', () => {
+  const { storage, story, fleet, guard } = profile()
+  const train = fleet.snapshot()
+  const saves = guard((action) => !action || fleet.persist(train))
+  assert(saves.ready())
+  assert.equal(storage.getItem(fleet.key), null)
+  assert(saves.ready('allow'))
+  train.stage = 2
+  storage.full = true
+  assert(!saves.ready('install'))
+  assert(fleet.localOnly)
+  assert.equal(new FleetSlot(storage).snapshot().stage, 1)
+  assert.equal(readBackup(saves.backup(), story, fleet).value.fleet.run.data.stage, 2)
+  assert(!saves.ready('retry'))
+  storage.full = false
+  assert(saves.ready('retry'))
+  assert.equal(new FleetSlot(storage).snapshot().stage, 2)
+  assert(saves.ready('install'))
+})
+
+test('unchanged story wins and sprint records are also protected without blocking empty slots', () => {
+  const { storage, story, rush, guard } = profile()
+  const saves = guard()
+  storage.full = true
+  assert(saves.ready('install'))
+  assert(story.clearRun('胜利', []))
+  assert.equal(story.value.run, null)
+  assert(!saves.ready('allow'))
+  assert(rush.record({ score: 28, survived: true }))
+  storage.full = false
+  assert(saves.ready('retry'))
+  assert.equal(JSON.parse(storage.getItem(story.key)).wins, 1)
+  assert.equal(storage.getItem(rushKey), '28')
+  assert.equal(rush.storage, storage)
+})
+
+test('saving again cannot overwrite a concurrent write, reset or protected newer train', () => {
+  for (const type of ['write', 'reset', 'newer']) {
+    const { storage, fleet, guard } = profile()
+    const train = fleet.snapshot()
+    if (type === 'newer') {
+      storage.setItem(fleet.key, JSON.stringify({ ...fleet.value, version: 999 }))
+      fleet.load()
+      assert.equal(fleet.status, 'newer')
+      assert(guard().ready('install')) // no temporary progress to lose
+    }
+    storage.full = true
+    fleet.persist(train)
+    storage.full = false
+    if (type === 'write') storage.setItem(fleet.key, 'changed elsewhere')
+    if (type === 'reset') storage.setItem(epochKey, 'another generation')
+    const before = storage.getItem(fleet.key)
+    assert(!guard().ready('retry'))
+    assert.equal(storage.getItem(fleet.key), before)
+  }
+})
+
+test('an interrupted or rejected checkpoint and missing durable bytes block both Android actions', () => {
+  const { storage, fleet, guard } = profile()
+  assert(fleet.persist(fleet.snapshot()))
+  for (const action of ['allow', 'install']) {
+    assert(!guard(() => false).ready(action))
+    const interrupted = guard(() => {
+      throw Error('interrupted')
+    })
+    assert(!interrupted.ready(action))
+  }
+  storage.setItem(fleet.key, 'bad')
+  assert(!guard().ready('install'))
+  storage.setItem(fleet.backup, fleet.serialize())
+  fleet.load()
+  assert.equal(fleet.status, 'recovered')
+  assert(guard().ready('install'))
 })

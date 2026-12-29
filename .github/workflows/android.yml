@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Run a preview, an isolated update or the 1.6.1 save migration
+        description: Run a preview, isolated update, save migration or signed 1.7.0 upgrade
         type: choice
-        options: ['preview', 'updater', 'migration-1.6.1']
+        options: ['preview', 'updater', 'migration-1.6.1', 'release-1.7.0', 'live-1.7.0']
         default: 'preview'
       api:
         description: Android API level for the emulator
@@ -62,9 +62,9 @@ jobs:
         run: |
           mkdir -p sibling
           cd sibling
-          gh release download v1.6.0 -p Last-Train-1.6.0-preview.apk --repo HonmaMeike/Goyyui
-          echo '13a6d99026562ac4f5f6084ddd2440b3a09e5101b3a76d6597438ce119452af9  Last-Train-1.6.0-preview.apk' | sha256sum -c -
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Last-Train-1.6.0-preview.apk | grep -E "^package: name='io.github.honmameike.lasttrain.v10600.preview' .*versionName='1.6.0'"
+          gh release download v1.6.1 -p Last-Train-1.6.1-preview.apk --repo HonmaMeike/Goyyui
+          echo '4d205e65a64ff7a5c4b542e4e5ab3d3a265ea8be2751b9485c19178c9d502638  Last-Train-1.6.1-preview.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Last-Train-1.6.1-preview.apk | grep -E "^package: name='io.github.honmameike.lasttrain.v10601.preview' .*versionName='1.6.1'"
       - name: Install and play on an Android emulator
         env:
           API_LEVEL: ${{ inputs.api }}
@@ -74,7 +74,7 @@ jobs:
           RAIL_TIDE_TRIAL: '1'
           RAIL_COACH_TRIAL: '1'
           RAIL_PARALLEL_PREVIEW: '1'
-          RAIL_SIBLING_APK: 'sibling/Last-Train-1.6.0-preview.apk'
+          RAIL_SIBLING_APK: 'sibling/Last-Train-1.6.1-preview.apk'
         run: bash scripts/test-android.sh dist/Last-Train-*-preview.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -173,6 +173,58 @@ jobs:
         if: always()
         with:
           name: Release-check-${{ matrix.source }}-${{ github.run_number }}
+          path: playtest-output/android/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  release170:
+    if: inputs.suite == 'release-1.7.0' || inputs.suite == 'live-1.7.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Get signed packages and verify their release checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          a=Last-Train-1.6.1-Android.apk
+          b=Last-Train-1.7.0-Android.apk
+          gh release download v1.6.1 -p "$a" -p "$a.sha256" --repo HonmaMeike/Goyyui
+          gh release download v1.7.0 -p "$b" -p "$b.sha256" --repo HonmaMeike/Goyyui
+          sha256sum -c "$a.sha256"
+          sha256sum -c "$b.sha256"
+          echo '3ce3344a3b8cd0fb7d256c44707e2dd10ae4563199583c5a957e46e3e4ff681d  Last-Train-1.7.0-Android.apk' | sha256sum -c -
+          unzip -p "$b" assets/Rail.html > "$RUNNER_TEMP/embedded.html"
+          echo "641962497f40b236f0bbdb603c69822c123f3bac9df5c1c1596fd69298d085a4  $RUNNER_TEMP/embedded.html" | sha256sum -c -
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+      - name: Confirm live update target
+        if: inputs.suite == 'live-1.7.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/HonmaMeike/Goyyui/releases/latest --jq .tag_name)" = v1.7.0
+      - name: Upgrade and resume a challenge
+        env:
+          API_LEVEL: ${{ inputs.api }}
+          RAIL_RELEASE_TRIAL: ${{ inputs.suite == 'live-1.7.0' && 'online' || 'offline' }}
+          RAIL_RELEASE_PREVIOUS: dist/Last-Train-1.6.1-Android.apk
+        run: bash scripts/test-android.sh dist/Last-Train-1.7.0-Android.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Upgrade-${{ inputs.suite }}-${{ inputs.api }}-${{ github.run_id }}
           path: playtest-output/android/*.png
           if-no-files-found: warn
           retention-days: 7

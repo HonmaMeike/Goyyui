@@ -11,6 +11,11 @@ export const tracks = [
 ]
 export function themeFor(current) {
   if (!current) return 'title'
+  if (current.infinity) {
+    if (current.phase === 'draft') return 'night'
+    if (current.phase === 'result') return current.a.last.lost ? 'night' : 'title'
+    return current.battle?.eclipse ? 'titan' : 'hunt'
+  }
   if (current.arena) {
     if (current.phase === 'lobby') return 'night'
     if (current.phase === 'brief') return 'night'

@@ -2,7 +2,7 @@ import { version } from '../package.json'
 import { $ } from './ui.js'
 import { btn, escapeText } from './home.js'
 import { icon } from './icons.js'
-import { browserStorage } from './saves.js'
+import { browserStorage, downloadSave } from './saves.js'
 import {
   preferences,
   savePreferences,
@@ -43,6 +43,8 @@ const errors = {
 let status = { state: 'idle' }
 let saved = true
 let warnSave = false
+let progress
+let backupFailed = false
 const mb = (bytes) => (bytes / 1048576).toFixed(1) + ' MB'
 const percent = () => Math.min(100, Math.floor((100 * (status.received || 0)) / (status.size || 1)))
 function details() {
@@ -56,13 +58,22 @@ function details() {
       ? '下载后会核对文件、包名、版本和签名。安装前还需你确认。'
       : '请先从车站存档页导出完整备份。解压新版后打开 Rail.html，必要时导入存档。'
   } else if (state === 'ready') {
+    // Settings or a download can outlive the checkpoint seen on panel open.
+    if (!warnSave && app && !progress.ready()) warnSave = true
     action = permission
       ? btn('update-install', '安装更新', 'check')
       : btn('update-allow', '允许此来源安装', 'gear')
     tip = permission
       ? '将交给安卓系统确认。直接覆盖安装可保留本机存档，请勿先卸载。'
       : '在安卓设置中允许《末日列车》安装应用，再返回这里点「安装更新」。'
-    if (warnSave) tip = '有进度未能写入本机。请先返回游戏导出存档，再安装更新。'
+    if (warnSave) {
+      tip = backupFailed
+        ? '未能导出备份。请留在游戏中，检查存储空间后重试。'
+        : '尚未确认进度已保存，已暂停安装。请检查存储空间，或导出最近通过校验的进度。'
+      action =
+        btn('update-retry', '重试保存', 'reset') +
+        btn('update-backup', '导出备份', 'exportFile', 'secondary')
+    }
   } else if (state === 'downloading') {
     action = btn('update-cancel', '取消下载', 'close', 'secondary')
     tip = '可以返回游戏继续玩，下载完成后回到这里安装。'
@@ -82,7 +93,7 @@ function details() {
     ${state === 'downloading' ? `<progress value="${percent()}" max="100"></progress><small>${progressText()}</small>` : ''}
   </div>
   ${tip ? `<p class="upTip">${escapeText(tip)}</p>` : ''}
-  ${action ? `<div class="upMain">${action}</div>` : ''}
+  ${action ? `<div class="upMain${state === 'ready' && warnSave ? ' upActions' : ''}">${action}</div>` : ''}
   ${showNotes ? `<div class="upNews" tabindex="0" role="region" aria-label="更新说明"><b>本版更新</b><ul>${lines.map((line) => '<li>' + escapeText(line) + '</li>').join('')}</ul></div>` : ''}
   <button class="upAuto" data-ui="update-toggle" role="switch" aria-checked="${pref.enabled}">
      <span>启动时检查更新<small>每天最多一次，只提醒，不自动下载</small></span><i></i>
@@ -206,7 +217,7 @@ export function bootUpdates() {
   }
   if (shouldCheck(pref, Date.now())) check()
 }
-export function updatePanel(modal, unsaved) {
+export function updatePanel(modal, saves) {
   if (storeBuild) {
     modal(
       'rail',
@@ -219,7 +230,9 @@ export function updatePanel(modal, unsaved) {
     $('#updatesBody [data-ui="resume"]').focus({ preventScroll: true })
     return
   }
-  warnSave = unsaved
+  progress = saves
+  warnSave = false
+  backupFailed = false
   modal(
     'rail',
     '末日列车 / ' + (app ? '安卓' : '离线网页'),
@@ -250,6 +263,21 @@ export function updateAction(action) {
   if (action === 'cancel' && status.state === 'downloading') return app?.cancel()
   if (status.state !== 'ready' || !app) return
   if (action === 'discard') return app.discard()
+  if (action === 'backup' && warnSave) {
+    try {
+      const raw = progress.backup()
+      backupFailed = !raw
+      if (raw) downloadSave({ game: 'rail.backup', serialize: () => raw })
+    } catch {
+      backupFailed = true
+    }
+    return redraw()
+  }
+  if (!['retry', 'allow', 'install'].includes(action)) return
+  if (warnSave && action !== 'retry') return
+  backupFailed = false
+  warnSave = !progress.ready(action)
+  if (warnSave || action === 'retry') return redraw()
   if (action === 'allow' && !status.permission) return app.allowInstall()
   if (action === 'install' && status.permission) return app.install()
 }

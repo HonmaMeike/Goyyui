@@ -1,0 +1,332 @@
+// Public production APKs only. Run via scripts/test-android.sh on a new
+// GitHub-hosted RailSmoke AVD, once per RAIL_RELEASE_TRIAL=offline|online.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const mode = process.env.RAIL_RELEASE_TRIAL
+const previous = process.env.RAIL_RELEASE_PREVIOUS
+const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+const oldHash = '44d6f190b88786abfdab986ece51893805f8ac9a065ace2311314d640f543422'
+let step = 'runner and mode checks'
+let newHash
+const statuses = [
+  '正在连接 GitHub',
+  '无法连接 GitHub',
+  '暂时限制了请求次数',
+  '未能确认正式版本',
+  '已是最新版本',
+  '新版附件尚未就绪',
+  '发现新版本',
+  '正式版 v1.7.0',
+  '正在下载更新',
+  '正在校验安装包',
+  '已丢弃安装包',
+  '安装包已校验',
+  '存储空间不足',
+  '未能打开系统安装界面',
+  '允许此来源安装',
+  '安装更新',
+  '跳过引导',
+  '第 1 关',
+  '第 2 关',
+  '自动推关',
+  '末日狂潮',
+  "isn't responding",
+  '万怪无尽',
+  '进入无尽挑战',
+  '继续第 1 波',
+  '继续战斗',
+  '保存回站',
+  '选择战术',
+]
+export function diagnostic(error, observed) {
+  const detail = statuses.filter((s) => observed.includes(s))
+  const code = String(error?.stderr || error?.message).match(/\bINSTALL_FAILED_[A-Z_]+\b/)?.[0]
+  return [step, code, ...detail].filter(Boolean).join(' • ')
+}
+
+export function preflight({ serial, apk, base, run, sh }) {
+  assert(['offline', 'online'].includes(mode))
+  assert.equal(process.platform, 'linux')
+  assert.equal(process.env.GITHUB_ACTIONS, 'true')
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+  assert.equal(serial, 'emulator-5554')
+  assert.equal(base, 'io.github.honmameike.lasttrain')
+  assert(
+    !Object.keys(process.env).some(
+      (k) =>
+        k.startsWith('RAIL_') &&
+        !['RAIL_RELEASE_TRIAL', 'RAIL_RELEASE_PREVIOUS', 'RAIL_RENDERER'].includes(k),
+    ),
+  )
+  step = 'fresh RailSmoke API 35/36 emulator'
+  assert.equal(sh('getprop', 'ro.kernel.qemu'), '1')
+  assert(['35', '36'].includes(sh('getprop', 'ro.build.version.sdk')))
+  assert.match(run('emu', 'avd', 'name').toString().trim(), /^RailSmoke(?:\s+OK)?$/)
+  assert.equal(sh('am', 'get-current-user'), '0')
+  assert.equal(run('reverse', '--list').toString().trim(), '')
+  step = 'blank Android package inventory including retained data'
+  const packages = sh('pm', 'list', 'packages', '-u')
+  assert(/^package:android$/m.test(packages) && !packages.includes(base))
+  assert.equal(sh('pm', 'list', 'packages', '-3', '-u'), '')
+
+  step = 'public 1.6.1 APK checksum'
+  assert.equal(digest(previous), oldHash)
+  const sdk = (name, ...args) =>
+    execFileSync(join(process.env.ANDROID_HOME, 'build-tools/36.0.0', name), args, {
+      timeout: 45000,
+      stdio: 'pipe',
+      encoding: 'utf8',
+    })
+  const pinned = readFileSync('android/signer.sha256', 'utf8').trim()
+  assert.match(pinned, /^[0-9a-f]{64}$/)
+  for (const [file, version, code] of [
+    [previous, '1.6.1', 10601],
+    [apk, '1.7.0', 10700],
+  ]) {
+    step = 'production package and certificate ' + version
+    assert.equal(basename(file), 'Last-Train-' + version + '-Android.apk')
+    assert(
+      sdk('aapt', 'dump', 'badging', file).startsWith(
+        "package: name='" + base + "' versionCode='" + code + "' versionName='" + version + "'",
+      ),
+    )
+    const signers = [
+      ...sdk('apksigner', 'verify', '--print-certs', file).matchAll(
+        /^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]+)$/gim,
+      ),
+    ]
+    assert.deepEqual(
+      signers.map((m) => m[1].toLowerCase()),
+      [pinned],
+    )
+  }
+  newHash = digest(apk)
+  step = mode + ' emulator preparation'
+}
+
+export async function upgrade({ apk, base, run, sh, start, find, shot, notify, tap, legacy }) {
+  assert(newHash)
+  assert.equal(sh('pm', 'list', 'packages', '-u', base), '')
+  const capture = (name) => shot('release-' + mode + '-' + name)
+  const press = (label, opts) => find(label, { attempts: 14, tap: true, ...opts })
+  const first = '自由选关 · 第 1 关'
+  const second = '自由选关 · 第 2 关 · 最高通关 0 · 自动推关'
+  const home = () => find(second, { absent: '跳过引导', together: ['出发 · ', '末日狂潮'], attempts: 16 })
+  const stop = async () => {
+    sh('input', 'keyevent', 'KEYCODE_HOME')
+    await delay(2000)
+    sh('am', 'force-stop', base)
+  }
+  const version = () => sh('dumpsys', 'package', base).match(/versionName=(\S+)/)?.[1]
+  const check = (expected, hash) => {
+    assert.equal(version(), expected)
+    const path = sh('pm', 'path', base).match(/^package:(\/data\/app\/[\w./=+~-]+\/base\.apk)$/)?.[1]
+    assert(path)
+    assert.equal(sh('sha256sum', path).split(/\s+/)[0], hash)
+    notify('PASS installed production ' + expected + ' SHA-256 ' + hash)
+  }
+  step = 'install public 1.6.1'
+  assert.match(run('install', '--no-streaming', previous).toString(), /Success/)
+  check('1.6.1', oldHash)
+  legacy(true)
+  step = '1.6.1 skip guide'
+  await start()
+  await press('跳过引导', { together: [first] })
+  step = '1.6.1 select stage 2'
+  await press(first, { absent: '跳过引导' })
+  await press('输入挑战关卡', { routeField: true })
+  await delay(650)
+  sh('input', 'keyevent', 'KEYCODE_MOVE_END', 'KEYCODE_DEL', 'KEYCODE_2', 'KEYCODE_ENTER')
+  await find('挑战第 2 关')
+  sh('input', 'swipe', '330', '1100', '330', '420', '450')
+  await press('逐步增难', { exact: true, together: ['固定难度'] })
+  await home()
+  step = '1.6.1 cold start and progress'
+  await stop()
+  await start()
+  await home()
+  capture('01-before')
+  notify('PASS 1.6.1 stage 2 automatic progression persisted after cold start')
+
+  if (mode === 'offline') {
+    step = 'offline same-signature install -r'
+    await stop()
+    assert.equal(sh('settings', 'get', 'global', 'airplane_mode_on'), '1')
+    assert.match(run('install', '--no-streaming', '-r', apk).toString(), /Success/)
+  } else {
+    step = '1.6.1 live GitHub check for 1.7.0'
+    await press('检查更新')
+    const versions = ['本机 v1.6.1', '正式版 v1.7.0']
+    await press('下载更新 · ', { together: [...versions, '发现新版本'], attempts: 30 })
+    notify('PASS 1.6.1 offered public 1.7.0 via GitHub')
+    step = 'live download and in-game package verification'
+    await find('安装包已校验', { together: [...versions, '允许此来源安装'], attempts: 60 })
+    capture('02-verified')
+    await confirmUpdate({ base, sh, find, press, capture, tap, version, notify })
+  }
+
+  legacy(false)
+  step = mode + ' installed 1.7.0 byte comparison'
+  check('1.7.0', newHash)
+  step = 'first 1.7.0 launch'
+  await start()
+  await home()
+  capture('05-upgraded')
+  step = '1.7.0 cold restart and retained progress'
+  await stop()
+  await start()
+  await home()
+  capture('06-restarted')
+  notify('PASS ' + mode + ' 1.6.1 to 1.7.0 retained stage 2, auto progression and tide entry after restart')
+
+  const openTide = async () => {
+    await press('末日狂潮', { together: [second] })
+    // The station pin also mentions the challenge. Match its actual tab in
+    // the dispatch menu, not the subtitle on the station screen.
+    return find('万怪无尽', { exact: true, together: ['怪物图鉴', '巨神攻略'], attempts: 14 })
+  }
+  step = '1.7.0 endless tab in tide dispatch'
+  const tab = await openTide()
+  assert.equal(tab.enabled, 'true')
+  capture('07-tide')
+  notify('PASS 1.7.0 endless challenge tab in tide dispatch')
+  if (mode === 'online') return
+
+  const launch = async (button, label, name) => {
+    tap(button)
+    await find('最高波次', { together: ['最高连击'] })
+    // Bring the launch button into view on short portrait WebViews.
+    sh('input', 'swipe', '330', '1080', '330', '460', '450')
+    const go = await find(label, { attempts: 12 })
+    assert.equal(go.enabled, 'true')
+    capture(name)
+    tap(go)
+  }
+  const saveAndReturn = async (name) => {
+    const back = await find('保存回站', { together: ['继续战斗'], attempts: 14 })
+    capture(name)
+    tap(back)
+    await home()
+  }
+  step = 'open new endless challenge'
+  await launch(tab, '进入无尽挑战', '08-endless')
+  step = 'wave 1 live controls'
+  // Take both button bounds from the same live snapshot. A second UI
+  // Automator idle wait while the swarm is moving can outlast wave one.
+  const hud = await waveControls(sh, base)
+  step = 'wave 1 horn and pause'
+  tap(hud.horn)
+  await delay(900)
+  capture('09-horn')
+  tap(hud.pause)
+  await saveAndReturn('10-paused')
+  step = 'cold restart with saved wave 1 and stage 2'
+  await stop()
+  await start()
+  await home()
+  await launch(await openTide(), '继续第 1 波', '11-continue')
+  step = 'resume saved first wave'
+  const resumed = await waveControls(sh, base)
+  tap(resumed.pause)
+  await saveAndReturn('12-resumed')
+  capture('13-returned')
+  notify(
+    'PASS offline endless wave 1 horn, pause, saved restart and playable resume without changing stage 2',
+  )
+}
+
+function waveControls(sh, base) {
+  return readWindow(sh, (nodes) => {
+    const game = nodes.filter((e) => e.package === base)
+    const matches = (e, label) => [e.text, e['content-desc']].some((s) => s?.includes(label))
+    if (!['觉醒', '抢修', '主炮'].every((label) => game.some((e) => matches(e, label)))) return
+    const action = (label) =>
+      game.find((e) => e.enabled === 'true' && e.clickable === 'true' && matches(e, label))
+    const horn = action('鸣笛')
+    const pause = action('暂停')
+    if (horn && pause && horn.bounds !== pause.bounds) return { horn, pause }
+  })
+}
+
+async function readWindow(sh, choose) {
+  const path = '/data/local/tmp/rail-system.xml'
+  for (let attempt = 0; attempt < 15; attempt++) {
+    await delay(700)
+    let xml
+    try {
+      sh('rm', '-f', path)
+      sh('uiautomator', 'dump', path)
+      xml = sh('cat', path)
+    } catch {
+      continue
+    }
+    const nodes = [...xml.matchAll(/<node\b[^>]*>/g)].map(([tag]) =>
+      Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value])),
+    )
+    if (!nodes.length) continue
+    const result = choose(nodes)
+    if (result) return result
+  }
+  throw Error('Missing Android control')
+}
+
+async function confirmUpdate({ base, sh, find, press, capture, tap, version, notify }) {
+  const allowed = () =>
+    /REQUEST_INSTALL_PACKAGES:\s*allow\b/i.test(sh('cmd', 'appops', 'get', base, 'REQUEST_INSTALL_PACKAGES'))
+  const window = (belongs, choose) =>
+    readWindow(sh, (nodes) => choose(nodes.filter((e) => belongs.test(e.package) && e.enabled === 'true')))
+  step = 'per-source install permission'
+  assert(!allowed())
+  await press('允许此来源安装', { exact: true, together: ['安装包已校验'] })
+  await delay(1400)
+  const toggle = () =>
+    window(/^com\.android\.settings$/, (nodes) => {
+      const row = nodes.find((e) =>
+        /Allow from this source|允许来自此来源|允许此来源/i.test(e.text || e['content-desc']),
+      )
+      if (!row) return
+      const switches = nodes.filter((e) => e.checkable === 'true' || e.class.endsWith('Switch'))
+      return switches.length === 1 ? switches[0] : row
+    })
+  const control = await toggle()
+  capture('03-permission')
+  await tap(control)
+  await delay(1700)
+  if (!allowed()) {
+    const retry = await toggle()
+    assert.equal(retry.checked, 'false')
+    if (!allowed()) await tap(retry)
+    await delay(1800)
+  }
+  assert(allowed())
+  notify('PASS source install permission granted via Android Settings')
+  // Depending on Android's Settings implementation, the source screen may
+  // close itself. Avoid a stray Back that dismisses the game's update panel.
+  const current = await window(
+    /^(?:com\.android\.settings|io\.github\.honmameike\.lasttrain)$/,
+    (nodes) => nodes[0],
+  )
+  if (current.package === 'com.android.settings') sh('input', 'keyevent', 'KEYCODE_BACK')
+  await delay(1800)
+  step = 'verified package after returning from Settings'
+  assert.equal(version(), '1.6.1')
+  await find('安装更新', { exact: true, together: ['安装包已校验'], attempts: 14 })
+  await press('安装更新', { exact: true })
+  step = 'Android installer Update prompt'
+  const update = await window(
+    /^com\.(?:google\.)?android\.(?:packageinstaller|permissioncontroller)$/,
+    (nodes) => nodes.find((e) => /^(update|更新)$/i.test(e.text || e['content-desc'])),
+  )
+  capture('04-confirm')
+  await tap(update)
+  step = 'Android installer completion'
+  for (let n = 0; n < 45 && version() !== '1.7.0'; n++) await delay(900)
+  assert.equal(version(), '1.7.0')
+  await delay(2400)
+  notify('PASS Android system installer updated production app through game UI')
+}

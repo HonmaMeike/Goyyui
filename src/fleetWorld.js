@@ -1,3 +1,4 @@
+import { InfinityStage, eclipseCamera } from './infinity/world.js'
 import { TideStage } from './tide/stage.js'
 import { breakerCamera } from './tide/breakerArt.js'
 import { TextureLoader, SRGBColorSpace } from 'three'
@@ -31,6 +32,15 @@ import { fleetModel, pointMain, showMain } from './arena/convoy.js'
 import { salvos } from './arena/salvos.js'
 import { compact, tint, weapons, gunStage } from './fleetCatalog.js'
 import { carX, monsters } from './fleetBattle.js'
+
+function ordinaryFoe(e) {
+  return e.giant === undefined && !e.tide && !e.breaker && !e.eclipse
+}
+
+function aimPoint(world, e) {
+  const art = world.infinityStage?.eclipse
+  return e?.eclipse && art?.boss?.e === e ? art.core : impactPoint(world, e)
+}
 
 function turntable(parent) {
   const root = group(parent),
@@ -79,7 +89,7 @@ export function drawVolley(world, { t, cluster }) {
   const v = world.view,
     m = world.towers?.get(t.key)
   if (!m || m.id !== t.gun) return
-  const to = impactPoint(world, cluster[0].e),
+  const to = aimPoint(world, cluster[0].e),
     src = m.yaw.getWorldPosition(vec())
   m.yaw.rotation.y = Math.atan2(src.z - to.z, to.x - src.x)
   m.pitch.rotation.z = ['rocket', 'barrage', 'swarm'].includes(t.gun)
@@ -97,7 +107,7 @@ export function drawVolley(world, { t, cluster }) {
   v.ordnance.fire(
     t.gun,
     a,
-    cluster.map(({ e }) => impactPoint(world, e)),
+    cluster.map(({ e }) => aimPoint(world, e)),
     undefined,
     t.mod,
     t.bonus,
@@ -218,7 +228,28 @@ export class FleetWorld {
     v.ambient.groundColor.set(data.ground)
     v.ambient.intensity = data.ambient
   }
+  bindInfinity() {
+    const b = this.battle
+    if (b.infinity) {
+      this.infinityStage ??= new InfinityStage(this)
+      if (this.infinityWave === b) return
+      this.infinityWave = b
+      this.tideStage ??= new TideStage(this)
+    } else if (this.infinityStage) {
+      this.infinityStage.destroy()
+      this.infinityStage = this.infinityWave = null
+      this.tideStage?.destroy()
+      this.tideStage = null
+    } else return
+    // Wave-local enemy ids start again at zero. Never inherit a previous
+    // salvo's target or a projected tap location while the HUD is changing.
+    this.targetScreen.clear()
+    this.round = null
+    this.effects?.single(null)
+    this.box = null
+  }
   display(page, preview, changed = false, room = 0, run = null) {
+    this.bindInfinity()
     if (this.chase && this.chase.run !== run) {
       this.chase.destroy()
       this.chase = null
@@ -384,16 +415,21 @@ export class FleetWorld {
       // trains. The giant and the hidden sun have their own full framing.
       // Frame both flanks during a rush. Keep the train's ordinary lenses
       // and any camera the player has already moved.
-      const tide = b.tide && !b.result && !this.orbit.free && !this.orbit.lens && !engaged
+      const tide = b.tide && (!b.result || b.infinity) && !this.orbit.free && !this.orbit.lens && !engaged
+      const horde = tide && b.infinity
       const vista = tide || !b.leg || boss || b.ride?.storm || this.orbit.lens ? 0 : clamp((7 - n) / 4, 0, 1)
       const a = narrow ? 1.14 - 0.22 * scene - 0.31 * vista : 0.347 - 0.19 * scene,
-        pitch = tide
+        pitch = horde
           ? narrow
-            ? 0.73
-            : 0.74
-          : narrow
-            ? 0.75 - 0.13 * scene - 0.24 * vista
-            : 0.61 - 0.15 * scene - 0.245 * vista
+            ? 0.84
+            : 0.89
+          : tide
+            ? narrow
+              ? 0.73
+              : 0.74
+            : narrow
+              ? 0.75 - 0.13 * scene - 0.24 * vista
+              : 0.61 - 0.15 * scene - 0.245 * vista
       // Keep the yellow train clear of the distance readout as it pulls
       // alongside. Respect the player's camera, motion settings and boss shots.
       const convoy =
@@ -402,8 +438,12 @@ export class FleetWorld {
           : 0
       const extra = this.station.coupled || 0
       const length = n + extra
-      const side = narrow ? Math.max(16.6, 10 + length * 1.72) : Math.max(25, 7 + length * 5.31)
-      const depth = narrow ? Math.max(19, 5 + length * 4.42) : Math.max(13.45, 8.85 + length * 1.2)
+      const side = narrow
+        ? Math.max(horde ? 21.6 : 16.6, 10 + length * 1.72)
+        : Math.max(25, 7 + length * 5.31)
+      const depth = narrow
+        ? Math.max(19, 5 + length * 4.42)
+        : Math.max(horde ? 18.4 : 13.45, 8.85 + length * 1.2)
       const dist =
         Math.max(18, (side * f) / r.width, (depth * f) / (r.height * (narrow ? 1 : 1.24))) *
         (1 + scene * (narrow ? 0.18 : 0.12) + 0.12 * convoy) *
@@ -418,6 +458,7 @@ export class FleetWorld {
         Math.sin(pitch) * dist,
         Math.cos(a) * Math.cos(pitch) * dist,
       )
+      if (b.infinity && b.eclipse) return eclipseCamera(this, b.eclipse, r, f)
       giantCamera(this, b, r, f)
       if (b.tide?.boss && !b.result) breakerCamera(this, b, r, f)
     }
@@ -443,9 +484,12 @@ export class FleetWorld {
   align(dt) {
     const b = this.battle,
       v = this.view
-    const ids = new Set(b.enemies.map((e) => e.id))
+    // Crowd instances have their own pools. A large all-crowd wave never
+    // needs an additional id set or a lookup in the ordinary model pool.
+    const ids = this.active.size ? new Set() : null
+    if (ids) for (const e of b.enemies) if (ordinaryFoe(e)) ids.add(e.id)
     for (const [id, model] of this.active)
-      if (!ids.has(id)) {
+      if (!ids?.has(id)) {
         model.root.visible = false
         model.el.hidden = true
         this.pool.get(model.key).push(model)
@@ -453,15 +497,16 @@ export class FleetWorld {
       }
     this.targetScreen.clear()
     puppet(this, b, dt)
-    if (b.tide && !b.result) {
+    if (b.tide && (!b.result || b.infinity)) {
       this.tideStage ??= new TideStage(this)
       this.tideStage.sync(b, dt, this.targetScreen)
     } else if (this.tideStage) {
       this.tideStage.destroy()
       this.tideStage = null
     }
+    this.infinityStage?.sync(b, dt)
     for (const e of b.enemies) {
-      if (e.giant !== undefined || e.tide || e.breaker) continue
+      if (!ordinaryFoe(e)) continue
       const def = monsters[e.kind],
         fly = airborne(e),
         boss = e.kind === 'queen'
@@ -621,7 +666,7 @@ export class FleetWorld {
       k,
       age,
       shot,
-      target: vec().copy(impactPoint(this, target)),
+      target: vec().copy(aimPoint(this, target)),
       sounded: restore && age >= shot.wind,
     }
     if (!restore) audio.cannon('wind', k)
@@ -669,7 +714,7 @@ export class FleetWorld {
     if (arm && round) {
       if (shot && shot === round.shot) {
         round.age = shot.age
-        if (shot.target.hp > 0) round.target.copy(impactPoint(this, shot.target))
+        if (shot.target.hp > 0) round.target.copy(aimPoint(this, shot.target))
       } else round.age += delta
       if (delta) {
         const launch = !round.sounded && round.age >= round.shot.wind
@@ -702,6 +747,14 @@ export class FleetWorld {
   }
   event(key, data) {
     if (this.page !== 'fight') return
+    if (this.battle.infinity) {
+      if (this.infinityWave !== this.battle) this.bindInfinity()
+      if (key.startsWith('inf') || key.startsWith('eclipse')) {
+        this.infinityStage.event(key, data, this.battle)
+        return
+      }
+      if (key === 'kill' && data.eclipse) return
+    }
     if (this.battle.tide) {
       this.tideStage?.event(key, data, this.battle)
       if ((key === 'kill' && (data.tide || data.breaker)) || (key === 'impact' && data.e.tide)) return
@@ -736,7 +789,10 @@ export class FleetWorld {
       v.burst(data.x, data.y, data.z, 0xff6a30, 24)
       audio.fx('storm')
     }
-    if (key === 'impact' && (data.e.giant !== undefined || data.e.breaker || data.e.id === -3)) {
+    if (
+      key === 'impact' &&
+      (data.e.giant !== undefined || data.e.breaker || data.e.eclipse || data.e.id === -3)
+    ) {
       if (data.source !== 'toxin') {
         v.number(0, 2.84, 0, data.value > 0 ? '−' + compact(Math.round(data.value)) : '抵挡', '#ffcb87', true)
         if (this.state.tempest.fx.shake && !this.still && data.value > 0) harm()
@@ -791,6 +847,7 @@ export class FleetWorld {
     if (!['fight', 'garage'].includes(this.page)) return
     const v = this.view
     if (this.page === 'fight') {
+      this.bindInfinity()
       this.theme()
       const delta = paused ? 0 : dt * this.state.speed * (this.impact ? 0.37 : 1)
       this.velocity = this.still
@@ -843,6 +900,7 @@ export class FleetWorld {
     }
   }
   destroy() {
+    this.infinityStage?.destroy()
     this.tideStage?.destroy()
     this.hall?.dispose()
     this.chase?.destroy()

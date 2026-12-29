@@ -69,7 +69,7 @@ await journey(async ({ p, cmd, select, shot, state, modal, data, backup, start, 
   await shot('workshop')
   await cmd('close')
   const raw = await backup()
-  assert.equal(JSON.parse(raw).run.data.format, 16)
+  assert.equal(JSON.parse(raw).run.data.format, 17)
   await cmd('settings')
   await cmd('home')
   await advance(2 * 3600000)

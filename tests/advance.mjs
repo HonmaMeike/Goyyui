@@ -110,7 +110,11 @@ test('legacy recovery is narrowly scoped and never re-enables closed orders', ()
   assert(!next.pilot.on)
   assert.equal(next.pilot.priority, 'off')
   assert.equal(s.pilot.retryIn, 0)
-  assert.deepEqual(migrateFleet({ ...s, format: 15 }), next)
+  const { infinity, ...old } = s
+  assert.deepEqual(migrateFleet({ ...old, format: 15 }), next)
+  // Format 16 already supports stopped patrols. Do not reinterpret these orders.
+  assert.deepEqual(migrateFleet({ ...old, format: 16 }), s)
+  assert(!validFleet(migrateFleet({ ...old, format: 16, infinity })))
   assert.equal(migrateFleet(s), s)
   assert.equal(migrateFleet(next), next)
   for (const patch of [{ on: true }, { retry: false }, { retryIn: 2 }, { loss: null }]) {

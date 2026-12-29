@@ -34,8 +34,10 @@ test('only positive safe integers can become a stage, without partial updates', 
   assert(!travel(s, 8, 1))
   assert.deepEqual(s, before)
   assert(!validFleet({ ...s, best: 10 }))
-  assert(!validFleet(migrateFleet({ ...s, format: 15, stage: 5 })))
-  assert(!validFleet(migrateFleet({ ...s, format: 15, wins: 1, best: 5 })))
+  const old = { ...s, format: 15 }
+  delete old.infinity
+  assert(!validFleet(migrateFleet({ ...old, stage: 5 })))
+  assert(!validFleet(migrateFleet({ ...old, wins: 1, best: 5 })))
 })
 
 test('forecast and stage selection preserve an active itinerary and never pay a reward', () => {

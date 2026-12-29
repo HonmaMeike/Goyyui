@@ -1,10 +1,16 @@
 # 末日列车 · 安卓安装和存档迁移
 
-[下载 1.6.1 正式版](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android.apk)　·　[并装预览版](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-preview.apk)　·　[离线网页版](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Play.zip)
+[下载 1.7.0 正式版](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk)　·　[并装预览版](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk)　·　[离线网页版](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Play.zip)
 
 安卓正式版从 **1.6.1** 起改用新签名，包名仍为 `io.github.honmameike.lasttrain`。打开正式版时，图标下写着「末日列车」。首次游玩，直接安装正式版即可。需要 Android 8 及以上、较新的系统 WebView 和 WebGL 2。游戏可离线玩，无账号、云存档或广告 SDK。
 
 **有进度时先备份。** 卸载应用会删除该应用的本机数据。恢复会替换备份内包含的进度，不能合并两个车队。如果目标应用也有进度，先单独导出，给文件加上能区分的名字。保留各版本的原始文件，旧版读不了新版的部分存档。
+
+## 我正在玩 1.6.1 安卓正式版
+
+在车站点「更新 → 下载更新」，校验完成后选择「安装更新」。也可以从本页直接下载 1.7.0 正式包，使用系统安装器覆盖。两版的包名、签名一致，**保留原应用，无需卸载**。如果系统提示冲突，请先核对正在使用的版本，切勿清除数据。
+
+1.7.0 起，游戏会在跳转安装授权和系统安装器前检查本机存档。如果未能确认进度写入，先检查剩余空间，点「重试保存」或「导出备份」。导出的内容以通过校验的进度为准。游戏内更新以外的手动安装由系统直接处理，建议安装前先在游戏里备份。
 
 ## 我正在玩预览版
 
@@ -18,32 +24,32 @@
 旧签名和新签名不同，安卓会拒绝直接覆盖安装。出现「应用未安装」或「与现有软件包冲突」时，**先别卸载，也别清除数据**。
 
 1. 在旧版「行车日志」里导出完整备份，保存到应用外，再留一份副本。0.7.x 的主线与远征要分开导出，参见[旧档说明](../试玩说明.md#完整备份与旧档)。
-2. 安装上方的 **1.6.1 并装预览版**。选择「导入存档」，用副本恢复。重开预览版，核对关卡、乘客、车队和物资。已有预览进度的玩家也可在电脑解压离线网页版，在独立浏览器配置中核对。
+2. 安装上方的 **1.7.0 并装预览版**。选择「导入存档」，用副本恢复。重开预览版，核对关卡、乘客、车队和物资。已有预览进度的玩家也可在电脑解压离线网页版，在独立浏览器配置中核对。
 3. 如果无法打开文件、数据不全或找不到备份，停在这一步，保留旧应用。确认副本可用且原备份仍在应用外，才可以卸载旧正式版。
-4. 安装 1.6.1 正式版，再导入已验证的备份，重开并核对。旧版分开导入的进度请先在预览版内做一次新的完整备份。等核对完毕再决定是否移除预览版。
+4. 安装 1.7.0 正式版，再导入已验证的备份，重开并核对。旧版分开导入的进度请先在预览版内做一次新的完整备份。等核对完毕再决定是否移除预览版。
 
 ## 以后怎么更新
 
-1. 在 1.6.1 正式版点车站的「更新」，也可进「设置与存档 → 检查更新」。启动检查默认关闭，开启后每 24 小时最多自动检查一次。断网不影响游戏。
+1. 在 1.6.1 或之后的正式版点车站的「更新」，也可进「设置与存档 → 检查更新」。启动检查默认关闭，开启后每 24 小时最多自动检查一次。断网不影响游戏。
 2. 有新版本时，点「下载更新」。可以取消。游戏会校验大小、SHA-256、包名、版本和签名。
 3. 安装时若安卓要求授权，可只给《末日列车》允许此来源安装的权限，再返回游戏点「安装更新」，由安卓系统确认。完成后可以关闭这项权限。直接覆盖安装同签名后续正式版即可，保留备份，无需卸载。
 
-旧版更新器可能显示「新版附件尚未就绪」，它不能完成本次换签。并装预览包的存档和更新渠道也独立。
+1.3.3 及以前的更新器可能显示「新版附件尚未就绪」，旧签名包不能直接换签。并装预览包的存档和更新渠道也独立。
 
 ## 核对下载
 
-| 项目 | 1.6.1 正式版 |
+| 项目 | 1.7.0 正式版 |
 | --- | --- |
-| 文件名 | `Last-Train-1.6.1-Android.apk` |
-| 版本码 | `10601` |
-| 安装包 SHA-256 | `44d6f190b88786abfdab986ece51893805f8ac9a065ace2311314d640f543422` |
+| 文件名 | `Last-Train-1.7.0-Android.apk` |
+| 版本码 | `10700` |
+| 安装包 SHA-256 | `3ce3344a3b8cd0fb7d256c44707e2dd10ae4563199583c5a957e46e3e4ff681d` |
 | 签名证书 SHA-256 | `e7464a82bc441df64e7d835fd177ee62c7a4e2ce4606abf0b6bf66ba462fe16c` |
 
-[APK 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Android.apk.sha256)　·　[完整校验表](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Full-SHA256SUMS.txt)　·　[新签名源码](https://github.com/HonmaMeike/Goyyui/tree/android-v1.6.1)　·　[隐私说明](PRIVACY.md)
+[APK 校验文件](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk.sha256)　·　[完整校验表](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-SHA256SUMS.txt)　·　[本版源码](https://github.com/HonmaMeike/Goyyui/tree/v1.7.0)　·　[隐私说明](PRIVACY.md)
 
 安装包摘要每版都会改变，证书指纹应与[仓库记录](../android/signer.sha256)相符。电脑安装了 Android SDK Build Tools 后，可以在下载目录执行以下命令。
 
 ```sh
-sha256sum -c Last-Train-1.6.1-Android.apk.sha256
-apksigner verify --verbose --print-certs Last-Train-1.6.1-Android.apk
+sha256sum -c Last-Train-1.7.0-Android.apk.sha256
+apksigner verify --verbose --print-certs Last-Train-1.7.0-Android.apk
 ```

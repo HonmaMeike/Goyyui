@@ -72,6 +72,10 @@ export function activate(b, t, e) {
         mods.echo++
         break
       case 'push':
+        if (e.eclipse) {
+          b.interruptEclipse()
+          break
+        }
         e.z += e.side * 1.6
         e.wait = Math.max(e.wait, 1.8)
         e.mark = false
@@ -87,7 +91,7 @@ export function activate(b, t, e) {
         e.exposed = 3
         break
       case 'shield':
-        b.shield = Math.min(0.12 * b.kit.hp, b.shield + 0.02 * b.kit.hp)
+        b.shield = Math.max(b.shield, Math.min(0.12 * b.kit.hp, b.shield + 0.02 * b.kit.hp))
         break
     }
   }

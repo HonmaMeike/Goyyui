@@ -463,7 +463,7 @@ export class Depot {
     }
     return false
   }
-  depart() {
+  depart(mode) {
     if (this.leaving) return
     if (this.photo) return
     if (this.sheet) {
@@ -473,7 +473,8 @@ export class Depot {
     this.initialize()
     audio.prepare(['wind' + motor(this.s), 'gun-burst', 'hurt', 'dodge', 'roar' + this.s.tempest.quarry])
     audio.fx('depart')
-    if (!this.world || this.world.soft) return this.go()
+    this.departMode = mode
+    if (!this.world || this.world.soft) return this.go(mode)
     this.leaving = true
     this.progress = 0
     this.last = 0
@@ -484,7 +485,7 @@ export class Depot {
   finish() {
     if (!this.leaving) return
     this.leaving = false
-    this.go()
+    this.go(this.departMode)
   }
   snapshot() {
     return {

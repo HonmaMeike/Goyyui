@@ -82,7 +82,7 @@ export function horn(b) {
 }
 function queue(b, e, count) {
   const t = b.tide
-  if (t.extra + count > Math.ceil(threats[t.level - 1].count * 0.08)) return
+  if (t.extra + count > (t.extraLimit ?? Math.ceil(threats[t.level - 1].count * 0.08))) return
   for (let i = 0; i < count; i++) t.deferred.push({ x: e.x + (i ? 1 : -1) * 0.7, z: e.z, side: e.side })
   t.extra += count
   t.total += count
@@ -92,9 +92,11 @@ function spawn(b, reinforcement, child) {
   const t = b.tide,
     i = t.number++,
     h = mix(t.seed + i),
-    r = threats[t.level - 1].pressure
+    r = t.pressure ?? threats[t.level - 1].pressure
   const kind = child
     ? 'infected'
+    : t.breed && (h >>> 5) % 100 < 28
+      ? t.breed
     : i < 10
       ? breeds[i]
       : h % 100 < 40
@@ -119,7 +121,7 @@ function spawn(b, reinforcement, child) {
     }
   }
   const hp = Math.ceil(
-    m.life * r * (1 + 0.28 * (t.scale - 1)) * (b.leg.risk ? 1.18 : 1) * (child ? 0.6 : elite ? 3.8 : 1),
+    m.life * r * (1 + 0.28 * (t.scale - 1)) * (b.leg?.risk ? 1.18 : 1) * (child ? 0.6 : elite ? 3.8 : 1),
   )
   const side = child?.side ?? (h & 1 ? -1 : 1)
   const car = kind === 'runner' ? 0 : (h >>> 10) % n
@@ -251,6 +253,19 @@ export function stepTide(b, dt) {
   if (t.boss) return stepBreaker(b, dt)
   if (t.horns < t.limit && b.s.line.auto && b.time >= 3.25 + t.horns * Math.max(10.5, (t.cutoff - 5.75) / 2))
     horn(b)
+  spawnPacks(b)
+  if (
+    b.time >= t.end &&
+    t.spawned === t.total - 1 &&
+    b.cursor === b.wave.length &&
+    !b.enemies.length &&
+    !b.ride?.call &&
+    !b.ride?.incoming
+  )
+    breakThrough(b)
+}
+export function spawnPacks(b) {
+  const t = b.tide
   let slots = maxLive - b.enemies.length
   while (slots > 0 && t.deferred.length) {
     spawn(b, false, t.deferred.pop())
@@ -276,15 +291,6 @@ export function stepTide(b, dt) {
     b.focus = -1
     message(b, '信号干扰 · 目标丢失', 1.4)
   }
-  if (
-    b.time >= t.end &&
-    t.spawned === t.total - 1 &&
-    b.cursor === b.wave.length &&
-    !b.enemies.length &&
-    !b.ride?.call &&
-    !b.ride?.incoming
-  )
-    breakThrough(b)
 }
 export const heldForTide = (b) => b.tide && !(b.tide.boss?.dead && b.tide.boss.fall >= 2.4)
 export function tideInfo(b) {

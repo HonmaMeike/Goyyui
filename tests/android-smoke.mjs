@@ -236,7 +236,13 @@ async function waitForFontService() {
     await delay(5000)
   }
 }
+const releaseTrial = process.env.RAIL_RELEASE_TRIAL !== undefined || process.env.RAIL_RELEASE_PREVIOUS !== undefined
+let release
 try {
+  if (releaseTrial) {
+    release = await import('./android-release.mjs')
+    release.preflight({ serial, apk, base, run, sh })
+  }
   assert.equal(sh('getprop', 'ro.kernel.qemu'), '1')
   assert.equal(sh('pm', 'list', 'packages', pkg), '', 'Use a fresh emulator with no saved game')
   mkdirSync(output, { recursive: true })
@@ -274,11 +280,12 @@ try {
     assert(preview && !previous && pkg === (parallel ? isolated : base + '.preview') && pkg !== base)
   const migration = process.env.RAIL_MIGRATION_TRIAL === '1'
   if (migration) assert(!previous && !preview && !parallel && !atlasTrial && pkg === base)
-  if (process.env.RAIL_OFFLINE_TRIAL === '1' || migration) {
+  const offlineRelease = process.env.RAIL_RELEASE_TRIAL === 'offline'
+  if (process.env.RAIL_OFFLINE_TRIAL === '1' || migration || offlineRelease) {
     // Change radios only in the blank disposable CI image checked above.
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
     assert.equal(process.env.GITHUB_ACTIONS, 'true')
-    assert((previous || atlasTrial || migration) && ['34', '35', '36'].includes(sdk))
+    assert((previous || atlasTrial || migration || offlineRelease) && ['34', '35', '36'].includes(sdk))
     sh('cmd', 'connectivity', 'airplane-mode', 'enable')
     sh('svc', 'wifi', 'disable')
     sh('svc', 'data', 'disable')
@@ -290,6 +297,13 @@ try {
         .some((line) => /^default .* dev (wlan|rmnet)/.test(line)),
     )
     notify('API ' + sdk + ' airplane mode, cellular data and Wi-Fi off before installation')
+  }
+  if (release) {
+    await release.upgrade({
+      apk, base, run, sh, start, find, shot, notify, tap,
+      legacy: (active) => { waitingForLegacy = active },
+    })
+    process.exit(0)
   }
   if (sdk === '34' && process.env.RUNNER_ENVIRONMENT === 'github-hosted') await waitForFontService()
   if (migration) {
@@ -326,12 +340,13 @@ try {
     await delay(1800)
   }
   const sibling = process.env.RAIL_SIBLING_APK
-  const siblingVersion = sibling && /Last-Train-(1\.[56]\.0)-preview\.apk$/.exec(sibling)?.[1]
+  const siblingVersion = sibling && /Last-Train-(1\.[56]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
   const siblingHash = {
+    '1.6.1': '4d205e65a64ff7a5c4b542e4e5ab3d3a265ea8be2751b9485c19178c9d502638',
     '1.5.0': '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
     '1.6.0': '13a6d99026562ac4f5f6084ddd2440b3a09e5101b3a76d6597438ce119452af9',
   }
-  const siblingPackage = base + (siblingVersion === '1.6.0' ? '.v10600.preview' : '.v10500.preview')
+  const siblingPackage = base + (siblingVersion === '1.6.1' ? '.v10601.preview' : siblingVersion === '1.6.0' ? '.v10600.preview' : '.v10500.preview')
   if (sibling) {
     assert(siblingVersion && revivalTrial && pkg !== siblingPackage)
     assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -1678,6 +1693,12 @@ try {
   shot('11-battle')
   notify('PASS slow-motion range, turret specialization, garage, shared train, camera and story controls')
 } catch (e) {
+  if (releaseTrial) {
+    // Network failures can contain signed download URLs. Never print raw errors,
+    // WebView text, logcat or an unverified foreground screenshot in this mode.
+    console.error('::error::Release upgrade failed • ' + (release?.diagnostic(e, observed) || 'test setup'))
+    process.exit(1)
+  }
   try {
     shot('failure')
     const foreground = sh('dumpsys', 'window', 'windows')

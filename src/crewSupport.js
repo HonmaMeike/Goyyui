@@ -55,6 +55,12 @@ function disorient(b, e, delay) {
   if (b.game) {
     if (e.windup > 0) b.game.cancelHeavy(e)
     e.attack = (e.attack || 0) + delay
+  } else if (e.eclipse) {
+    const g=b.eclipse
+    if (g.attack) {
+      g.attack.left+=delay
+      g.attack.duration+=delay
+    } else g.next+=delay
   } else {
     e.wait += delay
     if (!b.hull) e.mark = false
@@ -71,7 +77,7 @@ function repair(b, fraction, thaw = false) {
   else b.hp = Math.min(b.kit.hp, b.hp + b.kit.hp * fraction)
 }
 function guard(b, fraction) {
-  b.shield = Math.min(b.kit.hp * 0.12, b.shield + b.kit.hp * fraction)
+  b.shield = Math.max(b.shield, Math.min(b.kit.hp * 0.12, b.shield + b.kit.hp * fraction))
 }
 const priority = (b, e) =>
   e.id === b.focus

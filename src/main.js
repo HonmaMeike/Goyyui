@@ -8,6 +8,7 @@ import { editUpgrade, upgradePage, upgradeMarkup, upgradedText } from './quickUp
 import { activePlacement, hasLedger, adState } from './gameRewards.js'
 import { writable } from './fleetSupply.js'
 import { lineMarks } from './line.js'
+import { Endurance } from './infinity/controller.js'
 import { Arena } from './arena/controller.js'
 import { Rail } from './rail.js'
 import { TrainCamera } from './trainCamera.js'
@@ -48,6 +49,7 @@ import { musicDesk, playTrack, reflectMusic, wireMixer } from './musicDesk.js'
 import { audio } from './audio.js'
 import { device, chooseFile, saveImage, controlCode } from './device.js'
 import { bootUpdates, updatePanel, updateAction } from './gameUpdates.js'
+import { updateSaves } from './updateSaves.js'
 
 const gameId = 'rail',
   homeTitle = document.title
@@ -64,8 +66,8 @@ let returnToMix = false
 let depot
 function showHome() {
   depot?.destroy()
-  depot = home(slotData, rushRecords.read(), fleetSlot, () =>
-    launch(gameId, null, false, true, false, 'depart'),
+  depot = home(slotData, rushRecords.read(), fleetSlot, (mode) =>
+    launch(gameId, null, false, mode === 'infinity' ? 'infinity' : true, false, 'depart'),
   )
   coach.station(depot)
 }
@@ -328,7 +330,11 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
   try {
     if (!rushMode && !fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict')
       fleetSlot.load()
-    if (fleetMode === 'arena') {
+    if (fleetMode === 'infinity') {
+      document.title = '末日列车 · 万怪无尽'
+      game.classList.add('endurance')
+      current = new Endurance(fleetSlot, { menu, camera, resumeClock: () => { previous = performance.now() } })
+    } else if (fleetMode === 'arena') {
       document.title = '末日列车 · 熔炉竞技场'
       current = new Arena(fleetSlot, {
         menu,
@@ -620,17 +626,18 @@ function ui(action) {
       break
     case 'updates':
       if ((!panel || panel === 'settings') && (!current || current.fleet)) {
-        const unsaved = [slotData, fleetSlot].some(
-          (slot) => slot.value.run && (slot.localOnly || ['bad', 'conflict', 'newer'].includes(slot.status)),
-        )
-        updatePanel(modal, unsaved || !!current?.issue)
+        const saves = updateSaves(slotData, fleetSlot, rushRecords, (action) => {
+          if (action) {
+            if (current?.suspended || current?.rewards?.locked) return false
+            capture()
+          }
+          return !captureFailed && !current?.issue && !current?.writeError
+        })
+        updatePanel(modal, saves)
       }
       return
     case 'update':
-      if (panel === 'updates') {
-        if (id === 'install' || id === 'allow') capture()
-        updateAction(id)
-      }
+      if (panel === 'updates') updateAction(id)
       return
     case 'camera':
       return camera.toggle()
@@ -964,7 +971,7 @@ if (device) {
     else if (panel) dismiss()
     else if (depot) return depot.back()
     else if (camera.free && camera.active) camera.toggle()
-    else if (current?.arena) current.back()
+    else if (current?.arena || current?.infinity) current.back()
     else if (current?.fleet) {
       if (current.modal) current.back()
       else if (current.page !== 'fight') current.returnToBattle()
@@ -1099,7 +1106,8 @@ window.addEventListener('keydown', (e) => {
     }
     if (depot.photo && k !== 'KeyX' && k !== 'KeyZ' && k !== 'Tab' && !k.startsWith('Arrow')) return
     if (k === 'KeyV' && !depot.sheet) return depot.act('tide')
-    if (depot.sheet === 'tide' && /^Digit[1-5]$/.test(k)) return depot.act('tideLevel' + k.at(-1))
+    if (depot.sheet === 'tide' && k === 'KeyI') return depot.act('tideTab4')
+    if (depot.sheet === 'tide' && depot.dispatchOrder.page !== 4 && /^Digit[1-5]$/.test(k)) return depot.act('tideLevel' + k.at(-1))
     if (k === 'KeyX' && !depot.sheet && !depot.failed) return depot.act('camera')
     if (k === 'KeyZ') return depot.act('reset')
     if (k === 'BracketLeft' || k === 'BracketRight') return depot.act(k === 'BracketLeft' ? 'left' : 'right')

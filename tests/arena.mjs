@@ -58,10 +58,10 @@ test('migration preserves existing equipment, passengers, homes and radio progre
     const before = clone(original)
     const s = migrateFleet(original)
     assert(validFleet(s))
-    assert.equal(s.format, 16)
+    assert.equal(s.format, 17)
     assert.deepEqual(s.arena, arena)
     assert.deepEqual(before, original)
-    if (original === nine) assert.deepEqual(s, { ...fresh, format: 16, arena, line, tempest })
+    if (original === nine) assert.deepEqual(s, { ...fresh, format: 17, arena, line, tempest })
     assert.deepEqual(migrateFleet(s), s)
     for (const mode of ['fair', 'peak', 'boss']) {
       const one = clone(s)
