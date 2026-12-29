@@ -505,8 +505,9 @@
 ## 安装和更新
 
 - **安卓正式版 1.7.0**　[下载正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Android.apk.sha256) · [存档迁移和更新](docs/ANDROID.md)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。保留包名 `io.github.honmameike.lasttrain`。车站点「更新」可检查后续正式版，下载校验后由安卓确认安装。
-- **安卓并装预览版 1.7.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk.sha256) · [安卓与浏览器实测截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Checks.zip)。打开「末日列车 1.7.0 预览」。包名 `io.github.honmameike.lasttrain.v10700.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **安卓并装预览版 1.7.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-preview.apk.sha256)。打开「末日列车 1.7.0 预览」。包名 `io.github.honmameike.lasttrain.v10700.preview`，签名和存档独立。更换或卸载预览包前务必导出。
 - **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **实测图册**　[下载 78 张截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Screenshots.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.7.0/Last-Train-1.7.0-Screenshots.zip.sha256)。解压后打开 `index.html`。按测试环境或横竖屏筛选，点开大图后左右滑动翻页，电脑可用方向键。图册收录 26 张安卓模拟器截图和[安装中文字体后重新实测的 52 张浏览器截图](https://github.com/HonmaMeike/Goyyui/actions/runs/52419546935)。
 - **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.7.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.7.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
 - **旧版玩家**　[1.3.3 历史发行版](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)使用旧证书。0.7.x 需要分别导出主线与远征。1.7.0 正式版和预览版均不含广告 SDK。历史广告测试的[验证记录](docs/AD_TESTS.md)与[接入说明](docs/ADS.md)单独保存。
 
@@ -514,7 +515,7 @@
 
 [1.7.0 正式包断网覆盖安装与重启续战](https://github.com/HonmaMeike/Goyyui/actions/runs/52410285692) · [并装预览版与三种浏览器解压试玩](https://github.com/HonmaMeike/Goyyui/actions/runs/52411170750) · [键鼠、触屏与历史存档回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52410325583) · [布局、触控与存档复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52413887699)
 
-1.7.0 做了 363 项单元与模拟测试。实录剪辑自离线游戏，前两段用初始车队，最后一段用养成后的历史存档。第 5 波和第 24 波由战斗模拟逐波推进到相应存档点再录制。1.6.1 到 1.7.0 的断网覆盖安装在 Android 15 和 16 模拟器上验证。模拟器结果不能代表真机帧率。
+1.7.0 做了 363 项单元与模拟测试。实录剪辑自离线游戏，前两段用初始车队，最后一段用养成后的历史存档。第 5 波和第 24 波由战斗模拟逐波推进到相应存档点再录制。Android 15 和 16 模拟器均验证了从 1.6.1 断网覆盖安装、[游戏内下载并交给系统安装](https://github.com/HonmaMeike/Goyyui/actions/runs/52420567716)以及冷启动后续战。模拟器结果不能代表真机帧率。
 
 [Android 15 正式包迁移](https://github.com/HonmaMeike/Goyyui/actions/runs/52243274766) · [系统安装器跨版本演练](https://github.com/HonmaMeike/Goyyui/actions/runs/52242526280) · [迁移和更新实测截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.6.1/Last-Train-1.6.1-Install-check.zip) · [安卓补充源码](https://github.com/HonmaMeike/Goyyui/tree/android-v1.6.1)
 
@@ -548,6 +549,7 @@ npm test
 npm run test:infinity  # 键鼠、触控、蚀日母体与万杀结算
 npm run test:infinity:render  # 战斗音效、资源释放和 220 怪压力测试
 node tests/infinity-distance.mjs --until-ten  # 比较不鸣笛、每波鸣笛和破万后停鸣的完整战果
+node tests/infinity-continuity.mjs  # 两份存档连续出战 40 局，核对读档、选卡、战果和首次奖励
 npm run test:tide
 node tests/tide-starter.mjs
 node scripts/tide-guide.mjs

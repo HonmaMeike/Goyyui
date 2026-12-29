@@ -13,6 +13,8 @@ const digest = (file) => createHash('sha256').update(readFileSync(file)).digest(
 const oldHash = '44d6f190b88786abfdab986ece51893805f8ac9a065ace2311314d640f543422'
 let step = 'runner and mode checks'
 let newHash
+let diagnoseWindow
+const milestones = []
 const statuses = [
   '正在连接 GitHub',
   '无法连接 GitHub',
@@ -34,9 +36,24 @@ const statuses = [
   '第 1 关',
   '第 2 关',
   '自动推关',
+  '末日列车整备站',
+  '出发 · ',
+  '可领取的巡航收益',
+  '关闭',
+  '存档',
+  '继续游戏',
+  '第 2 关 · 最高通关 0',
+  '正在加载',
+  'App installed',
+  'Google Play Protect',
+  'keeps stopping',
+  'has stopped',
   '末日狂潮',
   "isn't responding",
   '万怪无尽',
+  '重新上车',
+  '无法打开离线游戏',
+  '更新 Android 系统 WebView',
   '进入无尽挑战',
   '继续第 1 波',
   '继续战斗',
@@ -46,7 +63,48 @@ const statuses = [
 export function diagnostic(error, observed) {
   const detail = statuses.filter((s) => observed.includes(s))
   const code = String(error?.stderr || error?.message).match(/\bINSTALL_FAILED_[A-Z_]+\b/)?.[0]
-  return [step, code, ...detail].filter(Boolean).join(' • ')
+  const failure = String(error?.message).startsWith('Missing ') ? 'control' :
+    error?.code === 'ETIMEDOUT' ? 'timeout' : error?.name === 'AssertionError' ? 'assertion' : 'command'
+  return [step, failure, code, ...detail, diagnoseWindow?.(), ...milestones].filter(Boolean).join(' • ')
+}
+
+// Only return fixed labels. An installer intent or an accessibility dump
+// may contain signed download URLs. No unfiltered Android text is logged.
+function screenStatus(sh, base) {
+  try {
+    const focus = sh('dumpsys', 'window').split('\n').find(l => l.includes('mCurrentFocus')) || ''
+    const states = [
+      [base, 'game'],
+      ['packageinstaller', 'installer'],
+      ['permissioncontroller', 'permissions'],
+      ['com.android.settings', 'settings'],
+      ['launcher', 'launcher'],
+      ['SystemUI', 'system'],
+      ['com.android.systemui', 'system'],
+    ]
+    const window = states.find(([id]) => focus.includes(id))?.[1] ?? 'other'
+    const out = ['focus ' + window]
+    const top = sh('dumpsys', 'activity', 'activities').split('\n').find(l => l.includes('ResumedActivity')) || ''
+    const foreground = top.match(/ u0 (com\.(?:android|google)\.[a-z0-9._]+)\//)?.[1]
+    if (foreground) out.push('activity ' + foreground)
+    if (top.includes(base)) out.push('activity game')
+    if (sh('ps', '-A', '-o', 'NAME').split('\n').includes(base)) out.push('game process')
+    const record = sh('dumpsys', 'activity', 'exit-info', base)
+    const cause = record.match(/reason=\d+ \(([A-Z_ ]+)\)/)?.[1]
+    if (cause) out.push('last exit ' + cause)
+    const pkg = sh('dumpsys', 'package', base)
+    if (/\bstopped=true\b/.test(pkg)) out.push('package stopped')
+    const xml = sh('cat', '/data/local/tmp/rail-ui.xml')
+    const layer = xml.match(/package="(com\.(?:google|android)\.[a-z0-9._]+)"/)?.[1]
+    if (layer) out.push('UI ' + layer)
+    const labels = statuses.filter(s => xml.includes(s))
+    if (xml.includes('class="android.webkit.WebView"')) out.push('WebView')
+    if (xml.includes('package="' + base + '"')) out.push('game window')
+    if (xml.includes('package="android"')) out.push('system dialog')
+    return [...out, ...labels].join(' • ')
+  } catch {
+    return 'no UI dump'
+  }
 }
 
 export function preflight({ serial, apk, base, run, sh }) {
@@ -109,8 +167,12 @@ export function preflight({ serial, apk, base, run, sh }) {
   step = mode + ' emulator preparation'
 }
 
-export async function upgrade({ apk, base, run, sh, start, find, shot, notify, tap, legacy }) {
+export async function upgrade({ apk, base, run, sh, start, find, shot, notify: report, tap, legacy }) {
   assert(newHash)
+  // A hosted Actions step retains only the first few notices. Group the
+  // verified milestones so the cold-start and combat checks stay visible.
+  const notify = (value) => milestones.push(value)
+  diagnoseWindow = () => screenStatus(sh, base)
   assert.equal(sh('pm', 'list', 'packages', '-u', base), '')
   const capture = (name) => shot('release-' + mode + '-' + name)
   const press = (label, opts) => find(label, { attempts: 14, tap: true, ...opts })
@@ -173,13 +235,48 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify, t
   legacy(false)
   step = mode + ' installed 1.7.0 byte comparison'
   check('1.7.0', newHash)
-  step = 'first 1.7.0 launch'
-  await start()
+  if (mode === 'online') {
+    step = 'Android installer handoff to 1.7.0'
+    await openInstalled({ sh, start, base, tap, notify })
+  } else {
+    step = 'first 1.7.0 launch'
+    await start()
+  }
+  step = 'first 1.7.0 station with stage 2'
   await home()
   capture('05-upgraded')
-  step = '1.7.0 cold restart and retained progress'
+  notify('PASS 1.7.0 first launch retained stage 2 and automatic progression')
+  if (mode === 'online') {
+    step = 'resume upgraded game from installed icon'
+    await openIcon({ sh, find })
+    await home()
+    notify('PASS upgraded game reopened from its Android icon')
+  }
+  step = 'stop upgraded game before cold restart'
   await stop()
-  await start()
+  if (mode === 'online') {
+    // An installer handoff can leave an empty task behind. A normal launcher
+    // intent can report "task brought to the front" with the package still
+    // force-stopped. Start a fresh task and require a real cold process.
+    step = 'cold start 1.7.0 with a fresh task after installer handoff'
+    assert.match(sh('dumpsys', 'package', base), /\bstopped=true\b/)
+    const status = sh(
+      'am', 'start', '-W',
+      '-a', 'android.intent.action.MAIN',
+      '-c', 'android.intent.category.LAUNCHER',
+      '-f', '0x10008000', // FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK
+      '-n', base + '/' + base + '.TrainActivity',
+    )
+    assert.match(status, /Status: ok/)
+    assert.match(status, /LaunchState: COLD/)
+    assert.match(sh('dumpsys', 'package', base), /\bstopped=false\b/)
+    await delay(4500)
+    notify('PASS Android confirmed a cold start in a new task')
+  } else {
+    step = 'start 1.7.0 again via launcher intent'
+    await start()
+  }
+  step = '1.7.0 station after cold restart'
   await home()
   capture('06-restarted')
   notify('PASS ' + mode + ' 1.6.1 to 1.7.0 retained stage 2, auto progression and tide entry after restart')
@@ -195,7 +292,6 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify, t
   assert.equal(tab.enabled, 'true')
   capture('07-tide')
   notify('PASS 1.7.0 endless challenge tab in tide dispatch')
-  if (mode === 'online') return
 
   const launch = async (button, label, name) => {
     tap(button)
@@ -227,7 +323,8 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify, t
   await saveAndReturn('10-paused')
   step = 'cold restart with saved wave 1 and stage 2'
   await stop()
-  await start()
+  if (mode === 'online') await openIcon({ sh, find })
+  else await start()
   await home()
   await launch(await openTide(), '继续第 1 波', '11-continue')
   step = 'resume saved first wave'
@@ -236,8 +333,18 @@ export async function upgrade({ apk, base, run, sh, start, find, shot, notify, t
   await saveAndReturn('12-resumed')
   capture('13-returned')
   notify(
-    'PASS offline endless wave 1 horn, pause, saved restart and playable resume without changing stage 2',
+    'PASS ' + mode + ' endless wave 1 horn, pause, saved restart and playable resume without changing stage 2',
   )
+  report(milestones.join(' • '))
+}
+
+async function openIcon({ sh, find }) {
+  sh('input', 'keyevent', 'KEYCODE_HOME')
+  await delay(3000)
+  sh('input', 'swipe', '350', '1240', '350', '250', '365')
+  await delay(1800)
+  await find('末日列车', { launcher: true, tap: true, attempts: 12 })
+  await delay(4800)
 }
 
 function waveControls(sh, base) {
@@ -273,6 +380,34 @@ async function readWindow(sh, choose) {
     if (result) return result
   }
   throw Error('Missing Android control')
+}
+
+const installer = /^com\.(?:google\.)?android\.(?:packageinstaller|permissioncontroller)$/
+async function openInstalled({ sh, start, base, tap, notify }) {
+  // The package version changes before Android finishes its installer UI.
+  // Follow its actual Open button instead of launching a second activity
+  // behind the completion dialog. Never tap a similarly named app control.
+  const target = await readWindow(sh, (nodes) => {
+    const foreground = nodes[0].package
+    if (installer.test(foreground)) {
+      const open = nodes.find(
+        (e) =>
+          e.package === foreground &&
+          e.enabled === 'true' &&
+          /^(open|打开)$/i.test(e.text || e['content-desc']),
+      )
+      if (open) return { open }
+    } else if (foreground === base) return { active: true }
+    else if (/^(com\.android\.launcher3|com\.google\.android\.apps\.nexuslauncher)$/.test(foreground))
+      return { launcher: true }
+  })
+  if (target.open) {
+    tap(target.open)
+    notify('Android installer Open tapped after verifying installed bytes')
+  } else if (target.launcher) {
+    notify('Android returned to launcher after upgrade')
+    await start()
+  } else notify('Android returned directly to the upgraded game')
 }
 
 async function confirmUpdate({ base, sh, find, press, capture, tap, version, notify }) {
@@ -319,7 +454,7 @@ async function confirmUpdate({ base, sh, find, press, capture, tap, version, not
   await press('安装更新', { exact: true })
   step = 'Android installer Update prompt'
   const update = await window(
-    /^com\.(?:google\.)?android\.(?:packageinstaller|permissioncontroller)$/,
+    installer,
     (nodes) => nodes.find((e) => /^(update|更新)$/i.test(e.text || e['content-desc'])),
   )
   capture('04-confirm')

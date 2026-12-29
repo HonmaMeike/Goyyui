@@ -137,7 +137,7 @@ async function tap(node) {
   assert(a < x && b < y)
   await shell('input', 'tap', String(Math.round((a + x) / 2)), String(Math.round((b + y) / 2)))
 }
-async function find(label, click = false, belongs = isGame) {
+async function find(label, click = false, belongs = isGame, { together = [], absent, routeField } = {}) {
   for (let i = 0; i < 14; i++) {
     await delay(550)
     let list
@@ -146,14 +146,19 @@ async function find(label, click = false, belongs = isGame) {
     } catch {
       continue
     }
-    const matches = list.filter(
-      (e) =>
-        belongs(e) &&
-        e.enabled !== 'false' &&
-        [e.text, e['content-desc']].some(
-          (s) => s && (label instanceof RegExp ? label.test(s) : s.includes(label)),
-        ),
-    )
+    // The station remains in the accessibility tree beneath the tutorial.
+    // Check the foreground and the target on the same snapshot before tapping.
+    const controls = list.filter(belongs)
+    const has = (name) => controls.some((e) => [e.text, e['content-desc']].some((s) => s?.includes(name)))
+    if ((absent && has(absent)) || !together.every(has)) continue
+    const matches = controls.filter((e) => {
+      if (e.enabled === 'false') return false
+      if (routeField) return e.class === 'android.widget.EditText'
+      return [e.text, e['content-desc']].some(
+        (s) => s && (label instanceof RegExp ? label.test(s) : s.includes(label)),
+      )
+    })
+    if (routeField && matches.length !== 1) continue
     const item = matches.find((e) => e.clickable === 'true') || matches[0]
     if (item) {
       if (click) await tap(item)
@@ -231,16 +236,22 @@ try {
   assert.match((await adb('install', '--no-streaming', file)).toString(), /Success/)
   await start()
   assert.equal(await packageVersion(), previous)
-  await find('跳过引导', true)
-  await find('自由选关 · 第 1 关', true)
-  await find('下一关 2', true)
-  await find('挑战第 2 关')
+  const first = '自由选关 · 第 1 关 · 最高通关 0 · 自动推关'
+  const second = '自由选关 · 第 2 关 · 最高通关 0 · 自动推关'
+  await find('跳过引导', true, isGame, { together: [first] })
+  await find(first, true, isGame, { absent: '跳过引导' })
+  // As in the production upgrade test, use the single numeric field. WebView
+  // can split the text of a wrapping shortcut into several accessible nodes.
+  await find('输入挑战关卡', true, isGame, { routeField: true, together: ['当前 1', '最高通关 0', '前线 1'] })
+  await delay(650)
+  await shell('input', 'keyevent', 'KEYCODE_MOVE_END', 'KEYCODE_DEL', 'KEYCODE_2', 'KEYCODE_ENTER')
+  await find('挑战第 2 关', false, isGame, { together: ['满血试算'] })
   await shell('input', 'swipe', '330', '1100', '330', '420', '450')
-  await find(/^逐步增难$/, true)
-  await find('自由选关 · 第 2 关')
+  await find(/^逐步增难$/, true, isGame, { together: ['固定难度'] })
+  await find(second)
   await shell('am', 'force-stop', trialId)
   await start()
-  await find('自由选关 · 第 2 关')
+  await find(second, false, isGame, { absent: '跳过引导' })
   await find('检查更新', true)
   await find('已是最新版本')
   mode = 'legacy'
@@ -297,7 +308,7 @@ try {
   const done = await tree()
   if (done.some(isInstaller)) await find(/^(open|打开)$/i, true, isInstaller)
   else if (!done.some(isGame)) await start()
-  await find('自由选关 · 第 2 关')
+  await find(second, false, isGame, { absent: '跳过引导' })
   await shot('retained')
   notice(
     'PASS Android system installer upgraded the isolated test app ' +
