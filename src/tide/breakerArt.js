@@ -206,7 +206,7 @@ export class BreakerArt {
       return
     }
     const v = this.view
-    const lite = !!(v.eco || (v.detail !== 'sharp' && min(v.w, v.h) <= 540))
+    const lite = !!(v.eco || ((v.detail === 'auto' || v.detail === 'lite') && min(v.w, v.h) <= 540))
     if (this.model && (this.lite !== lite || g !== this.boss)) this.destroy()
     if (!this.model) {
       this.boss = g

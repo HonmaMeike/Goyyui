@@ -52,7 +52,9 @@ const vertexShader = `
   }`
 const fragmentShader = `
   varying vec3 pigment;
-  void main(){gl_FragColor=vec4(pigment,1.);}
+  void main(){gl_FragColor=sRGBTransferEOTF(vec4(pigment,1.));
+    #include <colorspace_fragment>
+  }
 `
 const { sin, cos, min, max } = Math
 const projection = new T.Matrix4(),

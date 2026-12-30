@@ -39,10 +39,7 @@ export class Cabin {
     this.people = company(s, this.room).map((id, j) => {
       const prior = this.people[j]
       if (prior?.id === id) return prior
-      if (prior) {
-        prior.root.removeFromParent()
-        prior.root.traverse((m) => m.geometry?.dispose())
-      }
+      prior?.dispose()
       const [x, y, z, task, turn] = this.props.places[j]
       const a = passengerModel(this.root, id, task)
       a.root.position.set(x, y, z)
@@ -165,6 +162,7 @@ export class Cabin {
     }
     this.points = []
     this.people.forEach((a, i) => {
+      a.detail(v.grade.level>0 && !this.design && (this.near || v.grade.level===3))
       animatePerson(a, t, dt, still, this.pan)
       const { x, y, z } = a.root.position,
         tag = this.tags.children[i]
@@ -200,6 +198,7 @@ export class Cabin {
   }
   destroy() {
     this.root.removeFromParent()
+    for(const actor of this.people)actor.dispose()
     this.root.traverse((m) => {
       if (m.isSprite) m.material.dispose()
       else m.geometry?.dispose()

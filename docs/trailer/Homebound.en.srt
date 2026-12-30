@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:02,490
+[Wheels clatter. A warning sounds.]
+
+2
+00:00:02,500 --> 00:00:04,157
+A mechanical colossus opens its eye.
+
+3
+00:00:04,167 --> 00:00:05,157
+[Radio crackle] A message from Xiyue.
+
+4
+00:00:05,167 --> 00:00:06,698
+“Captain, can we still get home?”
+
+5
+00:00:06,708 --> 00:00:08,573
+[A bell rings] 80 passengers. One ride home.
+
+6
+00:00:08,583 --> 00:00:11,657
+Qiaohe, Luolan, Xingyu and Zhaoge are ready.
+
+7
+00:00:11,667 --> 00:00:14,490
+[A whistle blows] The armored train pulls out.
+
+8
+00:00:14,500 --> 00:00:16,657
+The main cannon starts to charge.
+
+9
+00:00:16,667 --> 00:00:19,990
+Endless Horde. Enemies flood the tracks.
+
+10
+00:00:20,000 --> 00:00:23,198
+[Rapid fire] The train breaks through.
+
+11
+00:00:23,208 --> 00:00:26,657
+[Electric hum] A railgun blast hits the core.
+
+12
+00:00:26,667 --> 00:00:29,990
+Fate at the Fork. Ice or fire?
+
+13
+00:00:30,000 --> 00:00:32,823
+[Wind howls] A titan blocks the way.
+
+14
+00:00:32,833 --> 00:00:35,407
+Flames, lightning, a mechanical whale.
+
+15
+00:00:35,417 --> 00:00:38,740
+[Explosion] The crowned machine cracks open.
+
+16
+00:00:38,750 --> 00:00:41,365
+The ring. Race around the colossus.
+
+17
+00:00:41,375 --> 00:00:43,990
+Pillars of light strike the track.
+
+18
+00:00:44,000 --> 00:00:46,657
+[Alarm rises] The cannon fires again.
+
+19
+00:00:46,667 --> 00:00:48,323
+[Guns fall silent] Bring them home.
+
+20
+00:00:48,333 --> 00:00:50,698
+Last Train 1.9.0 · Rails of Light
+
+21
+00:00:50,708 --> 00:00:53,157
+[A distant whistle. Piano fades.]

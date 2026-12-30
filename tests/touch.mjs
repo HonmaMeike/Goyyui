@@ -1,3 +1,4 @@
+import { offlinePage } from './offline-page.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +17,7 @@ const page = await browser.newPage({
   hasTouch: true,
   isMobile: true,
   deviceScaleFactor: 1,
-  offline: true,
+  serviceWorkers: 'block',
 })
 const cdp = await page.context().newCDPSession(page)
 const errs = []
@@ -24,13 +25,7 @@ page.on('pageerror', (e) => errs.push(e.message))
 page.on('console', (e) => {
   if (e.type() === 'error') errs.push(e.text())
 })
-await page.route('**/*', (r) => {
-  if (r.request().url() !== 'http://127.0.0.1/?inspect') {
-    errs.push(r.request().url())
-    return r.abort()
-  }
-  return r.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
-})
+await offlinePage(page, root, errs)
 const snapshot = () => page.evaluate(() => window.inspectGame())
 const shot = async (tag) => {
   await page.waitForTimeout(420)

@@ -331,7 +331,6 @@
 .cxLinks button small,
 .cxAudio small,
 .cxRecords p,
-.fSettings .rigGraphics small,
 .fTheme .cxLinks button small {
   display: block;
   font-size: 13px;
@@ -357,14 +356,12 @@
   background: none;
   margin: 0;
 }
-.fSettings .rigGraphics > span,
 .fSettings .ct-tune strong,
 .cxRecords header strong {
   font-size: 16px;
   font-weight: 700;
   color: var(--cx-gold);
 }
-.fSettings .rigGraphics .fBtn,
 .cxSheet .ct-tune .fBtn,
 .cxSheet .pOptions button {
   padding: 6px;
@@ -373,12 +370,6 @@
   border-radius: 10px;
   line-height: 1.35;
 }
-.fSettings .rigGraphics .fBtn {
-  border-color: var(--cx-line);
-  border-radius: 9px;
-  background: linear-gradient(130deg, var(--paint-paper), var(--paint-glow));
-}
-.cxSheet .rigGraphics .fBtn[aria-pressed='true'],
 .cxSheet .ct-casting .fBtn[aria-pressed='true'],
 .cxSheet .pOptions button[aria-pressed='true'] {
   color: var(--paint-paper);
@@ -1078,7 +1069,6 @@
   }
   .cxAudio small,
   .cxLinks button small,
-  .fSettings .rigGraphics small,
   .cxSheet .pDesk .pOptions button {
     font-size: 12px;
   }
@@ -1311,7 +1301,6 @@
   outline-color: var(--paint-soft);
 }
 .cxSheet .cxControls .ct-tune strong,
-.cxSheet .cxControls .rigGraphics > span,
 .cxSheet .cxRecords header strong {
   color: #a12e17;
 }
@@ -1322,9 +1311,6 @@
     0 2px 0 #712d13,
     0 4px 6px #541e0d77;
   border-color: #ffdb78;
-}
-.cxSheet .cxControls .rigGraphics button[aria-pressed='true'] {
-  color: white;
 }
 .cxSheet .fSettings .ct-tune .fBtn b::before {
   border: 1px solid var(--paint-milk);

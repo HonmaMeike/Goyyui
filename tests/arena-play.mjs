@@ -112,7 +112,11 @@ try {
   assert(mid.contest.us.damage > 0)
   await seen('pause')
   await p.setViewportSize(touch ? { width: 844, height: 390 } : { width: 990, height: 606 })
-  await ar('quality:lite')
+  for (const id of ['ultra', 'cinema', 'sharp', 'lite']) {
+    await ar('quality:' + id)
+    assert.equal(await p.locator('.rigGraphics [aria-pressed=true]').getAttribute('data-id'), id)
+    assert.equal((await state()).graphics.detail, id)
+  }
   assert.equal((await state()).contest.time, mid.contest.time)
   await seen('rotated')
   await ar('home')

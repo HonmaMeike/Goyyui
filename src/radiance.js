@@ -1,5 +1,12 @@
 import * as T from 'three'
+import { blast } from './ballistics.js'
 import { contact } from './supportFx.js'
+
+// Use the renderer's actual target, including after a quality change or
+// a fallback to the canvas. Both field and salvo palettes are display RGB.
+export function updateFxTarget(renderer) {
+  this.uniforms.hdr.value = renderer.getRenderTarget()?.texture.type === T.HalfFloatType
+}
 
 // One draw for all luminous surfaces. World plates tilt with the muzzle or
 // lie on the track. Glints and the elevated skill crests face the viewer.
@@ -23,11 +30,15 @@ void main(){
   }
   local=position.xy;
   colorPower=pigment;
+  // Keep the blast local even when a close camera passes through it.
+  if(centerType.w>8.5 && centerType.w<10.5)
+    colorPower.a*=smoothstep(.12,.95,-anchor.z/max(axisU.x,.01));
   params=vec3(centerType.w,motion.xy);
   gl_Position=projectionMatrix*anchor;
 }`
 
 export const fieldFragment = `
+uniform bool hdr;
 varying vec2 local;
 varying vec4 colorPower;
 varying vec3 params;
@@ -61,6 +72,61 @@ void main(){
     hot=.83*diamond+.57*needle+.19*cross;
     energy=.76*wide+.48*cross+.58*tail+.13*beams;
     veil=.18*tail+.18*wide;
+  }else if(kind>8.5){
+    if(kind<10.5){
+      // Expanding lobes of burning gas. Advect the smaller curls up
+      // through the cloud as its core cools from white to amber to soot.
+      vec2 st=p*3.7+vec2(spin,spin*.37-2.8*t);
+      vec2 drift=sin(st.yx*1.6+cos(st)+1.8*t);
+      vec2 folds=cos(st*3.1+drift*2.6);
+      float curl=dot(drift,vec2(.13,.09))+dot(folds,vec2(.053,.042));
+      float edge=r+curl;
+      float density=1.-smoothstep(.53,.9,edge);
+      float light=clamp(.59+.32*p.y-.18*p.x+curl,0.,1.);
+      vec3 ink;
+      if(kind<9.5){
+        float heat=clamp(1.035-1.08*edge-1.16*t-.12*p.y,0.,1.);
+        vec3 smoke=mix(vec3(.086,.066,.093),vec3(.53,.43,.39),light);
+        vec3 fire;
+        // The film shoulder compresses the hottest reds. Feed it a
+        // linear amber core with headroom for the incandescent centre.
+        if(hdr){
+          smoke*=smoke;
+          fire=mix(vec3(.75,.022,.001),vec3(2.67,1.15,.026),smoothstep(.13,.62,heat));
+          fire+=vec3(.99,2.,1.86)*smoothstep(.54,.86,heat);
+        }else{
+          fire=mix(colorPower.rgb*vec3(.91,.31,.11),vec3(1.31,.58,.062),smoothstep(.04,.43,heat));
+          fire+=vec3(.5,.52,.88)*smoothstep(.4,.79,heat);
+          fire+=colorPower.rgb*(.46*heat+.19*light)*(1.-t);
+        }
+        ink=mix(smoke,fire,smoothstep(.006,.19,heat));
+      }else{
+        ink=colorPower.rgb*(.55+.6*light)+vec3(.9,.26,.01)*pow(1.-t,6.);
+        if(hdr) ink*=ink;
+      }
+      float alpha=min(1.,mask*colorPower.a*density);
+      gl_FragColor=vec4(ink*alpha,alpha);
+      return;
+    }
+    // Longitudinal coordinates come from the actual barrel / trajectory.
+    // The hot filament narrows into the coloured transparent sheath.
+    float x=p.x*.5+.5;
+    float y=abs(p.y);
+    float v=4.*x*(1.-x);
+    float span=.23+.66*v;
+    if(spin>0.){
+      float tongue=sin(23.*x+spin-8.*t)+.54*sin(49.*x+spin+4.*t);
+      y=abs(p.y+.074*v*tongue);
+      span=(1.-x)*(.7+.74*v+.19*tongue);
+    }
+    float jets=spin>0. ? band(y-.03-.42*x,.045,aa)*windowed(x,.015,.52) : 0.;
+    float d=y/max(.07,span);
+    float core=1.-smoothstep(.045,.14+aa,d);
+    float fringe=exp2(-4.4*d);
+    mask=windowed(x,.001,.999)*(1.-smoothstep(.77,1.,y));
+    energy=(.42*core+fringe)*v+.77*jets;
+    hot=.8*core*v+.25*jets;
+    veil=.58*energy;
   }else{
     float a=atan(p.y,p.x+.00001)/tau;
     float w=a+spin;
@@ -176,7 +242,12 @@ void main(){
     }
   }
   float weight=mask*colorPower.a;
-  vec3 radiance=colorPower.rgb*energy+vec3(hot);
+  vec3 dye=colorPower.rgb;
+  if(hdr) {
+    dye*=dye;
+    if(kind>10.5) hot*=2.2;
+  }
+  vec3 radiance=dye*energy+vec3(hot);
   gl_FragColor=vec4(radiance*weight,min(.88,veil*weight));
 }`
 
@@ -186,6 +257,17 @@ const capacity = 128,
 const right = new T.Vector3(1, 0, 0)
 const clamp = (x) => Math.max(0, Math.min(1, x))
 export class Radiance {
+  // These objects are also the material uniforms. A single strongest
+  // pulse wins each draw, including main guns submitted before the draw.
+  firePosition = new T.Vector4(0, 0, 0, 0)
+  fireColor = new T.Color(0)
+  power = 0
+  illuminate(p, tint, power, radius) {
+    if (power <= this.power) return
+    this.power = power
+    this.firePosition.set(p.x, p.y, p.z, radius)
+    this.fireColor.setHex(tint).multiplyScalar(power)
+  }
   count = 0
   peak = 0
   lost = 0
@@ -209,6 +291,7 @@ export class Radiance {
       geometry.setAttribute(name, new T.InterleavedBufferAttribute(data, n, offset))
     const material = new T.ShaderMaterial({
       name: 'Rail light field',
+      uniforms: { hdr: { value: false } },
       vertexShader: fieldVertex,
       fragmentShader: fieldFragment,
       depthTest: true,
@@ -222,6 +305,7 @@ export class Radiance {
       blendDst: T.OneMinusSrcAlphaFactor,
       toneMapped: false,
     })
+    material.onBeforeRender = updateFxTarget
     const mesh = (this.mesh = new T.Mesh(geometry, material))
     mesh.frustumCulled = false
     mesh.renderOrder = 10
@@ -262,6 +346,11 @@ export class Radiance {
     this.plate(kind, p, c, r, r, a, t, spin, right, forward)
   }
   finish() {
+    if (!this.power) {
+      this.firePosition.set(0, 0, 0, 0)
+      this.fireColor.setRGB(0, 0, 0)
+    }
+    this.power = 0
     this.mesh.geometry.instanceCount = this.count
     this.mesh.visible = this.count > 0
     if (this.count) {
@@ -273,6 +362,7 @@ export class Radiance {
     this.count = 0
   }
   clear() {
+    this.power = 0
     this.events.length = 0
     this.count = 0
     this.finish()
@@ -294,6 +384,7 @@ export class Radiance {
     const heat = clamp(charge * 4) * clamp(1 - launch / 0.42)
     const phase = charge * 0.36 + age * 0.07
     if (heat > 0) {
+      this.illuminate(p, c, heat * (launch < 0 ? 0.65 * charge : 2.4), 6.8)
       const r = (1 - charge) * 1.1 + 1.23 + Math.max(0, launch) * 2.3
       this.plate(k === 3 ? 3 : 1, p, c, r, r, heat * 0.93, charge, phase, u, v)
       this.glint(p, c, 1.55 + 3.47 * charge, heat * (0.26 + 0.6 * charge))
@@ -308,6 +399,7 @@ export class Radiance {
       this.disk(1, q, c, 2.55 + clamp(-impact) * 1.82, lock * 0.87, -age * 0.236)
     }
     if (impact < 0 || impact > 1.45) return
+    this.illuminate(q, c, 2.35 * clamp(1 - impact / 0.56) ** 2, 7.5)
     const t = impact / 1.45
     const rise = 1 - Math.pow(1 - t, 3)
     const strength = clamp((1 - t) * 2)
@@ -346,7 +438,7 @@ export class Radiance {
   // Most of the 60+ barrels on a long train share a frame. Only a
   // bounded number of accents is needed; the live 3D shells always draw.
   turret(s, t, f, busy) {
-    if (this.count >= (busy ? 33 : 64)) return
+    if (this.count >= (busy ? 33 : 59)) return
     const { gun, age, hue, a, b, seed } = s
     const light = gun === 'burst' || gun === 'cannon' || gun === 'flak'
     const heavy = gun === 'gauss' || gun === 'plasma' || gun === 'orbit' || gun === 'void'
@@ -374,7 +466,12 @@ export class Radiance {
     const r = scale * (0.32 + 0.84 * Math.sqrt(f))
     const ground = landing.copy(b)
     ground.y = Math.min(ground.y, 0.23)
-    if (gun === 'void' || gun === 'acid')
+    if (!busy && (gun === 'rocket' || gun === 'barrage')) {
+      const reach = blast(s).radius * (1 - (1 - f) ** 3)
+      // The bright lip sits at 81.5% of a pressure plate's radius.
+      this.disk(2, ground, color, reach / 0.815, alpha * (1 - f), f * 0.19, f)
+      return true
+    } else if (gun === 'void' || gun === 'acid')
       this.plate(kind, b, color, r, r * 0.63, alpha, f, -0.68 * f + (seed % 8))
     else this.disk(kind, ground, color, r, alpha, f * (kind === 6 ? 0.07 : 0.19) + (seed % 7), f)
   }

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { updateStock, releaseStock } from './foundry.js'
+import { Finish } from './optics/finish.js'
+import { gradeFor, screenScale, setupShadows, softwareDriver } from './optics/grades.js'
 import { deviceDetail } from './graphics.js'
 import { WeaponFx } from './weaponFx.js'
 import { $, floatText, setField } from './ui.js'
@@ -71,7 +73,9 @@ const fastMaterial = new T.ShaderMaterial({
   }`,
   fragmentShader: `
     varying vec3 vShade;
-    void main(){gl_FragColor=vec4(vShade,1.);}
+    void main(){gl_FragColor=sRGBTransferEOTF(vec4(vShade,1.));
+    #include <colorspace_fragment>
+  }
   `,
 })
 const standardMaterial = mats.solid
@@ -298,9 +302,7 @@ export function softwareRendering() {
   if (rendererClass !== undefined) return rendererClass
   const test = document.createElement('canvas').getContext('webgl2')
   if (!test) throw Error('WebGL2 unavailable')
-  const ext = test.getExtension('WEBGL_debug_renderer_info')
-  rendererClass =
-    !!ext && /swiftshader|llvmpipe|software/i.test(test.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+  rendererClass = softwareDriver(test)
   test.getExtension('WEBGL_lose_context')?.loseContext()
   return rendererClass
 }
@@ -350,15 +352,18 @@ export class View {
     this.scene.fog = new T.FogExp2(0xffce96, 0.019)
     this.sparkBatch.frustumCulled = this.smokeBatch.frustumCulled = false
     this.sparkBatch.count = this.smokeBatch.count = 0
+    this.finish=new Finish(this.renderer,'world')
     this.setDetail(deviceDetail(), false)
   }
   setDetail(detail, powerSave = this.powerSave) {
-    this.detail = detail
+    this.detail = gradeFor(detail).id
     this.powerSave = powerSave
-    this.eco = powerSave || detail === 'lite'
+    this.grade=gradeFor(detail,powerSave)
+    this.eco = this.grade.level===0
+    this.ordnance.lite=this.eco
     this.ordnance.reduced = this.eco || matchMedia('(prefers-reduced-motion: reduce)').matches
     if (this.ordnance.reduced) this.shake = 0
-    this.renderer.shadowMap.enabled = !this.software && !this.eco
+    setupShadows(this.renderer,this.key,this.grade,this.software)
     this.sample = 0
     this.fps = this.eco ? 30 : 60
     this.quality = 1
@@ -367,22 +372,7 @@ export class View {
   resize() {
     this.w = innerWidth
     this.h = innerHeight
-    const sharp = this.detail === 'sharp'
-    const maxPixels = this.eco
-      ? 540000
-      : this.software
-        ? sharp
-          ? 1100000
-          : 740000
-        : sharp
-          ? 3300000
-          : 2350000
-    const px =
-      Math.min(
-        window.devicePixelRatio || 1,
-        this.eco ? 1.1 : sharp ? 2 : 1.65,
-        Math.sqrt(maxPixels / (this.w * this.h)),
-      ) * this.quality
+    const px=screenScale(this.grade,'world',this.w,this.h,this.software,window.devicePixelRatio)*this.quality
     this.renderer.setPixelRatio(px)
     this.renderer.setSize(this.w, this.h, false)
     this.camera.aspect = this.w / this.h
@@ -501,6 +491,7 @@ export class View {
     }
   }
   draw(dt) {
+    this.ordnance.sparksEnabled=this.preferences?.sparks!==false
     this.ordnance.draw(this.camera)
     const a = this.sparkBatch,
       b = this.smokeBatch
@@ -523,7 +514,6 @@ export class View {
     if (dt > 0) {
       this.fps = mix(this.fps, 1 / dt, 0.08)
       if (
-        (this.detail !== 'sharp' || this.eco) &&
         ++this.sample > 50 &&
         this.fps < (this.software || this.eco ? 19 : 32) &&
         this.quality > 0.76
@@ -534,8 +524,9 @@ export class View {
       }
     }
     if (this.software) fastLights(this)
-    updateStock(this.scene, this.camera, this.h, this.clock, this.odometer, this.detail, this.powerSave)
-    this.renderer.render(this.scene, this.camera)
+    const coat=this.finish.begin(this.grade,this.ordnance)
+    updateStock(this.scene, this.camera, this.h, this.clock, this.odometer, this.detail, this.powerSave, coat)
+    this.finish.draw(this.scene,this.camera)
   }
   info() {
     return {
@@ -545,11 +536,13 @@ export class View {
       scale: this.renderer.getPixelRatio(),
       soft: this.software,
       detail: this.detail,
+      ...this.finish.info(),
       reduced: this.ordnance.reduced,
       weapons: this.ordnance.info(),
     }
   }
   destroy() {
+    this.finish.destroy()
     this.ordnance.destroy()
     this.scene.traverse((m) => {
       if (!m.geometry?.userData.rollingStock) m.geometry?.dispose()
@@ -559,7 +552,7 @@ export class View {
     releaseStock(this.scene)
     this.key.shadow.dispose()
     this.renderer.dispose()
-    this.renderer.forceContextLoss()
+    if(!this.renderer.getContext().isContextLost())this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
   }
 }

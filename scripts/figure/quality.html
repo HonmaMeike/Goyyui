@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>四档画质对照 · 末日列车</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background:
+          radial-gradient(ellipse at 12% 6%, #632b2780, transparent 52%),
+          radial-gradient(ellipse at 77% 84%, #58305148, transparent 64%), #160f15;
+        color: #ffeedd;
+        font:
+          15px/1.55 'PingFang SC',
+          'Microsoft YaHei',
+          system-ui,
+          sans-serif;
+        display: grid;
+        align-content: center;
+        color-scheme: dark;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid transparent;
+        background: transparent;
+        min-height: 44px;
+        border-radius: 11px;
+        transition:
+          background 0.16s,
+          color 0.16s;
+      }
+      :focus-visible {
+        outline: 3px solid #ffd198;
+        outline-offset: 2px;
+      }
+      button:hover {
+        background: #ffeccb16;
+      }
+      button[aria-pressed='true'] {
+        background: #ffe3b7;
+        color: #461c16;
+        font-weight: 800;
+        box-shadow: 0 3px 14px #160b0d4d;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      svg {
+        width: 1.25em;
+        height: 1.25em;
+        vertical-align: -0.26em;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.75;
+      }
+      .wrap {
+        width: min(100%, 1440px);
+        margin: auto;
+        padding: 22px clamp(16px, 3vw, 42px);
+      }
+      header,
+      footer,
+      .row,
+      .brand,
+      .pick,
+      .rail {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer,
+      .row {
+        justify-content: space-between;
+        gap: 14px;
+      }
+      header {
+        margin-bottom: 20px;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(19px, 2.2vw, 30px);
+        font-weight: 750;
+        letter-spacing: 0.05em;
+      }
+      h2 {
+        font-size: 16px;
+        letter-spacing: 0.04em;
+      }
+      .brand {
+        gap: 12px;
+        font-weight: 750;
+        color: #ffce8b;
+        letter-spacing: 0.08em;
+      }
+      .mark {
+        width: 43px;
+        height: 43px;
+        stroke-width: 1.4;
+      }
+      .stamp {
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        color: #dbc1b1;
+        font-weight: 500;
+        display: block;
+        line-height: 1.35;
+      }
+      .edition {
+        color: #e0bd9e;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(293px, 24vw, 335px);
+        align-items: center;
+        gap: clamp(18px, 2.4vw, 36px);
+      }
+      .photo {
+        position: relative;
+        isolation: isolate;
+        aspect-ratio: 48/29;
+        overflow: hidden;
+        background: #2c1f25;
+        border-radius: 20px;
+        box-shadow: 0 18px 60px -18px #090508aa;
+        --split: 50%;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .photo:focus-within {
+        outline: 2px solid #ffc782;
+        outline-offset: 4px;
+      }
+      .photo img,
+      .pane {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .photo img {
+        transform-origin: var(--focus, 50% 50%);
+      }
+      .photo.zoom img {
+        transform: scale(1.88);
+      }
+      .pane {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      .photo input {
+        margin: 0;
+        position: absolute;
+        left: -22px;
+        top: 0;
+        width: calc(100% + 44px);
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+        appearance: none;
+      }
+      input::-webkit-slider-thumb {
+        width: 44px;
+        height: 44px;
+        appearance: none;
+      }
+      input::-moz-range-thumb {
+        width: 44px;
+        height: 44px;
+        border: 0;
+      }
+      .rule {
+        position: absolute;
+        left: var(--split);
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: #ffefd8;
+        box-shadow: 0 0 7px #36150e;
+        pointer-events: none;
+      }
+      .handle {
+        width: 42px;
+        height: 42px;
+        position: absolute;
+        left: 50%;
+        top: 74%;
+        transform: translate(-50%, -50%);
+        background: #fff0d7;
+        border: 1px solid #fff8da;
+        border-radius: 50%;
+        box-shadow: 0 2px 15px #1c0a09aa;
+        color: #863317;
+        display: grid;
+        place-items: center;
+      }
+      .marker {
+        position: absolute;
+        top: 14px;
+        padding: 5px 13px;
+        border-radius: 9px;
+        background: #271212da;
+        border: 1px solid #ffcd9452;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        pointer-events: none;
+      }
+      #first {
+        left: 14px;
+      }
+      #last {
+        right: 14px;
+      }
+      .rail {
+        justify-content: center;
+        gap: 6px;
+        color: #ddbbad;
+        flex-wrap: wrap;
+        margin: 14px 0 0;
+      }
+      .rail button {
+        border-radius: 99px;
+        padding: 0 14px;
+        min-width: 64px;
+      }
+      .rail button[aria-pressed='true'] {
+        background: #e7683a38;
+        border-color: #ff9d6a80;
+        color: #ffd1a0;
+        box-shadow: none;
+      }
+      .rail button[aria-pressed='true']::before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 7px;
+        border-radius: 50%;
+        background: #ffa566;
+        vertical-align: 0.15em;
+      }
+      aside {
+        display: grid;
+        gap: 18px;
+        align-content: center;
+      }
+      .kicker {
+        color: #ffbc83;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        font-weight: 700;
+      }
+      .pick {
+        padding: 3px;
+        border-radius: 14px;
+        background: #100a0e78;
+        border: 1px solid #efbb9d36;
+        gap: 2px;
+        margin: 9px 0;
+      }
+      .pick button {
+        flex: 1;
+        padding: 0 2px;
+        min-width: 0;
+      }
+      .note,
+      #help,
+      footer {
+        color: #d6bdaf;
+        font-size: 13px;
+      }
+      .note {
+        min-height: 1.6em;
+      }
+      .tagline {
+        border-bottom: 1px solid #f9c28638;
+        padding-bottom: 15px;
+      }
+      #help {
+        margin-top: 6px;
+        max-width: 28em;
+      }
+      .tools {
+        display: flex;
+        gap: 8px;
+      }
+      .tools button {
+        flex: 1;
+        border: 1px solid #f0bea04f;
+        color: #ffddb7;
+        min-height: 46px;
+      }
+      .tools button[aria-pressed='true'] {
+        color: #501e10;
+      }
+      footer {
+        margin-top: 20px;
+        border-top: 1px solid #f9c28626;
+        padding-top: 15px;
+        line-height: 1.4;
+      }
+      .footmark {
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      @media (max-width: 865px) and (orientation: portrait), (max-width: 640px) {
+        body {
+          align-content: start;
+        }
+        .wrap {
+          padding: 14px max(12px, env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));
+        }
+        main {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+        header {
+          margin-bottom: 14px;
+        }
+        .mark {
+          width: 33px;
+          height: 33px;
+        }
+        .brand {
+          font-size: 14px;
+          gap: 8px;
+        }
+        .stamp {
+          font-size: 9px;
+        }
+        .photo {
+          border-radius: 14px;
+        }
+        .marker {
+          font-size: 12px;
+          top: 8px;
+          padding: 3px 8px;
+        }
+        #first {
+          left: 8px;
+        }
+        #last {
+          right: 8px;
+        }
+        .rail {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          margin-top: 6px;
+          gap: 1px;
+        }
+        .rail button {
+          font-size: 14px;
+          padding: 0 1px;
+          min-width: 0;
+        }
+        .rail button[aria-pressed='true']::before {
+          display: none;
+        }
+        aside {
+          gap: 12px;
+        }
+        .pick {
+          margin: 4px 0;
+        }
+        .tagline {
+          border-bottom: 0;
+          padding: 0;
+        }
+        .kicker {
+          display: none;
+        }
+        #help {
+          margin-top: 2px;
+          max-width: none;
+        }
+        .footmark {
+          display: none;
+        }
+        .note,
+        #help,
+        footer {
+          font-size: 12.5px;
+        }
+        h2 {
+          font-size: 15px;
+        }
+      }
+      @media (min-width: 641px) and (orientation: landscape) and (max-height: 610px) {
+        body {
+          align-content: start;
+        }
+        .wrap {
+          padding: 8px max(12px, env(safe-area-inset-left));
+        }
+        header {
+          margin-bottom: 9px;
+        }
+        .stamp,
+        .kicker,
+        .note,
+        .footmark {
+          display: none;
+        }
+        .mark {
+          width: 25px;
+          height: 25px;
+        }
+        h1 {
+          font-size: 17px;
+        }
+        h2 {
+          font-size: 14px;
+        }
+        main {
+          grid-template-columns: minmax(0, 1fr) minmax(243px, 28%);
+          gap: 14px;
+        }
+        .rail {
+          margin-top: 5px;
+          gap: 1px;
+        }
+        .rail button {
+          padding: 0 4px;
+          min-width: 0;
+          flex: 1;
+        }
+        .rail button[aria-pressed='true']::before {
+          display: none;
+        }
+        aside {
+          gap: 7px;
+        }
+        .tagline {
+          border: 0;
+          padding: 0;
+        }
+        #help {
+          margin: 0;
+          font-size: 12px;
+        }
+        .pick {
+          margin: 1px 0;
+        }
+        button {
+          font-size: 14px;
+        }
+        .tools button {
+          font-size: 13px;
+        }
+        footer {
+          margin-top: 9px;
+          padding: 8px 0 0;
+          font-size: 12px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path
+              d="M14 4h12m-6 0v4M10 29h20l2-16q0-5-12-5T8 13zm2 0-6 7m22-7 6 7M11 33h18M9 19h22M20 9v10"
+            />
+            <circle cx="14" cy="24" r="1.7" />
+            <circle cx="26" cy="24" r="1.7" />
+          </svg>
+          <span>末日列车 <span class="stamp">流光铁道 · 1.9.0</span></span>
+        </div>
+        <h1>四档画质对照</h1>
+      </header>
+      <main>
+        <figure>
+          <div class="photo" id="frame">
+            <img id="right" alt="" draggable="false" />
+            <div class="pane"><img id="left" alt="" draggable="false" /></div>
+            <span class="marker" id="first"></span><span class="marker" id="last"></span>
+            <div class="rule">
+              <div class="handle">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" /></svg>
+              </div>
+            </div>
+            <input
+              type="range"
+              id="split"
+              min="0"
+              max="100"
+              value="50"
+              step="1"
+              aria-label="左右画质分界线"
+              aria-describedby="help"
+            />
+          </div>
+          <nav id="scenes" aria-label="切换拍摄对象" class="rail"></nav>
+        </figure>
+        <aside>
+          <div class="tagline">
+            <span class="kicker">站台相机　/　同机位实拍</span>
+            <h2 id="focus" aria-live="polite"></h2>
+            <p id="help">左右拖动分界线，或用方向键移动。下方可任选两档画质。</p>
+          </div>
+          <div>
+            <div class="row">
+              <h2>左侧画质</h2>
+              <span class="edition" id="leftSize"></span>
+            </div>
+            <div class="pick" role="group" id="a" aria-label="左侧画质"></div>
+            <p id="infoA" class="note"></p>
+          </div>
+          <div>
+            <div class="row">
+              <h2>右侧画质</h2>
+              <span class="edition" id="rightSize"></span>
+            </div>
+            <div class="pick" role="group" id="b" aria-label="右侧画质"></div>
+            <p id="infoB" class="note"></p>
+          </div>
+          <div class="tools">
+            <button id="swap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4" /></svg> 交换左右
+            </button>
+            <button id="zoom" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6M6.5 10h7M10 6.5v7" />
+              </svg>
+              <span id="zoomText">放大细节</span>
+            </button>
+          </div>
+        </aside>
+      </main>
+      <footer>
+        <span>20 张照片均由游戏相机导出。这里使用软件渲染，手机上的光影和分辨率会因设备而异。</span
+        ><span class="footmark">© HonmaMeike Studio</span>
+      </footer>
+    </div>
+    <script id="photos" type="application/json">
+      <!-- STATION-QUALITY -->
+    </script>
+    <script>
+      'use strict'
+      const $ = (id) => document.getElementById(id)
+      const pictures = JSON.parse($('photos').textContent)
+      const grades = {
+        lite: ['流畅', '简化材质和阴影，适合长时间巡航。'],
+        sharp: ['高清', '保留细致发束和车身漆面，适合日常行车。'],
+        ultra: ['极致', '增强金属反光与灯光辉晕。'],
+        cinema: ['电影', '增加地面倒影，拍人像时虚化远景。'],
+      }
+      const subjects = {
+        xiyue: ['汐月', '汐月 · 帽绳与翘起的发梢', '50% 34%'],
+        chaoge: ['朝歌', '朝歌 · 金凤冠与耳边流苏', '50% 35%'],
+        pair: ['合影', '乘务合影 · 站台光影与倒影', '50% 63%'],
+        cannon: ['主炮', '主炮 · 炮管的拉丝与蓄能光', '52% 50%'],
+        platform: ['全景', '站台 · 车身烤漆与灯光', '53% 49%'],
+      }
+      let scene = 'xiyue',
+        a = 'lite',
+        b = 'cinema'
+      function add(id, entries, onSelect) {
+        for (const [key, [label]] of Object.entries(entries)) {
+          const option = document.createElement('button')
+          option.dataset.key = key
+          option.textContent = label
+          option.onclick = () => {
+            onSelect(key)
+            draw()
+          }
+          $(id).append(option)
+        }
+      }
+      function mark(id, value) {
+        for (const button of $(id).children)
+          button.setAttribute('aria-pressed', String(button.dataset.key === value))
+      }
+      function update() {
+        const ratio = +$('split').value
+        $('frame').style.setProperty('--split', ratio + '%')
+        $('split').setAttribute(
+          'aria-valuetext',
+          grades[a][0] + ' ' + ratio + '%，' + grades[b][0] + ' ' + (100 - ratio) + '%',
+        )
+        $('first').hidden = ratio < 20
+        $('last').hidden = ratio > 80
+      }
+      for (const side of ['left', 'right']) {
+        const image = $(side)
+        image.onload = () => {
+          $(side + 'Size').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px'
+        }
+      }
+      function draw() {
+        mark('scenes', scene)
+        mark('a', a)
+        mark('b', b)
+        $('focus').textContent = subjects[scene][1]
+        $('frame').style.setProperty('--focus', subjects[scene][2])
+        for (const [side, grade, marker, note] of [
+          ['left', a, 'first', 'infoA'],
+          ['right', b, 'last', 'infoB'],
+        ]) {
+          const [name, description] = grades[grade]
+          $(side).src = pictures[scene][grade]
+          $(side).alt = subjects[scene][0] + ' · ' + name
+          $(marker).textContent = name
+          $(note).textContent = description
+        }
+        update()
+        const hash = '#' + [scene, a, b].join('-')
+        if (location.hash !== hash) {
+          try {
+            history.replaceState(null, '', hash)
+          } catch {
+            location.hash = hash
+          }
+        }
+      }
+      function fromHash() {
+        const [key, left, right] = location.hash.slice(1).split('-')
+        scene = Object.hasOwn(subjects, key) ? key : 'xiyue'
+        a = Object.hasOwn(grades, left) ? left : 'lite'
+        b = Object.hasOwn(grades, right) && right !== a ? right : a === 'cinema' ? 'sharp' : 'cinema'
+        draw()
+      }
+      add('scenes', subjects, (key) => {
+        scene = key
+      })
+      add('a', grades, (key) => {
+        if (key === b) b = a
+        a = key
+      })
+      add('b', grades, (key) => {
+        if (key === a) a = b
+        b = key
+      })
+      $('swap').onclick = () => {
+        ;[a, b] = [b, a]
+        draw()
+      }
+      $('zoom').onclick = () => {
+        const zoom = $('frame').classList.toggle('zoom')
+        $('zoom').setAttribute('aria-pressed', String(zoom))
+        $('zoomText').textContent = zoom ? '恢复全景' : '放大细节'
+      }
+      $('split').oninput = update
+      addEventListener('hashchange', fromHash)
+      fromHash()
+    </script>
+  </body>
+</html>

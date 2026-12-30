@@ -1,5 +1,5 @@
 import { audio } from '../audio.js'
-import { changeDetail } from '../graphics.js'
+import { selectPicture } from '../graphics.js'
 import { notice } from '../ui.js'
 import { heads } from './catalog.js'
 import {
@@ -342,10 +342,9 @@ export class Arena {
           this.paint = true
           return this.resume()
         case 'quality':
-          changeDetail(this.view, id)
+          selectPicture(this.layer, this.view, id)
           this.view.renderer.shadowMap.enabled = false
-          this.resize()
-          return this.pause()
+          return this.resize()
       }
       return
     }

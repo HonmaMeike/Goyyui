@@ -17,7 +17,10 @@ const load = async (raw) => {
 }
 const saved = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).run.data, slot)
 const touch = (type, x, y) =>
-  cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 42 }] })
+  cd.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y, id: 42 }],
+  })
 const strip = () => p.locator('.st-order')
 const pos = async (sel) => {
   const r = await p.locator(sel).boundingBox()
@@ -48,6 +51,37 @@ try {
   await touch('touchEnd')
   const after = [before[0], ...before.slice(2), before[1]]
   await wait('s.depot?.focus===6', 40000)
+  assert.deepEqual(
+    (await saved()).cars.map((c) => c.id),
+    after,
+  )
+  // A single tap following a drag must move exactly one place, even if
+  // Android also dispatches a compatibility click. Check middle positions
+  // where a second move in either direction would still be valid.
+  for (const [cmd, focus] of [
+    ['earlier', 5],
+    ['earlier', 4],
+    ['later', 5],
+    ['later', 6],
+  ]) {
+    await ui('st-' + cmd)
+    const snapshot = await state()
+    assert.equal(snapshot.depot.focus, focus)
+    assert.equal(snapshot.depot.order[focus], before[1])
+  }
+  assert.deepEqual((await state()).depot.order, after)
+  // A cancelled tap and a swipe that ends back on its starting button
+  // must leave both the selected car and the persisted order alone.
+  const [stepX, stepY] = await pos('[data-ui="st-earlier"]')
+  await touch('touchStart', stepX, stepY)
+  await touch('touchCancel')
+  await touch('touchStart', stepX, stepY)
+  await touch('touchMove', stepX - 32, stepY)
+  await touch('touchMove', stepX, stepY)
+  await touch('touchEnd')
+  const stayed = (await state()).depot
+  assert.equal(stayed.focus, 6)
+  assert.deepEqual(stayed.order, after)
   assert.deepEqual(
     (await saved()).cars.map((c) => c.id),
     after,

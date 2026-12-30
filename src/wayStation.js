@@ -53,7 +53,7 @@ function nameBoard(root) {
       ctx.strokeRect(4, 4, 504, 124)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = '900 83px system-ui, sans-serif'
+      ctx.font = "900 83px system-ui, sans-serif, 'Rail Han'"
       ctx.fillStyle = '#ffedcd'
       ctx.fillText(station.name, 256, 69)
       for (const x of [44, 468]) {

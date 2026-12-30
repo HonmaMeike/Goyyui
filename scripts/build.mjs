@@ -1,3 +1,5 @@
+import { withHan } from './han.mjs'
+import { readFigures } from './figure/archive.mjs'
 import { build } from 'esbuild'
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -72,18 +74,16 @@ async function bundle(name, entry, page, styles) {
   })
   const css = (await Promise.all(styles.map((file) => read('src/' + file)))).join('\n')
   const layout = (await read('src/' + page)).replace('/*STYLE*/', () => css)
-  const html = (await inline(layout))
+  const html = withHan(await inline(layout))
     .replace('/*CODE*/', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
-    .replace(
-      '<!--LICENSE-->',
-      () =>
-        '<!--\n' +
-        (entry === 'main.js' ? license : license.slice(0, 2)).join('\n').replaceAll('--', '—') +
-        '\n-->',
-    )
+    .replace('<!--LICENSE-->', () => '<!--\n' + license.join('\n').replaceAll('--', '—') + '\n-->')
   // Inject large audio resources last so asset inlining does not repeatedly
   // scan the recordings. Nothing in this data block executes or fetches URLs.
   const scores = []
+  const figureData = await readFigures(
+    entry === 'main.js' ? undefined : Array.from({ length: 80 }, (_, i) => i),
+  )
+  scores.push('<script id="rail-figure" type="application/octet-stream">' + figureData + '</script>')
   if (html.includes('<!--SCORES-->')) {
     scores.push(await rollingStock())
     for (const bank of new Set(Object.values(effects.timings).map(([name]) => name))) {
@@ -103,7 +103,7 @@ async function bundle(name, entry, page, styles) {
       )
     }
   }
-  const complete = html.replace('<!--SCORES-->', () => scores.join('\n'))
+  const complete = html.replace(/<!--(?:SCORES|FIGURES)-->/, () => scores.join('\n'))
   const output = resolve(root, 'dist/' + name)
   await writeFile(output, complete)
   console.log(output, (Buffer.byteLength(complete) / 1048576).toFixed(2) + ' MiB')
@@ -119,6 +119,7 @@ const overlays = [
   'meridian.css',
   'postalGarage.css',
   'postalCrew.css',
+  'figure/exhibit.css',
   'postalArena.css',
   'postalDispatch.css',
   'postalRoster.css',
@@ -148,5 +149,9 @@ await bundle('Rail.html', 'main.js', 'page.html', [
   ...levels,
   ...overlays,
 ])
-await bundle('Crew-80.html', 'atlas.js', 'atlas.html', ['palette.css', 'railFleetArt.css'])
+await bundle('Crew-80.html', 'atlas.js', 'atlas.html', [
+  'palette.css',
+  'railFleetArt.css',
+  'figure/exhibit.css',
+])
 await writeFile(resolve(root, 'dist/Crew-80.csv'), rosterCsv())

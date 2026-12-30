@@ -51,6 +51,11 @@ try {
   assert.equal(await p.locator('#htThreatPick').inputValue(), '1')
   await go('Level', 'rec')
   assert.equal(await p.locator('#htThreatPick').inputValue(), String(level))
+  // At the recommended tier, locking onto the rear battery after swiping
+  // can cost a crew without a lead the fight. Use the board's suppression
+  // tactic to prioritise command and repair once manual targeting ends.
+  // The support case still runs with the default dismantling tactic.
+  if (!withLead) await go('Tactic', 2)
   await snap('mission')
   await go('Start')
   await wait('s.hunt?.time>.2', 25000)
@@ -60,6 +65,7 @@ try {
   assert.equal(initial.hull.length, 8)
   assert.equal(initial.index, 5)
   assert.equal(initial.level, level)
+  assert.equal(initial.tactic, withLead ? 0 : 2)
   assert(initial.shield > 0)
   for (const [w, h] of [
     [320, 568],
@@ -117,6 +123,7 @@ try {
   await wait('s.hunt.focus===12')
   await snap('target')
   await go('Unlock')
+  await wait('s.hunt.focus===-1')
   await viewport(844, 390)
   await snap('battle')
   await go('Speed')

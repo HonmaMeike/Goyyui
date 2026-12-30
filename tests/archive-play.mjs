@@ -1,6 +1,7 @@
 // Use an unmodified, unpacked game from disk, including file:// origin
 // rules. This complements the instrumented offline tests served by play.mjs.
 import { chromium, firefox, webkit } from 'playwright'
+import { offlineDocuments } from './offline-page.mjs'
 import { pathToFileURL } from 'node:url'
 import { readFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -24,7 +25,20 @@ assert.deepEqual((await readFile(file + '.sha256', 'utf8')).trim().split(/\s+/),
 const d = process.env.PLAY_OUTPUT || join('playtest-output', 'archive-' + engine)
 await mkdir(d, { recursive: true })
 const dir = await mkdtemp(join(tmpdir(), 'rail-local-'))
-const home = pathToFileURL(join(dir, 'Rail.html')).href
+// Keep the default file-origin test on machines with local navigation.
+// The opt-in loopback mode exercises the same ZIP where file: is disabled.
+const loopback = process.argv.includes('--loopback')
+const label = loopback ? 'isolated loopback' : 'local file://'
+const entry = (name) =>
+  loopback ? new URL(name, 'http://127.0.0.1/').href : pathToFileURL(join(dir, name)).href
+const home = entry('Rail.html')
+const manual = entry('试玩说明.html')
+const docs = new Map(
+  ['Rail.html', 'Crew-80.html', '试玩说明.html', 'Giants.html'].map((n) => [
+    new URL(entry(n)).pathname,
+    join(dir, n),
+  ]),
+)
 const options = { headless: !process.env.RAIL_HEADED }
 if (engine === 'chromium') {
   options.executablePath =
@@ -43,25 +57,31 @@ const ck = (sel) =>
     .click({ timeout: 45000 })
 const ui = (name) => ck('[data-ui="' + name + '"]')
 const game = (name, n) => ck('[data-f="' + name + '"]' + (n === undefined ? '' : '[data-id="' + n + '"]'))
-const screen = async (name) => p.screenshot({ path: join(d, 'direct-' + name + '.jpg'), quality: 91 })
+const screen = async (name) => {
+  await p.evaluate(() => document.fonts.ready)
+  await p.screenshot({ path: join(d, 'direct-' + name + '.jpg'), quality: 91, animations: 'disabled' })
+}
 async function clean(width, height) {
   // WebKit's offline emulation can reject the very first file:// URL.
   // Block external protocols explicitly there, and fail on any attempt.
   const page = await browser.newPage({
-    offline: engine !== 'webkit',
+    offline: !loopback && engine !== 'webkit',
+    serviceWorkers: 'block',
     acceptDownloads: true,
     viewport: { width, height },
   })
-  if (engine === 'webkit') {
+  if (loopback) await offlineDocuments(page, docs, remote)
+  else if (engine === 'webkit') {
     await page.route(/^https?:\/\//i, (route) => route.abort('internetdisconnected'))
-    await page.routeWebSocket(/^wss?:\/\//i, (socket) => {
-      remote.push('WebSocket')
-      return socket.close()
-    })
   }
+  await page.routeWebSocket(/^wss?:\/\//i, (socket) => {
+    remote.push('WebSocket')
+    return socket.close()
+  })
   page.setDefaultTimeout(45000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
+    if (loopback) return // offlineDocuments already rejects and records all non-document requests.
     if (/^https?:/i.test(r.url())) remote.push(r.url().slice(0, 96))
   })
   return page
@@ -89,10 +109,9 @@ try {
     assert((await readFile(join(dir, page))).equals(await readFile(join('dist', page))))
   assert((await readFile(join(dir, 'Railway.pdf'))).equals(await readFile('docs/preview/revival-rails.pdf')))
   browser = await engines[engine].launch(options)
-  note(engine + ' ' + browser.version() + ' offline ZIP ' + hash)
+  note(engine + ' ' + browser.version() + ' ' + label + ' offline ZIP ' + hash)
   p = await clean(1132, 700)
-  await p.goto(pathToFileURL(join(dir, '试玩说明.html')).href)
-  const manual = pathToFileURL(join(dir, '试玩说明.html')).href
+  await p.goto(manual)
   const playLink = p.getByRole('link', { name: '开始游戏' })
   assert.equal(await playLink.getAttribute('href'), 'Rail.html')
   await p.setViewportSize({ width: 320, height: 568 })
@@ -102,7 +121,17 @@ try {
   await p.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.equal(await p.locator('.index a[href^="Giants.html#"]').count(), 6)
-  assert.equal(await p.locator('.first a').count(), 6)
+  assert.equal(await p.locator('.first a').count(), 7)
+  await p.locator('.first a').first().click()
+  await p.waitForFunction(() => document.querySelector(':target')?.id === '在站台拍一张合照')
+  await p.locator('header a[href="#top"]').click()
+  await p.locator('.cover a[href="Crew-80.html#compare-13"]').click()
+  await p.waitForURL('**/Crew-80.html#compare-13')
+  await p.locator('dialog .cmExhibit.paired canvas').waitFor()
+  assert.equal(await p.locator('.cmExhibitName b').innerText(), '汐月')
+  await screen('xiyue')
+  await p.goto(manual)
+  note('PASS manual photography shortcut and Xiyue from the extracted 3D guide in ' + engine)
   const lookup = p.getByRole('searchbox', { name: '搜索手册' })
   assert.equal(await p.locator('.cover a[href="Railway.pdf"]').count(), 1)
   await lookup.fill('第一次岔道怎么选')
@@ -336,7 +365,8 @@ try {
     save = join(d, 'direct-save.json')
   await f.saveAs(save)
   note(
-    'Local file mode, offline victory with undamaged cargo, attachment installed, progress reloaded and backup downloaded',
+    label +
+      ', offline victory with undamaged cargo, attachment installed, progress reloaded and backup downloaded',
   )
   const before = JSON.parse(await readFile(save, 'utf8')).fleet.run.data
   assert.equal(before.network.saved, 1)
@@ -418,7 +448,7 @@ try {
   await text('[data-ar="engage"]', /继续战斗/)
   await screen('resuming')
   note('PASS ring play, pause, save and resume after a file reload in ' + engine)
-  await p.goto(pathToFileURL(join(dir, '试玩说明.html')).href)
+  await p.goto(manual)
   await p.getByRole('link', { name: '乘务图鉴', exact: true }).click()
   await p.waitForURL('**/Crew-80.html')
   await p
@@ -441,17 +471,15 @@ try {
   p = await clean(1220, 710)
   const ixKey = 'goyyui.rail.fleet.progress'
   const archived = archiveFleet(intermission(3))
-  await p.addInitScript(
-    ({ key, data }) => {
-      if (location.protocol === 'file:' && !sessionStorage.getItem('seeded')) {
-        sessionStorage.setItem('seeded', '1')
-        localStorage.setItem(key, data)
-      }
+  // A new file:// document can have a new sessionStorage namespace.
+  // Remove the fixture before playing, so a lost save can never be reseeded.
+  const seed = await p.addInitScript(
+    ({ key, data, target }) => {
+      if (location.href === target && localStorage.getItem(key) === null) localStorage.setItem(key, data)
     },
-    { key: ixKey, data: archived },
+    { key: ixKey, data: archived, target: home },
   )
   const ixResume = async () => {
-    await p.goto(home, { timeout: 90000 })
     await ui('st-tide')
     await ui('st-tideTab4')
     await ui('st-tideEndless')
@@ -466,6 +494,8 @@ try {
   }
   const persistedRoute = () =>
     p.evaluate((key) => JSON.parse(localStorage.getItem(key)).run.data.infinity.run.fate.route, ixKey)
+  await p.goto(home, { timeout: 90000 })
+  await seed.dispose()
   await ixResume()
   await p.locator('[data-ix="left"]').waitFor({ state: 'visible' })
   assert.equal(await p.locator('.ixRoute').count(), 2)
@@ -476,6 +506,9 @@ try {
   await screen('frost')
   await ck('[data-ix="station"]')
   await p.locator('[data-ui="st-tide"]').first().waitFor({ state: 'visible' })
+  assert.equal(await persistedRoute(), 'ice', 'Saved route changed on return to the station')
+  await p.goto(home, { timeout: 90000 })
+  assert.equal(await persistedRoute(), 'ice', 'Route not loaded from local storage on navigation')
   await ixResume()
   assert.deepEqual(await hand(), draft)
   assert.equal(await persistedRoute(), 'ice')
@@ -488,7 +521,9 @@ try {
   assert.deepEqual(remote, [])
   assert.deepEqual(errors, [])
   note(
-    'PASS standalone file:// from guide to dorm, journal, support, auto fight, salvage AP, module, cold reload, JSON across contexts, 80-person album, support and gift filters. No HTTP(S) or page errors.',
+    'PASS standalone ' +
+      label +
+      ' from guide to dorm, journal, support, auto fight, salvage AP, module, cold reload, JSON across contexts, 80-person album, support and gift filters. No external requests or page errors.',
   )
 } catch (e) {
   const detail = [e.message.slice(0, 350), ...errors.slice(0, 3)].join(' • ').replaceAll('\n', ' ')

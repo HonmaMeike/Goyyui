@@ -25,7 +25,7 @@ import { tableCommand, tableKey } from './trackTableUI.js'
 import { networkPin } from './networkUI.js'
 import { stations, weatherTypes, clockAt } from './railNetwork.js'
 import { weatherAt, signalTitle } from './roadEvents.js'
-import { changeDetail } from './graphics.js'
+import { selectPicture } from './graphics.js'
 import { huntCommand, leaveHunt, pursueOrder } from './fleetHunt.js'
 import { cockpit, instruments } from './huntUI.js'
 import { RewardSession, adState, hasLedger, resumePendingClock } from './gameRewards.js'
@@ -736,13 +736,9 @@ export class Fleet {
         return host.sprint()
       case 'livery':
         return selectLivery(id)
-      case 'picture': {
-        const saved = changeDetail(this.view, id)
-        this.resize()
-        this.drawModal(true)
-        if (!saved) this.toast('已临时应用画质，当前设备无法保存偏好')
-        return
-      }
+      case 'picture':
+        selectPicture(this.box, this.view, id)
+        return this.resize()
       case 'sound':
         host.sound()
         return this.drawModal(true)
@@ -1741,6 +1737,10 @@ export class Fleet {
       })),
       portrait: this.live?.actor && {
         id: this.live.actor.id,
+        exhibit: !!this.modal?.exhibit,
+        angle:this.live.angle,
+        zoom:this.live.zoom,
+        detailed:this.live.actor.detailed,
         ...this.live.renderer.info.memory,
         ...this.live.renderer.info.render,
       },
@@ -1772,11 +1772,13 @@ export class Fleet {
   }
   draw(dt) {
     if (this.reel) return this.reel.draw()
-    // The full-screen dispatcher covers a frozen scene. Keep one composite
-    // while browsing stops instead of drawing the blurred 3D world every frame.
+    // The dispatcher, journal and settings all cover a paused world.
+    // resize() clears this cache on each quality or viewport change.
     const book = this.modal?.kind === 'cmBook'
     if (book && !this.modal.art) this.live?.draw(dt)
-    const map = book || (this.modal?.kind?.startsWith('net') && this.page === 'fight') ? this.modal : null
+    const covered = book || this.modal?.kind === 'settings' ||
+      (this.modal?.kind?.startsWith('net') && this.page === 'fight')
+    const map = covered ? this.modal : null
     if (map && map === this.frozenMap && dt) return
     this.drawTime += dt
     if (dt && this.view.eco && this.drawTime < 1 / 30 - 0.0005) return

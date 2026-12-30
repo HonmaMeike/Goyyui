@@ -83,6 +83,11 @@ try {
   assert.equal(legacy.network.plan, null)
   assert.deepEqual(migrated.network, {
     ...legacy.network,
+    // The 0.9 backup predates repairable express lines. Do not award any
+    // bridge repairs or first crossings when the player imports it.
+    bridges: 0,
+    express: 0,
+    redExpress: 0,
     plan: { path: [1, 0], index: 1, pick: -2, crew: true, risk: false, loop: false },
   })
   const expected = expanded(legacy)

@@ -1,0 +1,356 @@
+/* Keep the original art toggle, and use a separate control to open the
+   turntable without giving up any of the journal's story or gift slots. */
+#fModal[data-kind='cmBook'] .cmPortrait .cmAdmire {
+  position: absolute;
+  top: calc(3% + 42px);
+  right: 5%;
+  z-index: 3;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid #ffe9ad9e;
+  border-radius: 22px;
+  background: linear-gradient(158deg, #74362dde, #421d2bf0);
+  color: #fff3c7;
+  font-size: 13px;
+  gap: 4px;
+  box-shadow: 0 3px 12px #2b0c1d45;
+}
+#fModal .cmExhibit {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #6f4235;
+  text-shadow: 0 2px 10px #310c0c;
+  color: #fff7e8;
+  container-type: size;
+}
+.cmExhibit::before,
+.cmExhibit::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  pointer-events: none;
+}
+.cmExhibit::before {
+  background: var(--rr-cabin) 58% 55% / cover;
+  filter: blur(5px) saturate(1.09);
+}
+.cmExhibit::after {
+  background:
+    linear-gradient(0deg, #2c1124e0, transparent 23%, transparent 78%, #23132a78),
+    radial-gradient(ellipse at 51% 47%, #ffe7b739, #6625110a 54%, #3318298f 90%);
+}
+#game #fModal .cmExhibit .cmActor {
+  position: relative;
+  grid-row: 1;
+  inset: auto;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#game .cmExhibit .cmActor:active {
+  cursor: grabbing;
+}
+#game .cmExhibit .cmActor.painted:before {
+  left: 28%;
+  width: 44%;
+  bottom: 1%;
+  height: 13%;
+  background: radial-gradient(ellipse closest-side, #201121c7, #34132f52 57%, transparent);
+}
+#game .cmExhibit .cmActor canvas {
+  touch-action: none;
+}
+.cmExhibitName {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  pointer-events: none;
+  text-shadow: 0 2px 8px #200c1d;
+}
+.cmExhibitName small {
+  color: #ffe2ad;
+  font-size: clamp(12px, 1.8cqw, 16px);
+  font-weight: 700;
+}
+.cmExhibitName b {
+  font-size: clamp(23px, 4.35cqw, 46px);
+  letter-spacing: 0.06em;
+  line-height: 1.23;
+}
+#game #fModal .cmExhibit .cmChat {
+  inset: 4% 3% auto auto;
+  width: min(27%, 235px);
+  padding: 10px 14px;
+  border: 1px solid #fff0bb;
+  border-radius: 21px 21px 21px 4px;
+  background: #fff5ddea;
+  color: #522d28;
+  line-height: 1.45;
+  font-size: clamp(12px, 1.7cqw, 15px);
+  box-shadow: 0 6px 19px #34101d40;
+  pointer-events: none;
+  text-shadow: none;
+  transform: none;
+}
+#game .cmExhibit .cmChat:empty,
+#game .cmExhibit .cmChat:before {
+  display: none;
+}
+#game #fModal .cmExhibit .cmBtn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  color: #fff7df;
+  font-size: 14px;
+  gap: 5px;
+  border: 0;
+  border-radius: 44px;
+  background: transparent;
+  box-shadow: none;
+}
+#game #fModal .cmExhibit .cmBtn:is(.cmPrev, .cmNext) {
+  position: absolute;
+  top: 43%;
+  width: 46px;
+  height: 46px;
+  background: #371a26a6;
+  border: 1px solid #ffdc9c96;
+  box-shadow: 0 4px 22px #22081742;
+}
+.cmExhibit .cmPrev {
+  left: 3%;
+}
+.cmExhibit .cmNext {
+  right: 3%;
+}
+.cmExhibitFoot {
+  z-index: 2;
+  display: grid;
+  grid-row: 2;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 6px clamp(8px, 3cqh, 19px);
+}
+.cmExhibitFoot > small {
+  color: #fff2d2;
+  text-shadow: 0 1px 4px #2b1014;
+  font-size: clamp(11px, 1.62cqw, 14px);
+  line-height: 1.2;
+}
+.cmExhibitFoot > div {
+  display: flex;
+  border: 1px solid #f2c282a6;
+  background: #361628bf;
+  padding: 3px;
+  align-items: center;
+  border-radius: 40px;
+  gap: 2px;
+}
+.cmExhibitFoot output {
+  width: 3.12em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #ffdf9e;
+  font-variant-numeric: tabular-nums;
+}
+#game #fModal .cmExhibit [data-f='cmSnapshot'] {
+  background: linear-gradient(148deg, #ffefb9, #ffb25e);
+  color: #5a2114;
+  font-weight: 800;
+  text-shadow: none;
+}
+#game #fModal .cmExhibit button:focus-visible {
+  outline: 2px solid #fff2bf;
+  outline-offset: -4px;
+}
+#game #fModal .cmExhibit .cmBtn:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px #ffde85c2;
+}
+#game #fModal .cmExhibit .cmBtn:disabled {
+  opacity: 0.47;
+}
+@container (max-aspect-ratio: 4/5) {
+  .cmExhibitName {
+    top: 3%;
+    left: 5%;
+  }
+  #game #fModal .cmExhibit .cmActor {
+    inset: 6% 0 0;
+    height: 94%;
+  }
+  #game #fModal .cmExhibit .cmChat {
+    top: 2%;
+    width: 50%;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  #game #fModal .cmExhibit .cmBtn:is(.cmPrev, .cmNext) {
+    background: #371a267a;
+  }
+}
+@container (max-height: 365px) {
+  .cmExhibitFoot {
+    padding-bottom: 4px;
+  }
+  .cmExhibitFoot > small {
+    display: none;
+  }
+  .cmExhibitName {
+    top: 4.6%;
+    gap: 0;
+  }
+  #game #fModal .cmExhibit .cmChat {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #fModal[data-kind='cmBook'] .cmPortrait .cmAdmire {
+    top: auto;
+    bottom: 4%;
+    right: auto;
+    left: 3%;
+    min-height: 34px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+
+/* The comparison is an original illustration on one side and the live
+   WebGL canvas on the other. Keep both independent of PNG export. */
+#game #fModal .fDialogTop .cmCompare {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 24px;
+  background: #481b2a7a;
+  border: 1px solid #ffe8b18a;
+  color: #ffefc7;
+  font-size: 13px;
+  font-weight: 730;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+}
+#game #fModal .fDialogTop .cmCompare[aria-pressed='true'] {
+  background: linear-gradient(#fff7dc, #ffcf77);
+  color: #753520;
+  border-color: #fff0b2;
+}
+#game #fModal .cmReference {
+  display: none;
+}
+#game #fModal .cmExhibit.paired .cmReference {
+  position: absolute;
+  display: block;
+  width: min(27cqw, 30cqh);
+  top: 44%;
+  right: 68.5%;
+  transform: translateY(-50%) rotate(-1.1deg);
+  aspect-ratio: 1/2;
+  box-shadow:
+    0 0 0 2px #ffe39f,
+    0 0 0 5px #693731,
+    0 10px 25px #24071b80;
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+#game #fModal .cmReference > .fArt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  inset: auto;
+}
+#game #fModal .cmReference > .fArt > .fPrint {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  scale: 1;
+}
+#game #fModal .cmExhibit.paired .cmActor {
+  justify-self: end;
+  width: 67%;
+}
+@container (max-aspect-ratio: 2/1) {
+  #game #fModal .cmExhibit.paired .cmReference {
+    top: 48%;
+    width: min(28cqw, 25cqh);
+  }
+}
+@container (max-aspect-ratio: 5/4) {
+  #game #fModal .cmExhibit.paired .cmReference {
+    width: min(31cqw, 24cqh);
+    right: 65.5%;
+    top: 43%;
+  }
+  #game #fModal .cmExhibit.paired .cmActor {
+    width: 64%;
+  }
+  #game #fModal .cmExhibit.paired .cmBtn:is(.cmPrev, .cmNext) {
+    top: calc(75% - 44px);
+  }
+}
+@container (max-height:365px) {
+  #game #fModal .cmExhibit.paired .cmReference {
+    width: min(26cqw, 25cqh);
+    top: 47%;
+  }
+}
+@media (max-width: 440px), (max-height: 410px) {
+  #game #fModal .fDialogTop .cmCompare {
+    font-size: 12px;
+    padding: 0 8px;
+    height: 32px;
+  }
+  #game #fModal .fDialogTop .cmCompare svg {
+    display: none;
+  }
+}
+
+/* Keep the capture control on one line even on 320px phones. On tall
+   displays move the navigation into the space below the figure's hands. */
+#game #fModal .cmExhibit [data-f='cmSnapshot'] {
+  white-space: nowrap;
+}
+@container (max-width:355px) {
+  #game #fModal .cmExhibit .cmBtn {
+    padding: 0 7px;
+  }
+  #game #fModal .cmExhibit [data-f='cmSnapshot'] svg {
+    display: none;
+  }
+  .cmExhibitFoot > div {
+    gap: 0;
+  }
+}
+@container (max-aspect-ratio:4/5) and (min-height:400px) {
+  #game #fModal .cmExhibit .cmBtn:is(.cmPrev, .cmNext) {
+    top: auto;
+    bottom: calc(75px + 2cqh);
+  }
+}

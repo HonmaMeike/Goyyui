@@ -1,4 +1,5 @@
 import { T, PI, TAU, vec, mix, clamp } from '../scene.js'
+import { updateFxTarget } from '../radiance.js'
 import { bossArsenal } from './attacks.js'
 import { types } from './catalog.js'
 const Vup = vec(0, 1, 0),
@@ -59,23 +60,36 @@ export function salvos(view) {
       ])
         geo.setAttribute(id, new T.InterleavedBufferAttribute(this.data, n, i))
       const mat = new T.ShaderMaterial({
+        uniforms: { hdr: { value: false } },
         transparent: true,
         blending: blend,
         side: T.DoubleSide,
         depthWrite: false,
         depthTest: true,
         forceSinglePass: true,
-        vertexShader: `attribute vec2 xy;attribute vec4 ink;attribute float tipType;varying vec2 uvw;varying vec4 tint;varying float mode;
-   void main(){uvw=xy;tint=ink;mode=tipType;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec2 uvw;varying vec4 tint;varying float mode;
+        vertexShader: `uniform bool hdr;attribute vec2 xy;attribute vec4 ink;attribute float tipType;varying vec2 uvw;varying vec4 tint;varying float mode;
+   void main(){
+     uvw=xy;
+     tint=ink;
+     // Preserve the hot white spine when the softer halo blooms.
+     if(hdr){
+       float core=smoothstep(.68,.93,min(ink.r,min(ink.g,ink.b)));
+       tint.rgb*=tint.rgb*(1.+1.54*core);
+     }
+     mode=tipType;
+     gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+   }`,
+        fragmentShader: `uniform bool hdr;varying vec2 uvw;varying vec4 tint;varying float mode;
    void main(){
     float a=tint.a;
     if(mode>.5){
      if(mode<1.5){
       float r=dot(uvw,uvw);
       float g=max(0.,1.-r);a*=g*g*(.21+.79/(1.+10.*r));
+      if(hdr) a*=.15+.85*min(1.,a);
      } else if(mode<2.5) {
       float v=abs(uvw.y);a*=max(0.,1.-v)*max(0.,1.-v);
+      if(hdr) a*=.44+.56*min(1.,a);
      } else {
       float r2=dot(uvw,uvw);
       float cloud=sin(uvw.x*9.+sin(uvw.y*6.))*sin(uvw.y*10.-uvw.x*5.);
@@ -84,6 +98,7 @@ export function salvos(view) {
     gl_FragColor=vec4(tint.rgb,a);
    }`,
       })
+      mat.onBeforeRender = updateFxTarget
       this.obj = new T.Mesh(geo, mat)
       this.obj.frustumCulled = false
       this.obj.renderOrder = order

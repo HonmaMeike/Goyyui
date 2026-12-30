@@ -9,6 +9,7 @@ const asset = (key) =>
   'data:image/webp;base64,' + readFileSync(file('../assets/' + key + '.webp')).toString('base64')
 const fragment = (id) => 'href="#' + id + '"'
 const shortcuts = [
+  ['在站台拍一张合照', '画质与拍照'],
   ['怎么挑战万怪无尽', '万怪无尽'],
   ['跟汐月开第一趟车', '汐月的七节课'],
   ['自由选关和战败再战', '选关与再战'],
@@ -53,8 +54,8 @@ ${readFileSync(file('field-manual.css'), 'utf8')}
 <main>
 <section class="cover" aria-labelledby="edition">
   <b>列车长手册　·　${version}</b>
-  <h1 id="edition">末日列车 <span>命运岔道</span></h1>
-  <p>两张战术，一次融合。第 3 波后选路。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
+  <h1 id="edition">末日列车 <span>流光铁道</span></h1>
+  <p><a href="Crew-80.html#compare-13">转一转汐月的手办</a>，或到车站拍照。<br><a href="Railway.pdf">打开全线图 · 40 站 / 52 线 / 5 专线</a></p>
 </section>
 <nav class="first" aria-label="第一趟车">${steps}</nav>
 <section id="lookup" hidden role="search" aria-label="查阅手册">

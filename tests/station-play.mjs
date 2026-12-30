@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { play } from './play.mjs'
+import { writeFile } from 'node:fs/promises'
 import { validFleet } from '../src/fleetSave.js'
 const { browser, p, ui, state, key, select, touch, errors, dir, wait } = await play({ actionTimeout: 30000 })
 const cd = touch ? await p.context().newCDPSession(p) : null
@@ -161,9 +162,28 @@ try {
   assert.deepEqual(await exit.boundingBox(), before)
   await ui('coach')
   await wait('s.depot.guide==="work"')
-  await select('[data-ui="fleet"]')
-  await wait('s.depot?.leaving&&s.depot.view.elapsed>0', 27000)
-  await see('outbound')
+  // Observe the acceleration from before the click. A renderer can deliver
+  // its input acknowledgement after the first animation frame is painted.
+  const [outbound] = await Promise.all([
+    p.waitForFunction(
+      () => {
+        const depot = window.inspectGame().depot
+        if (!depot?.leaving || !(depot.view.elapsed >= 0.32 && depot.view.elapsed < 1.49)) return false
+        // Read the station framebuffer in the same animation tick. A separate
+        // page screenshot can land on the first combat frame instead.
+        const data = document.querySelector('#st-world').toDataURL('image/jpeg', 0.96)
+        return data.length > 11000 && data
+      },
+      null,
+      { timeout: 27000 },
+    ),
+    select('[data-ui="fleet"]'),
+  ])
+  const data = await outbound.jsonValue()
+  await outbound.dispose()
+  assert(data.startsWith('data:image/jpeg;base64,'))
+  await writeFile(dir + '/station-' + name + '-outbound.jpg', Buffer.from(data.split(',')[1], 'base64'))
+  console.log('captured outbound frame')
   await wait('s.fleet&&s.tab==="fight"', 42000)
   const left = await state()
   assert.equal(left.profile.cars[0].lv, 2)

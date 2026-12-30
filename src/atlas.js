@@ -1,3 +1,4 @@
+import { album } from './figure/album.js'
 import { passengers } from './fleetCast.js'
 import { lines, idLabel } from './fleetCatalog.js'
 import { memories } from './personalLines.js'
@@ -18,6 +19,7 @@ import {
 } from './fleetCards.js'
 const $ = (q) => document.querySelector(q),
   sheet = $('dialog')
+const viewer = album(sheet, () => inspect(selected))
 let selected = 0,
   visible = passengers,
   filter = {}
@@ -78,21 +80,33 @@ function render() {
     '<p class="fNothing">没找到符合条件的乘客。<button data-f="reset" class="fBtn">显示全部</button></p>'
 }
 function inspect(id) {
+  viewer.exit()
   selected = id
-  sheet.innerHTML = `<div class="fDialogTop"><strong>乘务档案</strong>${shortButton('close', 'close', '关闭')}</div>${profile(passengers[id])}
+  sheet.innerHTML = `<div class="fDialogTop"><strong>乘务档案</strong><button class="fBtn fModel" data-f="model">手办展台</button>${shortButton('close', 'close', '关闭')}</div>${profile(passengers[id])}
  <div class="fActions">${shortButton('prev', 'back', '上一位')}
  <button class="fBtn fGold" data-f="export">${icon('exportFile', 18)} 保存立绘</button>${shortButton('next', 'arrow', '下一位')}</div>`
   sheet.querySelector('.fQuote').insertAdjacentHTML('afterend', journal(id))
   enlarge(sheet, sheet.open && sheet.classList.contains('fExpanded'))
   if (!sheet.open) sheet.showModal()
 }
+function cycle(direction) {
+  const id = stepPerson(selected, visible, direction)
+  if (viewer.active()) {
+    selected = id
+    viewer.show(passengers[id])
+  } else inspect(id)
+}
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-f]')
   if (!button) return
   const { f, id } = button.dataset
+  if (f === 'model') return viewer.show(passengers[selected])
+  if (f === 'albumBack') return inspect(selected)
+  if (f === 'cmStep') return cycle(+id)
+  if (f.startsWith('cm')) return viewer.interact(f, id)
   if (f === 'person') inspect(+id)
   if (f === 'zoom') enlarge(sheet, !sheet.classList.contains('fExpanded'))
-  if (f === 'prev' || f === 'next') inspect(stepPerson(selected, visible, f === 'prev' ? -1 : 1))
+  if (f === 'prev' || f === 'next') cycle(f === 'prev' ? -1 : 1)
   if (f === 'close') sheet.close()
   if (f === 'export') exportPrint(selected, sheet)
   if (f === 'reset') {
@@ -116,8 +130,42 @@ $('#select').addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   if (sheet.open && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
     e.preventDefault()
-    inspect(stepPerson(selected, visible, e.code === 'ArrowLeft' ? -1 : 1))
+    cycle(e.code === 'ArrowLeft' ? -1 : 1)
+  } else if (viewer.active() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const controls = {
+      KeyC: 'compare',
+      KeyA: 'left',
+      KeyD: 'right',
+      KeyR: 'reset',
+      Equal: 'in',
+      Minus: 'out',
+      NumpadAdd: 'in',
+      NumpadSubtract: 'out',
+    }
+    if (Object.hasOwn(controls, e.code)) {
+      e.preventDefault()
+      viewer.interact('cmTurn', controls[e.code])
+    }
   }
 })
 controls()
 render()
+
+// Public links follow the numbers printed in the album (01–80). A shared
+// comparison opens the same offline viewer and never reads a campaign.
+function sharedFigure() {
+  const match = /^#(figure|compare)-(\d{1,2})$/.exec(location.hash)
+  if (!match) return
+  const person = passengers[Number(match[2]) - 1]
+  if (!person) return
+  if (!visible.includes(person)) {
+    filter = {}
+    controls()
+    render()
+  }
+  inspect(person.id)
+  viewer.show(person)
+  if (match[1] === 'compare') viewer.interact('cmTurn', 'compare')
+}
+window.addEventListener('hashchange', sharedFigure)
+sharedFigure()

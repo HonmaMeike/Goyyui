@@ -22,7 +22,9 @@ const advice = [
 const rows = [
   '# 乘客手册 · 带谁出战',
   '',
-  '[80 人立绘总览](preview/passengers.jpg) · [完整角色表](../dist/Crew-80.csv) · [乘客培养与宿舍](../试玩说明.md#车厢生活) · [回到首页](../README.md)',
+  '[打开 3D 手办展台](https://honmameike.github.io/play/crew/#compare-13) · [80 人立绘总览](preview/passengers.jpg) · [完整角色表](../dist/Crew-80.csv) · [乘客培养与宿舍](../试玩说明.md#车厢生活) · [回到首页](../README.md)',
+  '',
+  '点下表的乘客姓名，可以对照原画，转身看背后的发饰和装备。图鉴首次加载需要下载全部模型。离线包内打开 `Crew-80.html` 也能看。',
   '',
   '第一次出发，先在餐车找到乔禾。送她发条小鸟，读《失物箱里的太阳》，选一个回答。进「支援」任命她，下一场巡航就能见到小蜂。',
   '',
@@ -74,7 +76,7 @@ for (const [i, group] of groups.entries()) {
     const extra = detail.slice(base.length + 1, -1)
     assert(extra)
     rows.push(
-      `| ${idLabel(p.id)} **${p.name}** · ${p.grade} | ${gifts[m.likes][0]} | ${m.call}<br>${extra} | 《${m.title}》<br>${m.item} |`,
+      `| ${idLabel(p.id)} [**${p.name}**](https://honmameike.github.io/play/crew/#compare-${p.id + 1}) · ${p.grade} | ${gifts[m.likes][0]} | ${m.call}<br>${extra} | 《${m.title}》<br>${m.item} |`,
     )
   }
 }

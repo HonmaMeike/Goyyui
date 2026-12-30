@@ -1,5 +1,6 @@
 // Open the distributable without the inspection interface, with all external requests denied.
 import { chromium } from 'playwright'
+import { offlineDocuments } from './offline-page.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
@@ -11,7 +12,13 @@ const browser = await chromium.launch({
     process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
   args: ['--enable-unsafe-swiftshader'],
 })
-const page = await browser.newPage({ offline: true, viewport: { width: 1280, height: 720 }, hasTouch: true })
+const fromDisk = process.argv.includes('--file')
+const page = await browser.newPage({
+  offline: fromDisk,
+  serviceWorkers: 'block',
+  viewport: { width: 1280, height: 720 },
+  hasTouch: true,
+})
 page.setDefaultTimeout(7500)
 const errors = []
 page.on('pageerror', (err) => errors.push(err.message))
@@ -19,11 +26,20 @@ page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text())
 })
 const root = process.env.RAIL_HTML || fileURLToPath(new URL('../dist/Rail.html', import.meta.url))
-const url = process.argv.includes('--file') ? pathToFileURL(root).href : 'http://127.0.0.1/'
-await page.route('**/*', (r) => {
-  if (r.request().url() === url) return r.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
-  errors.push(r.request().url().slice(0, 100))
-  return r.abort()
+const url = fromDisk ? pathToFileURL(root).href : 'http://127.0.0.1/'
+// Read the same uninstrumented release as archive-play. Passing this file
+// through route.fulfill would exceed Chromium's DevTools message limit.
+if (fromDisk) {
+  await page.route(/^https?:\/\//i, (route) => {
+    errors.push(route.request().url().slice(0, 100))
+    return route.abort('internetdisconnected')
+  })
+} else {
+  await offlineDocuments(page, new Map([['/', root]]), errors)
+}
+await page.routeWebSocket(/^wss?:\/\//i, (socket) => {
+  errors.push('WebSocket')
+  return socket.close()
 })
 const shot = (name) => page.screenshot({ path: dir + '/faces-' + name + '.jpg', quality: 94 })
 const key = (k) => page.keyboard.press(k)
@@ -84,6 +100,8 @@ const fit = async (selector) => {
 }
 try {
   await page.goto(url)
+  await page.context().setOffline(true)
+  assert.equal(await page.evaluate(() => navigator.onLine), false)
   assert.equal(await page.evaluate(() => typeof window.inspectGame), 'undefined')
   for (const [i, [width, height]] of sizes.entries()) {
     await page.setViewportSize({ width, height })

@@ -221,7 +221,9 @@ export function caldera(view) {
     vec3 tint=mix(vec3(1.,.71,.42),vec3(.68,.235,.225),y);
     float d=length(p-normalize(vec3(.098,.104,-1.)));
     tint+=vec3(.55,.29,.18)*exp(-d*21.)+vec3(.574,.841,.947)*(1.-smoothstep(.025,.026,d));
-    gl_FragColor=vec4(tint,1.);
+    gl_FragColor=sRGBTransferEOTF(vec4(tint,1.));
+    #include <colorspace_fragment>
+
    }`,
     }),
   )

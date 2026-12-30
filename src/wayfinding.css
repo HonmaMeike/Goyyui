@@ -1167,3 +1167,143 @@ svg.enamel {
     flex-wrap: wrap;
   }
 }
+/* Viewfinder controls live outside WebGL. A photo never includes this bar. */
+#library .st-minimal {
+  max-width:calc(100% - 2 * var(--st-x));
+  padding:4px;
+  gap:4px;
+  border:1px solid #ffefd251;
+  border-radius:19px;
+  background:#24191bd9;
+  box-shadow:0 3px 20px #230e193d;
+}
+#library .st-minimal button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:41px;
+  min-height:42px;
+  padding:0 9px;
+  border:0;
+  border-radius:14px;
+  background:none;
+  color:#ffebcf;
+  font-size:14px;
+  font-weight:800;
+  text-shadow:none;
+  box-shadow:none;
+  white-space:nowrap;
+}
+#library .st-minimal .st-switch {
+  color:#fff6e2;
+  background:#ffefda1a;
+}
+#library .st-switch svg {transform:rotate(-90deg)}
+#library .st-switch[aria-expanded="true"] svg {transform:rotate(90deg)}
+#library .st-minimal [data-ui="st-expose"],
+#library .st-optics button[aria-pressed="true"] {
+  color:var(--paint-paper);
+  background:var(--wf-action);
+  box-shadow: var(--wf-lip);
+}
+#library .st-optics {
+  position:absolute;
+  right: -1px;
+  bottom:calc(100% + 7px);
+  width:min(370px, calc(100vw - 2 * var(--st-x)));
+  max-height:calc(100dvh - 86px);
+  overflow:auto;
+  padding:12px 8px 9px;
+  background:#291a19f5;
+  border:1px solid #ffe0c66e;
+  box-shadow:0 5px 22px #230e193d;
+  border-radius:18px;
+}
+#library .st-optics div{display:flex;gap:4px}
+#library .st-optics div+div{
+  border-top:1px dashed #ffecd355;
+  margin-top:9px;
+  padding-top:9px;
+}
+#library .st-optics button{
+  flex:1;
+  border-radius:12px;
+  padding:0;
+  background:#ffebcf0e;
+}
+#library .st-optics small{
+  display:block;
+  padding:11px 0 1px;
+  color:#ffdeb7;
+  font-size:12px;
+  text-align:center;
+}
+#library .st-minimal button:focus-visible {
+  outline:2px solid #ffe798;
+  outline-offset:-3px;
+}
+@media (max-width:540px){
+ #library .st-minimal {right:50%;transform:translateX(50%);width:max-content}
+ #library .st-optics {right:50%;transform:translateX(50%)}
+ #library .st-minimal button{padding:0 7px}
+}
+@media (max-width:355px){
+ #library .st-minimal {gap:2px}
+ #library .st-minimal button {padding:0 4px;font-size:13px;gap:2px}
+}
+
+/* Switch a portrait in place without going through crew management. */
+#library .st-guest {
+  display:flex;
+  position:absolute;
+  top:calc(env(safe-area-inset-top, 0px) + 10px);
+  left:var(--st-x);
+  gap:3px;
+  padding:3px;
+  color:#fff2db;
+  border:1px solid #ffe7ca61;
+  border-radius:18px;
+  background:#271a1ce0;
+  box-shadow:0 3px 15px #230e1933;
+}
+#library .st-guest :is(select,button) {
+  min-width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  padding:0 6px;
+  color:inherit;
+  background:none;
+  border:0;
+  border-radius:14px;
+  box-shadow:none;
+  font:inherit;
+  font-size:14px;
+  font-weight:800;
+}
+#library .st-guest label {
+  position:relative;
+  background:#ffefda1c;
+  border-radius:13px;
+}
+#library .st-guest select {
+  appearance:none;
+  padding:0 26px 0 12px;
+  cursor:pointer;
+}
+#library .st-guest option { background:#271a1c; color:#ffe9d5 }
+#library .st-guest label svg {
+  position:absolute;
+  right:8px;
+  top:50%;
+  transform:translateY(-50%) rotate(90deg);
+  pointer-events:none;
+}
+#library .st-guest :is(select,button):focus-visible {
+  outline:2px solid #ffe798;
+  outline-offset:-3px;
+}
+@media (max-width:540px) and (orientation: portrait) {
+  #library .st-guest { left:50%; transform:translateX(-50%) }
+}

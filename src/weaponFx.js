@@ -17,7 +17,12 @@ const center = V(),
   tail = V(),
   temp = V(),
   prev = V(),
-  edge = V()
+  edge = V(),
+  eyeNormal = V(),
+  along = V(),
+  across = V(),
+  midpoint = V(),
+  flame = V()
 const color = new T.Color(),
   q = new T.Quaternion(),
   matrix = new T.Matrix4(),
@@ -84,6 +89,8 @@ export class WeaponFx {
   constructor(scene, reduced = false) {
     this.reduced = reduced
     this.field = new Radiance(scene)
+    this.firePosition = this.field.firePosition
+    this.fireColor = this.field.fireColor
     this.shard = batch(scene, new T.OctahedronGeometry(1), 512)
     this.bolt = batch(scene, new T.BoxGeometry(), 384)
     this.body = batch(scene, new T.IcosahedronGeometry(1), 256)
@@ -194,6 +201,7 @@ export class WeaponFx {
   }
   draw(camera) {
     this.eye = camera.quaternion
+    eyeNormal.copy(zAxis).applyQuaternion(this.eye)
     this.busy = this.reduced || this.shots.length > 16
     for (const m of this.batches) m.count = 0
     if (!this.reduced) {
@@ -205,7 +213,8 @@ export class WeaponFx {
       const t = s.age / s.duration
       const fade = sat((s.age - s.duration) / s.extra)
       basis(s.a, s.b)
-      if (!this.reduced) this.field.turret(s, t, fade, this.busy)
+      const pressure = !this.reduced && this.field.turret(s, t, fade, this.busy)
+      if (!this.reduced && !this.lite) this.ignition(s, t, fade)
       if (s.age < 0.1) this.glow(s.a, s.hue, (1 - 10 * s.age) * (this.busy ? 1.4 : 2.55))
       // Ejected shells follow a short ballistic arc, not the target.
       if (
@@ -253,7 +262,7 @@ export class WeaponFx {
           this.magnetic(s, t, fade)
           break
         case 'rocket':
-          this.rocket(s, t, fade)
+          this.rocket(s, t, fade, pressure)
           break
         case 'arc':
           this.lightning(s, fade)
@@ -285,6 +294,79 @@ export class WeaponFx {
         m.instanceMatrix.needsUpdate = true
         m.instanceColor.needsUpdate = true
       }
+    }
+  }
+  // The extra layers share the transient field with warnings and skills.
+  // Reserve their slots first. A crowded frame keeps the simple solid VFX.
+  detail(cost = 1) {
+    return !this.busy && !this.lite && this.field.count + cost <= 56
+  }
+  filament(a, b, hue, width, alpha, t = 0, seed = 0) {
+    if (!this.detail()) return
+    along.subVectors(b, a)
+    const length = along.length()
+    if (length < 0.04) return
+    along.divideScalar(length)
+    across.crossVectors(eyeNormal, along).normalize()
+    midpoint.lerpVectors(a, b, 0.5)
+    this.field.plate(11, midpoint, hue, length * 0.5, width, alpha, t, seed, along, across)
+  }
+  ignition(s, t, f) {
+    const { gun, a, b, hue, age } = s
+    const explosive = gun === 'rocket' || gun === 'barrage'
+    const heavy = explosive || gun === 'gauss' || gun === 'orbit' || gun === 'plasma' || gun === 'cannon'
+    // Each round of the three-shot burst has its own discharge.
+    const delay = gun === 'burst' ? s.duration * 0.35 : 0
+    const d = delay ? age - Math.min(2, Math.floor(age / delay)) * delay : age
+    const heat = sat(1 - d / (delay ? 0.07 : heavy ? 0.18 : 0.136))
+    if (heat > 0) {
+      this.field.illuminate(a, hue, heat ** 2 * (heavy ? 2.15 : 1.32), heavy ? 5.6 : 4.2)
+      if (!explosive && gun !== 'orbit' && gun !== 'swarm' && this.detail()) {
+        flame.copy(a).addScaledVector(unit, (heavy ? 2.65 : 1.76) * (0.56 + 0.44 * heat))
+        this.filament(a, flame, hue, (heavy ? 1.09 : 0.72) * heat, heat, 1 - heat, 1 + (s.seed % 23))
+      }
+    }
+    if (t >= 1) {
+      const hit = sat(1 - f * (explosive ? 1.36 : 1.8))
+      this.field.illuminate(b, hue, hit ** 2 * (heavy ? 2.12 : 1.08), heavy ? 6 : 3.68)
+    }
+  }
+  // A cluster of rolling lobes continues upward after the pressure wave.
+  // Offset each lobe towards the visible surface to avoid burying the
+  // whole burst under the armour of a large target.
+  fireball(s, p, f, scale, n, offset = 0) {
+    for (let i = n - 1; i >= 0; i--) {
+      const a = radius(s, i + offset)
+      const k = noise(a)
+      const spread = scale * (i ? (0.16 + 0.91 * Math.sqrt(f)) * (0.63 + k) : 0)
+      flame.copy(p).addScaledVector(eyeNormal, scale * (i ? 0.42 : 0.71))
+      flame.x += Math.cos(a) * spread
+      flame.y += scale * f * (0.63 + k) + Math.sin(a) * spread
+      flame.z += Math.sin(a * 3) * spread * 0.64
+      const r = scale * (0.89 + 0.61 * Math.sqrt(f)) * (i ? 0.49 + 0.49 * k : 1.06)
+      const cool = sat(f + (i ? 0.1 * k : -0.075))
+      this.field.plate(9, flame, 0xff6931, r, r * 1.1, 0.91 * (1 - f * f), cool, k * 31)
+    }
+  }
+  shrapnel(s, f) {
+    if (this.sparksEnabled === false) return
+    // Position and tail are sampled analytically on the same trajectory.
+    // The remaining fragments cool, slow and drop behind the rolling flame.
+    for (let i = 0; i < 13; i++) {
+      const a = radius(s, i)
+      const k = noise(a + 1)
+      const age = f / (0.67 + 0.33 * k)
+      if (age >= 1) continue
+      const lag = Math.max(0, f - (0.09 + 0.12 * k) * (1 - age))
+      edge.set(Math.cos(a), noise(a) * 1.3 - 0.48, Math.sin(a)).multiplyScalar(2.21 + 2.74 * k)
+      tip.copy(s.b).addScaledVector(edge, 1 - (1 - f) ** 3)
+      tail.copy(s.b).addScaledVector(edge, 1 - (1 - lag) ** 3)
+      tip.y -= 2.6 * f * f
+      tail.y -= 2.6 * lag * lag
+      if (tip.y < 0) continue
+      const ember = i % 3 ? 0xff9c34 : 0xffeb9a
+      this.dash(tail, tip, ember, 0.052 * (1 - age))
+      if (i % 2) this.filament(tail, tip, ember, 0.27, 1.25 * (1 - age))
     }
   }
   glow(p, c, r) {
@@ -388,7 +470,10 @@ export class WeaponFx {
         temp.copy(to).addScaledVector(right, bend * (drone ? 0.22 : 0.78))
         this.glow(temp, s.hue, (1 - f) * (drone ? 2.16 : 4.7))
         this.sparks(s, temp, f, s.hue, drone ? 4 : 6, drone ? 1.44 : 2.55)
-        if (!drone) this.orb(temp, i % 2 ? 0xff813a : 0xffd185, 1.15 * (1 - f))
+        if (!drone) {
+          if (this.detail(2)) this.fireball(s, temp, f, 0.88, 2, i * 11)
+          else this.orb(temp, i % 2 ? 0xff813a : 0xffd185, 1.15 * (1 - f))
+        }
       }
     }
   }
@@ -450,6 +535,7 @@ export class WeaponFx {
     tip.lerpVectors(s.a, s.b, Math.min(1.34, t))
     if (t < 1.34) {
       tail.copy(tip).addScaledVector(unit, -4.26)
+      this.filament(s.a, tip, s.hue, 1.26, 0.81)
       this.dash(tail, tip, 0xf0faff, 0.41)
       this.glow(tip, s.hue, 4.36)
       for (const side of [-1, 1]) {
@@ -477,6 +563,7 @@ export class WeaponFx {
       const offset = main ? 0 : (i - 1) * 0.111
       tip.lerpVectors(s.a, s.b, u).addScaledVector(right, offset)
       tail.lerpVectors(s.a, s.b, Math.max(0, u - (main ? 0.31 : 0.195))).addScaledVector(right, offset)
+      this.filament(tail, tip, s.hue, main ? 0.64 : 0.36, 0.71)
       this.dash(tail, tip, s.hue, main ? 0.15 : 0.095)
       put(this.shard, tip, axis(unit), main ? 0.14 : 0.095, main ? 0.14 : 0.095, main ? 0.45 : 0.25, 0xfffcdd)
       this.glow(tip, s.hue, main ? 1.42 : 0.93)
@@ -492,18 +579,25 @@ export class WeaponFx {
       }
     }
   }
-  rocket(s, t, f) {
+  rocket(s, t, f, pressure) {
     const lift = Math.min(4.6, 1.6 + s.a.distanceTo(s.b) * 0.22)
-    const n = this.busy ? 8 : 16
+    const smoke = this.detail(12)
+    const n = this.busy ? 8 : smoke ? 12 : 16
     for (let i = 0; i < n; i++) {
       const u = t - (i / n) * 0.81
       if (u <= 0 || u >= 1) continue
       const k = i / n,
-        r = (0.17 + 0.24 * k) * (1 - k ** 2)
+        variance = noise(i + s.seed)
       arcPoint(tip, s, u, lift)
       tip.y += k * k * 0.75
-      tip.addScaledVector(right, (noise(i + s.seed) - 0.5) * k * 0.47)
-      this.orb(tip, k < 0.1 ? 0xff8024 : k < 0.24 ? 0xffc365 : k < 0.56 ? 0xe7d4be : 0x9ca5b3, r)
+      tip.addScaledVector(right, (variance - 0.5) * k * 0.47)
+      if (smoke) {
+        const size = (0.46 + 0.62 * k) * (0.91 + variance * 0.22)
+        this.field.plate(10, tip, 0xe3dce0, size, size, 0.68 * (1 - k), k, i)
+      } else {
+        const r = (0.17 + 0.24 * k) * (1 - k ** 2)
+        this.orb(tip, k < 0.1 ? 0xff8024 : k < 0.24 ? 0xffc365 : k < 0.56 ? 0xe7d4be : 0x9ca5b3, r)
+      }
     }
     if (t < 1) {
       arcPoint(tip, s, t, lift)
@@ -521,6 +615,11 @@ export class WeaponFx {
     }
     const k = 1 - f
     this.glow(s.b, 0xff832e, k * 6.8)
+    if (this.detail(6)) {
+      this.fireball(s, s.b, f, 1.24, 6)
+      this.shrapnel(s, f)
+      return
+    }
     this.orb(s.b, 0xffeda2, 0.98 * k)
     for (let i = 0; i < (this.busy ? 5 : 10); i++) {
       const a = radius(s, i)
@@ -533,12 +632,19 @@ export class WeaponFx {
     }
     temp.copy(s.b)
     temp.y = Math.max(0.35, s.b.y * 0.5)
-    if (f < 0.78) this.ring(temp, yAxis, f < 0.36 ? 0xffe399 : 0xff7840, blast(s).radius * (1 - k ** 3))
+    if (!pressure && f < 0.78)
+      this.ring(temp, yAxis, f < 0.36 ? 0xffe399 : 0xff7840, blast(s).radius * (1 - k ** 3))
     this.sparks(s, s.b, f, 0xff963c, 13, 3.38)
   }
   plume(s, t, f, fire) {
     // Each strand spreads as it leaves the nozzle. Individual chunks of
     // flame tumble upward. Ice splinters travel along a widening spiral.
+    const clouds = fire && this.detail(25)
+    if (clouds && t < 2) {
+      tail.lerpVectors(s.a, s.b, sat(t - 1))
+      tip.lerpVectors(s.a, s.b, sat(t))
+      this.filament(tail, tip, 0xff621b, 1.08, 1 - f, t, 1 + (s.seed % 13))
+    }
     const n = this.busy ? 12 : 24
     for (let i = 0; i < n; i++) {
       const u = t - (1.09 * i) / n
@@ -554,7 +660,8 @@ export class WeaponFx {
         temp.y += u * u * 0.5
         const hue = u < 0.24 ? 0xfff6b0 : u < 0.6 ? 0xffb120 : i % 2 ? 0xff6820 : 0xea3726
         const r = (0.12 + u * 0.42) * (0.65 + 0.58 * noise(i * 2))
-        put(this.body, temp, axis(unit), r, r, r * 1.52, hue)
+        if (clouds) this.field.plate(9, temp, hue, r * 2.27, r * 2.18, 0.78, u * 0.49, i)
+        else put(this.body, temp, axis(unit), r, r, r * 1.52, hue)
         this.glow(temp, hue, r * 4.7)
       } else {
         direction.subVectors(temp, s.a).normalize()
@@ -645,6 +752,7 @@ export class WeaponFx {
     if (t < 1.38) {
       tip.lerpVectors(s.a, s.b, Math.min(t, 1)).addScaledVector(unit, Math.max(0, t - 1) * 4.65)
       tail.copy(tip).addScaledVector(unit, -Math.min(3.64, s.a.distanceTo(tip)))
+      this.filament(s.a, tip, s.hue, 0.64, 0.94)
       this.dash(tail, tip, 0x20ffc6, 0.23)
       temp.copy(tip).addScaledVector(unit, 0.3)
       put(this.shard, temp, axis(unit), 0.132, 0.132, 0.81, 0xebfff5)
@@ -689,11 +797,13 @@ export class WeaponFx {
     center.lerpVectors(s.a, s.b, 0.5)
     put(this.body, center, axis(unit), 0.122 * k, 0.122 * k, len * 0.54, 0xffbc28)
     this.dash(s.a, s.b, 0xffffee, 0.169 * k)
-    for (let i = 0; i < 9; i++) {
-      const u = ((i + s.age * 4.4) % 9) / 9
-      temp.lerpVectors(s.a, s.b, u)
-      this.glow(temp, 0xffc333, k * 1.32)
-    }
+    if (this.detail()) this.filament(s.a, s.b, 0xff9726, 0.81 * k, 1.08 * k)
+    else
+      for (let i = 0; i < 9; i++) {
+        const u = ((i + s.age * 4.4) % 9) / 9
+        temp.lerpVectors(s.a, s.b, u)
+        this.glow(temp, 0xffc333, k * 1.32)
+      }
     this.ring(s.a, unit, 0xffe493, k * 0.41)
     this.glow(s.b, 0xff9718, k * 3.85)
     this.orb(s.b, 0xfff9cd, k * 0.33)

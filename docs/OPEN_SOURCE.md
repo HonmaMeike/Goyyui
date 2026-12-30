@@ -6,8 +6,10 @@
 
 - Three.js 0.187.0，Copyright © 2010–2026 three.js authors，使用 [MIT 许可](https://github.com/mrdoob/three.js/blob/r187/LICENSE)。构建从已锁定依赖的 `three/LICENSE` 读取原文。
 - Noto 字体使用 SIL Open Font License 1.1，见[原始字体许可](../assets/noto-license.txt)。
+- Rail Han 是 Noto Sans CJK SC 2.004 的中文子集，已改名。© 2014–2021 Adobe，使用 [SIL Open Font License 1.1](../assets/rail-han-license.txt)。在缺少中文系统字体时显示游戏和手册中的汉字。可在 Debian 13 安装 `fonts-noto-cjk` 与 fontTools 4.61.1，运行 `python3 scripts/subset-han.py` 重新生成。常规打包无需安装这两项。
 - fflate 随 Three.js 提供，用于在本机解压模型。Copyright © 2026 Arjun Barrett，见 [MIT 许可](../assets/fflate-license.txt)。
-- [构建脚本](../scripts/build.mjs)在游戏和乘务图鉴中都保留 Three.js 和字体声明。使用 fflate 的 `Rail.html` 另外保留其完整许可。
+- [构建脚本](../scripts/build.mjs)在游戏和乘务图鉴中都保留 Three.js 和字体声明。`Rail.html` 和 `Crew-80.html` 都保留 fflate 完整许可。
+- 乘客模型由本项目的造型脚本生成。离线制作阶段用 Blender 计算局部环境遮蔽，并用 Three.js 随附的 [meshoptimizer](https://github.com/zeux/meshoptimizer) 简化网格。玩家端直接读取处理过的模型。
 
 ## 安卓
 

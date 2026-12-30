@@ -94,7 +94,9 @@ const fragmentShader = `
   void main(){
     float dirt = (1. - texture2D(dust,wear.xy).r) * wear.z;
     vec3 shade = ink * (1. - vec3(.42,.65,.87) * dirt);
-    gl_FragColor = vec4(shade,1.);
+    gl_FragColor=sRGBTransferEOTF(vec4(shade,1.));
+    #include <colorspace_fragment>
+
   }
 `
 

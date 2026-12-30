@@ -2,7 +2,7 @@ import { version } from '../package.json'
 import { audio } from './audio.js'
 import { icon } from './icons.js'
 import { countCrew } from './fleetState.js'
-import { pictureSettings, changeDetail, deviceDetail } from './graphics.js'
+import { pictureSettings, selectPicture, deviceDetail } from './graphics.js'
 import { liveryControls, selectLivery } from './livery.js'
 import { effectOptions } from './cataclysm/preferences.js'
 import { effectKeys } from './cataclysm/records.js'
@@ -47,7 +47,6 @@ export function settings(s, slot, issue, view, station = false) {
       </div>
       ${liveryControls()}
       ${pictureSettings(view)}
-      ${view.pictureWarning ? `<p class="fWarn" role="status">${view.pictureWarning}</p>` : ''}
       ${effectOptions(s)}
     </section>
     <section class="cxRecords">
@@ -88,8 +87,6 @@ export function stationConsole(getDepot, show) {
   let position
   let page = 'settings'
   let tab = 'tactics'
-  let detail = deviceDetail()
-  let pictureWarning = ''
   const sheet = document.querySelector('#sheet')
   const remember = () => ({
     at: sheet.querySelector('.fScroll')?.scrollTop ?? sheet.scrollTop,
@@ -103,7 +100,7 @@ export function stationConsole(getDepot, show) {
         ? pilotPanel(s, { tab, station: true })
         : page === 'notice'
           ? noticeSheet()
-          : settings(s, slot, '', { detail, powerSave: s.pilot.eco, pictureWarning }, true)
+          : settings(s, slot, '', { detail: deviceDetail(), powerSave: s.pilot.eco }, true)
     const heading = { settings: '设置与存档', pilot: '智能值守', notice: '关于与隐私' }[page]
     const back =
       page === 'settings'
@@ -153,10 +150,8 @@ export function stationConsole(getDepot, show) {
       if (key === 'livery') return selectLivery(id)
       if (key === 'sound') ui('sound')
       else if (key === 'picture') {
-        const saved = changeDetail(depot.world, id)
-        depot.invalidate()
-        pictureWarning = saved ? '' : '已临时应用画质，设备无法保存偏好。'
-        detail = id
+        selectPicture(sheet, depot.world, id)
+        return depot.invalidate()
       } else {
         depot.settleForEdit()
         const s = depot.s

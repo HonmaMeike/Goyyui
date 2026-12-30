@@ -5,6 +5,7 @@ import { icon } from '../icons.js'
 import { portrait } from '../fleetCards.js'
 import { passengers } from '../fleetCast.js'
 import { audio } from '../audio.js'
+import { pictureSettings } from '../graphics.js'
 import { count, primary, panel, tool, stripTitle, btn, coachSlot, outcomeName, plus, visual } from './desk.js'
 import { heads, types } from './catalog.js'
 import { bossWeapons, boostWindow, protection } from './match.js'
@@ -257,11 +258,9 @@ export function briefing({ m, mode }) {
 }
 export function pauseMenu({ view, mode, issue }) {
   return panel(
-    '已暂停',
-    `${stripTitle('画质', modes[mode])}<div class="ar-options">
- ${['auto', 'sharp', 'lite'].map((s, i) => btn('quality:' + s, ['自动', '高清', '流畅'][i], '', `aria-pressed="${view.detail === s}"`)).join('')}
- ${btn('sound', audio.on ? '声音开' : '静音', audio.on ? 'sound' : 'mute')}</div>
- <div class="ar-options">${btn('reset', '镜头回正', 'reset')}${btn('rules', '玩法说明', 'help')}<button class="ar-btn" data-ui="mix">${icon('note', 17)} 电台</button></div>${issue ? `<p>${issue}</p>` : ''}`,
+    '已暂停 · ' + modes[mode],
+    `${pictureSettings(view, true)}
+ <div class="ar-options">${btn('sound', audio.on ? '声音开' : '静音', audio.on ? 'sound' : 'mute')}${btn('reset', '镜头回正', 'reset')}${btn('rules', '玩法说明', 'help')}<button class="ar-btn" data-ui="mix">${icon('note', 17)} 电台</button></div>${issue ? `<p>${issue}</p>` : ''}`,
     btn('retire', '撤离', 'flag') + btn('home', '保存离开', 'save') + primary('resume', '继续', 'play'),
     'ar-brief',
     'resume',

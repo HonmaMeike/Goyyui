@@ -215,6 +215,9 @@ try {
   await cmd('policy', 'priority-1')
   await check('train-orders')
   await back()
+  await cmd('picture', 'cinema')
+  assert.match(await p.locator('#fModal .rigGraphics').innerText(), /省电优先/)
+  assert.equal((await state()).graphics.detail, 'cinema')
   await cmd('close')
   const final = (await state()).profile
   assert.equal(final.pilot.on, false)

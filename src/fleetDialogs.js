@@ -1,3 +1,4 @@
+import {compareSwitch} from './figure/exhibit.js'
 import { allowedGuns, gunCar } from './loadout.js'
 import { upgradeMarkup, upgradeLink } from './quickUpgradeUI.js'
 import { crewPlanSheet, ratingDetails } from './crewPlanUI.js'
@@ -796,7 +797,7 @@ export function content(f, m) {
   if (m.kind === 'rrTable') return tableView(f, m)
   if (m.kind.startsWith('rr')) return revivalView(f, m)
   const [title, body] = board(f, m)
-  return `<div class="fDialogTop">${f.stack.length > 1 ? shortButton('back', 'back', '返回上页') : ''}<strong id="fTitle">${title}</strong>${netTools(m.kind)}${shortButton('close', 'close', '关闭')}</div>${body}<div class="fToast" role="status" hidden></div>`
+  return `<div class="fDialogTop">${f.stack.length > 1 ? shortButton('back', 'back', '返回上页') : ''}<strong id="fTitle">${title}</strong>${m.kind==='cmBook'&&m.exhibit?compareSwitch():''}${netTools(m.kind)}${shortButton('close', 'close', '关闭')}</div>${body}<div class="fToast" role="status" hidden></div>`
 }
 function trips(s) {
   return `<div class="fRow"><b>已派出 ${s.trips.length} / 3</b>${action('mail', '来信 ' + s.mail.length + ' / 80', 'journal', 'fSmall')}</div>

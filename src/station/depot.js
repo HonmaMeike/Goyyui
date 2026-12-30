@@ -1,3 +1,4 @@
+import { departureTime } from './framing.js'
 import { stagePin } from '../stageStatus.js'
 import { tidePin, syncTidePin, tidePanel, tideAction } from '../tide/dispatch.js'
 import { bestFit, fitResult } from '../autoFit.js'
@@ -21,6 +22,7 @@ import { passengers } from '../fleetCast.js'
 import { portrait } from '../fleetCards.js'
 import { heads, types, cruiseTips } from '../arena/catalog.js'
 import { rankOfHead, freeRolls } from '../arena/league.js'
+import { photoBar, viewfinder, photoAction, toggleTools } from './postcard.js'
 import { createDepot } from './yard.js'
 
 const command = (act, text, symbol, disabled = false) =>
@@ -101,7 +103,7 @@ function layout(s, best, story, faces) {
  </div>
  <div class="st-drawer" hidden></div>
  <div class="st-note" role="status" hidden></div>
- <div class="st-minimal" hidden>${command('reset', '回正', 'reset')}${command('camera', '返回', 'back')}</div>
+ ${photoBar()}
  <div class="st-leaving" hidden><div>${icon('speed', 22)}驶离${station}</div>${command('skip', '跳过', 'arrow')}</div>
  </section>`
 }
@@ -301,20 +303,29 @@ export class Depot {
     this.initialize()
     const world = this.world
     if (!world) return
-    const dt = this.last ? Math.min(this.leaving ? 0.44 : 0.163, (t - this.last) * 0.001) : 0.016
+    // Departure is a timed camera move, not a physics simulation. Counting
+    // fixed steps stretches the two-second transition on slow renderers.
+    const delta = this.last ? Math.max(0, (t - this.last) * 0.001) : 0.016
+    let dt = Math.min(0.163, delta)
     this.last = t
     if (this.leaving) {
-      this.progress += dt
-      if (this.progress >= 2.054) return this.finish()
+      this.progress += delta
+      const next = departureTime(this.renderedDeparture, this.progress)
+      if (next >= 2.054) return this.finish()
+      dt = next - this.renderedDeparture
+      this.renderedDeparture = next
     }
     const still = t > this.until && !this.leaving
-    this.due = t + (this.leaving ? 12 : world.low ? (still ? 2500 : 150) : world.soft && still ? 1000 : 32)
+    this.due = t + (this.leaving ? 12 : world.soft && still ? 1000 : 32)
     try {
       if (this.frameDispatch) {
         world.frameDispatch(this.sheet === 'work' || this.sheet === 'heads' ? this.drawer : null)
         this.frameDispatch = false
       }
       world.draw(dt)
+      // On CPU-backed WebGL a cinema frame can take seconds. After each
+      // input, paint once and wake for the end of a greeting or a new input.
+      if (world.low && !this.leaving) this.due = world.nextPose()
     } catch {
       this.fallback()
       if (this.leaving) this.finish()
@@ -375,7 +386,7 @@ export class Depot {
   act(id) {
     if (this.leaving) return id === 'skip' && this.finish()
     const { s } = this
-    if (this.photo && id !== 'camera' && id !== 'reset') return
+    if (this.photo && id !== 'camera' && id !== 'reset') return photoAction(this, id)
     if (tideAction(this, id) || atDesk(this, id)) return
     if (/^choose\d+$/.test(id)) return this.choose(Number(id.slice(6)))
     if (/^head\d+$/.test(id)) {
@@ -412,8 +423,10 @@ export class Depot {
         if (this.sheet) return
         this.photo = !this.photo
         this.sync()
-        break
+        viewfinder(this)
+        return this.invalidate()
       case 'reset':
+        if (this.photo) toggleTools(this, false)
         this.world?.reset()
         break
       case 'bestFit':
@@ -446,6 +459,7 @@ export class Depot {
     if (cinema) this.notice.hidden = true
     this.el.querySelector('.st-ui').hidden = !!cinema
     this.el.querySelector('.st-minimal').hidden = !this.photo
+    if (!this.photo) this.el.querySelector('.st-guest').hidden = true
     this.el.querySelector('.st-leaving').hidden = !this.leaving
   }
   back() {
@@ -454,7 +468,8 @@ export class Depot {
       return true
     }
     if (this.photo) {
-      this.act('camera')
+      if (!this.el.querySelector('.st-optics').hidden) toggleTools(this, false)
+      else this.act('camera')
       return true
     }
     if (this.sheet) {
@@ -477,6 +492,7 @@ export class Depot {
     if (!this.world || this.world.soft) return this.go(mode)
     this.leaving = true
     this.progress = 0
+    this.renderedDeparture = 0
     this.last = 0
     this.world.leave()
     this.sync()
@@ -515,14 +531,29 @@ export class Depot {
   }
 
   listen() {
+    this.canvas.addEventListener('webglcontextrestored', () => this.invalidate(), {
+      signal: this.abort.signal,
+    })
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        this.last = 0
+        if (!document.hidden) this.invalidate()
+      },
+      { signal: this.abort.signal },
+    )
     const add = (type, fn) =>
       this.el.addEventListener(type, fn, { signal: this.abort.signal, passive: false })
+    add('change', (e) => {
+      if (this.photo && this.shot === 5 && e.target.matches('.st-guest select')) this.act('guest')
+    })
     const fingers = new Map()
     let moved = false,
       start,
       pinch,
       drag,
       target,
+      stepPress,
       blockClick = false
     const distance = () => {
       const [p, q] = fingers.values()
@@ -559,8 +590,18 @@ export class Depot {
     this.abort.signal.addEventListener('abort', endDrag, { once: true })
     add('pointerdown', (e) => {
       blockClick = false
+      stepPress = null
       if (this.leaving || e.button !== 0) return
       const { clientX: x, clientY: y, pointerId: id } = e
+      // A preceding touch drag can suppress the browser's compatibility
+      // click. Track a clean tap on the two non-destructive reorder controls.
+      if (e.isPrimary && e.pointerType === 'touch' && !drag && !fingers.size) {
+        const step = e.target.closest('button[data-ui="st-earlier"],button[data-ui="st-later"]')
+        if (step && !step.disabled) {
+          stepPress = { button: step, x, y, id }
+          return
+        }
+      }
       const button = e.target.closest('button[data-car]')
       if (button && e.isPrimary) {
         const strip = button.closest('.st-order')
@@ -588,6 +629,7 @@ export class Depot {
     })
     add('pointermove', (e) => {
       const { clientX: x, clientY: y, pointerId: id } = e
+      if (stepPress?.id === id && Math.hypot(stepPress.x - x, stepPress.y - y) > 10) stepPress.moved = true
       if (drag?.id === id && drag.i > 0 && Math.hypot(drag.x - x, drag.y - y) > 11) {
         drag.moved = true
         drag.px = x
@@ -611,6 +653,24 @@ export class Depot {
     })
     add('pointerup', (e) => {
       const { clientX: x, clientY: y, pointerId: id } = e
+      if (stepPress?.id === id) {
+        const press = stepPress
+        stepPress = null
+        blockClick = true
+        const hit = document.elementFromPoint(x, y)
+        if (
+          !this.leaving &&
+          !press.moved &&
+          Math.hypot(press.x - x, press.y - y) <= 10 &&
+          !press.button.disabled &&
+          press.button.contains(hit)
+        ) {
+          // detail=0 uses the same command path as keyboard activation.
+          // Ignore the subsequent native click until the next pointerdown.
+          press.button.click()
+        }
+        return
+      }
       if (drag?.id === id) {
         const to = Number(target?.dataset.car),
           from = drag.i,
@@ -624,8 +684,13 @@ export class Depot {
           }
         }
       }
-      if (!fingers.delete(id) || moved || !this.world || this.photo || this.leaving) return
+      if (!fingers.delete(id) || moved || !this.world || this.leaving) return
+      if (this.photo && !this.el.querySelector('.st-optics').hidden) return toggleTools(this, false)
       const hit = this.world.pick(x, y)
+      if (this.photo) {
+        if (hit?.person !== undefined) this.invalidate()
+        return
+      }
       if (!hit) return
       if (hit.index !== undefined) {
         if (hit.index === this.focus) this.act('work')
@@ -639,10 +704,12 @@ export class Depot {
       }
     })
     add('pointercancel', () => {
+      stepPress = null
       fingers.clear()
       endDrag()
     })
     add('lostpointercapture', (e) => {
+      if (stepPress?.id === e.pointerId) stepPress = null
       if (drag?.id === e.pointerId) endDrag()
     })
     add('wheel', (e) => {

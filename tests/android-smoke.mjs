@@ -340,14 +340,15 @@ try {
     await delay(1800)
   }
   const sibling = process.env.RAIL_SIBLING_APK
-  const siblingVersion = sibling && /Last-Train-(1\.[567]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
+  const siblingVersion = sibling && /Last-Train-(1\.[5678]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
   const siblingHash = {
+    '1.8.0': '8306cbc76f07b9d5a8176bae9c512dfc8608ce152520f40961279b2412ea783f',
     '1.7.0': '3c688c605e3f6ef2773cea6797ddc322f0085adaa45b6a2b097a42cf16d6258f',
     '1.6.1': '4d205e65a64ff7a5c4b542e4e5ab3d3a265ea8be2751b9485c19178c9d502638',
     '1.5.0': '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
     '1.6.0': '13a6d99026562ac4f5f6084ddd2440b3a09e5101b3a76d6597438ce119452af9',
   }
-  const siblingCode = { '1.7.0': 10700, '1.6.1': 10601, '1.6.0': 10600, '1.5.0': 10500 }
+  const siblingCode = { '1.8.0': 10800, '1.7.0': 10700, '1.6.1': 10601, '1.6.0': 10600, '1.5.0': 10500 }
   const siblingPackage = base + '.v' + siblingCode[siblingVersion] + '.preview'
   if (sibling) {
     assert(siblingVersion && revivalTrial && pkg !== siblingPackage)
@@ -546,6 +547,19 @@ try {
     back()
     await station(true)
     await restart(true)
+    if (parallel && coachTrial && Number(major) * 10000 + Number(minor) * 100 + Number(patch) >= 10900) {
+      const { inspectFigures } = await import('./android-figures.mjs')
+      await inspectFigures({
+        run,
+        sh,
+        find,
+        capture: (name) => shot('190-' + name),
+        home: () => station(true),
+        stage: (name) => console.log('1.9.0', name),
+      })
+      await restart(true)
+      notify('PASS station photography, graphics modes, journal and 3D character comparison')
+    }
     shot('126-first-save')
     notify('PASS reset returned to Central Station, stayed cleared and accepted the first new save')
 

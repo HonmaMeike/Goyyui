@@ -183,7 +183,7 @@ export class ArrivalStage {
         blend(-0.7, 6.63 - portrait * 2.82, u),
       )
       camera.lookAt(blend(-23, 1.84, u), blend(1.94, 1.99, u), 0.03)
-      updateStock(scene, camera, view.h, t, distance, view.detail, this.low)
+      updateStock(scene, camera, view.h, t, distance, view.detail, this.low,view.finish.begin(view.grade))
     } else {
       camera.position.set(0, 2, 5)
       camera.lookAt(0, 2, 0)
@@ -244,7 +244,8 @@ export class ArrivalStage {
       }
       air.instanceMatrix.needsUpdate = true
     }
-    view.renderer.render(scene, camera)
+    if(train)view.finish.draw(scene,camera)
+    else view.renderer.render(scene, camera)
   }
   dispose() {
     if (this.canvas.parentNode === this.port && this.origin) {

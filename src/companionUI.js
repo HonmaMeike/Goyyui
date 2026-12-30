@@ -1,3 +1,4 @@
+import {exhibit} from './figure/exhibit.js'
 import { upgradeLink } from './quickUpgradeUI.js'
 import { passengers } from './fleetCast.js'
 import { chassis, weapons, compact } from './fleetCatalog.js'
@@ -188,12 +189,14 @@ export function journal(s, m) {
   const { id, tab, art } = m,
     p = passengers[id],
     r = recordOf(s, id)
+  if(m.exhibit)return exhibit(m,p,button)
   const panes = [() => together(s, m), () => growth(s, id), () => combat(s, id)]
   return [
     '同乘手记',
     `<div class="cmSpread">
   <div class="cmPortrait">
     <button class="cmActor ${art ? 'print' : ''}" data-f="cmGreet" aria-label="向${p.name}打招呼">${portrait(id)}<span class="cmSparks" aria-hidden="true"></span></button>
+    ${art?'':button('Exhibit',icon('user',16)+' 展台','','cmAdmire',false,'aria-label="打开手办展台"')}
     <div class="cmIdentity"><span>${p.name} <small>Lv.${levelOf(r)} · ${p.job}</small></span>${button('Art', icon(art ? 'user' : 'photo', 16) + (art ? '动态' : '立绘'))}</div>
     <div class="cmChat" aria-live="polite">${m.speech || greetings[id]}</div>
     <div class="cmStepper">${button('Step', icon('back', 19), -1, '', false, 'aria-label="上一位乘客"')}${button('Index', icon('people', 17) + ' 换人')}${button('Step', icon('arrow', 19), 1, '', false, 'aria-label="下一位乘客"')}</div>

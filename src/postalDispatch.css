@@ -113,8 +113,7 @@
     inset 0 1px var(--paint-paper),
     0 1px #ab5c22;
 }
-#fModal :is(.htThreat, .htStrategy) button[aria-pressed='true'],
-#fModal[data-kind='htPause'] .rigGraphics .fBtn[aria-pressed='true'] {
+#fModal :is(.htThreat, .htStrategy) button[aria-pressed='true'] {
   background: var(--post-action);
   color: white;
   border-color: var(--paint-action);
@@ -200,12 +199,6 @@
   background: #ebbd6140;
   border: 1px solid #b66a3266;
   border-radius: 7px;
-}
-#fModal .htBreak .rigGraphics > span {
-  color: var(--post-ink);
-}
-#fModal .htBreak .rigGraphics small {
-  color: var(--post-soft);
 }
 #fModal .htBreakdown > div {
   background: rgba(var(--paint-paper-rgb), 0.667);

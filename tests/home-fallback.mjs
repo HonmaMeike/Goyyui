@@ -81,6 +81,7 @@ try {
   assert(refused > 0)
   assert.equal(await p.locator('.cmActor canvas').count(), 0)
   assert.equal(await p.locator('[data-f="cmArt"]').count(), 0)
+  assert.equal(await p.locator('[data-f="cmExhibit"]').count(), 0)
   assert(await p.locator('.cmActor .fArt').isVisible())
   await cm('Greet')
   await cm('Step', 1)

@@ -41,7 +41,8 @@ try {
     peak = Math.max(peak, v.geometries)
     max = Math.max(max, v.triangles)
     assert(v.triangles > 1000 && v.calls > 0)
-    assert(v.calls < 32 && v.geometries < 35 && v.textures === 0)
+    // The complete set of eyelids, irises and mouths fits in one face atlas.
+    assert(v.calls < 32 && v.geometries < 35 && v.textures === 1)
     assert.equal(await p.locator('.cmChat').textContent(), greetings[id])
     assert((await p.locator('.cmIdentity').innerText()).includes(person.name))
     assert((await p.locator('.cmChapter').innerText()).includes(memories[id].title))

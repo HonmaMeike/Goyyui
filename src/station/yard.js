@@ -1,9 +1,14 @@
 import { T, PI, TAU, Batch, vec, group, glow, random, mix, clamp, softwareRendering } from '../scene.js'
+import { passengers } from '../fleetCast.js'
+import { postcard } from './framing.js'
+import { portraitMark } from './portrait.js'
 import { fleetModel } from '../arena/convoy.js'
 import { disposeCar } from '../fleetModels.js'
 import { passengerModel, animatePerson } from '../fleetDolls.js'
 import { flexMain } from '../arena/models.js'
 import { updateStock, releaseStock } from '../foundry.js'
+import { Finish } from '../optics/finish.js'
+import { gradeFor, screenScale, setupShadows } from '../optics/grades.js'
 import { deviceDetail } from '../graphics.js'
 
 // The platform, skyline and rolling track live in the station's WebGL
@@ -12,7 +17,7 @@ export function createDepot(el, film, s, focus = 0) {
   const low = softwareRendering()
   let detail = deviceDetail()
   const soft = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const shadows = !low && detail !== 'lite'
+  let grade = gradeFor(detail)
   const renderer = new T.WebGLRenderer({
     canvas: el,
     antialias: !low,
@@ -21,11 +26,9 @@ export function createDepot(el, film, s, focus = 0) {
   })
   renderer.setClearColor(0x383952)
   const rand = random(99202),
-    sides = [-1, 1],
-    V = T.Vector3
+    sides = [-1, 1]
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(52, 1, 0.12, 160)
-  renderer.shadowMap.enabled = shadows
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
@@ -59,7 +62,6 @@ export function createDepot(el, film, s, focus = 0) {
     shininess: 34,
   })
   const paint = new T.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x4c4b50 })
-  const skin = new T.MeshPhongMaterial({ vertexColors: true, shininess: 21, specular: 0x2a1f22 })
   const pure = new T.MeshBasicMaterial({ vertexColors: true })
   function lacquer(root, mat) {
     root.traverse((mesh) => {
@@ -79,19 +81,15 @@ export function createDepot(el, film, s, focus = 0) {
   }
   const stations = group(scene),
     platform = group(stations),
-    foreground = group(stations),
     slab = group(stations)
-  let drones = [],
-    dust,
+  const drones = [],
     lamps = [],
-    guide,
-    decor = [],
     arches = [],
     motes = [],
-    steam = [],
-    mats = [],
-    warmth
+    steam = []
 
+  const floors = []
+  const finish = new Finish(renderer, 'yard', floors)
   const train = group(scene)
   let cannon
   const trackX = (i) => (i ? -5.1 - 4.56 * (i - 1) : 0)
@@ -132,6 +130,7 @@ export function createDepot(el, film, s, focus = 0) {
       return old
     })
     for (const model of previous.values()) disposeCar(model)
+    finish.mirror?.invalidate()
     models = next
     focus = index
     renderer.shadowMap.needsUpdate = true
@@ -139,13 +138,11 @@ export function createDepot(el, film, s, focus = 0) {
   const guides = []
   function mini(id, action, x, z, size, rot) {
     const obj = passengerModel(stations, id, action)
-    obj.root.position.set(x, 0.39, z)
+    obj.root.position.set(x, portraitMark.floor, z)
     obj.root.scale.setScalar(size)
     obj.home = x
-    obj.baseY = 0.39
+    obj.baseY = portraitMark.floor
     obj.root.rotation.y = rot
-    lacquer(obj.root, skin)
-    guides.push(obj)
     return obj
   }
 
@@ -155,8 +152,10 @@ export function createDepot(el, film, s, focus = 0) {
       .slice(1)
       .map((c) => c.work)
       .find((id) => id !== null && id !== captain) ?? (captain === 1 ? 0 : 1)
-  const jo = mini(captain, 'hello', 1.78, 2.73, 0.913, 1.105)
-  mini(attendant, 'fix', -0.59, 3.62, 0.746, 1.235)
+  const visiting = (id) =>
+    mini(id, 'hello', portraitMark.target[0], portraitMark.target[2], portraitMark.scale, 1.105)
+  let jo = visiting(captain)
+  guides.push(jo, mini(attendant, 'fix', -0.59, 3.62, 0.746, 1.235))
   jo.hello = 1.5
   function building() {
     const b = new Batch(),
@@ -282,9 +281,6 @@ export function createDepot(el, film, s, focus = 0) {
     put(stations, city, lights, haze, false)
     const sunSprite = glow(stations, 0xff9742, -24, 3.86, -8.85, 12, 0.65)
     sunSprite.material.fog = false
-  }
-  function edgeBeam(b, col, x, mid, y0, y1, z0, z1, w, h) {
-    b.bar(col, x, y0, z0, x, y1, z1, w, h)
   }
   function archHall() {
     const c = 0x25354b,
@@ -519,19 +515,17 @@ export function createDepot(el, film, s, focus = 0) {
       return a
     }
     for (const s of sides) {
-      deckPlane(platform, rug, -4, 0.394, s * 5.66, 56, 8)
+      floors.push(deckPlane(platform, rug, -4, 0.394, s * 5.66, 56, 8))
       halo(-6, s * 1.49, 30, 1.36, 0x130e1e, 0.66)
       halo(3.9, s * 1.07, 5.8, 2.48, 0xffab47, 0.53, 0.169, train)
       halo(-2.5, s * 1.46, 7.6, 1.61, 0x38cfff, 0.16, 0.405, train)
     }
-    for (const m of guides) halo(m.home, m.root.position.z, 1.35, 0.914, 0x130e1e, 0.67)
+    for (const m of guides) m.contact = halo(m.home, m.root.position.z, 1.35, 0.914, 0x130e1e, 0.67)
     const b = new Batch(),
       l = new Batch(),
       ink = 0x152032,
       slate = 0x36465a,
-      rust = 0x814237,
-      brass = 0xd78a3a,
-      trim = 0xffcb74
+      brass = 0xd78a3a
     for (const s of sides) {
       for (let i = -32; i <= 22; i++) {
         b.box(0xe89637, i * 0.75, 0.401, s * 2.04, 0.437, 0.012, 0.128)
@@ -607,7 +601,8 @@ export function createDepot(el, film, s, focus = 0) {
       if (k > 1) caseBox(x, 0.4 + 0.9 * k, z + 0.065, k * 0.73, 0x415067)
     }
     for (const [x, z] of [
-      [1.37, 3.965],
+      // Leave the lower-left edge of the portrait clear of swinging hems.
+      [0.91, 3.965],
       [-10, 3.9],
     ]) {
       b.box(0x992537, x, 0.54, z, 0.59, 0.29, 0.93)
@@ -818,7 +813,9 @@ export function createDepot(el, film, s, focus = 0) {
     pitch = 0,
     zoom = 1,
     clock = 0
-  const baseFocus = () => Math.max(-12, models[focus].x)
+  let shot = 0
+  const subject = () => (!shot ? focus : shot === 4 ? focus || Math.min(models.length - 1, 1) : 0)
+  const baseFocus = () => Math.max(-12, models[subject()].x)
   let followX = baseFocus(),
     aimYaw = 0,
     aimPitch = 0,
@@ -833,7 +830,7 @@ export function createDepot(el, film, s, focus = 0) {
   }
   function setCars() {
     // Long convoys slide through the same lit portion of the shed.
-    train.position.x = baseFocus() - models[focus].x
+    train.position.x = baseFocus() - models[subject()].x
     renderer.shadowMap.needsUpdate = true
   }
   setCars()
@@ -841,9 +838,7 @@ export function createDepot(el, film, s, focus = 0) {
     W = Math.max(1, el.clientWidth)
     H = Math.max(1, el.clientHeight)
     camera.aspect = W / H
-    renderer.setPixelRatio(
-      Math.min(devicePixelRatio || 1, 2, (low ? 970 : detail === 'lite' ? 1130 : 1820) / Math.max(W, H)),
-    )
+    renderer.setPixelRatio(screenScale(grade, 'yard', W, H, low, devicePixelRatio))
     renderer.setSize(W, H, false)
   }
   // Shift the projection, not the canvas: pointer picking continues to use
@@ -914,6 +909,29 @@ export function createDepot(el, film, s, focus = 0) {
     camera.lookAt(goal)
     camera.updateProjectionMatrix()
     for (const a of arches) a.visible = a.userData.x < followX - 10.88
+    if (shot) {
+      const shift = shot === 4 ? baseFocus() - trackX(1) : 0
+      postcard(camera, shot, heading, pitch, zoom, shift, jo.id)
+      if (shot === 5) {
+        const p = jo.root.position
+        const yaw = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) + heading
+        if (Math.abs(jo.root.rotation.y - yaw) > 0.0001) {
+          finish.mirror?.invalidate()
+          renderer.shadowMap.needsUpdate = true
+        }
+        jo.root.rotation.y = yaw
+      }
+      if (shot === 3)
+        for (const person of guides) {
+          const pos = person.root.position
+          person.root.rotation.y = Math.atan2(camera.position.x - pos.x, camera.position.z - pos.z)
+        }
+    }
+    for (const person of guides) {
+      const distance = camera.position.distanceTo(person.root.position)
+      const prominent = shot === 3 || (shot === 5 && person === jo)
+      person.detail(grade.level > 0 && (prominent || (grade.level >= 2 && distance < 8.2)))
+    }
   }
   const waste = group(scene)
   const stretches = []
@@ -991,16 +1009,29 @@ export function createDepot(el, film, s, focus = 0) {
   }
   buildWaste()
 
-  function step(dt) {
+  function step(dt, staticPose) {
     clock += dt
-    for (const a of guides) animatePerson(a, clock, dt, soft, 0)
+    for (const a of guides) {
+      let elapsed = dt
+      if (staticPose && a.hello > 0) {
+        const now = performance.now()
+        if (!a.greetUntil) a.greetUntil = now + a.hello * 1000
+        elapsed = now >= a.greetUntil ? a.hello : 0
+      }
+      const ending = a.hello > 0 && a.hello <= elapsed
+      animatePerson(a, clock, elapsed, soft || staticPose, 0)
+      if (ending && a.root.visible) {
+        finish.mirror?.invalidate()
+        renderer.shadowMap.needsUpdate = true
+      }
+    }
     flexMain(cannon, clock)
-    const k = soft ? 1 : 1 - Math.exp(-dt * 7.4)
+    const k = soft || staticPose ? 1 : 1 - Math.exp(-dt * 7.4)
     followX = mix(followX, baseFocus(), k)
     heading = mix(heading, aimYaw, k)
     pitch = mix(pitch, aimPitch, k)
     sideView = mix(sideView, focus !== 0 && !fly ? 1 : 0, k)
-    train.position.x = mix(train.position.x, baseFocus() - models[focus].x, k)
+    train.position.x = mix(train.position.x, baseFocus() - models[subject()].x, k)
     if (fly) {
       elapsed += dt
       depart = eased((elapsed - 0.11) / 1.97)
@@ -1014,8 +1045,8 @@ export function createDepot(el, film, s, focus = 0) {
         stretches[i].position.x = 25.92 * (i - 1) - (((runDist + 12.96) % 25.92) - 12.96)
     stations.position.x = outside ? 0 : -runDist
     if (fly) film.style.setProperty('--st-flash', Math.max(0, 1 - Math.abs(elapsed - 1.49) / 0.361) ** 0.79)
-    scene.fog.color.set(outside ? 0xe19574 : 0x91809c)
-    scene.fog.density = outside ? 0.032 : 0.022
+    scene.fog.color.set(outside ? 0xe19574 : grade.level >= 2 ? 0x474058 : 0x91809c)
+    scene.fog.density = outside ? 0.032 : grade.level >= 2 ? 0.017 : 0.022
     train.position.y = fly && !soft ? 0.014 * Math.sin(runDist * 3.842) : 0
     for (const p of drones) {
       if (!soft) {
@@ -1047,9 +1078,12 @@ export function createDepot(el, film, s, focus = 0) {
   function pick(x, y) {
     ray.setFromCamera(new T.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), camera)
     for (const person of guides) {
-      if (ray.intersectObject(person.root, true).some((q) => q.object.isMesh)) {
+      if (person.root.visible && ray.intersectObject(person.root, true).some((q) => q.object.isMesh)) {
         person.emotion = person.hello > 0 ? 'joy' : 'wave'
-        person.hello = 1.67
+        person.hello = 1.6
+        person.greetUntil = 0
+        finish.mirror?.invalidate()
+        renderer.shadowMap.needsUpdate = true
         return { person: person.id }
       }
     }
@@ -1066,6 +1100,8 @@ export function createDepot(el, film, s, focus = 0) {
     return i >= 0 ? { index: i } : null
   }
   function destroy() {
+    finish.destroy()
+    for (const actor of guides) actor.dispose()
     const textures = new Set()
     scene.traverse((o) => {
       if (!o.geometry?.userData.rollingStock) o.geometry?.dispose()
@@ -1079,34 +1115,93 @@ export function createDepot(el, film, s, focus = 0) {
     releaseStock(scene)
     sun.shadow.dispose()
     renderer.dispose()
-    renderer.forceContextLoss()
+    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
   }
   function reset() {
     aimYaw = aimPitch = 0
     zoom = 1
   }
-  resize()
+  // A photo guest borrows the driver's mark on the platform. The roster,
+  // shift assignment and save are never changed. Keep the camera where it is.
+  function guest(id) {
+    if (shot !== 5 || id === jo.id || !Number.isInteger(id) || !passengers[id]) return
+    const previous = jo
+    jo = visiting(id)
+    jo.contact = previous.contact
+    guides[0] = jo
+    previous.dispose()
+    renderer.shadowMap.needsUpdate = true
+    finish.mirror?.invalidate()
+  }
+  function preset(which) {
+    if (which !== 5) guest(captain)
+    if (!which && !shot) return
+    shot = which
+    reset()
+    heading = pitch = 0
+    followX = baseFocus()
+    sideView = focus ? 1 : 0
+    jo.root.rotation.y = 1.105
+    guides[1].root.rotation.y = 1.235
+    // Keep the group portrait separate from the uncropped captain shot.
+    guides[1].root.visible = guides[1].contact.visible = which !== 5
+    if (which === 5) jo.hello = 0
+    renderer.shadowMap.needsUpdate = true
+    setCars()
+    finish.mirror?.invalidate()
+  }
+  const lights = [ambient, sun, rim, bright, gold, blue, back]
+  const original = lights.map((l) => [l.color.getHex(), l.intensity, l.position.toArray()])
+  // Warm key from the glazing, cool rim on the dark boiler and a soft
+  // fill on the two attendants. All three tiers share the lamp positions.
+  const sunset = [
+    [0xa2bbfe, 0.78],
+    [0xffcd95, 2.15, [-7.2, 9.35, 4.2]],
+    [0x8bd2ff, 2.54, [1, 4.61, -8]],
+    [0xffbf86, 20, [3.96, 2.41, 4.35]],
+    [0xff9128, 67],
+    [0x39b2ff, 9],
+    [0xff7b40, 175],
+  ]
+  function setDetail(value) {
+    grade = gradeFor(value)
+    detail = grade.id
+    const strength = grade.level === 0 ? 0 : grade.level === 1 ? 0.54 : 1
+    lights.forEach((l, i) => {
+      const [hex, intensity, pos] = original[i]
+      const [tint, target, place = pos] = sunset[i]
+      l.color.set(hex).lerp(new T.Color(tint), strength)
+      l.intensity = mix(intensity, target, strength)
+      l.position.fromArray(pos).lerp(vec(...place), strength)
+    })
+    steel.shininess = mix(34, 65, strength)
+    steel.specular.set(grade.level ? 0x293347 : 0x252335)
+    setupShadows(renderer, sun, grade, low, true)
+    resize()
+  }
+  setDetail(detail)
   return {
     low,
     soft,
-    resize,
-    setDetail(value) {
-      detail = value
-      renderer.shadowMap.enabled = !low && detail !== 'lite'
-      renderer.shadowMap.needsUpdate = true
-      resize()
+    nextPose() {
+      return Math.min(...guides.map((a) => (a.hello > 0 ? a.greetUntil : Infinity)))
     },
+    resize,
+    setDetail,
     frameDispatch,
+    preset,
+    guest,
     reset,
     destroy,
     pick,
     refit,
     look(dx, dy) {
-      aimYaw = clamp(aimYaw + (dx * 2.7) / W, -0.39, 1.41)
+      if (shot === 5) aimYaw += (dx * TAU) / Math.min(W, H * 1.6)
+      else aimYaw = clamp(aimYaw + (dx * 2.7) / W, shot ? -0.54 : -0.39, shot ? 0.87 : 1.41)
       aimPitch = clamp(aimPitch + (dy * 1.733) / H, -0.237, 0.463)
     },
     scale(ratio) {
-      zoom = clamp(zoom * ratio, 0.73, 1.38)
+      zoom = clamp(zoom * ratio, 0.73, shot === 5 ? 2.35 : shot ? 1.83 : 1.38)
     },
     select(i) {
       focus = i
@@ -1122,21 +1217,34 @@ export function createDepot(el, film, s, focus = 0) {
     snapshot() {
       return {
         focus,
+        shot,
         heading,
         pitch,
         zoom,
         elapsed,
-        draws: renderer.info.render.calls,
+        detail,
+        ...finish.info(),
+        draws: renderer.info.render.calls + finish.reflected,
         captain,
+        subject: jo.id,
         attendant,
         low,
       }
     },
-    draw(dt) {
-      step(dt)
+    // A frame-by-frame capture has a fixed clock even on a software GPU.
+    // Interactive software rendering keeps the cheaper on-demand pose.
+    draw(dt, continuous = !low || fly) {
+      step(dt, !continuous)
       cameraPose()
-      updateStock(scene, camera, H, soft ? 0 : clock, runDist, detail)
-      renderer.render(scene, camera)
+      const coat = finish.begin(grade)
+      updateStock(scene, camera, H, soft ? 0 : clock, runDist, detail, false, coat)
+      finish.draw(scene, camera, {
+        visible: stations.visible,
+        clock,
+        moving: fly,
+        still: soft,
+        portrait: shot === 5,
+      })
     },
   }
 }

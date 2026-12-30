@@ -2,6 +2,8 @@
 // target pivots synchronously, even during a single simulation/replay tick.
 // Inflate each detail tier on first use, then share the immutable geometry.
 import * as T from 'three'
+import { finishMaterial } from './optics/metal.js'
+import { rolledNormals } from './optics/normals.js'
 import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 
 // Default enamel only. The normal finish shader keeps baked shadows, lamps
@@ -91,44 +93,28 @@ function stock(key, close) {
   return item
 }
 
-function lacquer(swatches, colors, energy) {
-  const mat = new T.MeshPhongMaterial({
-    vertexColors: true,
-    specular: 0x485370,
-    shininess: 36,
-  })
+function paintUniforms(swatches, colors, energy) {
   const multipliers = [0, 1, 2].map((i) => {
     if (colors[i] === undefined || !swatches[i]) return new T.Vector3(1, 1, 1)
     const basis = new T.Color('#' + swatches[i])
     const shade = new T.Color(colors[i])
     return new T.Vector3(shade.r / basis.r, shade.g / basis.g, shade.b / basis.b)
   })
-  // Preserve Three's scene lights, fog and shadows. Window and coil faces
-  // are unlit in the very same vertex stream as the reflective metal.
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.railTint = { value: multipliers }
-    shader.uniforms.railPower = energy
-    shader.vertexShader =
-      'attribute float finish; uniform vec3 railTint[3]; varying float trainLight;\n' +
-      shader.vertexShader.replace(
-        '#include <color_vertex>',
-        `#include <color_vertex>
-        trainLight = float(finish == 1.0 || finish == 4.0);
-        if (finish == 4.0) vColor.rgb *= railTint[2];
-        if (finish == 2.0) vColor.rgb *= railTint[0];
-        if (finish == 3.0) vColor.rgb *= railTint[1];`,
-      )
-    shader.fragmentShader =
-      'varying float trainLight; uniform float railPower;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-        outgoingLight = mix(outgoingLight, diffuseColor.rgb * (1.02 + railPower), trainLight);
-        #include <opaque_fragment>`,
-      )
+  return { railTint: { value: multipliers }, railPower: energy }
+}
+
+function coatRig(rig, coat) {
+  if (rig.coat === coat) return
+  const old = rig.mat
+  rig.mat = finishMaterial(rig.uniforms, coat)
+  rig.coat = coat
+  for (const meshes of Object.values(rig.levels)) {
+    for (const m of meshes) {
+      if (coat) rolledNormals(m.geometry)
+      m.material = rig.mat
+    }
   }
-  mat.customProgramCacheKey = () => 'rail-enamel-v1'
-  return mat
+  old.dispose()
 }
 
 // Three attaches renderer-specific disposal listeners to BufferGeometry.
@@ -180,6 +166,7 @@ function tier(rig, close) {
       }
       if (!part.geo) continue
       const mesh = new T.Mesh(bindGeometry(rig.buffers, part.geo), rig.mat)
+      if (rig.coat) rolledNormals(mesh.geometry)
       mesh.name = part.geo.name
       mesh.castShadow = mesh.receiveShadow = true
       joint.add(mesh)
@@ -195,17 +182,20 @@ export function fitStock(parent, key, span, colors = []) {
   frame.name = key
   parent.add(frame)
   const energy = { value: 0 }
+  const uniforms = paintUniforms(
+    stock(key, false).paint,
+    liveries[key] ? liveries[key].map((v, i) => colors[i] ?? v) : colors,
+    energy,
+  )
   const rig = {
     frame,
     key,
     span,
     energy,
     buffers: sceneBuffers(parent),
-    mat: lacquer(
-      stock(key, false).paint,
-      liveries[key] ? liveries[key].map((v, i) => colors[i] ?? v) : colors,
-      energy,
-    ),
+    uniforms,
+    mat: finishMaterial(uniforms, null),
+    coat: null,
     joints: Object.create(null),
     levels: {},
     motion: [],
@@ -243,10 +233,27 @@ function move(rig, t, distance) {
 
 // Choose detail by projected size, not by game mode. Hysteresis prevents
 // flicker on orbit. This is done before rendering, never during hit tests.
-export function updateStock(scene, camera, height, t, distance = 0, detail = 'auto', saving = false) {
+export function updateStock(
+  scene,
+  camera,
+  height,
+  t,
+  distance = 0,
+  detail = 'auto',
+  saving = false,
+  coat = null,
+) {
   camera.updateMatrixWorld()
   const focal = height * camera.projectionMatrix.elements[5] * 0.5
-  const cutoff = saving ? 480 : detail === 'lite' ? 286 : detail === 'sharp' ? 77 : 126
+  const cutoff = saving
+    ? 480
+    : detail === 'lite'
+      ? 286
+      : detail === 'auto'
+        ? 126
+        : detail === 'sharp'
+          ? 77
+          : 56
   scene.traverseVisible((o) => {
     const rig = o.stockRig
     if (!rig) return
@@ -255,6 +262,8 @@ export function updateStock(scene, camera, height, t, distance = 0, detail = 'au
     const visible =
       point.z < 2 && Math.abs(point.x * camera.projectionMatrix.elements[0]) < 1.24 * (5 - point.z)
     const near = visible && size > cutoff * (rig.close ? 0.87 : 1)
+    if (coat && !coat.head && rig.accents.length === 2) coat.head = rig
+    coatRig(rig, coat)
     tier(rig, near)
     for (const item of rig.accents) item.visible = near
     if (near) move(rig, t, distance)

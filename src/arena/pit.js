@@ -92,7 +92,9 @@ export function slagPit(land) {
      color+=heat*vec3(.486,.216,.039)+core*vec3(.173,.245,.058);
      color*=.84+shock*.37;
      color=mix(color,vec3(.103,.132,.207),smoothstep(25.,44.,r));
-     gl_FragColor=vec4(color,1.);
+     gl_FragColor=sRGBTransferEOTF(vec4(color,1.));
+    #include <colorspace_fragment>
+
    }`,
   })
   const pool = new T.Mesh(new T.CircleGeometry(89, 72), quartz)

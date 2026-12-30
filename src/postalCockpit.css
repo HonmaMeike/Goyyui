@@ -714,7 +714,14 @@
   margin-top: 12px;
 }
 .ar-pane .ar-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+}
+@media (max-width: 455px) {
+  .ar-pane .ar-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .ar-pane .ar-options .ar-btn {
   padding-inline: 3px;

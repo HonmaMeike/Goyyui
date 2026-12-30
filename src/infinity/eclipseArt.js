@@ -37,7 +37,7 @@ export class EclipseArt {
       return
     }
     const { view: v, rail, still } = this.world
-    const lite = !!(v.eco || v.powerSave || (v.detail !== 'sharp' && min(v.w, v.h) <= 540))
+    const lite = !!(v.eco || v.powerSave || ((v.detail === 'auto' || v.detail === 'lite') && min(v.w, v.h) <= 540))
     if (this.model && (this.boss !== g || this.lite !== lite)) {
       const release = this.boss === g ? this.release : null
       this.destroy()

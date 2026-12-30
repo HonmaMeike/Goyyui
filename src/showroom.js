@@ -7,7 +7,10 @@ import { salvos } from './arena/salvos.js'
 import { trainModel } from './fleetModels.js'
 import { types } from './arena/catalog.js'
 import { WeaponFx } from './weaponFx.js'
-import { clamp, vec, Batch } from './scene.js'
+import { Finish } from './optics/finish.js'
+import { gradeFor, screenScale } from './optics/grades.js'
+import { deviceDetail } from './graphics.js'
+import { clamp, vec, Batch, softwareRendering } from './scene.js'
 import { salvoAudio } from './railSound.js'
 import { audio } from './audio.js'
 import { flight } from './ballistics.js'
@@ -106,6 +109,9 @@ export class Showroom {
       antialias: true,
       powerPreference: 'low-power',
     })
+    this.finish=new Finish(this.renderer,'stand')
+    this.grade=gradeFor(deviceDetail())
+    this.software=softwareRendering()
     const sun = new T.DirectionalLight(0xffdeb8, 2.535)
     sun.position.set(5, 9, 5)
     const rim = new T.DirectionalLight(0xfff3e0, 2.795)
@@ -116,7 +122,8 @@ export class Showroom {
     this.scene.add(new T.HemisphereLight(0xfff9f1, 0xcf9674, 1.572), sun, rim, side, this.flash)
     this.support = platform(this.scene)
     this.shadow = shadow(this.scene)
-    this.ordnance = new WeaponFx(this.scene, this.soft)
+    this.ordnance = new WeaponFx(this.scene, this.soft||this.grade.level===0)
+    this.ordnance.lite=this.grade.level===0
     this.ordnance.extraFx = (g) => exhibitFX(this, g)
     this.quality = 1
     this.effects = salvos(this)
@@ -368,7 +375,7 @@ export class Showroom {
     if (resized) {
       this.w = w
       this.h = h
-      this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1, 1520 / Math.max(w, h)))
+      this.renderer.setPixelRatio(screenScale(this.grade,'stand',w,h,this.software,devicePixelRatio))
       this.renderer.setSize(w, h, false)
       this.camera.aspect = w / h
       this.camera.updateProjectionMatrix()
@@ -390,10 +397,11 @@ export class Showroom {
     camera.updateMatrixWorld()
     this.ordnance.advance(dt)
     this.renderAction()
-    updateStock(this.scene, camera, Math.max(h, 720), this.soft ? 0 : this.clock || 0, this.distance, 'sharp')
+    const coat=this.finish.begin(this.grade)
+    updateStock(this.scene, camera, Math.max(h, 720), this.soft ? 0 : this.clock || 0, this.distance, this.grade.id, false,coat)
     this.clock = (this.clock || 0) + dt
     this.ordnance.draw(camera)
-    this.renderer.render(this.scene, camera)
+    this.finish.draw(this.scene,camera)
   }
   destroy() {
     if (this.disposed) return
@@ -402,6 +410,7 @@ export class Showroom {
     // by all of its meshes. Trim can share materials with the live yard.
     this.removeModel()
     this.pointers.clear()
+    this.finish.destroy()
     this.ordnance.destroy()
     this.shadow.material.map.dispose()
     this.scene.traverse((o) => {
@@ -412,6 +421,6 @@ export class Showroom {
     })
     releaseStock(this.scene)
     this.renderer.dispose()
-    this.renderer.forceContextLoss()
+    if(!this.renderer.getContext().isContextLost())this.renderer.forceContextLoss()
   }
 }

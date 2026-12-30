@@ -1,6 +1,7 @@
 // Real legacy files and inputs only. Exercise failure, one-handed recovery,
 // pausing, a reload mid-rescue, and the station after a missed signal.
 import assert from 'node:assert/strict'
+import { offlinePage } from './offline-page.mjs'
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -13,18 +14,14 @@ const browser = await chromium.launch({
     process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
   args: ['--enable-unsafe-swiftshader'],
 })
-const page = await browser.newPage({ offline: true, viewport: { width: 1280, height: 720 } })
+const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1280, height: 720 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e.stack)))
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text())
 })
 const url = 'http://127.0.0.1/?inspect'
-await page.route('**/*', (r) => {
-  if (r.request().url() === url) return r.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
-  errors.push(r.request().url().slice(0, 100))
-  return r.abort()
-})
+await offlinePage(page, root, errors)
 const view = () => page.evaluate(() => window.inspectGame())
 const key = (k) => page.keyboard.press(k)
 // Starting a legacy run or returning to the depot replaces the WebGL

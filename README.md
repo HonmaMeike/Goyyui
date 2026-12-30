@@ -1,39 +1,64 @@
-# 末日列车 · 命运岔道
+# 末日列车 · 流光铁道
 
 <p align="center">
   <strong><a href="https://honmameike.github.io/play/">在线试玩</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Play.zip">下载离线网页版</a></strong>　·
-  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Android.apk">安卓正式版 1.8.0</a></strong>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-preview.apk">并装预览版</a>
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Play.zip">下载离线网页版</a></strong>　·
+  <strong><a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Android.apk">安卓正式版 1.9.0</a></strong>　·
+  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-preview.apk">并装预览版</a>
 </p>
 
-**1.7.0 和 1.6.1 安卓正式版可以直接更新。** 建议先在行车日志导出备份，再到车站点「更新」。1.3.3 及更早的正式版使用旧签名，请[先导出并核对备份](docs/ANDROID.md)，保留原应用直到确认能恢复。
+**从 1.8.0、1.7.0 或 1.6.1 安卓正式版可直接更新。** 建议先在行车日志导出备份，再到车站点「更新」。1.3.3 及更早的正式版使用旧签名，请[先导出并核对备份](docs/ANDROID.md)，保留原应用直到确认能恢复。
 
-[![冰原和熔炉，你会走哪边？点击看 70 秒游戏实录](assets/rail-fate.webp)](https://honmameike.github.io/media/fate.mp4)
+[![《带他们回家》宣传海报。汐月摇响金铃，列车驶向环轨巨神。点开在线观看](docs/preview/light-homebound.png)](https://honmameike.github.io/homebound/)
+
+**「车长，我们还能回家吗？」** 收到汐月的消息，带着乘客穿过怪潮，扳动道岔，沿环形铁轨向巨神开炮。
+
+**[观看 53 秒宣传片《带他们回家》](https://honmameike.github.io/homebound/)**　·　[下载 1080p 原片](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Homebound.mp4)　·　[原创配乐 MP3](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Homebound.mp3)　·　[中英文字幕和片名素材](docs/trailer/README.md)
 
 <p align="center">
-  <a href="https://honmameike.github.io/media/fate.mp4">70 秒岔道实录</a>　·
-  <a href="docs/preview/fate-guide.pdf">命运岔道速查卡 PDF</a>　·
-  <a href="https://honmameike.github.io/trials/endless/">无尽逐波战报</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip">112 张实测截图</a>　·
-  <a href="https://honmameike.github.io/media/coach.mp4">44 秒新手实录</a>　·
-  <a href="https://honmameike.github.io/media/tide.mp4">50 秒巨神实录</a>　·
-  <a href="https://honmameike.github.io/media/revival.mp4">36 秒护送实录</a>　·
-  <a href="https://honmameike.github.io/media/boarding.mp4">20 秒招募实录</a>　·
-  <a href="https://honmameike.github.io/play/gallery/towns.html">五境今昔 · 拖动对比</a>　·
-  <a href="https://honmameike.github.io/play/gallery/">200 张实机图册</a>　·
-  <a href="https://honmameike.github.io/media/first-trips.pdf">五境通车路线卡</a>　·
-  <a href="docs/preview/revival-rails.pdf">五境全线图 A3 PDF</a>　·
-  <a href="https://honmameike.github.io/media/tide-guide.pdf">狂潮速查卡 PDF</a>　·
-  <a href="docs/TIDE.md">七波怪潮攻略</a>　·
-  <a href="试玩说明.md">列车长手册</a>　·
-  <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.8.0">发布说明</a>　·
-  <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-SHA256SUMS.txt">SHA-256</a>　·
-  <a href="docs/ROADMAP.md">后续计划</a>
+  <a href="https://honmameike.github.io/play/portraits/quality.html">滑动画质对照</a>　·
+  <a href="https://honmameike.github.io/play/portraits/#13-front">80 人站台写真 · 320 张实拍</a>　·
+  <a href="https://honmameike.github.io/play/crew/#compare-13">立绘与 3D 手办对照</a>　·
+  <a href="https://honmameike.github.io/play/portraits/#13+15-front">汐月和珊瑚同机位对照</a>
 </p>
 
 《末日列车》是一款能放置游玩的 3D 列车塔防游戏。一台星火号、两节车厢、六名乘客。你来编排车队，沿途的炮手负责开火。遇到难缠的对手，可以随时接管主炮。
+
+## 1.9.0 · 流光铁道
+
+**点开[汐月的手办展台](https://honmameike.github.io/play/crew/#compare-13)，拖动她转个身。** 侧过来能看到帽檐落在发丝上的阴影，绕到背后能看到辫梢的蝴蝶结。点她打招呼，手里的金铃会跟着摆动。点「立绘对照」可收起原画，再用双指或滚轮放大。
+
+| [汐月 · 值班铃](https://honmameike.github.io/play/crew/#compare-13) | [洛蓝 · 萨克斯](https://honmameike.github.io/play/crew/#compare-60) | [朝歌 · 金凤冠](https://honmameike.github.io/play/crew/#compare-80) |
+| :---: | :---: | :---: |
+| [![紫色双辫、白色水手制服和金铃](docs/preview/light-xiyue.webp)](docs/preview/light-xiyue.webp) | [![洛蓝吹奏萨克斯](docs/preview/light-luolan.webp)](docs/preview/light-luolan.webp) | [![朝歌的金色凤冠与红色礼服](docs/preview/light-zhaoge.webp)](docs/preview/light-zhaoge.webp) |
+
+**[全员名册](https://honmameike.github.io/play/portraits/#roster)** 按十个地区排好，每行一组同乡。可以按品阶筛选，再搜姓名或岗位。也可以直接[打开全员长图](docs/preview/light-roster.jpg)。
+
+**80 位乘客都能试拍。** 在车站点相机，或按 **X**，点机位按钮，选「人像」。用左右箭头换人，点「拍照」保存干净的站台照片。选「乘务」可以拍两人合照。「全景」「车头」「主炮」「车厢」留给列车。按 **Z** 回正。试拍不会调动乘客，也不需要招募券。
+
+**转个身，看看他们带上车的东西。** [罗湛和苏频](https://honmameike.github.io/play/portraits/#14+19-back)背着救生圈和通信背台。[岩锋和海盐](https://honmameike.github.io/play/portraits/#20+21-back)的行囊里，一个挂着冰镐，另一个探出了一只小兽。想看神态，点[汐月与朝歌的特写](https://honmameike.github.io/play/portraits/#13+80-portrait)。切换角度，两张照片会一起换。
+
+| 站台合照 | 近看主炮 |
+| :---: | :---: |
+| [![站台上的两位乘务员](docs/preview/light-pair.webp)](docs/preview/light-pair.webp) | [![车头专属主炮和装甲](docs/preview/light-cannon.webp)](docs/preview/light-cannon.webp) |
+
+**[拖动分界线，试试四档画质](https://honmameike.github.io/play/portraits/quality.html)。** [主炮](https://honmameike.github.io/play/portraits/quality.html#cannon-sharp-ultra)适合看炮管的金属反光，[合影](https://honmameike.github.io/play/portraits/quality.html#pair-ultra-cinema)能看清站台地面的倒影。游戏相机在同一机位各拍了四张，原图尺寸标在画质按钮上方。
+
+**画质怎么选？** 初次进入是「高清」。想省电用「流畅」，想看车身金属反光和炮火用「极致」，想拍带地面倒影和人像虚化的照片用「电影」。车站和行车途中的设置共用选择，换车队、导入备份不会改变画质。部分光影效果取决于设备的 WebGL 支持。
+
+[80 人乘务手册](docs/CREW.md) · [手办制作与摄影说明](docs/FIGURES.md) · [下载四角度全员图册及操作截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Screenshots.zip)
+
+《带他们回家》取景自游戏，使用单独的机位和灯光，加入特效、片名动画和原创配乐。全片每秒 24 帧，战斗中有明亮闪光。实玩帧率取决于设备。下方保留此前版本的玩法记录。
+
+<details>
+<summary>打开攻略、往期实录和发行资料</summary>
+
+- **实录**　<a href="https://honmameike.github.io/media/coach.mp4">44 秒新手实录</a> · <a href="https://honmameike.github.io/media/tide.mp4">50 秒巨神实录</a> · <a href="https://honmameike.github.io/media/revival.mp4">36 秒护送实录</a> · <a href="https://honmameike.github.io/media/boarding.mp4">20 秒招募实录</a> · <a href="https://honmameike.github.io/media/fate.mp4">70 秒岔道实录</a>
+- **路线和攻略**　<a href="docs/preview/fate-guide.pdf">命运岔道速查卡 PDF</a> · <a href="https://honmameike.github.io/media/first-trips.pdf">五境通车路线卡</a> · <a href="docs/preview/revival-rails.pdf">五境全线图 A3 PDF</a> · <a href="https://honmameike.github.io/media/tide-guide.pdf">狂潮速查卡 PDF</a> · <a href="docs/TIDE.md">七波怪潮攻略</a> · <a href="试玩说明.md">列车长手册</a>
+- **互动图鉴**　<a href="https://honmameike.github.io/trials/endless/">无尽逐波战报</a> · <a href="https://honmameike.github.io/play/gallery/towns.html">五境今昔 · 拖动对比</a> · <a href="https://honmameike.github.io/play/gallery/">200 张实机图册</a> · <a href="https://honmameike.github.io/trials/giants/">3D 巨兽图鉴</a>
+- **发行资料**　<a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Screenshots.zip">全员图册和试玩截图</a> · <a href="https://github.com/HonmaMeike/Goyyui/releases/tag/v1.9.0">发布说明</a> · <a href="https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-SHA256SUMS.txt">SHA-256</a> · <a href="docs/ROADMAP.md">后续计划</a>
+
+</details>
 
 ## 1.8.0 · 命运岔道
 
@@ -210,7 +235,7 @@
 
 ## 玩法与历次更新
 
-以下保留各版本发布时的画面。当前界面可看上方的 1.8.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
+以下保留各版本发布时的画面。当前界面可看上方的 1.9.0 实拍，或前往[工作室官网](https://honmameike.github.io/#games)翻阅游戏相册。
 
 <details>
 <summary>1.3 系列 · 车库、编组、乘务、巨兽与环轨挑战</summary>
@@ -526,14 +551,20 @@
 
 ## 安装和更新
 
-- **安卓正式版 1.8.0**　[下载正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Android.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Android.apk.sha256) · [存档迁移和更新](docs/ANDROID.md)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。保留包名 `io.github.honmameike.lasttrain`。车站点「更新」可检查后续正式版，下载校验后由安卓确认安装。
-- **安卓并装预览版 1.8.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-preview.apk.sha256)。打开「末日列车 1.8.0 预览」。包名 `io.github.honmameike.lasttrain.v10800.preview`，签名和存档独立。更换或卸载预览包前务必导出。
-- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
-- **实测图册**　[下载 112 张实测截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Screenshots.zip.sha256)。解压后打开 `index.html`，可以按环境和横竖屏筛选。左右滑动或按方向键翻页。
-- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.8.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.8.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
-- **旧版玩家**　[1.3.3 历史发行版](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)使用旧证书。0.7.x 需要分别导出主线与远征。1.8.0 正式版和预览版均不含广告 SDK。历史广告测试的[验证记录](docs/AD_TESTS.md)与[接入说明](docs/ADS.md)单独保存。
+新玩家先打开[在线试玩](https://honmameike.github.io/play/)，在车站跟着汐月编组、出发。加载中断后点「重试」能接着下载，进站后断网也能继续当前页面。想离线重开，建议安装 APK 或下载完整 ZIP。两种安装包均可在设备本地保存照片，系统选择器会让你挑选文件夹。
+
+- **安卓正式版 1.9.0**　[下载正式 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Android.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Android.apk.sha256) · [存档迁移和更新](docs/ANDROID.md)。需要 Android 8 或更高版本、较新的系统 WebView 和 WebGL 2。保留包名 `io.github.honmameike.lasttrain`。车站点「更新」可检查后续正式版，下载校验后由安卓确认安装。
+- **安卓并装预览版 1.9.0**　[下载 APK](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-preview.apk) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-preview.apk.sha256)。打开「末日列车 1.9.0 预览」。包名 `io.github.honmameike.lasttrain.v10900.preview`，签名和存档独立。更换或卸载预览包前务必导出。
+- **浏览器**　[离线 ZIP](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Play.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Play.zip.sha256)。解压后用支持 WebGL 2 的新版 Chrome 或 Edge 打开 `Rail.html`。打开 `试玩说明.html` 可以搜索玩法、点图试拆巨兽，或查看乘务名单。换文件路径前先备份。
+- **实测图册**　[下载站台图册及试玩截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Screenshots.zip) · [SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Screenshots.zip.sha256)。解压后打开 `index.html`，可按姓名查找，切换正面、侧面、背面和人像特写。
+- **单独下载**　[游戏本体](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.9.0/dist/Rail.html) · [80 人乘务图鉴](https://github.com/HonmaMeike/Goyyui/raw/refs/tags/v1.9.0/dist/Crew-80.html) · [角色表](dist/Crew-80.csv)。
+- **旧版玩家**　[1.3.3 历史发行版](https://github.com/HonmaMeike/Goyyui/releases/tag/v1.3.3)使用旧证书。0.7.x 需要分别导出主线与远征。1.9.0 正式版和预览版均不含广告 SDK。历史广告测试的[验证记录](docs/AD_TESTS.md)与[接入说明](docs/ADS.md)单独保存。
 
 ## 版本与验证
+
+[1.9.0 的摄影与资源测试方法](docs/FIGURES.md#摄影验收) · [1.9.0 验证资料](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Checks.zip)
+
+### 过往验证
 
 [安卓游戏内下载与系统安装](https://github.com/HonmaMeike/Goyyui/actions/runs/52436532463) · [官网手机版试玩与公开下载](https://github.com/HonmaMeike/Goyyui/actions/runs/52436900057) · [1.7.0 断网覆盖到 1.8.0](https://github.com/HonmaMeike/Goyyui/actions/runs/52432236881) · [并装与离线解压](https://github.com/HonmaMeike/Goyyui/actions/runs/52432340178) · [三种浏览器选路复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52434033929) · [24 组回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52432379976) · [离线图册和逐波战报](https://github.com/HonmaMeike/Goyyui/actions/runs/52435646603) · [验证资料与截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Checks.zip)
 
@@ -572,6 +603,10 @@ npm ci
 npm run build
 npx playwright install chromium
 npm test
+npm run test:optics    # 画质、站台摄影和图形上下文恢复
+npm run test:exhibit   # 同乘手记里的手办展台与透明 PNG
+npm run test:atlas     # 80 人图鉴与立绘对照
+npm run art:station -- 12 59 79  # 汐月、洛蓝与朝歌的四个角度
 npm run test:infinity  # 键鼠、触控、蚀日母体与万杀结算
 npm run test:infinity:render  # 战斗音效、资源释放和 220 怪压力测试
 node tests/infinity-distance.mjs --until-ten  # 比较不鸣笛、每波鸣笛和破万后停鸣的完整战果

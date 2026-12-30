@@ -366,6 +366,7 @@ export class Inspection {
       distance: v?.distance,
       zoom: v?.zoom,
       detail: v?.rig.close,
+      ...v?.finish.info(),
       triangles: v?.renderer.info.render.triangles,
     }
   }

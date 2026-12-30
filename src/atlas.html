@@ -538,15 +538,48 @@
           border: 0;
         }
       }
+      #fModal .fDialogTop .fModel {
+        min-height:34px;
+        padding:5px 12px;
+        font-size:14px;
+        margin-left:auto;
+        margin-right:10px;
+        background:#ffedb7;
+        border-color:#fff4db;
+        border-radius:30px;
+        color:#75340e;
+      }
+      .atlasDisplay[open] {
+        grid-template-rows:auto minmax(0,1fr);
+        width:min(1024px,calc(100vw - 14px));
+        height:min(920px,calc(100vh - 16px));
+        height:min(920px,calc(100dvh - 16px));
+        --rr-cabin:url('asset:rail-lounge.webp');
+      }
+      .atlasDisplay button {
+        border:0;
+        padding:0;
+        background:none;
+        cursor:pointer;
+      }
+      .atlasDisplay .cmActor {overflow:hidden;isolation:isolate}
+      .atlasDisplay .cmActor canvas,.atlasDisplay .cmActor .fArt {
+        position:absolute;
+        inset:0;
+        width:100%;
+        height:100%;
+      }
+      .atlasDisplay .cmActor.painted .fArt,.atlasDisplay .cmActor:not(.painted) canvas {display:none}
+      .atlasDisplay .cmChat {position:absolute;z-index:3}
     </style>
   </head>
-  <body class="fTheme">
+  <body class="fTheme" id="game">
     <main>
       <header>
         <article>
           <i>LAST TRAIN &nbsp; / &nbsp; 末日列车</i>
           <h1><em>80</em>人乘务图鉴</h1>
-          <p>按礼物找同伴，按支援选帮手。<br />点开卡片查看立绘与手记。</p>
+          <p>按礼物找同伴，按支援选帮手。<br />点开卡片，进手办展台对照立绘。</p>
         </article>
         <div id="lineup"></div>
       </header>
@@ -557,7 +590,8 @@
       <div id="pages"></div>
       <footer><button data-f="up" class="fBtn">返回页首</button></footer>
     </main>
-    <dialog class="fDialog" aria-label="乘务档案"></dialog>
+    <dialog id="fModal" class="fDialog" aria-label="乘务档案"></dialog>
+    <!--FIGURES-->
     <script>
       /*CODE*/
     </script>

@@ -1,3 +1,4 @@
+import { offlinePage } from './offline-page.mjs'
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
@@ -15,7 +16,7 @@ export async function play({ actionTimeout = 16000 } = {}) {
   const touch = process.argv.includes('--touch')
   const context = await browser.newContext({
     viewport: touch ? { width: 390, height: 844 } : { width: 1080, height: 660 },
-    offline: true,
+    serviceWorkers: 'block',
     hasTouch: touch,
     isMobile: touch,
   })
@@ -27,12 +28,7 @@ export async function play({ actionTimeout = 16000 } = {}) {
       if (m.type() === 'error') errors.push(m.text())
     })
     page.on('requestfailed', (r) => errors.push('request failed ' + r.url().slice(0, 85)))
-    // Serve a single HTML response from disk. Fail any attempt to fetch other assets.
-    await page.route('**/*', (route) => {
-      if (route.request().url() === 'http://127.0.0.1/?inspect')
-        return route.fulfill({ path: root, contentType: 'text/html; charset=utf-8' })
-      return route.abort()
-    })
+    await offlinePage(page, root, errors)
     return page
   }
   await connect(page)

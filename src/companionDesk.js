@@ -41,6 +41,8 @@ export function attachJournal(f) {
   if (m?.kind !== 'cmBook') return
   const hideArtSwitch = () => {
     f.box.querySelector('[data-f="cmArt"]')?.remove()
+    f.box.querySelector('[data-f="cmExhibit"]')?.remove()
+    if (m.exhibit) f.back()
   }
   if (f.fallbackArt) return hideArtSwitch()
   if (m.art) return
@@ -48,7 +50,7 @@ export function attachJournal(f) {
   if (!host) return
   try {
     f.live ??= new LiveCompanion(f.world.still)
-    f.live.attach(host, m.id, f.view.eco)
+    f.live.attach(host, m.id, f.view.eco, !!m.exhibit)
   } catch {
     // Low-memory WebViews may disallow a second GL context. Their original
     // illustration, dialogue and controls stay available.
@@ -98,6 +100,16 @@ export function journalCommand(f, cmd, value) {
       say(f, lines[turn], ['wave', 'joy', 'surprise'][turn % 3])
       return
     }
+    case 'cmExhibit':
+      if (!m.exhibit && f.live && !m.art) return f.open('cmBook', { ...pageFor(id, m.tab), exhibit: true })
+      return
+    case 'cmTurn':
+      return f.live?.adjust(value)
+    case 'cmSnapshot':
+      try {
+        if (f.live?.photograph(passengers[id].name)) return
+      } catch {}
+      return f.toast('图片未生成，请稍后重试')
     case 'cmArt':
       m.art = !m.art
       return f.drawModal(true)
@@ -178,6 +190,24 @@ export function journalKey(f, e, code) {
   if (f.modal?.kind !== 'cmBook') return false
   if (e.repeat) return true
   if (e.altKey || e.ctrlKey || e.metaKey) return false
+  if (f.modal.exhibit) {
+    const controls = {
+      KeyC: 'compare',
+      KeyA: 'left',
+      KeyD: 'right',
+      KeyR: 'reset',
+      Equal: 'in',
+      Minus: 'out',
+      NumpadAdd: 'in',
+      NumpadSubtract: 'out',
+    }
+    if (Object.hasOwn(controls, code)) {
+      e.preventDefault()
+      f.live?.adjust(controls[code])
+      return true
+    }
+    if (code !== 'ArrowLeft' && code !== 'ArrowRight') return true
+  }
   if (code === 'ArrowLeft' || code === 'ArrowRight') {
     e.preventDefault()
     journalCommand(f, 'cmStep', code === 'ArrowLeft' ? -1 : 1)

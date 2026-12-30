@@ -61,7 +61,9 @@ export function bridge(view, sunset = false) {
   c+=vec3(.78,.65,.47)*gleam;
   float d=min(abs(w.z),abs(w.z+15.));
   c*=.43+.57*smoothstep(.8,4.4,d);
-  c=mix(c,crest,smoothstep(29.,72.,-w.z));gl_FragColor=vec4(c,1.);
+  c=mix(c,crest,smoothstep(29.,72.,-w.z));gl_FragColor=sRGBTransferEOTF(vec4(c,1.));
+    #include <colorspace_fragment>
+
  }`,
       }),
     )
@@ -78,7 +80,9 @@ export function bridge(view, sunset = false) {
     float f=length(d-normalize(vec3(-.44,.06,-1.)));
     vec3 c=mix(vec3(1.,.755,.49),vec3(.36,.765,.795),smoothstep(.0,.331,d.y));
     c+=vec3(.25,.26,.22)*exp(-f*3.36)+vec3(.873,.62,.42)*(1.-smoothstep(.04,.042,f));
-    gl_FragColor=vec4(c,1.);}`,
+    gl_FragColor=sRGBTransferEOTF(vec4(c,1.));
+    #include <colorspace_fragment>
+  }`,
       }),
     )
     arena.add(dome)

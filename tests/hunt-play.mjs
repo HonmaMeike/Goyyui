@@ -11,6 +11,18 @@ const cmd = (name, id, from = '') =>
   select(from + '[data-f="' + name + '"]' + (id === undefined ? '' : '[data-id="' + id + '"]'))
 const ht = (name, id) => cmd('ht' + name, id)
 const modal = (name) => wait('s.dialog==="' + name + '"', 20000)
+// SwiftShader can take several HDR frames to complete a click or tap.
+// Only those controls share graphics-play's render allowance.
+async function renderButton(selector) {
+  const { graphics } = await state()
+  if (!graphics.soft || !['cinema', 'ultra'].includes(graphics.detail)) return select(selector)
+  const start = performance.now()
+  const control = p.locator(selector + ':visible').first()
+  if (touch) await control.tap({ timeout: 60000 })
+  else await control.click({ timeout: 60000 })
+  const elapsed = Math.round(performance.now() - start)
+  console.log('Software renderer', touch ? 'tap' : 'click', graphics.detail, selector, elapsed, 'ms')
+}
 const snap = async (label) => {
   await p.screenshot({
     path: dir + '/hunt-' + (touch ? 'phone-' : 'pc-') + label + '.jpg',
@@ -32,6 +44,7 @@ try {
       window.RailDevice = {}
     })
   await p.goto(root)
+  await wait('s.depot?.view?.draws > 0', 60000)
   await ui('hunt')
   await modal('htBoard')
   const before = await profile()
@@ -105,8 +118,15 @@ try {
   assert((await p.locator('.htCrew').innerText()).includes('轮 · 伤害'))
   await snap('crew')
   const at = (await state()).hunt.time
-  await cmd('picture', 'lite')
+  await cmd('picture', 'cinema')
+  await wait('s.graphics.detail==="cinema"')
+  await wait('s.graphics.finish==="cinema" && s.graphics.draws>0', 60000)
+  await snap('cinema')
+  assert.equal((await state()).hunt.time, at)
+  assert(await p.locator('.htCrew[open]').count())
+  await renderButton('[data-f="picture"][data-id="lite"]')
   await wait('s.graphics.detail==="lite"&&s.graphics.reduced')
+  await wait('s.graphics.finish==="lite" && s.graphics.draws>0', 60000)
   await ht('Tactic', 0)
   await snap('paused')
   assert.equal((await state()).hunt.time, at)
@@ -198,13 +218,24 @@ try {
   await cmd('settings')
   await cmd('picture', 'sharp')
   await wait('s.graphics.detail==="sharp"&&!s.graphics.reduced')
-  await cmd('picture', 'auto')
-  await cmd('close')
-  await ui('camera')
-  await ui('lens')
-  await ui('lens')
-  await ui('lens')
-  await ui('recenter')
+  await cmd('picture', 'ultra')
+  await wait('s.graphics.detail==="ultra"')
+  // The preference changes before the first frame with the new materials.
+  // Verify that frame, then capture the unobstructed scene before input.
+  await wait('s.graphics.finish==="ultra" && s.graphics.draws>0', 60000)
+  await renderButton('[data-f="close"]')
+  await wait('!s.dialog && s.tab==="fight" && s.graphics.finish==="ultra"')
+  await snap('ultra')
+  await renderButton('[data-ui="camera"]')
+  await wait('s.camera.free')
+  const lens = p.locator('[data-ui="lens"]:visible span')
+  assert.equal(await lens.innerText(), '侧追')
+  for (const name of ['车头', '俯瞰', '电影']) {
+    await renderButton('[data-ui="lens"]')
+    assert.equal(await lens.innerText(), name)
+  }
+  await renderButton('[data-ui="recenter"]')
+  await wait('!s.camera.free')
   assert.deepEqual(errors, [])
   console.log(
     'PASS',

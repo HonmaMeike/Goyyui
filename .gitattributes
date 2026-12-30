@@ -10,6 +10,7 @@ assets/*.txt text eol=lf
 assets/*.woff binary
 assets/*.webp binary
 assets/foundry/*.gz binary
+assets/figures/**/*.gz binary linguist-generated=true
 assets/effects/*.mp3 binary
 docs/preview/** binary
 dist/*.html text eol=lf -diff linguist-generated=true

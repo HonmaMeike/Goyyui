@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>站台写真馆 · 末日列车</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+        color: #fff2df;
+        background: #1b141a;
+        --gold: #ffcd82;
+        --dim: #d1bcb1;
+        --rule: #e6b37e40;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        min-height: 100svh;
+        background:
+          radial-gradient(ellipse at 12% 24%, #77362670, transparent 56%),
+          radial-gradient(ellipse at 94% 100%, #4d243753, transparent 52%), #1b141a;
+      }
+      button,
+      a,
+      select,
+      input {
+        color: inherit;
+        font: inherit;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button,
+      a {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      a {
+        text-decoration: none;
+      }
+      button {
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      :focus-visible {
+        outline: 3px solid #ffd397;
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .shell {
+        max-width: 1460px;
+        margin: auto;
+        padding: clamp(16px, 3vw, 46px) clamp(16px, 4vw, 64px) 28px;
+      }
+      header,
+      .bar,
+      .tools,
+      .dialogHead {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      header {
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .logo {
+        width: 40px;
+        flex: none;
+        color: var(--gold);
+      }
+      .brand {
+        font-size: clamp(16px, 1.6vw, 22px);
+        font-weight: 850;
+        letter-spacing: 0.06em;
+      }
+      .caption {
+        color: var(--gold);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+      }
+      header .tools,
+      .bar a,
+      .dialogHead button {
+        margin-left: auto;
+      }
+      .control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5em;
+        border: 1px solid var(--rule);
+        min-height: 44px;
+        border-radius: 40px;
+        padding: 8px 18px;
+        font-size: 14px;
+        font-weight: 700;
+        background: #ffffff05;
+      }
+      .accent {
+        color: #3e1a10;
+        background: linear-gradient(#ffdc9a, #ffb160);
+        border-color: #ffdb98;
+      }
+      .control:not(.accent):hover,
+      .arrow:hover {
+        background: #ffdb9f17;
+        border-color: #efa765;
+      }
+      .accent:hover {
+        background: #ffdfaa;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.56fr) minmax(330px, 1fr);
+        gap: clamp(26px, 5vw, 84px);
+        align-items: center;
+        padding: clamp(24px, 3vw, 48px) 0;
+      }
+      #view {
+        display: block;
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+        aspect-ratio: 862/770;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow:
+          0 18px 60px #09040d80,
+          0 0 0 1px var(--rule);
+        background: #120d13;
+        touch-action: pan-y pinch-zoom;
+      }
+      #view img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .frame {
+        min-width: 0;
+        position: relative;
+        display: grid;
+      }
+      #view span,
+      #compare {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        border-radius: 20px;
+        box-shadow: 0 0 0 1px #ffefd230;
+        background: #24151ca6;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      #compare {
+        left: 12px;
+        right: auto;
+        font-size: 13px;
+        padding: 9px 13px;
+        font-weight: 650;
+        background: #1c1019d9;
+      }
+      #compare:hover {
+        background: #412632;
+      }
+      #compare[hidden] {
+        display: none;
+      }
+      #view span {
+        top: 14px;
+      }
+      #view svg {
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+      .tag,
+      .count {
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.09em;
+        color: var(--gold);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .count {
+        font-size: 16px;
+        min-width: 80px;
+        text-align: center;
+        white-space: nowrap;
+      }
+      h1 {
+        font-family: 'Songti SC', 'Source Han Serif SC', serif;
+        font-size: clamp(48px, 6.3vw, 92px);
+        line-height: 1.2;
+        letter-spacing: 0.07em;
+        margin: 12px 0 10px;
+        font-weight: 800;
+      }
+      #bio {
+        font-size: 16px;
+        color: var(--dim);
+        letter-spacing: 0.085em;
+      }
+      #quality {
+        display: inline-block;
+        margin-right: 14px;
+      }
+      #quality,
+      #jump {
+        display: inline-block;
+        padding: 8px 0;
+        color: var(--gold);
+        font-size: 14px;
+        font-weight: 650;
+      }
+      #quality:hover,
+      #jump:hover {
+        text-decoration: underline;
+      }
+      #quote {
+        min-height: 3.4em;
+        margin: 24px 0 30px;
+        line-height: 1.7;
+        font-size: clamp(16px, 1.45vw, 22px);
+      }
+      #angles {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(6px, 0.9vw, 13px);
+      }
+      #angles button {
+        font-size: 14px;
+        position: relative;
+        padding-bottom: 9px;
+        color: var(--dim);
+        border-bottom: 2px solid var(--rule);
+      }
+      #angles img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1.12;
+        object-fit: cover;
+        border-radius: 7px;
+        margin-bottom: 9px;
+        opacity: 0.71;
+      }
+      #angles [aria-pressed='true'] {
+        color: var(--gold);
+        border-color: currentColor;
+        font-weight: 750;
+      }
+      #angles [aria-pressed='true'] img,
+      #angles button:hover img {
+        opacity: 1;
+      }
+      #angles [aria-pressed='true'] img {
+        outline: 2px solid #ffce8e;
+        outline-offset: 1px;
+      }
+      .bar {
+        margin-top: 26px;
+      }
+      .arrow {
+        flex: none;
+        border: 1px solid #efb47781;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        font-size: 23px;
+        line-height: 1;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        padding-top: 18px;
+        font-size: 12px;
+        line-height: 1.7;
+        color: #c5aba4;
+        gap: 18px;
+      }
+      dialog {
+        padding: 0;
+        border: 1px solid var(--rule);
+        border-radius: 20px;
+        background: #251920;
+        color: #fff2df;
+        width: min(1000px, 94vw);
+        max-height: 90svh;
+        overscroll-behavior: contain;
+        box-shadow: 0 24px 80px #0a0207a1;
+      }
+      dialog::backdrop {
+        background: #10080bd9;
+      }
+      .dialogHead {
+        padding: 16px 20px;
+      }
+      .catalogHead {
+        position: sticky;
+        top: 0;
+        background: #251920f7;
+        z-index: 1;
+        border-bottom: 1px solid var(--rule);
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: 0.06em;
+      }
+      input {
+        border: 1px solid #d4b69577;
+        max-width: 100%;
+        border-radius: 12px;
+        background: #130e13;
+        padding: 12px 15px;
+        min-height: 46px;
+        width: 100%;
+      }
+      input::placeholder {
+        color: #bd9f97;
+      }
+      .search {
+        display: grid;
+        align-items: center;
+        grid-template-columns: minmax(0, 1fr) minmax(135px, 20%) minmax(120px, 16%);
+        gap: 10px;
+        padding: 0 20px 16px;
+      }
+      .shots .search input {
+        grid-column: 1 / -1;
+      }
+      .search select {
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        border: 1px solid var(--rule);
+        color: var(--gold);
+        background: #38282d;
+        border-radius: 12px;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+      #catalog {
+        width: min(1200px, 96vw);
+      }
+      #catalogTitle {
+        font-size: clamp(18px, 2vw, 23px);
+      }
+      #grid .district {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        color: var(--gold);
+        margin: 4px 0 -2px;
+        font-size: 16px;
+        letter-spacing: 0.15em;
+      }
+      .district::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        outline: 1px solid #f7c99599;
+        outline-offset: 3px;
+        background: #ffd499;
+        margin-left: 4px;
+      }
+      .district::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, #d79966ad, var(--rule));
+      }
+      body:not(.shots) #grid {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
+      #grid .name {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+        line-height: 1.4;
+      }
+      #grid .name::before {
+        content: attr(data-id);
+        font-size: 12px;
+        color: #ceb7b2;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+      }
+      #grid .rank {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font: bold 12px/1.2 system-ui;
+        letter-spacing: 0.03em;
+        padding: 4px 8px;
+        border-radius: 8px 0 9px;
+        color: #e8f8ff;
+        background: #323a50ed;
+      }
+      #grid [data-grade='SR'] .rank {
+        color: #fff2ff;
+        background: #6a3d74ed;
+      }
+      #grid [data-grade='SSR'] .rank {
+        color: #3e1b11;
+        background: linear-gradient(135deg, #fff3c6, #ffbc6b);
+      }
+      @media (max-width: 1010px) {
+        body:not(.shots) #grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 575px) {
+        body:not(.shots) #grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .search {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+          padding: 0 14px 12px;
+        }
+        .search input {
+          grid-column: 1 / -1;
+        }
+        .dialogHead {
+          padding: 8px 14px;
+        }
+      }
+      @media (max-height: 440px) {
+        .catalogHead {
+          position: static;
+        }
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(123px, 1fr));
+        gap: 18px 14px;
+        padding: 20px;
+      }
+      #grid button {
+        position: relative;
+        display: grid;
+        align-content: start;
+        min-width: 0;
+        text-align: left;
+        gap: 4px;
+      }
+      #grid img {
+        width: 100%;
+        border-radius: 9px;
+        object-fit: cover;
+        aspect-ratio: 1.12;
+        background: #1b1218;
+      }
+      #grid button:hover img,
+      #grid [aria-current='true'] img {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      #grid b {
+        font-size: 15px;
+      }
+      #grid small {
+        font-size: 12px;
+        color: var(--dim);
+      }
+      #empty {
+        padding: 10px 20px 40px;
+        text-align: center;
+      }
+      #enlarged,
+      #contrast {
+        max-width: none;
+        max-height: none;
+        width: 100vw;
+        height: 100dvh;
+        background: #120b10;
+        border: none;
+        border-radius: 0;
+        overflow: hidden;
+      }
+      #contrast[open] {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      #stage {
+        display: grid;
+        grid-template-columns: 385fr 862fr;
+        align-self: center;
+        justify-self: center;
+        width: min(98vw, calc((100dvh - 122px - env(safe-area-inset-bottom)) * 1.594));
+        gap: 6px;
+        touch-action: pan-y pinch-zoom;
+      }
+      #reference {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        aspect-ratio: 1 / 2;
+      }
+      #reference img {
+        display: block;
+        position: absolute;
+        max-width: none;
+      }
+      #rendered {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        object-fit: contain;
+      }
+      #stage > * {
+        border-radius: 10px;
+      }
+      #contrast .bar {
+        margin: 0 auto;
+        padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+        min-width: 0;
+        justify-content: center;
+        gap: 10px;
+      }
+      #spoken {
+        text-align: center;
+        font-size: 16px;
+        min-width: 6em;
+      }
+      #spoken small {
+        display: block;
+        font-size: 11px;
+        color: var(--gold);
+      }
+      #compareAngles {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+      }
+      #compareAngles button {
+        padding: 9px 15px;
+        font-size: 14px;
+        color: var(--dim);
+        min-height: 44px;
+        min-width: 54px;
+        border-radius: 12px;
+      }
+      #compareAngles button[aria-pressed='true'],
+      #compareAngles button:hover {
+        background: #ffce8e19;
+        color: var(--gold);
+      }
+      #stage.duo {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto;
+        width: min(98vw, calc((100dvh - 126px - env(safe-area-inset-bottom)) * 2.23));
+        height: auto;
+      }
+      .plate {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        width: 100%;
+      }
+      .duo .plate {
+        aspect-ratio: 862/770;
+      }
+      .duo .plate img {
+        height: 100%;
+        width: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .plate img {
+        border-radius: inherit;
+      }
+      .plate figcaption {
+        position: absolute;
+        top: clamp(5px, 1vw, 16px);
+        left: clamp(5px, 1vw, 16px);
+        font-size: clamp(12px, 1.25vw, 17px);
+        font-weight: 750;
+        background: #140709c9;
+        border: 1px solid var(--rule);
+        border-radius: 16px;
+        padding: 0.22em 0.72em;
+        color: #ffdbac;
+      }
+      #pin {
+        align-self: center;
+        font-size: 13px;
+        color: var(--gold);
+        font-weight: 700;
+        border: 1px solid var(--rule);
+        border-radius: 30px;
+        padding: 8px 14px;
+        min-height: 44px;
+      }
+      #pin:hover,
+      #spoken:hover {
+        background: #ffce8e19;
+      }
+      #angleBar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding-top: 4px;
+      }
+      #spoken {
+        min-height: 44px;
+        border-radius: 12px;
+      }
+      #spoken b::after {
+        content: ' ▾';
+        color: var(--gold);
+        font-size: 12px;
+      }
+      @media (max-width: 390px) {
+        #angleBar,
+        #compareAngles {
+          gap: 3px;
+        }
+        #compareAngles button {
+          min-width: 44px;
+          padding: 6px 8px;
+        }
+        #pin {
+          padding: 6px 10px;
+        }
+      }
+      @media (orientation: portrait) and (max-width: 640px), (max-aspect-ratio: 4/5) {
+        #stage {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(0, 1fr) auto;
+          justify-items: center;
+          width: 100%;
+          height: 100%;
+          gap: 5px;
+        }
+        #reference {
+          height: 100%;
+          max-width: 100%;
+          min-height: 0;
+        }
+        #stage.duo {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto auto;
+          width: min(100vw, calc((100dvh - 130px - env(safe-area-inset-bottom)) * 0.554));
+        }
+        #stage:not(.duo) .plate {
+          height: min(89vw, 43dvh);
+          width: min(100vw, 48.2dvh);
+        }
+      }
+      #enlarged[open] {
+        display: grid;
+        grid-template-rows: 1fr auto;
+      }
+      #expanded {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        object-fit: contain;
+        touch-action: pan-y pinch-zoom;
+      }
+      #enlarged .bar {
+        margin: 0 auto;
+        padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+        max-width: 100%;
+        justify-content: center;
+      }
+      #expandedLabel {
+        font-size: 14px;
+        text-align: center;
+      }
+      #enlarged .bar button {
+        flex: none;
+      }
+      body.shots #grid img {
+        object-fit: contain;
+      }
+      body.shots h1 {
+        font-size: clamp(28px, 3.4vw, 52px);
+        letter-spacing: 0.03em;
+      }
+      body.shots #bio {
+        line-height: 1.8;
+      }
+      body.shots #view {
+        height: min(74svh, 740px);
+        aspect-ratio: auto;
+      }
+      @media (max-width: 870px) {
+        .shell {
+          max-width: 670px;
+        }
+        main {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        #view {
+          width: auto;
+          max-width: 100%;
+          height: auto;
+          max-height: 62svh;
+          margin: 0 auto;
+          aspect-ratio: 862/770;
+        }
+        #view img {
+          max-height: 62svh;
+        }
+        body.shots #view {
+          width: 100%;
+          height: 56svh;
+        }
+        h1 {
+          font-size: 44px;
+          margin: 4px 0;
+        }
+        #quote {
+          font-size: 16px;
+          margin: 12px 0 18px;
+          min-height: auto;
+        }
+        #bio {
+          font-size: 14px;
+        }
+        .bar {
+          margin-top: 18px;
+          gap: 10px;
+        }
+        footer {
+          flex-direction: column;
+          gap: 4px;
+        }
+        #angles {
+          gap: 10px;
+        }
+      }
+      @media (max-width: 550px) {
+        .shell {
+          padding: 14px 14px 24px;
+        }
+        header {
+          padding-bottom: 12px;
+          gap: 7px;
+        }
+        .tools {
+          gap: 6px;
+        }
+        .control {
+          font-size: 13px;
+          padding: 8px 12px;
+        }
+        .logo {
+          width: 29px;
+        }
+        .caption {
+          display: none;
+        }
+        main {
+          padding: 16px 0 20px;
+          gap: 15px;
+        }
+        h1 {
+          font-size: 36px;
+        }
+        #angles img {
+          margin-bottom: 6px;
+        }
+        #angles button {
+          font-size: 13px;
+          padding-bottom: 6px;
+        }
+        #grid {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 13px 9px;
+          padding: 14px;
+        }
+        #view span {
+          right: 7px;
+          top: 7px;
+          font-size: 11px;
+        }
+        .arrow {
+          width: 44px;
+          height: 44px;
+        }
+        #expandedLabel {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 390px) {
+        header .logo {
+          display: none;
+        }
+        .control {
+          padding: 8px 10px;
+        }
+        .count {
+          font-size: 14px;
+          min-width: 62px;
+        }
+        .bar {
+          gap: 7px;
+        }
+        #grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 580px) {
+        .shell {
+          max-width: 1100px;
+          padding: 10px 15px 18px;
+        }
+        main {
+          grid-template-columns: minmax(230px, 1.45fr) minmax(260px, 1fr);
+          gap: 20px;
+          padding: 14px 0;
+        }
+        #view,
+        #view img {
+          width: 100%;
+          height: 100%;
+          max-height: 78svh;
+        }
+        header {
+          padding-bottom: 9px;
+        }
+        h1 {
+          font-size: 30px;
+          margin: 4px 0;
+        }
+        #quote {
+          display: none;
+        }
+        #angles {
+          margin-top: 14px;
+        }
+        .bar {
+          gap: 6px;
+          margin-top: 12px;
+        }
+        .control {
+          padding: 6px 11px;
+        }
+        .bar {
+          gap: 5px;
+        }
+        .count {
+          min-width: 60px;
+          font-size: 14px;
+        }
+        .arrow {
+          width: 44px;
+          height: 44px;
+        }
+        #save {
+          font-size: 13px;
+          padding: 6px 8px;
+          white-space: nowrap;
+        }
+        #compare {
+          left: 8px;
+          top: 8px;
+        }
+        #view span {
+          right: 8px;
+          top: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <svg
+          class="logo"
+          viewBox="0 0 44 44"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <path d="M12 32h20l4 6H8zM8 33v-6l4-2V13c0-6 20-6 20 0v12l4 2v6M17 6V3h10v3M15 16h14M12 32h20" />
+          <circle cx="22" cy="23" r="5" />
+          <path d="M17 33l-2 5m12-5 2 5" />
+        </svg>
+        <div>
+          <span class="brand">站台写真馆</span>
+          <div class="caption">LAST TRAIN　 /　 1.9.0</div>
+        </div>
+        <nav class="tools">
+          <button class="control" id="extra">试玩截图</button
+          ><button class="control accent" id="browse" aria-haspopup="dialog">80 人名册</button>
+        </nav>
+      </header>
+      <main>
+        <div class="frame">
+          <button id="view" aria-label="放大当前照片">
+            <img id="picture" alt="" /><span
+              ><svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                stroke="currentColor"
+                stroke-width="1.5"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" /></svg
+              >放大</span
+            >
+          </button>
+          <button id="compare" aria-haspopup="dialog">立绘对照</button>
+        </div>
+        <section>
+          <div aria-live="polite">
+            <div id="tag" class="tag"></div>
+            <h1 id="person"></h1>
+            <p id="bio"></p>
+          </div>
+          <a id="quality" href="quality.html#xiyue-lite-cinema" target="_blank" rel="noopener" hidden
+            >四档画质对照 ↗</a
+          >
+          <a id="jump" href="../crew/" target="_blank" rel="noopener" hidden>立绘与 3D 手办对照 ↗</a>
+          <p id="quote"></p>
+          <nav id="angles" aria-label="选择照片角度"></nav>
+          <div class="bar">
+            <button class="arrow" id="prev" aria-label="上一位">←</button
+            ><span id="count" class="count"></span
+            ><button class="arrow" id="next" aria-label="下一位">→</button>
+            <a id="save" class="control" download>保存原图 ↓</a>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <span id="help">横滑照片或按左右键换人，按 1 至 4 切换角度。点照片放大。</span
+        ><span>末日列车　·　HonmaMeike Studio</span>
+      </footer>
+    </div>
+    <dialog id="catalog" aria-labelledby="catalogTitle">
+      <div class="catalogHead">
+        <div class="dialogHead">
+          <h2 id="catalogTitle">80 人名册</h2>
+          <button data-close class="control">关闭</button>
+        </div>
+        <div class="search">
+          <input type="search" placeholder="搜索姓名、岗位、地区或品阶" aria-label="筛选照片" id="search" />
+          <select id="district" aria-label="选择地区"><option value="">全部地区</option></select>
+          <select id="rarity" aria-label="选择品阶"><option value="">全部品阶</option></select>
+        </div>
+      </div>
+      <div id="grid"></div>
+      <p id="empty" hidden>没有找到，试试别的关键词。</p>
+    </dialog>
+    <dialog id="contrast" aria-label="原立绘与站台实拍或双人同机位对照">
+      <div id="stage">
+        <div id="reference"><img id="print" alt="" /></div>
+        <figure class="plate" id="anchor" hidden>
+          <img id="fixedPhoto" alt="" />
+          <figcaption id="anchorName"></figcaption>
+        </figure>
+        <figure class="plate">
+          <img id="rendered" alt="" />
+          <figcaption id="otherName" hidden></figcaption>
+        </figure>
+      </div>
+      <div>
+        <div id="angleBar">
+          <nav id="compareAngles" aria-label="选择对照角度"></nav>
+          <button id="pin" aria-pressed="false">双人对照</button>
+        </div>
+        <div class="bar">
+          <button class="arrow" id="preceding" aria-label="上一位乘客">←</button
+          ><button id="spoken" aria-live="polite" aria-haspopup="dialog">
+            <b id="who"></b><small id="caption">原立绘 · 站台实拍</small></button
+          ><button class="arrow" id="following" aria-label="下一位乘客">→</button
+          ><button class="control" data-close>关闭</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="enlarged" aria-label="放大照片">
+      <img id="expanded" alt="" />
+      <div class="bar">
+        <button class="arrow" id="back" aria-label="上一张">←</button
+        ><span id="expandedLabel" aria-live="polite"></span
+        ><button id="forward" class="arrow" aria-label="下一张">→</button
+        ><button class="control" data-close>关闭</button>
+      </div>
+    </dialog>
+    <script id="roster" type="application/json">
+      <!-- STATION-ALBUM -->
+    </script>
+    <script>
+      'use strict'
+      const { people, labels, pages, quality } = JSON.parse(document.querySelector('#roster').textContent)
+      const modes = Object.keys(labels)
+      const $ = (id) => document.getElementById(id)
+      const setText = (id, value) => {
+        $(id).textContent = value
+      }
+      const serial = (n) => String(n).padStart(2, '0')
+      const image = (n, which) => which + '/' + serial(n) + '.webp'
+      let angle = 'front',
+        index = 12,
+        shots = false,
+        lastPerson = 12,
+        pinned = null
+      const range = () => (shots ? pages : people)
+      const galleryId = () => {
+        if (shots) return 's' + (index + 1)
+        const prefix = pinned === null ? '' : serial(pinned + 1) + '+'
+        return prefix + serial(index + 1) + '-' + angle
+      }
+      const file = () => (shots ? pages[index].file : image(index + 1, angle))
+      const label = () => (shots ? pages[index].title : people[index].name + ' · ' + labels[angle])
+      const wrap = (n, len) => (n + len) % len
+      function draw() {
+        document.body.classList.toggle('shots', shots)
+        $('extra').hidden = !pages.length
+        $('quality').hidden = !quality
+        const scene = shots ? 'platform' : index === 79 ? 'chaoge' : 'xiyue'
+        if (quality) $('quality').href = 'quality.html#' + scene + '-lite-cinema'
+        setText('extra', shots ? '返回写真' : '试玩截图')
+        setText('browse', shots ? '选择画面' : people.length + ' 人名册')
+        setText('person', shots ? pages[index].title : people[index].name)
+        setText(
+          'tag',
+          shots ? pages[index].group : '乘务档案　/　' + serial(index + 1) + '　·　' + people[index].grade,
+        )
+        setText(
+          'bio',
+          shots ? '《末日列车》1.9.0 · 试玩画面' : people[index].line + '　·　' + people[index].job,
+        )
+        setText('quote', shots ? '' : '“' + people[index].quote + '”')
+        $('jump').hidden =
+          shots || location.protocol === 'file:' || !location.pathname.includes('/play/portraits/')
+        if (!$('jump').hidden) $('jump').href = '../crew/#compare-' + (index + 1)
+        $('compare').hidden = $('quote').hidden = $('angles').hidden = shots
+        setText('count', serial(index + 1) + ' / ' + range().length)
+        $('prev').setAttribute('aria-label', shots ? '上一张' : '上一位')
+        $('next').setAttribute('aria-label', shots ? '下一张' : '下一位')
+        $('picture').src = $('save').href = file()
+        $('picture').alt = label()
+        $('save').download = shots
+          ? file().split('/').pop()
+          : '末日列车-' + people[index].name + '-' + labels[angle] + '.webp'
+        setText('expandedLabel', label())
+        if ($('enlarged').open) showPhoto()
+        if ($('contrast').open) {
+          if (shots) $('contrast').close()
+          else showPair()
+        }
+        setText(
+          'help',
+          shots
+            ? '横滑照片或按左右键翻页。点照片放大。'
+            : '横滑照片或按左右键换人，按 1 至 4 切换角度。点「立绘对照」还可固定一人，双人同步切换角度。',
+        )
+        if (!shots) {
+          lastPerson = index
+          for (const option of $('angles').children) {
+            const key = option.dataset.angle
+            option.setAttribute('aria-pressed', String(key === angle))
+            option.firstElementChild.src = image(index + 1, key)
+          }
+        }
+        document.title =
+          (pinned === null ? '' : people[pinned].name + ' 与 ') + label() + ' · 末日列车站台写真馆'
+      }
+      function navigate(n, view = angle, extra = shots) {
+        shots = extra && pages.length > 0
+        index = wrap(n, range().length)
+        angle = view
+        const hash = '#' + galleryId()
+        if (hash !== location.hash) {
+          // file: pages in some browsers restrict the History API.
+          try {
+            history.replaceState(null, '', hash)
+          } catch {
+            location.hash = hash
+          }
+        }
+        draw()
+      }
+      function fromHash() {
+        const hash = location.hash.slice(1)
+        if (hash === galleryId() && $('picture').hasAttribute('src')) return
+        const duo = /^([0-9]{1,2})\+([0-9]{1,2})(?:-(front|side|back|portrait))?$/.exec(hash)
+        if ($('catalog').open) $('catalog').close()
+        if (duo && people[+duo[1] - 1] && people[+duo[2] - 1] && +duo[1] !== +duo[2]) {
+          if ($('enlarged').open) $('enlarged').close()
+          pinned = +duo[1] - 1
+          if (!$('contrast').open) $('contrast').showModal()
+          navigate(+duo[2] - 1, duo[3] || 'front', false)
+          return
+        }
+        if (pinned !== null && $('contrast').open) $('contrast').close()
+        pinned = null
+        if (hash === 'roster') {
+          if ($('contrast').open) $('contrast').close()
+          if ($('enlarged').open) $('enlarged').close()
+          shots = false
+          index = 12
+          angle = 'front'
+          draw()
+          $('browse').click()
+          return
+        }
+        const shot = /^s([0-9]+)$/.exec(hash)
+        const member = /^([0-9]+)(?:-(front|side|back|portrait))?$/.exec(hash)
+        if (shot && pages[Number(shot[1]) - 1]) navigate(Number(shot[1]) - 1, angle, true)
+        else if (member && people[Number(member[1]) - 1])
+          navigate(Number(member[1]) - 1, member[2] || 'front', false)
+        else navigate(12, 'front', false)
+      }
+      const shift = (n) => {
+        const next = wrap(index + n, range().length)
+        navigate(next === pinned ? next + Math.sign(n) : next)
+      }
+      const changeAngle = (n) =>
+        shots ? shift(n) : navigate(index, modes[wrap(modes.indexOf(angle) + n, modes.length)])
+      for (const [key, text] of Object.entries(labels)) {
+        const b = document.createElement('button')
+        b.dataset.angle = key
+        const photo = document.createElement('img')
+        photo.alt = ''
+        b.append(photo, text)
+        b.onclick = () => navigate(index, key)
+        $('angles').append(b)
+        const a = document.createElement('button')
+        a.dataset.angle = key
+        a.textContent = text
+        a.onclick = b.onclick
+        $('compareAngles').append(a)
+      }
+      const district = $('district')
+      const rarity = $('rarity')
+      const grades = new Set(people.map((p) => p.grade))
+      for (const line of new Set(people.map((p) => p.line))) district.add(new Option(line, line))
+      for (const grade of grades) rarity.add(new Option(grade, grade))
+      function catalog() {
+        const term = $('search').value.trim().toLowerCase()
+        const group = document.createDocumentFragment()
+        let lastLine = null
+        const exactGrade = !shots && grades.has(term.toUpperCase())
+        range().forEach((item, i) => {
+          if (i === pinned) return
+          if (!shots && district.value && item.line !== district.value) return
+          if (!shots && rarity.value && item.grade !== rarity.value) return
+          const words = shots
+            ? [item.group, item.title]
+            : [serial(i + 1), item.grade, item.name, item.line, item.job, item.talent]
+          if (exactGrade ? item.grade !== term.toUpperCase() : !words.join(' ').toLowerCase().includes(term))
+            return
+          if (!shots && lastLine !== item.line) {
+            const heading = document.createElement('h3')
+            heading.className = 'district'
+            heading.textContent = lastLine = item.line
+            group.append(heading)
+          }
+          const b = document.createElement('button')
+          b.setAttribute('aria-current', String(i === index))
+          const thumb = document.createElement('img')
+          thumb.alt = ''
+          thumb.loading = 'lazy'
+          thumb.src = shots ? item.file : image(i + 1, 'portrait')
+          const title = document.createElement('b')
+          title.textContent = shots ? item.title : item.name
+          if (!shots) {
+            title.className = 'name'
+            title.dataset.id = serial(i + 1)
+            b.dataset.grade = item.grade
+            b.setAttribute('aria-label', [title.dataset.id, item.name, item.grade, item.job].join(' · '))
+            const badge = document.createElement('span')
+            badge.className = 'rank'
+            badge.textContent = item.grade
+            b.append(badge)
+          }
+          const small = document.createElement('small')
+          small.textContent = shots ? item.group : item.job
+          b.append(thumb, title, small)
+          b.onclick = () => {
+            $('catalog').close()
+            navigate(i)
+          }
+          group.append(b)
+        })
+        $('grid').replaceChildren(group)
+        $('empty').hidden = $('grid').childElementCount > 0
+        $('catalog').scrollTop = 0
+      }
+      district.onchange = rarity.onchange = catalog
+      $('search').oninput = catalog
+      $('browse').onclick = () => {
+        $('search').value = ''
+        district.value = rarity.value = ''
+        district.hidden = rarity.hidden = shots
+        setText(
+          'catalogTitle',
+          shots
+            ? '选择画面'
+            : pinned === null
+              ? people.length + ' 人名册'
+              : '与' + people[pinned].name + '对照',
+        )
+        $('search').placeholder = shots ? '搜索画面或设备' : '搜索姓名、岗位、地区或品阶'
+        $('catalog').showModal()
+        catalog()
+        if (matchMedia('(pointer:fine)').matches) $('search').focus()
+      }
+      $('catalog').onclose = () => {
+        if ($('catalog').open) return
+        $('grid').replaceChildren()
+        if (location.hash === '#roster') navigate(index)
+      }
+      $('extra').onclick = () => navigate(shots ? lastPerson : 0, angle, !shots)
+      function showPhoto() {
+        $('expanded').src = file()
+        $('expanded').alt = label()
+      }
+      function showPair() {
+        const {
+          art: { sheet, nx, ny, x, y },
+          name,
+        } = people[index]
+        const duo = pinned !== null
+        $('stage').classList.toggle('duo', duo)
+        $('reference').hidden = duo
+        $('anchor').hidden = $('otherName').hidden = !duo
+        $('pin').setAttribute('aria-pressed', String(duo))
+        setText('pin', duo ? '看原立绘' : '双人对照')
+        $('pin').title = duo ? '对照' + name + '的原立绘' : '固定' + name + '，同步查看另一位乘客'
+        setText('caption', duo ? '点姓名换人' : '原立绘 · 站台实拍')
+        $('spoken').title = '从名册选人'
+        if (duo) {
+          $('fixedPhoto').src = image(pinned + 1, angle)
+          $('fixedPhoto').alt = people[pinned].name + ' · ' + labels[angle]
+          setText('anchorName', people[pinned].name)
+          setText('otherName', name)
+        } else {
+          const ink = $('print')
+          ink.src = 'art/' + sheet + '.webp'
+          ink.alt = name + '的原立绘'
+          Object.assign(ink.style, {
+            width: nx * 100 + '%',
+            height: ny * 100 + '%',
+            left: -x * 100 + '%',
+            top: -y * 100 + '%',
+          })
+        }
+        $('rendered').src = file()
+        $('rendered').alt = label()
+        setText('who', serial(index + 1) + ' · ' + name)
+        for (const b of $('compareAngles').children)
+          b.setAttribute('aria-pressed', String(angle === b.dataset.angle))
+      }
+      $('compare').onclick = () => {
+        showPair()
+        $('contrast').showModal()
+      }
+      $('spoken').onclick = () => $('browse').onclick()
+      $('pin').onclick = () => {
+        if (pinned === null) {
+          pinned = index
+          shift(1)
+        } else {
+          pinned = null
+          navigate(index)
+        }
+      }
+      $('contrast').onclose = () => {
+        if (!$('contrast').open && pinned !== null) {
+          pinned = null
+          navigate(index)
+        }
+      }
+      $('preceding').onclick = () => shift(-1)
+      $('following').onclick = () => shift(1)
+      $('view').onclick = () => {
+        showPhoto()
+        $('enlarged').showModal()
+      }
+      $('prev').onclick = () => shift(-1)
+      $('next').onclick = () => shift(1)
+      $('back').onclick = () => changeAngle(-1)
+      $('forward').onclick = () => changeAngle(1)
+      for (const close of document.querySelectorAll('[data-close]'))
+        close.onclick = () => close.closest('dialog').close()
+      for (const node of [$('expanded'), $('view'), $('stage')]) {
+        let start = null
+        node.addEventListener(
+          'touchstart',
+          (e) => {
+            start = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null
+          },
+          { passive: true },
+        )
+        node.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!start || e.touches.length !== 1 || !e.cancelable) return
+            const dx = Math.abs(e.touches[0].clientX - start[0])
+            const dy = Math.abs(e.touches[0].clientY - start[1])
+            if (dx > 8 && dx > 1.5 * dy) e.preventDefault()
+          },
+          { passive: false },
+        )
+        node.addEventListener('touchcancel', () => {
+          start = null
+        })
+        node.addEventListener(
+          'touchend',
+          (e) => {
+            if (!start || e.touches.length) return
+            const t = e.changedTouches[0]
+            const dx = t.clientX - start[0],
+              dy = t.clientY - start[1]
+            start = null
+            if (Math.abs(dx) < 46 || Math.abs(dx) < 1.5 * Math.abs(dy)) return
+            // Cancel only the swipe's synthetic tap. The next touch may already
+            // be an intentional click on a photo or a nearby control.
+            if (e.cancelable) e.preventDefault()
+            const move = $('enlarged').open ? changeAngle : shift
+            move(dx < 0 ? 1 : -1)
+          },
+          { passive: false },
+        )
+      }
+      addEventListener('keydown', (e) => {
+        if ($('catalog').open || e.ctrlKey || e.metaKey || e.altKey) return
+        if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault()
+          const delta = e.key === 'ArrowLeft' ? -1 : 1
+          if ($('enlarged').open) changeAngle(delta)
+          else shift(delta)
+        } else if (!shots && /^[1-4]$/.test(e.key)) navigate(index, modes[Number(e.key) - 1])
+        else if (e.key === '/' && !$('enlarged').open && !$('contrast').open) {
+          e.preventDefault()
+          $('browse').click()
+        }
+      })
+      addEventListener('hashchange', fromHash)
+      fromHash()
+    </script>
+  </body>
+</html>

@@ -1,5 +1,6 @@
 // Round-trip real progress through a closed browser, a download and a fresh
 // profile. No test hooks mutate game state and all responses are the shipped files.
+import { offlinePage } from './offline-page.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
@@ -31,7 +32,7 @@ const start = async (edition, persist = false, blockStorage = false) => {
       process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
     args: ['--enable-unsafe-swiftshader'],
   }
-  const ctx = { viewport: { width: 1024, height: 600 }, acceptDownloads: true, offline: true }
+  const ctx = { viewport: { width: 1024, height: 600 }, acceptDownloads: true, serviceWorkers: 'block' }
   if (persist) {
     browser = await chromium.launchPersistentContext(profile, { ...args, ...ctx })
     page = browser.pages()[0] || (await browser.newPage())
@@ -55,12 +56,7 @@ const start = async (edition, persist = false, blockStorage = false) => {
         },
       })
     })
-  await page.route('**/*', (r) => {
-    if (r.request().url() === 'http://127.0.0.1/?inspect')
-      return r.fulfill({ path: resolve(base, edition + '.html'), contentType: 'text/html;charset=utf-8' })
-    errors.push('extra resource ' + r.request().url().slice(0, 50))
-    return r.abort()
-  })
+  await offlinePage(page, process.env.RAIL_HTML || resolve(base, edition + '.html'), errors)
   await page.goto('http://127.0.0.1/?inspect')
   assert.equal(await page.locator('.cover').count(), 1)
 }
