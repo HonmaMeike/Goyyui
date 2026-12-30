@@ -75,10 +75,15 @@ export async function inspectFigures(context) {
   await press('高清', { exact: true, together: choices })
   await press('返回车站', { together: ['人像 · 高清'] })
   await home()
-  stage('journal and passenger exhibit')
+  stage('enter the cabin from the station')
   await press('车厢生活')
-  await press('同乘手记', { cockpit: true })
+  // The station button's accessible name also contains 同乘手记. Require
+  // the passenger's Invite button in the same snapshot before tapping.
+  stage('open the journal from the cabin')
+  await press('同乘手记', { cockpit: true, together: ['邀请'] })
+  stage('open the passenger exhibit from the journal')
   await press('打开手办展台')
+  stage('check exhibit export and passenger controls')
   await find('保存手办透明图', { together: ['上一位乘客', '下一位乘客'] })
   await delay(1700)
   capture('23-exhibit')
