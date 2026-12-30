@@ -42,9 +42,23 @@
 
 ### 1.8.0 升至 1.9.0
 
-[Android 15 离线升级](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895/job/163029330018)　·　[Android 16 离线升级](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895/job/163029330174)　·　[并装预览版](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895/job/163029330080)　·　[下载原图与记录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Checks.zip)
+**游戏内更新**　[Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/52746550678)　·　[Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/52744520010)
 
-两台安卓模拟器先用 1.8.0 正式版在万怪无尽里存下一场未完成的战斗，断网覆盖安装同签名的 1.9.0。继续到第 3 波进行战术融合，在岔道处关闭应用。重新启动后选择极寒冻土，核对战报，完成撤离结算并返回车站。
+两台模拟器都从 GitHub 安装了 1.8.0 正式版，选好第 2 关，开启自动推关，在「万怪无尽」第 1 波中途保存。回到车站检查更新，下载并校验 1.9.0。允许此来源安装后，由安卓系统确认更新。安装后的 APK 与 GitHub 发布的原包 SHA-256 一致。
+
+重启后，第 2 关和自动推关设置都在。继续原来的第 1 波，打到第 3 波完成融合，在岔道重启后选择极寒冻土，查看战报并撤离。回站后能保存人像照片和透明手办图。
+
+下图来自 Android 16 模拟器。第二张图中的「Update」对应中文系统里的「更新」。点图可查看原始截图。
+
+| 游戏内校验 | 系统确认安装 | 汐月的站台人像 | 乔禾的手办与立绘 |
+| :---: | :---: | :---: | :---: |
+| [![游戏内校验通过](preview/light-update-02-verified.png)](preview/light-update-02-verified.png) | [![安卓系统确认安装](preview/light-update-04-confirm.png)](preview/light-update-04-confirm.png) | [![汐月站在列车旁向车长敬礼](preview/light-update-22-camera.png)](preview/light-update-22-camera.png) | [![乔禾手持小机器人，旁边是角色立绘](preview/light-update-23-art.png)](preview/light-update-23-art.png) |
+
+[Android 15 首次测试](https://github.com/HonmaMeike/Goyyui/actions/runs/52744445713)已完成更新和续战，在随后进入手办展台的流程中找不到控件。日志无法确定具体原因。同一脚本在全新模拟器上复测通过。车站入口和车厢里的按钮都含有「同乘手记」，测试脚本现会等车厢里的「邀请」按钮同时出现，再点手记。这项检查在 [Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/52747525474) 和 [Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/52747549774) 均通过。
+
+**断网覆盖安装**　[Android 15 离线升级](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895/job/163029330018)　·　[Android 16 离线升级](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895/job/163029330174)　·　[并装预览版](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895/job/163029330080)　·　[下载离线测试原图与记录](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Checks.zip)
+
+两台模拟器也分别试过先备好 1.9.0 正式包，再断网覆盖安装。都从 1.8.0 保存的无尽战局继续，完成了同样的融合、重启、选路和撤离。
 
 随后在车站切换到电影画质，进入人像机位，调用系统文件选择器保存 WebP。在同乘手记打开手办展台，导出带透明通道的 PNG。两种照片都从安卓下载目录重新读取，验证了文件格式。并装预览版也单独跑过这套操作。测试环境使用模拟器，各实体机型的图形表现、内存和发热情况有差异。
 

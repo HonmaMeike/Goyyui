@@ -562,13 +562,15 @@
 
 ## 版本与验证
 
-[1.9.0 的摄影与资源测试方法](docs/FIGURES.md#摄影验收) · [1.9.0 验证资料](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Checks.zip)
+[安卓游戏内更新与截图](docs/ANDROID.md#游戏内更新实测) · [官网试玩、字幕和下载校验](https://github.com/HonmaMeike/Goyyui/actions/runs/52744817018) · [三种浏览器与安卓离线测试](https://github.com/HonmaMeike/Goyyui/actions/runs/52679321895) · [摄影与资源测试方法](docs/FIGURES.md#摄影验收) · [下载 1.9.0 验证资料](https://github.com/HonmaMeike/Goyyui/releases/download/v1.9.0/Last-Train-1.9.0-Checks.zip)
+
+1.9.0 通过了 409 项单元与模拟测试。80 组回归测试中，172 条命令首次通过，另外 12 条复测通过。验证资料里保留了每条命令的运行次数、离线升级截图和宣传片的逐镜头检查记录。
 
 ### 过往验证
 
 [安卓游戏内下载与系统安装](https://github.com/HonmaMeike/Goyyui/actions/runs/52436532463) · [官网手机版试玩与公开下载](https://github.com/HonmaMeike/Goyyui/actions/runs/52436900057) · [1.7.0 断网覆盖到 1.8.0](https://github.com/HonmaMeike/Goyyui/actions/runs/52432236881) · [并装与离线解压](https://github.com/HonmaMeike/Goyyui/actions/runs/52432340178) · [三种浏览器选路复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52434033929) · [24 组回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52432379976) · [离线图册和逐波战报](https://github.com/HonmaMeike/Goyyui/actions/runs/52435646603) · [验证资料与截图](https://github.com/HonmaMeike/Goyyui/releases/download/v1.8.0/Last-Train-1.8.0-Checks.zip)
 
-1.8.0 通过 388 项单元与模拟测试。Android 15、16 模拟器都从 1.7.0 的更新器下载了正式包，通过校验后由系统安装并恢复旧战局。[查看安装截图](docs/ANDROID.md#游戏内更新实测)。70 秒实录剪辑自多局离线游戏，用了初始车队和养成后的历史存档。部分镜头从逐波模拟得到的存档点开拍，保留了游戏原声。
+1.8.0 通过 388 项单元与模拟测试。Android 15、16 模拟器都从 1.7.0 的更新器下载了正式包，通过校验后由系统安装并恢复旧战局。[查看安装截图](docs/ANDROID.md#170-升至-180)。70 秒实录剪辑自多局离线游戏，用了初始车队和养成后的历史存档。部分镜头从逐波模拟得到的存档点开拍，保留了游戏原声。
 
 [1.7.0 正式包断网覆盖安装与重启续战](https://github.com/HonmaMeike/Goyyui/actions/runs/52410285692) · [并装预览版与三种浏览器解压试玩](https://github.com/HonmaMeike/Goyyui/actions/runs/52411170750) · [键鼠、触屏与历史存档回归](https://github.com/HonmaMeike/Goyyui/actions/runs/52410325583) · [布局、触控与存档复测](https://github.com/HonmaMeike/Goyyui/actions/runs/52413887699)
 
