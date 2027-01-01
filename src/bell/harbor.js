@@ -2,7 +2,7 @@ import * as T from 'three'
 import { pivot } from '../tide/breakerRig.js'
 import { Signals } from './harborSignals.js'
 import { Quay, cabinLights } from './harborQuay.js'
-import { Pools, pair, atmosphere, clamp, enamel, lerp, smoothstep } from './harborLight.js'
+import { Pools, pair, atmosphere, clamp, enamel, lerp, sceneryLite, smoothstep } from './harborLight.js'
 import { tidalBay, rain, Wash, fogBank } from './harborSea.js'
 import { trestle, shoreline } from './harborWorks.js'
 
@@ -100,7 +100,7 @@ export class Harbor {
   build() {
     const { view: v, rail } = this.world
     const root = (this.root = pivot(rail))
-    const lite = (this.lite = !!(v.eco || v.powerSave))
+    const lite = (this.lite = sceneryLite(v))
     const u = (this.u = atmosphere())
     const material = (this.material = enamel(u))
     this.bulbs = new Pools(root)
@@ -119,7 +119,7 @@ export class Harbor {
     const { view: v, still } = this.world
     const g = b.bell,
       { leg, meters } = g
-    if (this.lite !== !!(v.eco || v.powerSave)) {
+    if (this.lite !== sceneryLite(v)) {
       // A player can change power mode in the middle of a rescue.
       const moor = this.dock?.moor
       this.release()

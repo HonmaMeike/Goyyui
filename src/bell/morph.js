@@ -1,8 +1,9 @@
 import { Mechanism, ease } from './morphForge.js'
 import { transformHead } from './morphHeads.js'
 import { deploy, cable } from './morphCars.js'
+import { sceneryLite } from './harborLight.js'
 
-const reduced = (view) => !!view?.eco || !!view?.powerSave || view?.grade?.level === 0
+const reduced = (view) => sceneryLite(view)
 
 // One model is enough for a rotating stand. In combat the whole train
 // shares these same banks. Rebuild with the convoy when the roster changes.

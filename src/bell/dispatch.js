@@ -271,7 +271,7 @@ export function bellAction(d, id) {
     bellCancel: 'cancel',
   }[id]
   if (page) o.page = page
-  else if (/^bellLevel[1-5]$/.test(id) && !a.run) o.level = Number(id.at(-1))
+  else if (/^bellLevel[1-5]$/.test(id) && !a.run && o.page === 'main') o.level = Number(id.at(-1))
   else if (/^bellHead[0-7]$/.test(id)) {
     o.head = Number(id.at(-1))
     o.rest = false

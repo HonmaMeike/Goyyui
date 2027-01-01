@@ -4,6 +4,8 @@ import { fleetModel, showMain } from '../arena/convoy.js'
 import { disposeCar } from '../fleetModels.js'
 import { MorphRig } from './morph.js'
 import { chime } from './chimes.js'
+import { deviceDetail } from '../graphics.js'
+import { sceneryLite } from './harborLight.js'
 
 function turntable(scene) {
   const steel = new Batch(),
@@ -76,15 +78,32 @@ class Gallery {
     this.zoom = 1
   }
   bind(index, el) {
+    const detail = deviceDetail()
+    const view = {
+      eco: sceneryLite({
+        eco: this.d.world?.low,
+        detail,
+        w: innerWidth,
+        h: innerHeight,
+      }),
+      detail,
+      w: innerWidth,
+      h: innerHeight,
+    }
     if (this.index !== index) {
       this.detach()
       this.index = index
       const s = this.d.s
       this.state = { ...s, arena: { ...s.arena, owned: { ...s.arena.owned, head: index } } }
       this.cars = [fleetModel(this.rail, this.state, s.cars[0], 0)]
-      this.view = { eco: this.d.world?.low || false }
+      this.view = view
       this.rig = new MorphRig(this)
       this.replay()
+    } else if (this.view) {
+      this.view.eco = view.eco
+      this.view.detail = detail
+      this.view.w = view.w
+      this.view.h = view.h
     }
     this.el = el
     const fingers = new Map()
@@ -174,7 +193,11 @@ class Gallery {
     releaseStock(this.scene)
     this.hall.dispose()
     this.hall = null
-    this.scene.traverse((o) => o.geometry?.dispose())
+    this.scene.traverse((o) => {
+      o.geometry?.dispose()
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []
+      for (const m of mats) m.dispose()
+    })
     this.el = null
   }
 }

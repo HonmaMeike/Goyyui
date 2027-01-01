@@ -491,7 +491,9 @@ export class Expedition {
         this.hurt(e, Math.min(dt, burn.time) * burn.rate, 'ember', undefined, burn)
         burn.time -= dt
       }
-      e.embers = e.embers.filter((b) => b.time > 0)
+      let kept = 0
+      for (const burn of e.embers) if (burn.time > 0) e.embers[kept++] = burn
+      e.embers.length = kept
       if (e.hp <= 0) return
     }
     if (e.burn > 0) {
@@ -690,6 +692,8 @@ export class Expedition {
     }
     for (const e of this.enemies) if (e.hp > 0 && this.hp > 0) this.move(e, dt)
     if (this.tide && !this.tide.boss) spaceCrowd(this, dt)
-    this.enemies = this.enemies.filter((e) => e.hp > 0)
+    let live = 0
+    for (const e of this.enemies) if (e.hp > 0) this.enemies[live++] = e
+    this.enemies.length = live
   }
 }

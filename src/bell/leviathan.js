@@ -3,6 +3,7 @@ import { frameSight } from '../cataclysm/framing.js'
 import { tower } from './leviathanTower.js'
 import { flex, rigArms } from './leviathanArms.js'
 import { LeviathanFx } from './leviathanFx.js'
+import { sceneryLite } from './harborLight.js'
 
 const { cos, sin, PI, max, min } = Math
 const { smoothstep, clamp } = MathUtils
@@ -13,6 +14,7 @@ const aim = vec(),
   previous = vec(),
   rotation = new Quaternion()
 const bounds = Array.from({ length: 8 }, vec)
+const projected = Array.from({ length: 8 }, () => ({ x: 0, y: 0, visible: false }))
 const progress = (a) => (a ? clamp(1 - a.left / a.duration, 0, 1) : 0)
 const recoil = (a) => (a ? 1 - smoothstep(a.age, 0.114, 0.776) : 0)
 const opening = (age) => 1 - smoothstep(age, 0.23, 2.19)
@@ -90,12 +92,11 @@ export function leviathanCamera(world, b, r, f) {
       cy: r.top + r.height / 2,
       height: v.h,
     }
-    frameSight(
-      c,
-      sight,
-      bounds,
-      bounds.map((p) => v.project(p.x, p.y, p.z)),
-    )
+    for (let i = 0; i < 8; i++) {
+      const p = bounds[i]
+      Object.assign(projected[i], v.project(p.x, p.y, p.z, projected[i]))
+    }
+    frameSight(c, sight, bounds, projected)
   }
   if (entry < 1) {
     c.position.lerp(previous, 1 - entry)
@@ -252,12 +253,7 @@ export class Leviathan {
       return
     }
     const { view: v, still } = this.world
-    const lite = !!(
-      v.eco ||
-      v.powerSave ||
-      v.detail === 'lite' ||
-      (v.detail === 'auto' && min(v.w, v.h) <= 540)
-    )
+    const lite = sceneryLite(v)
     if (this.model && (g !== this.boss || lite !== this.lite)) this.destroy()
     if (!this.model) {
       const parent = this.world.rail || v.scene

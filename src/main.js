@@ -1113,7 +1113,8 @@ window.addEventListener('keydown', (e) => {
     }
     if (depot.photo && k !== 'KeyX' && k !== 'KeyZ' && k !== 'Tab' && !k.startsWith('Arrow')) return
     if (k === 'KeyH' && !depot.sheet) return depot.act('bell')
-    if (depot.sheet === 'bell' && /^Digit[1-5]$/.test(k)) return depot.act('bellLevel' + k.at(-1))
+    if (depot.sheet === 'bell' && depot.bellOrder?.page === 'main' && /^Digit[1-5]$/.test(k))
+      return depot.act('bellLevel' + k.at(-1))
     if (k === 'KeyV' && !depot.sheet) return depot.act('tide')
     if (depot.sheet === 'tide' && k === 'KeyI') return depot.act('tideTab4')
     if (depot.sheet === 'tide' && depot.dispatchOrder.page !== 4 && /^Digit[1-5]$/.test(k)) return depot.act('tideLevel' + k.at(-1))
