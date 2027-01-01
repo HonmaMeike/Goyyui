@@ -3,9 +3,12 @@ import { artifact, awakenings, impactTimes, sealed } from './catalog.js'
 
 // This clock runs on combat time, never wall time. Neither a cut-in nor
 // a backgrounded WebView can release a second salvo. All state is per run.
+const swarmBurst = 20
 export function startDrive(b) {
   b.drive = {
     charge: 0,
+    swarmCharge: swarmBurst,
+    lastSwarmHit: 0,
     cast: null,
     rapid: 0,
     mirror: 0,
@@ -49,12 +52,23 @@ export function parry(b) {
 export function damaged(b, e, value) {
   const r = b.drive
   if (!r || !(value > 0)) return
-  gainCharge(b, Math.min(6, (value / Math.max(1, b.kit.dps)) * 4))
+  let charge = Math.min(6, (value / Math.max(1, b.kit.dps)) * 4)
   if (e.hp <= 0) {
     r.kills++
     if (e.kind === 'queen') r.bosses++
-    gainCharge(b, 3)
+    charge += 3
   }
+  if (e.tide) {
+    // One area hit on a dense packet used to refill an entire awakening.
+    // Share a rolling allowance across swarm damage and kills. Passive,
+    // parry, single-boss and ordinary rail charge still work independently.
+    const rate = b.infinity ? 10 : b.bell ? 12 : 14
+    const available = Math.min(swarmBurst, r.swarmCharge + (b.time - r.lastSwarmHit) * rate)
+    r.lastSwarmHit = b.time
+    charge = Math.min(available, charge)
+    r.swarmCharge = available - charge
+  }
+  gainCharge(b, charge)
 }
 export function pulseBonus(b, e) {
   const r = b.drive
@@ -127,6 +141,7 @@ export function awaken(b) {
   const power = b.hull ? Math.min(b.kit.pulse * 0.57, b.max * 0.065) : b.kit.pulse
   r.charge = 0
   r.ultimates++
+  r.formAt = b.time
   r.cast = { k, name: awakenings[k][0], age: 0, index: 0, power, target }
   b.notify('awaken', r.cast)
   return true
@@ -168,7 +183,7 @@ function resolve(b, c) {
   if (k === 4) {
     for (const e of all) {
       hit(e, 1.68)
-      if (e.hp > 0) e.embers.push({ time: 3, rate: p * 0.37 })
+      if (e.hp > 0) e.embers.push({ time: 3, rate: p * 0.37, ...(b.bell && { main: true }) })
     }
   }
   if (k === 5) {

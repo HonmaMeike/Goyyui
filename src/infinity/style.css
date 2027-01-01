@@ -459,6 +459,15 @@
 #game.endurance .ixRoot .ixEnemy.ixAlert {
   background: linear-gradient(75deg, #6b1533, #be3219);
 }
+#game.endurance .ixRoot .ixEnemy.ixPrecise {
+  color: #38160b;
+  background: linear-gradient(105deg, #ffc159, #fff5c5 44%, #ffb22e);
+  box-shadow: inset 0 0 0 2px #fff1c3;
+}
+.ixEnemy.ixPrecise :is(small, span) {
+  color: inherit;
+  font-weight: 800;
+}
 .ixStreak {
   position: absolute;
   top: calc(var(--top) + env(safe-area-inset-top) + 58px);

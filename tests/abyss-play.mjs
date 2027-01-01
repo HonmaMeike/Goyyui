@@ -51,6 +51,15 @@ const press = async (selector) => {
   else await p.mouse.click(pt[1], pt[2])
   await p.clock.fastForward(44)
 }
+// On the 40th stop the escorts can now overrun this unmodified legacy
+// formation between seals. Use the two open damage windows. Keep the main
+// cannon loaded for the second lock, even if another target is in range.
+async function fireAwakening(snapshot) {
+  if (snapshot.siege.locked || snapshot.drive.charge < 100 || snapshot.drive.cast) return
+  if (touch) await press('[data-id=awaken]')
+  else await p.keyboard.press('s')
+  await advance((s) => s.drive.ultimates === snapshot.drive.ultimates + 1, 8, 42)
+}
 try {
   const start = profile.lastAt
   await p.clock.install({ time: new Date(start - 18000) })
@@ -84,6 +93,7 @@ try {
   assert.equal(first.siege.attack, depth > 3 ? (depth - 3) % 3 : 0)
   assert.equal(first.siege.plates, 2)
   await shot('rise')
+  await fireAwakening(first)
   await advance((s) => s.siege.locked && s.siege.canDrift)
   await shot('gate')
   await turnDuringWarning(p, touch, press, state, shot)
@@ -121,6 +131,8 @@ try {
   assert.equal(dodge.siege.dodged, 2)
   await shot('dodge')
   await advance((s) => s.siege.plates === 1)
+  const exposed = await advance((s) => s.siege.locked || (s.drive.charge === 100 && !s.drive.cast))
+  await fireAwakening(exposed)
   const second = await advance((s) => s.siege.canDrift && s.siege.locked)
   if (id === 5) assert.equal(second.siege.phase, 2)
   if (touch) await resizeGame(p, { width: 844, height: 390 }, 96)

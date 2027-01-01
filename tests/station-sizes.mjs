@@ -8,6 +8,7 @@ const sizes = [
   [280, 653],
   [280, 280],
   [300, 280],
+  [313, 655],
   [320, 320],
   [322, 319],
   [370, 342],
@@ -29,7 +30,10 @@ const sizes = [
   [450, 393],
   [453, 410],
   [481, 455],
+  [428, 638],
   [430, 551],
+  [500, 500],
+  [541, 700],
   [510, 509],
   [600, 532],
   [720, 280],
@@ -131,6 +135,22 @@ async function check(name, profile) {
       }
       for (const [i, el] of buttons.entries()) {
         const r = rect(el)
+        if (el.matches('.tdPin,.brPin')) {
+          const label = rect(el.querySelector('span'))
+          if (
+            label.left < r.left - 0.9 ||
+            label.right > r.right + 0.9 ||
+            label.top < r.top - 0.9 ||
+            label.bottom > r.bottom + 0.9 ||
+            el.scrollWidth > el.clientWidth + 1
+          )
+            problems.push([ids(el), 'clipped label'])
+          // Taps near the illustration and the outer edge must reach the same destination.
+          for (const fraction of [0.12, 0.88]) {
+            const edge = document.elementFromPoint(r.x + r.width * fraction, r.y + r.height * 0.5)
+            if (!el.contains(edge)) problems.push([ids(el), 'covered edge', ids(edge)])
+          }
+        }
         const strip = el.closest('.st-order')
         if (strip) {
           if (el.getAttribute('aria-pressed') === 'false') continue

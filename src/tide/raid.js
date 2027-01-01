@@ -1,4 +1,4 @@
-import { breeds, mutations, swarms, threats, hornRates, traits } from './catalog.js'
+import { breeds, mutations, swarms, threats, hornRates, tideScale, traits } from './catalog.js'
 import { breakThrough, stepBreaker } from './breakerBattle.js'
 
 // A fixed seed and independent indices keep the live train, rehearsal and
@@ -15,14 +15,14 @@ export function startTide(b, scale) {
   const spec = threats[level - 1]
   // Patrol difficulty is quadratic. Folding it into the full horde a
   // second time would make 3,000 attackers unkillable on a late route.
-  const pressure = 1 + Math.min(3, Math.log(scale) * 0.79)
+  const pressure = tideScale(level, scale)
   const end = b.voyage.arrival + [0, 5, 14, 32, 56][level - 1]
   b.limit = Math.ceil(end + 105)
   const seed = mix(b.s.network.seed ^ Math.imul(b.leg.serial + 77, 11781) ^ level)
   return {
     seed,
     scale: pressure,
-    force: Math.sqrt(pressure / scale),
+    force: Math.sqrt(pressure / scale) * (1 + level * 0.08),
     level,
     limit,
     horns: 0,
@@ -97,18 +97,18 @@ function spawn(b, reinforcement, child) {
     ? 'infected'
     : t.breed && (h >>> 5) % 100 < 28
       ? t.breed
-    : i < 10
-      ? breeds[i]
-      : h % 100 < 40
-        ? 'infected'
-        : h % 100 < 60
-          ? 'runner'
-          : breeds[2 + ((h >>> 9) % 8)]
+      : i < 10
+        ? breeds[i]
+        : h % 100 < 40
+          ? 'infected'
+          : h % 100 < 60
+            ? 'runner'
+            : breeds[2 + ((h >>> 9) % 8)]
   const m = swarms[kind],
     n = b.s.cars.length
   const elite =
     !child &&
-    (i === 12 || (i + 13) % [31, 23, 20, 18, 18][t.level - 1] === 0 || (reinforcement && i % 13 === 1))
+    (i === 12 || (i + 13) % [30, 22, 17, 15, 12][t.level - 1] === 0 || (reinforcement && i % 13 === 1))
   const mods = []
   if (elite) {
     const a = h % 7

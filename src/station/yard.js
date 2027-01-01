@@ -1183,6 +1183,9 @@ export function createDepot(el, film, s, focus = 0) {
   return {
     low,
     soft,
+    exhibit(rig, dt) {
+      rig.draw(renderer, W, H, detail, soft, dt)
+    },
     nextPose() {
       return Math.min(...guides.map((a) => (a.hello > 0 ? a.greetUntil : Infinity)))
     },

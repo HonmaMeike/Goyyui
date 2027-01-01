@@ -1,3 +1,4 @@
+import { bellDefaults } from '../src/bell/catalog.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -78,7 +79,8 @@ test('format 17 imports a real pending hand, previous receipt, speed and bank wi
   const initial = restore(s)
   assert.deepEqual(s, {
     ...old,
-    format: 18,
+    format: 19,
+    bell: bellDefaults(),
     infinity: {
       ...old.infinity,
       policy: 'smart',

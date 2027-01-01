@@ -52,6 +52,7 @@ function run(b, until = () => b.result, observe = () => {}) {
 test('1.5 saves add empty rescue and infinity records. Ordinary travel and tracked giants stay independent', () => {
   const s = fresh()
   const old = { ...s, format: 14 }
+  delete old.bell
   delete old.infinity
   delete old.tide
   const before = structuredClone(old)

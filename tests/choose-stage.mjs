@@ -35,6 +35,7 @@ test('only positive safe integers can become a stage, without partial updates', 
   assert.deepEqual(s, before)
   assert(!validFleet({ ...s, best: 10 }))
   const old = { ...s, format: 15 }
+  delete old.bell
   delete old.infinity
   assert(!validFleet(migrateFleet({ ...old, stage: 5 })))
   assert(!validFleet(migrateFleet({ ...old, wins: 1, best: 5 })))

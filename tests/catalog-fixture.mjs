@@ -3,6 +3,7 @@ import { weapons, sockets, carIds } from '../src/fleetCatalog.js'
 // A pre-1.3.1 profile for simulations that start on an older format.
 export function legacyOf(original) {
   const s = structuredClone(original)
+  delete s.bell
   delete s.infinity
   delete s.tide
   delete s.works
@@ -23,10 +24,11 @@ export function legacyOf(original) {
   return s
 }
 export function relayed(old) {
-  const { infinity, tide, works } = newFleet(1)
+  const { bell, infinity, tide, works } = newFleet(1)
   return {
     ...old,
-    format: 18,
+    format: 19,
+    bell,
     infinity,
     tide,
     works: old.works || works,
@@ -39,9 +41,10 @@ import { newFleet } from '../src/fleetState.js'
 // Preserve every previously recorded key, with only the new unowned types
 // and their empty, level-one hardpoints added.
 export function expanded(old) {
-  const { infinity, tide, line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
+  const { bell, infinity, tide, line, tempest, lab, engineering, gear, hunt, home, arena } = newFleet(1)
   const next = structuredClone(old)
-  next.format = 18
+  next.format = 19
+  next.bell = bell
   next.infinity = infinity
   next.tide = tide
   next.tempest = tempest

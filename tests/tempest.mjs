@@ -87,7 +87,7 @@ test('1.2 safety: decode exactly once, preserve pending journals, reject invalid
   const copy = structuredClone(legacy)
   const live = migrateFleet(legacy)
   assert.deepEqual(legacy, copy)
-  assert.deepEqual(live, { ...s, format: 18, tempest: stormDefaults() })
+  assert.deepEqual(live, { ...s, format: 19, tempest: stormDefaults() })
   assert.equal(migrateFleet(live), live)
   restored(live)
   for (const invalid of [
@@ -657,11 +657,11 @@ test('component trials use this train and route, not the last loss, without comm
   assert.deepEqual(trialModes(s), ['normal', 'beacon', 'abyss'])
   const normal = trialReport(s, 'normal')
   assert.equal(normal.current, 0)
-  assert.equal(normal.best, 4)
+  assert.equal(normal.best, 3)
   const deep = trialReport(s, 'abyss')
-  assert.equal(deep.best, 3)
+  assert.equal(deep.best, 4)
   const beacon = trialReport(s, 'beacon')
-  assert.equal(beacon.best, 5)
+  assert.equal(beacon.best, 2)
   for (const report of [normal, beacon, deep]) {
     assert.deepEqual(
       report.rows.map((row) => row.index),
@@ -687,11 +687,14 @@ test('component trials use this train and route, not the last loss, without comm
 
 test('an unviable rematch gives no recommendation and leaves the player free to choose', () => {
   const s = watchTrain(198)
+  assert.equal(s.stage, 19)
+  assert.equal(trialReport(s, 'normal').best, null)
+  assert(travel(s, 15))
   const normal = trialReport(s, 'normal')
   assert.equal(normal.best, 4)
   assert.deepEqual(
     normal.rows.filter((row) => row.win).map((row) => row.index),
-    [2, 4],
+    [4],
   )
   const r = trialReport(s, 'abyss')
   assert.equal(r.best, null)

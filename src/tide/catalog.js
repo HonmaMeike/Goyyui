@@ -2,16 +2,16 @@
 // route (mail, rival encounter, passengers, bridge) is always played as well.
 export const hornRates = [0, 20, 45, 75]
 export const threats = [
-  { rank: 'I', name: '零散袭击', count: 64, burst: 16, pressure: 1, core: 2950, coins: 32, dps: 100 },
-  { rank: 'II', name: '感染扩散', count: 240, burst: 42, pressure: 1.24, core: 8250, coins: 48, dps: 320 },
-  { rank: 'III', name: '尸潮来袭', count: 560, burst: 96, pressure: 1.62, core: 24100, coins: 72, dps: 900 },
+  { rank: 'I', name: '零散袭击', count: 64, burst: 16, pressure: 1.27, core: 4120, coins: 32, dps: 100 },
+  { rank: 'II', name: '感染扩散', count: 240, burst: 42, pressure: 2.26, core: 15400, coins: 48, dps: 320 },
+  { rank: 'III', name: '尸潮来袭', count: 560, burst: 96, pressure: 3.95, core: 73000, coins: 72, dps: 900 },
   {
     rank: 'IV',
     name: '城市沦陷',
     count: 1440,
     burst: 225,
-    pressure: 2.16,
-    core: 64000,
+    pressure: 6.4,
+    core: 290000,
     coins: 110,
     dps: 2400,
   },
@@ -20,12 +20,16 @@ export const threats = [
     name: '天灾降临',
     count: 3000,
     burst: 450,
-    pressure: 2.88,
-    core: 155000,
+    pressure: 9.6,
+    core: 1160000,
     coins: 160,
     dps: 5900,
   },
 ]
+
+// Scale the scheduled route once. At higher threats more of the pressure
+// already comes from density, extra elites and the size of the boss.
+export const tideScale = (level, scale) => 1 + Math.min(2.25, Math.log(scale) * 0.65) * ((6 - level) / 5)
 
 function foe(name, life, damage, speed, reach, attack, size, color, tip) {
   return { name, life, damage, speed, reach, attack, size, color, tip }

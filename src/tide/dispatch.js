@@ -1,11 +1,13 @@
 import { manifest } from '../infinity/dispatch.js'
 import { audio } from '../audio.js'
 import { stats } from '../fleetState.js'
+import { difficulty } from '../fleetBattle.js'
 import { compact } from '../fleetCatalog.js'
 import { icon } from '../icons.js'
 import { arrivalLabel } from '../line.js'
 import {
   threats,
+  tideScale,
   hornRates,
   unlocked,
   swarms,
@@ -40,7 +42,11 @@ export function syncTidePin(d) {
   const level = d.s.tide.level
   const pin = d.el.querySelector('.tdPin')
   pin.classList.toggle('tdArmed', !!level)
-  pin.querySelector('small').textContent = level ? '已接令 · ' + threats[level - 1].rank : d.s.infinity.run ? '无尽 · 续战' : '万怪无尽'
+  pin.querySelector('small').textContent = level
+    ? '已接令 · ' + threats[level - 1].rank
+    : d.s.infinity.run
+      ? '无尽 · 续战'
+      : '万怪无尽'
 }
 
 const illustration = (i) =>
@@ -54,7 +60,8 @@ function order(d) {
   const clears = s.tide.clears[lvl - 1],
     dps = stats(s).dps
   const cap = s.line.auto ? o.limit : 0
-  const goal = Math.ceil(spec.dps * (1 + cap * 0.18))
+  const scale = tideScale(lvl, difficulty(s.stage))
+  const goal = Math.ceil(spec.dps * (1 + cap * 0.18) * (1 + 0.18 * (scale - 1)))
   const tracked = s.tempest.quarry >= 0
   const reward = clears
     ? '已通关 ' + clears + ' 次' + (lvl >= 3 ? ' · 合金 ×1' : '')
@@ -145,7 +152,7 @@ export function tidePanel(d) {
   if (d.sheet !== 'tide') return ''
   const o = d.dispatchOrder
   return `<nav class="tdTabs" aria-label="末日狂潮">${btn('close', icon('back', 22), 'tdBack', 'aria-label="返回整备站"')}
-    ${[0,4,1,2,3].map((i) => btn('tideTab' + i, tabs[i], i === 4 ? 'ixTab' : '', pressed(o.page === i))).join('')}</nav>
+    ${[0, 4, 1, 2, 3].map((i) => btn('tideTab' + i, tabs[i], i === 4 ? 'ixTab' : '', pressed(o.page === i))).join('')}</nav>
     <section class="ct-body tdBoard" data-log="${o.page}">${[() => order(d), () => fieldGuide(o), () => bossGuide(d.s), () => logbook(d.s), () => manifest(d.s)][o.page]()}</section>`
 }
 export function tideAction(d, id) {

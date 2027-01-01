@@ -94,7 +94,7 @@ function burn(battle, t, e, duration, rate) {
   // Stacked flames extend the timer, but only the strongest source deals damage.
   if (!e.burn || rate > e.flame) {
     e.flame = rate
-    if (battle.infinity) e.flameSource = { mount: t }
+    if (battle.infinity || battle.bell) e.flameSource = { mount: t }
   }
   e.burn = Math.max(e.burn || 0, duration)
 }

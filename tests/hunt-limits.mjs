@@ -42,6 +42,12 @@ function win(index, level, first) {
     battles = wins(),
     parts = recovered(s)
   const b = new Pursuit(s, index, level)
+  // Keep the same 30 weapons for the final tier. Disable the command car
+  // before its opening salvo, then leave the shield arrays to auto-target.
+  if (b.rival.id === 'ark' && level > 90) {
+    assert(b.setTactic(0))
+    assert(b.target(b.parts.find((p) => p.section === 'command').id))
+  }
   for (let f = 0; !b.result && f <= 60 * (b.limit + 1); f++) b.tick(1 / 60)
   assert(b.result?.win, rivals[index].name + ' ' + level + ' ' + b.result?.reason)
   const { loot } = b.result

@@ -1,3 +1,4 @@
+import { bellDefaults } from '../src/bell/catalog.js'
 import { resolveSignal } from '../src/infinity/signals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -41,6 +42,7 @@ function play(s, horn = false) {
 
 test('format 16 keeps every field including a far stage, stopped pilot and existing rescue order', () => {
   const s = fresh()
+  delete s.bell
   delete s.infinity
   s.format = 16
   s.tide.level = 4
@@ -48,7 +50,7 @@ test('format 16 keeps every field including a far stage, stopped pilot and exist
   s.pilot.on = false
   s.auto = false
   const upgraded = migrateFleet(s)
-  assert.deepEqual(upgraded, { ...s, format: 18, infinity: infinityDefaults() })
+  assert.deepEqual(upgraded, { ...s, format: 19, bell: bellDefaults(), infinity: infinityDefaults() })
   assert(!s.infinity)
   reload(upgraded)
   assert(!validFleet(migrateFleet({ ...s, infinity: null })))

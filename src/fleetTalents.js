@@ -85,7 +85,7 @@ export function activate(b, t, e) {
         break
       case 'fire':
         // Independent of the flamethrower's normal on-hit damage.
-        e.embers.push({ time: 2, rate: t.hit / 2, ...(b.infinity && { mount: t, person: id }) })
+        e.embers.push({ time: 2, rate: t.hit / 2, ...((b.infinity || b.bell) && { mount: t, person: id }) })
         break
       case 'spot':
         e.exposed = 3

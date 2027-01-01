@@ -23,14 +23,14 @@ export function manifest(s) {
     : '进入无尽挑战'
   return `<aside class="ixPaint ixPortrait">
     <div><small>∞　 /　万怪无尽</small><h2>命运<span>岔道</span></h2>
-    <p>六条铁路，七位首领。<br>鸣笛引怪，挑战单局万杀。</p></div>
+    <p>六条铁路，七位首领。<br>先稳住五波，再冲单局万杀。</p></div>
   </aside>
   <article class="ixBrief">
     <div class="ixLoad"><b>${s.cars.length} 节上阵</b>　全车秒伤 ${compact(Math.floor(stats(s).dps))}</div>
     <div class="ixRecords">${record('最高击破', a.bestKills)}${record('最高波次', a.bestWave)}${record('最高连击', a.bestCombo)}</div>
     <div class="ixSteps">
       <p><b>每波三选一</b>　配对战术自动融合。第 3 波后选路，局内改装在结算时回收。</p>
-      <p><b>每五波迎战首领</b>　主炮打断蓄力。击破锁定铆币，战败损失未锁定部分的一半。</p>
+      <p><b>每五波迎战首领</b>　主炮打断，久战要留意追击。击破锁定铆币，战败损失未锁定部分的一半。</p>
     </div>
     <section class="ixPrizes">
       <h3>单局首次达成<span>${next ? '星晶 +' + next[1] + '　合金 +' + next[2] : '万杀达成'}</span></h3>

@@ -38,19 +38,28 @@ await journey(
     await close()
     assert((await data()).pilot.on)
     assert((await state()).paused)
+    // The first titan now halts this train on duty 5. At 35 minutes we
+    // should be one patrol short of the retry. Verify that waiting longer
+    // would also clear that stop using only the starting reserve and pay.
+    const patrolWindow = 35 * 60000
+    const later = await data()
+    catchUp(later, stamp + 50 * 60000)
+    assert.equal(later.pilot.away.wins, 9)
+    assert.equal(later.pilot.away.losses, 1)
+    assert.equal(later.pilot.retryIn, 0)
+    assert.equal(later.best, 6)
+    assert.equal(later.coins, 1650 + later.pilot.away.coins - later.pilot.away.spent)
     await cmd('home')
-    await advance(50 * 60000)
+    await advance(patrolWindow)
     await ui('fleet')
     await wait('s.fleet&&s.dialog==="idle"', 20000)
     s = await data()
-    assert.equal(s.pilot.away.wins, 9)
+    assert.equal(s.pilot.away.wins, 6)
     assert.equal(s.pilot.away.losses, 1)
-    // On this fixed 1.4 itinerary the eighth duty fails. The two remaining
-    // duties clear at seven, leaving one more win before the next attempt.
-    assert.equal(s.pilot.loss.stage, 8)
+    assert.equal(s.pilot.loss.stage, 5)
     assert.equal(s.pilot.retryIn, 1)
-    assert.equal(s.stage, 7)
-    assert.equal(s.best, 7)
+    assert.equal(s.stage, 4)
+    assert.equal(s.best, 4)
     assert.equal(s.pilot.away.upgrades, 2)
     assert.equal(s.coins, 1650 + s.pilot.away.coins - s.pilot.away.spent)
     assert.match(await p.locator('#fModal .pLog').innerText(), /已到账/)
@@ -58,7 +67,7 @@ await journey(
     await cmd('pilot', 'report', 'dialog ')
     await modal('pilot')
     await shot('loss')
-    assert.match(await p.locator('.pLoss').innerText(), /难度 8/)
+    assert.match(await p.locator('.pLoss').innerText(), /难度 5/)
     await cmd('review')
     await modal('formations')
     assert((await p.locator('.vTrial').count()) >= 3)
@@ -90,10 +99,17 @@ await journey(
     await cmd('push')
     assert.equal((await data()).pilot.retryIn, 0)
 
-    // The cargo worker is also reserved by the previous formation. Resting
-    // that worker must leave the unreserved passenger (3) next for errands.
-    assert.equal((await data()).cars.find((c) => c.id === 'cargo').work, 1)
+    // At stop 4 the captain has not had to swap loadouts. Apply the first
+    // preset explicitly, so passenger 1 is on the cargo car now and still
+    // needed by the guard car in the undo slot. Only 3 can leave for work.
     await cmd('tab', 'garage')
+    await cmd('formations')
+    await modal('formations')
+    await cmd('applyPlan', 0)
+    const switched = await data()
+    assert.equal(switched.previous.find((c) => c.id === 'guard').work, 1)
+    assert.equal(switched.cars.find((c) => c.id === 'cargo').work, 1)
+    await close()
     await cmd('car', 'cargo')
     await cmd('pick', -1)
     await cmd('rest')
@@ -122,7 +138,7 @@ await journey(
     const posted = await data()
     assert.equal(posted.trips[0].id, 3)
     await cmd('home')
-    const total = 50 * 60000 + 2 * capacity
+    const total = patrolWindow + 2 * capacity
     await advance(total)
     const expected = structuredClone(posted)
     const report = catchUp(expected, stamp + total).report

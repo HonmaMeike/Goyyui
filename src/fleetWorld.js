@@ -1,3 +1,8 @@
+import { Harbor, harborCamera } from './bell/harbor.js'
+import { Leviathan, leviathanCamera } from './bell/leviathan.js'
+import { bellFlare } from './bell/flares.js'
+import { MorphRig } from './bell/morph.js'
+import { formAge } from './bell/fortress.js'
 import { InfinityStage, eclipseCamera } from './infinity/world.js'
 import { TideStage } from './tide/stage.js'
 import { breakerCamera } from './tide/breakerArt.js'
@@ -34,10 +39,11 @@ import { compact, tint, weapons, gunStage } from './fleetCatalog.js'
 import { carX, monsters } from './fleetBattle.js'
 
 function ordinaryFoe(e) {
-  return e.giant === undefined && !e.tide && !e.breaker && !e.eclipse
+  return e.giant === undefined && !e.tide && !e.breaker && !e.eclipse && !e.bellHeart
 }
 
 function aimPoint(world, e) {
+  if (e?.bellHeart && world.leviathan) return world.leviathan.point(-1)
   const art = world.infinityStage?.eclipse
   return e?.eclipse && art?.boss?.e === e ? art.core : impactPoint(world, e)
 }
@@ -152,8 +158,8 @@ export class FleetWorld {
     this.view.preferences = this.state.tempest.fx
     this.stormFx = new StormFx(this)
     this.rail = group(this.view.scene)
-    this.frontier = new FrontierScene(this)
-    this.station = new WayStation(this.rail)
+    this.frontier = battle.bell ? null : new FrontierScene(this)
+    this.station = battle.bell ? null : new WayStation(this.rail)
     this.pad = turntable(this.view.scene)
     this.pad.visible = false
     this.cars = []
@@ -168,12 +174,28 @@ export class FleetWorld {
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches
   }
   rebuild() {
+    this.morph?.destroy()
+    this.morph = null
     this.cars.forEach(disposeCar)
     this.cars = this.state.cars.map((c, i, all) => fleetModel(this.rail, this.state, c, carX(all.length, i)))
     this.towers = new Map(this.cars.flatMap((c) => Array.from(c.towers)))
     this.needBuild = false
   }
   theme() {
+    if (this.battle.bell) {
+      this.tiles ??= []
+      this.harbor ??= new Harbor(this)
+      if (this.seaLeg !== this.battle) {
+        this.seaLeg = this.battle
+        this.round = this.box = null
+        this.targetScreen.clear()
+        this.stormFx.clear()
+        this.effects?.single(null)
+        this.view.ordnance.clear()
+        if (this.battle.bell.boss) this.leviathan ??= new Leviathan(this)
+      }
+      return
+    }
     const to = this.battle.leg?.to
     const realm = Math.floor(to / 8)
     // Weather, enemies and combat modifiers still use the actual leg.
@@ -440,7 +462,7 @@ export class FleetWorld {
         b.freighter && !this.still && !narrow && !boss && !b.siege && !this.orbit.free && !this.orbit.lens
           ? ease(clamp((b.time - arrivalAt) / 2, 0, 1)) * ease(clamp((clearAt - b.time) / 1.45, 0, 1))
           : 0
-      const extra = this.station.coupled || 0
+      const extra = this.station?.coupled || 0
       const length = n + extra
       const side = narrow
         ? Math.max(horde ? 21.6 : 16.6, 10 + length * 1.72)
@@ -462,6 +484,10 @@ export class FleetWorld {
         Math.sin(pitch) * dist,
         Math.cos(a) * Math.cos(pitch) * dist,
       )
+      if (b.bell) {
+        harborCamera(this, b, r, f)
+        return leviathanCamera(this, b, r, f)
+      }
       if (b.infinity && b.eclipse) return eclipseCamera(this, b.eclipse, r, f)
       giantCamera(this, b, r, f)
       if (b.tide?.boss && !b.result) breakerCamera(this, b, r, f)
@@ -501,7 +527,7 @@ export class FleetWorld {
       }
     this.targetScreen.clear()
     puppet(this, b, dt)
-    if (b.tide && (!b.result || b.infinity)) {
+    if (b.tide && (!b.result || b.infinity || b.bell)) {
       this.tideStage ??= new TideStage(this)
       this.tideStage.sync(b, dt, this.targetScreen)
     } else if (this.tideStage) {
@@ -604,7 +630,7 @@ export class FleetWorld {
                     : ''
       if (el.lastChild.textContent !== text) el.lastChild.textContent = text
     }
-    if (this.still || !dt || this.infinityStage?.line.junction) return
+    if (this.still || !dt || this.infinityStage?.line.junction || (b.bell && b.bell.speed < 1)) return
     this.sparks -= dt
     if (this.sparks <= 0) {
       this.sparks = 0.095
@@ -751,6 +777,10 @@ export class FleetWorld {
   }
   event(key, data) {
     if (this.page !== 'fight') return
+    if (this.battle.bell) {
+      if (key.startsWith('bell')) return bellFlare(this, key, data)
+      if (key === 'kill' && data.bellHeart) return
+    }
     if (this.battle.infinity) {
       if (this.infinityWave !== this.battle) this.bindInfinity()
       if (key.startsWith('inf') || key.startsWith('eclipse')) {
@@ -795,7 +825,7 @@ export class FleetWorld {
     }
     if (
       key === 'impact' &&
-      (data.e.giant !== undefined || data.e.breaker || data.e.eclipse || data.e.id === -3)
+      (data.e.giant !== undefined || data.e.breaker || data.e.eclipse || data.e.bellHeart || data.e.id === -3)
     ) {
       if (data.source !== 'toxin') {
         v.number(0, 2.84, 0, data.value > 0 ? '−' + compact(Math.round(data.value)) : '抵挡', '#ffcb87', true)
@@ -857,7 +887,11 @@ export class FleetWorld {
       this.velocity = this.still
         ? 3.5
         : 10 + Math.max(0, 1 - (this.battle.time - this.battle.dashAt) / 0.87) * 19
-      const meters = this.station.approach(this.battle, delta, this.velocity, this.still)
+      const sea = this.battle.bell
+      if (sea) this.velocity = sea.speed
+      const meters = sea
+        ? sea.meters - this.scroll
+        : this.station.approach(this.battle, delta, this.velocity, this.still)
       this.rolling = dt ? Math.round((10 * meters) / dt) / 10 : 0
       this.scroll += meters
       v.odometer = this.scroll
@@ -866,12 +900,14 @@ export class FleetWorld {
         if (tile.userData.beacon && !this.still) tile.userData.beacon.rotation.y = this.battle.time * 1.24
         tile.position.x = (((((i - 3) * TILE - this.scroll + len / 2) % len) + len) % len) - len / 2
       })
-      if (delta && !this.still && !this.infinityStage?.line.active) {
+      if (!sea && delta && !this.still && !this.infinityStage?.line.active) {
         if (!this.battle.leg || this.biome === 'wind') weather(this, delta)
         if (!this.battle.leg) weatherFront(this, delta)
       }
       this.camera()
-      this.frontier.update()
+      if (!sea) this.frontier.update()
+      this.harbor?.sync(this.battle, delta)
+      this.leviathan?.sync(this.battle, delta)
       this.infinityStage?.line.sync(this.battle)
       this.bridge?.update(this)
       this.trainCrew(delta)
@@ -883,6 +919,15 @@ export class FleetWorld {
         const elapsed = v.clock - tower.last
         tower.kick.position.x = -0.24 * Math.max(0, 1 - elapsed / 0.21)
       }
+      const age = formAge(this.battle)
+      if (sea || age >= 0) this.morph ??= new MorphRig(this)
+      this.morph?.sync({
+        time: this.battle.time,
+        anchor: sea?.anchor || 0,
+        age,
+        head: this.state.arena.owned.head,
+        quiet: this.still || !v.preferences.cinema,
+      })
       v.update(paused ? 0 : dt, 0)
     } else {
       this.camera()
@@ -905,6 +950,9 @@ export class FleetWorld {
     }
   }
   destroy() {
+    this.morph?.destroy()
+    this.leviathan?.destroy()
+    this.harbor?.destroy()
     this.infinityStage?.destroy()
     this.tideStage?.destroy()
     this.hall?.dispose()
@@ -913,7 +961,7 @@ export class FleetWorld {
     this.giant?.dispose()
     this.cabin?.destroy()
     this.bridge?.dispose()
-    this.station.dispose()
+    this.station?.dispose()
     this.view.destroy()
   }
 }

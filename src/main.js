@@ -8,6 +8,8 @@ import { editUpgrade, upgradePage, upgradeMarkup, upgradedText } from './quickUp
 import { activePlacement, hasLedger, adState } from './gameRewards.js'
 import { writable } from './fleetSupply.js'
 import { lineMarks } from './line.js'
+import { BellRescue } from './bell/controller.js'
+import { bellSummary } from './bell/catalog.js'
 import { Endurance } from './infinity/controller.js'
 import { Arena } from './arena/controller.js'
 import { Rail } from './rail.js'
@@ -67,7 +69,7 @@ let depot
 function showHome() {
   depot?.destroy()
   depot = home(slotData, rushRecords.read(), fleetSlot, (mode) =>
-    launch(gameId, null, false, mode === 'infinity' ? 'infinity' : true, false, 'depart'),
+    launch(gameId, null, false, mode === 'infinity' || mode === 'bell' ? mode : true, false, 'depart'),
   )
   coach.station(depot)
 }
@@ -330,7 +332,11 @@ function launch(id, checkpoint, rushMode = false, fleetMode = false, fromStation
   try {
     if (!rushMode && !fleetSlot.localOnly && !fleetSlot.protected && fleetSlot.status !== 'conflict')
       fleetSlot.load()
-    if (fleetMode === 'infinity') {
+    if (fleetMode === 'bell') {
+      document.title = '末日列车 · 鸣钟归航'
+      game.classList.add('homecoming')
+      current = new BellRescue(fleetSlot, { menu, camera, resumeClock: () => { previous = performance.now() } })
+    } else if (fleetMode === 'infinity') {
       document.title = '末日列车 · 命运岔道'
       game.classList.add('endurance')
       current = new Endurance(fleetSlot, { menu, camera, resumeClock: () => { previous = performance.now() } })
@@ -481,7 +487,8 @@ $('#importFile').addEventListener('change', async (e) => {
                 ' 站 · 珍藏 ' +
                 finishedNotes(profile) +
                 ' 篇 · 宿舍 ' +
-                finishes[profile.home.room.finish][0],
+                finishes[profile.home.room.finish][0] +
+                (bellSummary(profile) ? ' · 旧港' + bellSummary(profile) : ''),
             )
           : '<p class="copy">不改变本机巡航和追猎</p>') +
         (bundle.trainOnly
@@ -971,7 +978,7 @@ if (device) {
     else if (panel) dismiss()
     else if (depot) return depot.back()
     else if (camera.free && camera.active) camera.toggle()
-    else if (current?.arena || current?.infinity) current.back()
+    else if (current?.arena || current?.infinity || current?.bell) current.back()
     else if (current?.fleet) {
       if (current.modal) current.back()
       else if (current.page !== 'fight') current.returnToBattle()
@@ -1105,6 +1112,8 @@ window.addEventListener('keydown', (e) => {
       return
     }
     if (depot.photo && k !== 'KeyX' && k !== 'KeyZ' && k !== 'Tab' && !k.startsWith('Arrow')) return
+    if (k === 'KeyH' && !depot.sheet) return depot.act('bell')
+    if (depot.sheet === 'bell' && /^Digit[1-5]$/.test(k)) return depot.act('bellLevel' + k.at(-1))
     if (k === 'KeyV' && !depot.sheet) return depot.act('tide')
     if (depot.sheet === 'tide' && k === 'KeyI') return depot.act('tideTab4')
     if (depot.sheet === 'tide' && depot.dispatchOrder.page !== 4 && /^Digit[1-5]$/.test(k)) return depot.act('tideLevel' + k.at(-1))
@@ -1243,7 +1252,11 @@ function frame(t) {
       : current?.id
   if (!current?.rewards?.locked) {
     const arena = current?.arena && current.m
-    const silence = current?.suspended || current?.phase === 'pause' || panel === 'pause'
+    const silence =
+      current?.suspended ||
+      current?.phase === 'pause' ||
+      (current?.bell && current.phase === 'guide' && current.from === 'pause') ||
+      panel === 'pause'
     if (inspection) inspection.frame(dt)
     else audio.motion(active && !silence ? travelSpeed(current) : 0)
     audio.tick(

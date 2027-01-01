@@ -67,6 +67,38 @@ const check = async (name, width, height) => {
         if (contrast < 3.75) issues.push((text.id || parent) + ' contrast ' + contrast.toFixed(1))
       }
     }
+    // Probe the warning style independently of live HP, without changing
+    // the saved theme, the battle or the march order. Include the amber
+    // retry badge, which has a light background even on a damaged train.
+    const root = document.documentElement
+    const health = one('.fBattleTop .fHealth')
+    const active = root.dataset.livery
+    const march = health.dataset.march
+    const wasLow = health.classList.contains('fLow')
+    try {
+      health.classList.add('fLow')
+      for (const theme of ['sunset', 'orchid', 'carbon']) {
+        root.dataset.livery = theme
+        for (const mode of ['on', 'hold', 'retry']) {
+          health.dataset.march = mode
+          const panel = colors(getComputedStyle(health).backgroundImage)
+          for (const node of health.querySelectorAll('#fLv,#fBest,#fHP')) {
+            if (!node.offsetHeight) continue
+            const style = getComputedStyle(node)
+            const [text] = colors(style.color)
+            const own = colors(style.backgroundColor)
+            const stops = own.length ? own : panel
+            const contrast = Math.min(...stops.map((bg) => (Math.max(text, bg) + 0.05) / (Math.min(text, bg) + 0.05)))
+            if (!Number.isFinite(contrast) || contrast < 4.5)
+              issues.push([theme, mode, node.id, 'low armour contrast', contrast])
+          }
+        }
+      }
+    } finally {
+      root.dataset.livery = active
+      health.dataset.march = march
+      health.classList.toggle('fLow', wasLow)
+    }
     for (const el of document.querySelectorAll(
       '.fBattleTop button,.fBattleBar button,.fFieldTools button,#lineRadio button',
     )) {

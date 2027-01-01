@@ -43,13 +43,16 @@ const pct = (x) => x.hp / x.max
 const total = (list) => list.reduce((n, x) => n + x.hp, 0)
 const magazine = (s) => s.parts.find((e) => e.section === 'cargo')
 const scaled = (v, level) => Math.round(v * (1 + 0.29 * (level - 1)) ** 2.16)
+// The introductory raider also appears three stops into the tutorial.
+const salvoFactor = (index) => (index ? 1.2 : 1.07)
 export function threat(index, level) {
   const d = rivals[index]
+  const armor = scaled(d.hull * (index ? 3.82 : 3.45), level)
   return {
-    armor: scaled(d.hull * 3.1, level),
-    shell: Math.round(d.shell * (d.salvo ?? 1) * (1 + 0.21 * (level - 1)) ** 1.39),
+    armor,
+    shell: Math.round(d.shell * (d.salvo ?? 1) * salvoFactor(index) * (1 + 0.21 * (level - 1)) ** 1.39),
     seconds: d.seconds,
-    recommended: Math.round(scaled(d.hull * 3.1, level) / (index === 0 ? 41 : 34)),
+    recommended: Math.round(armor / (index === 0 ? 41 : 34)),
   }
 }
 
@@ -61,7 +64,10 @@ export function recommendedThreat(s, index, kit = stats(s)) {
       0.35 * (kit.heavy - 1))
   const lv = Math.round((fire ** (1 / 2.16) - 1) / 0.29) + 1
   const withstand =
-    Math.floor(((kit.hp / ((index === 5 ? 12 : 8) * rivals[index].shell)) ** (1 / 1.39) - 1) / 0.21) + 1
+    Math.floor(
+      ((kit.hp / ((index === 5 ? 12 : 8) * rivals[index].shell * salvoFactor(index))) ** (1 / 1.39) - 1) /
+        0.21,
+    ) + 1
   return Math.max(1, Math.min(lv, withstand, threatLimit(s, index)))
 }
 function passengerCars(s, kit) {

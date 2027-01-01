@@ -10,7 +10,7 @@ const vertexShader = `
   attribute vec4 hinge;
   attribute vec4 action;
   uniform vec3 sun, mist;
-  uniform float fog;
+  uniform float fog, floorY;
   varying vec3 pigment;
   void main(){
     vec3 p = position - hinge.xyz;
@@ -29,7 +29,7 @@ const vertexShader = `
       n.xz = turn * n.xz;
     }
     vec4 world = instanceMatrix * vec4(p + hinge.xyz, 1.);
-    world.y = max(.012,world.y);
+    world.y = max(floorY,world.y);
     vec4 eye = modelViewMatrix * world;
     gl_Position = projectionMatrix * eye;
     n = normalize(mat3(instanceMatrix) * n);
@@ -88,6 +88,7 @@ export class TideCrowd {
       sun: { value: new T.Vector3(-0.46, 0.81, 0.36) },
       mist: { value: new T.Color() },
       fog: { value: 0 },
+      floorY: { value: 0.012 },
     },
     vertexShader,
     fragmentShader,
@@ -133,6 +134,7 @@ export class TideCrowd {
     const storm = b.infinity && b.plan?.route === 'storm'
     if (v.key) uniforms.sun.value.copy(v.key.position).normalize()
     if (v.scene.fog) uniforms.mist.value.copy(v.scene.fog.color).convertLinearToSRGB()
+    uniforms.floorY.value = b.bell ? -1.45 : 0.012
     uniforms.fog.value = (v.scene.fog?.density || 0) * 0.7
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const scale = camera.projectionMatrix.elements[5] * v.h * 0.5

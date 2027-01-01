@@ -1,3 +1,4 @@
+import { outfitForDeparture } from './gear-fixture.mjs'
 import { legacyOf } from './catalog-fixture.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -53,7 +54,7 @@ for (const speed of [1, 2])
       speed +
       '× carry the rescues, parallel pursuit and finale; no extra launch',
     () => {
-      const s = newFleet(10100)
+      const s = outfitForDeparture(newFleet(10100))
       s.speed = speed
       beginLine(s)
       const b = new Expedition(s)
@@ -380,7 +381,7 @@ test('version 10 saves keep the exact route, radio answer, crew, selected engine
   delete old.line
   delete old.tempest
   const v = migrateFleet(old)
-  assert.equal(v.format, 18)
+  assert.equal(v.format, 19)
   assert.equal(v.line.origin, old.network.legs)
   assert.equal(v.line.auto, false)
   assert.equal(chapterAt(v), 0)

@@ -7,7 +7,7 @@ import { cameraTools } from '../trainCamera.js'
 import { perks, marks, reached } from './catalog.js'
 import { choices, recommend, wavePlan } from './run.js'
 import { count } from './dispatch.js'
-import { attacks } from './eclipse.js'
+import { attacks, counterWindow, pursuitAt } from './eclipse.js'
 import { setAttr, setField } from '../ui.js'
 
 const button = (cmd, label, style = '') => `<button data-ix="${cmd}" class="${style}">${label}</button>`
@@ -108,7 +108,7 @@ export function pausePanel(c) {
     ${carousel(r)}${activeMods(r.fate)}${discovery(r) ? `<p>${discovery(r)}</p>` : ''}
     <div class="ixSwitches">${toggle('assist', b.assist, '技能辅助')}${toggle('auto', c.a.auto, '自动续战')}${preference(c.a)}</div>
     <article><p>${policies[c.a.policy].join(' · ')}。自动续战按偏好选路、处理事件与战术。技能辅助会抢修和开火，鸣笛需手动。</p>
-      <p>回站后可重新编组，从第 ${b.plan.wave} 波起点续战。本波临时击破不会保留，通过后可撤离结算。</p></article>
+      <p>${b.plan.gate ? `首领登场 ${pursuitAt} 秒后加快追击。关闭技能辅助，在蓄力最后 ${counterWindow} 秒开主炮，可延缓下一击。` : `回站可重编，续战从第 ${b.plan.wave} 波重打。怪群回能有上限，留好觉醒迎战精英。`}</p></article>
     <nav>${leave()}${reportLink}${button('manual', '融合图鉴')}${button('resume', icon('play', 20) + '继续战斗', 'ixGo')}</nav></section>`
 }
 export function receiptPanel(c) {
@@ -171,7 +171,9 @@ export function refreshHUD(c) {
   setField(h.boss, 'hidden', !g)
   if (g) {
     const { e, attack } = g
+    const perfect = attack?.rush && attack.left <= counterWindow
     h.boss.classList.toggle('ixAlert', !!attack)
+    h.boss.classList.toggle('ixPrecise', !!perfect)
     label(h.bossHP, bossPhase(g) + ' ' + Math.max(0, Math.ceil((e.hp / e.max) * 100)) + '%')
     bar(h.bossBar, e.hp / e.max)
     label(
@@ -179,12 +181,19 @@ export function refreshHUD(c) {
       g.dead
         ? '首领击破'
         : attack
-          ? attacks[attack.type][0] + '　' + attack.left.toFixed(1) + ' 秒 · 主炮打断'
+          ? attacks[attack.type][0] +
+            '　' +
+            attack.left.toFixed(1) +
+            (perfect ? ' 秒 · 精准开炮！' : attack.rush ? ' 秒 · 金光时开炮' : ' 秒 · 主炮打断')
           : g.age < 1.35
             ? bossHint(g.boss)
             : g.stun > 0
-              ? '打断成功 · 核心易伤'
-              : bossStatus(g) || (b.focus === e.id ? '核心集火 +22%' : '点按锁定核心'),
+              ? g.precise
+                ? '精准打断 · 追击推迟'
+                : '打断成功 · 核心易伤'
+              : g.age >= pursuitAt
+                ? '追击加速 · 留主炮等金光'
+                : bossStatus(g) || (b.focus === e.id ? '核心集火 +22%' : '点按锁定核心'),
     )
     setField(h.boss, 'disabled', g.age < 1.35 || g.dead)
   }

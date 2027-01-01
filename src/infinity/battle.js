@@ -32,12 +32,13 @@ function surge(plan) {
     used: 0,
     pattern: true,
   }))
-  const pressure = 1 + n ** 1.48 * 0.027 + Math.max(0, n - 23) ** 2.5 * 0.011
+  const pressure =
+    1 + n ** 1.48 * 0.058 + Math.max(0, n - 4) ** 1.3 * 0.1 + Math.max(0, n - 18) ** 2.5 * 0.024
   // Short-lived targets feed a loop of free charge, repairs and refreshed
   // barriers. After the first two gates, gradually let the front line
   // survive a salvo without increasing burst damage or timing a loss.
   const endurance = 1 + (Math.max(0, wave - 13) / 15) ** 2
-  const force = 0.65 + n ** 1.42 * 0.042 + Math.max(0, n - 25) ** 2 * 0.1
+  const force = 0.73 + n ** 1.42 * 0.056 + Math.max(0, n - 25) ** 2 * 0.1
   return {
     seed,
     breed,

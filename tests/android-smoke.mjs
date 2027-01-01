@@ -340,15 +340,16 @@ try {
     await delay(1800)
   }
   const sibling = process.env.RAIL_SIBLING_APK
-  const siblingVersion = sibling && /Last-Train-(1\.[5678]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
+  const siblingVersion = sibling && /Last-Train-(1\.[56789]\.0|1\.6\.1)-preview\.apk$/.exec(sibling)?.[1]
   const siblingHash = {
+    '1.9.0': '3eddfd532fdcdc4dc25eec7fd0c050056f32c53630368bd785ffdb195383889b',
     '1.8.0': '8306cbc76f07b9d5a8176bae9c512dfc8608ce152520f40961279b2412ea783f',
     '1.7.0': '3c688c605e3f6ef2773cea6797ddc322f0085adaa45b6a2b097a42cf16d6258f',
     '1.6.1': '4d205e65a64ff7a5c4b542e4e5ab3d3a265ea8be2751b9485c19178c9d502638',
     '1.5.0': '52b8fb114aa2833547d65df4b89d2cda5b7e64651408fc71254e9994fe1b980c',
     '1.6.0': '13a6d99026562ac4f5f6084ddd2440b3a09e5101b3a76d6597438ce119452af9',
   }
-  const siblingCode = { '1.8.0': 10800, '1.7.0': 10700, '1.6.1': 10601, '1.6.0': 10600, '1.5.0': 10500 }
+  const siblingCode = { '1.9.0': 10900, '1.8.0': 10800, '1.7.0': 10700, '1.6.1': 10601, '1.6.0': 10600, '1.5.0': 10500 }
   const siblingPackage = base + '.v' + siblingCode[siblingVersion] + '.preview'
   if (sibling) {
     assert(siblingVersion && revivalTrial && pkg !== siblingPackage)
@@ -560,6 +561,18 @@ try {
       await restart(true)
       notify('PASS station photography, graphics modes, journal and 3D character comparison')
     }
+    if (parallel && coachTrial && Number(major) >= 2) {
+      const { inspectBell } = await import('./android-bell.mjs')
+      await inspectBell({
+        sh,
+        find,
+        capture: (name) => shot('200-' + name),
+        home: () => station(true),
+        stage: (name) => console.log('2.0.0', name),
+      })
+      await restart(true)
+      notify('PASS harbor ticket, 3D transformation and logbook on Android')
+    }
     shot('126-first-save')
     notify('PASS reset returned to Central Station, stayed cleared and accepted the first new save')
 
@@ -706,17 +719,22 @@ try {
       await press('出击', ['部件破坏'])
       await press('迎战巨神', ['自动鸣笛'])
       await press('鸣笛引怪', ['暂停战斗'])
-      await see('已鸣笛 1/3')
-      shot('163-swarm')
-      await press('暂停战斗')
+      // Inspect the horn count and press pause from one UI dump. A slow
+      // Android capture can cross the transition to part targeting, which
+      // replaces the horn readout. Preserve the actual paused phase on both
+      // rotations, then verify the one horn again in the saved raid report.
+      await find('暂停战斗', { together: ['已鸣笛 1/3'], tap: true, initialDelay: 250, attempts: 12 })
       await see('继续战斗')
+      const pausedHud = observed.includes('左肩导弹架') ? '左肩导弹架' : '已鸣笛 1/3'
+      await see('继续战斗', [pausedHud])
+      shot('163-swarm')
       sh('cmd', 'window', 'user-rotation', 'lock', '1')
       await delay(1700)
-      await see('继续战斗', ['已鸣笛 1/3'])
+      await see('继续战斗', [pausedHud])
       shot('164-side', true)
       sh('cmd', 'window', 'user-rotation', 'lock', '0')
       await delay(1700)
-      await press('继续战斗', ['已鸣笛 1/3'])
+      await press('继续战斗', [pausedHud])
       await find('左肩导弹架', { together: ['机械臂', '胸口装甲'], attempts: 75 })
       shot('165-breaker')
       await find('突破狂潮', { together: ['再战一程', '整备站'], attempts: 65 })

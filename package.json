@@ -12,6 +12,7 @@
     "test:gallery": "node tests/gallery.mjs",
     "test:gallery:disk": "node tests/gallery-disk.mjs",
     "test:zip": "node tests/archive-play.mjs",
+    "test:bell": "node tests/bell-dispatch.mjs --touch && node tests/bell-play.mjs && node tests/bell-play.mjs --touch && node tests/bell-recovery.mjs --touch",
     "test:exhibit": "node tests/exhibit-play.mjs && node tests/exhibit-play.mjs --touch",
     "test:optics": "node tests/optics-render.mjs && node tests/graphics-play.mjs && node tests/graphics-play.mjs --touch && node tests/postcards-play.mjs && node tests/postcards-play.mjs --touch",
     "test:fate": "node tests/infinity-choices.mjs && node tests/infinity-choices.mjs --touch && node tests/infinity-choices.mjs --touch --events && node tests/infinity-choices.mjs --auto && node tests/infinity-choices.mjs --auto --touch && node tests/infinity-choices.mjs --touch --fusion && node tests/infinity-choices.mjs --legacy && node tests/infinity-choices.mjs --suspend",
@@ -34,7 +35,7 @@
     "apk:parallel": "npm run build && node scripts/android.mjs --parallel-preview",
     "apk:verify-key": "node scripts/android-key.mjs",
     "apk:release": "npm run build && node scripts/android.mjs --release",
-    "test": "npm run build && npm run test:unit && npm run test:optics && npm run test:exhibit && npm run test:infinity && npm run test:fate && npm run test:fate:guardians && npm run test:infinity:render && npm run test:coach && npm run test:tide && npm run test:console && npm run test:revival && npm run test:meridian && npm run test:postal && npm run test:boarding && npm run test:colours && npm run test:loadout && npm run test:upgrade && npm run test:tempest && npm run test:tempest:touch && npm run test:tempest:abyss && npm run test:tempest:patrol && npm run test:tempest:gallery && npm run test:tempest:trial && npm run test:endless && npm run test:endless:touch && npm run test:station && npm run test:arena && npm run test:music && npm run test:inspection && npm run test:home && npm run test:home:touch && npm run test:network && npm run test:network:touch && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
+    "test": "npm run build && npm run test:unit && npm run test:bell && npm run test:optics && npm run test:exhibit && npm run test:infinity && npm run test:fate && npm run test:fate:guardians && npm run test:infinity:render && npm run test:coach && npm run test:opening && npm run test:tide && npm run test:console && npm run test:revival && npm run test:meridian && npm run test:postal && npm run test:boarding && npm run test:colours && npm run test:loadout && npm run test:upgrade && npm run test:tempest && npm run test:tempest:touch && npm run test:tempest:abyss && npm run test:tempest:patrol && npm run test:tempest:gallery && npm run test:tempest:trial && npm run test:endless && npm run test:endless:touch && npm run test:station && npm run test:arena && npm run test:music && npm run test:inspection && npm run test:home && npm run test:home:touch && npm run test:network && npm run test:network:touch && npm run test:hunt && npm run test:hunt:touch && npm run test:duty && npm run test:camera && npm run test:supply && npm run test:supply:touch && npm run test:rewards && npm run test:rewards:touch && npm run test:gear && npm run test:gear:touch && npm run test:power && npm run test:power:touch && npm run test:updates && npm run test:controls && npm run test:controls:touch && npm run test:pilot && npm run test:pilot:touch && npm run test:device && npm run test:atlas && npm run test:fleet && npm run test:fleet:touch && npm run test:mail && npm run test:crew && npm run test:viewport && node tests/resume.mjs && npm run touch && npm run test:portraits && npm run test:contacts && npm run playtest",
     "playtest": "node tests/rail.mjs --resume --beacon --aim",
     "touch": "node tests/touch.mjs",
     "test:alternate": "node tests/rail.mjs --south --touch",
@@ -53,7 +54,7 @@
     "test:lantern": "node tests/lantern-play.mjs && node tests/lantern-play.mjs --touch",
     "test:lantern:battle": "node tests/lantern-battle.mjs && node tests/lantern-battle.mjs --touch",
     "test:loadout": "node tests/loadout-play.mjs && node tests/loadout-play.mjs --touch",
-    "test:unit": "node --test tests/han.mjs tests/optics.mjs tests/doll-polish.mjs tests/firelight.mjs tests/infinity.mjs tests/infinity-fate.mjs tests/infinity-bosses.mjs tests/infinity-bosses-art.mjs tests/infinity-fusion.mjs tests/eclipse-art.mjs tests/advance.mjs tests/choose-stage.mjs tests/tide.mjs tests/breaker-art.mjs tests/tide-crowd.mjs tests/rail-works.mjs tests/express-rails.mjs tests/track-table.mjs tests/crew-plan.mjs tests/meridian.mjs tests/reset.mjs tests/loadout.mjs tests/storm-effects.mjs tests/tempest.mjs tests/upgrade.mjs tests/endless.mjs tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs tests/network.mjs tests/home.mjs tests/arena.mjs tests/foundry.mjs",
+    "test:unit": "node --test tests/han.mjs tests/battle-pressure.mjs tests/bell.mjs tests/bell-morph.mjs tests/bell-harbor.mjs tests/bell-leviathan.mjs tests/optics.mjs tests/doll-polish.mjs tests/firelight.mjs tests/infinity.mjs tests/infinity-fate.mjs tests/infinity-bosses.mjs tests/infinity-bosses-art.mjs tests/infinity-fusion.mjs tests/eclipse-art.mjs tests/advance.mjs tests/choose-stage.mjs tests/tide.mjs tests/breaker-art.mjs tests/tide-crowd.mjs tests/rail-works.mjs tests/express-rails.mjs tests/track-table.mjs tests/crew-plan.mjs tests/meridian.mjs tests/reset.mjs tests/loadout.mjs tests/storm-effects.mjs tests/tempest.mjs tests/upgrade.mjs tests/endless.mjs tests/saves.mjs tests/campaign.mjs tests/rail-save.mjs tests/convoy.mjs tests/fleet.mjs tests/talents.mjs tests/journey.mjs tests/pilot.mjs tests/story-train.mjs tests/progression.mjs tests/ballistics.mjs tests/pairs.mjs tests/updates.mjs tests/gear.mjs tests/supply.mjs tests/hunt.mjs tests/network.mjs tests/home.mjs tests/arena.mjs tests/foundry.mjs",
     "test:contacts": "node tests/contacts.mjs",
     "test:portraits": "node tests/portraits.mjs",
     "test:rush": "node tests/rush.mjs",
@@ -139,6 +140,7 @@
     "test:home:text": "node tests/home-text.mjs --touch",
     "test:home:sizes": "node tests/home-sizes.mjs --touch",
     "test:home:support": "node tests/support-play.mjs && node tests/support-play.mjs --touch && node tests/support-play.mjs --auto",
+    "test:opening": "node tests/titan-opening.mjs && node tests/titan-opening.mjs --touch",
     "test:coach": "node tests/coach-play.mjs && node tests/coach-play.mjs --touch && node tests/stage-play.mjs && node tests/stage-play.mjs --touch"
   },
   "dependencies": {
@@ -148,7 +150,7 @@
     "esbuild": "0.28.2",
     "playwright": "1.62.1"
   },
-  "version": "1.9.0",
+  "version": "2.0.0",
   "description": "末日列车 · 万怪无尽 · Android 与离线网页版",
   "engines": {
     "node": ">=20.10"

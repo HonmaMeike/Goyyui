@@ -256,7 +256,7 @@ async function imported() {
   assert.deepEqual(restored.pending, g.pending)
   await ix('retreat')
   const paid = await raw()
-  assert.equal(paid.format, 18)
+  assert.equal(paid.format, 19)
   assert.equal(paid.coins, a.coins + 1188)
   assert.equal(paid.infinity.runs, a.infinity.runs + 1)
   assert.equal(paid.infinity.run, null)

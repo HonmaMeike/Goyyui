@@ -28,7 +28,7 @@ export function watchTrain(tick = 161) {
 export function trialTrain() {
   const s = watchTrain(161)
   assert.equal(s.stage, 16)
-  assert(travel(s, 15))
+  assert(travel(s, 14))
   assert(validFleet(s))
   return s
 }

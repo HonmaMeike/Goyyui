@@ -1,3 +1,5 @@
+import { syncGallery } from '../bell/gallery.js'
+import { bellPin, syncBellPin, bellPanel, bellAction } from '../bell/dispatch.js'
 import { departureTime } from './framing.js'
 import { stagePin } from '../stageStatus.js'
 import { tidePin, syncTidePin, tidePanel, tideAction } from '../tide/dispatch.js'
@@ -70,7 +72,7 @@ function layout(s, best, story, faces) {
  <canvas id="st-world" aria-label="站台列车，可拖动旋转，点选车厢管理"></canvas>
  <div class="st-film"></div>
  <div class="st-ui">
- ${stationPins()}${tidePin()}
+ ${stationPins()}${tidePin()}${bellPin()}
  <button class="st-badge" data-ui="st-work" aria-label="列车总览与编组">${badge(s)}</button>
  <div class="st-name"><button type="button" data-ui="works" class="rvStation" aria-keyshortcuts="B" aria-label="铁道复兴 · ${station}，管理五境车站">${icon('lamp', 20)}<span>${station}</span><strong>复兴 ${icon('arrow', 12)}</strong></button></div>
  <nav class="st-port" aria-label="车站服务">
@@ -236,6 +238,7 @@ export class Depot {
     this.caption = nextCaption(s)
     syncPins(this)
     syncTidePin(this)
+    syncBellPin(this)
     this.foot.hidden = !!this.sheet
     this.drawer.hidden = !this.sheet
     this.el.classList.toggle('st-manage', !!this.sheet)
@@ -244,15 +247,22 @@ export class Depot {
     this.openPanel = this.sheet
     this.frameDispatch = true
     this.el.classList.toggle('tdDesk', this.sheet === 'tide')
-    const panel = tidePanel(this) || desk(this)
+    this.el.classList.toggle('brDesk', this.sheet === 'bell')
+    const panel = bellPanel(this) || tidePanel(this) || desk(this)
     this.el.classList.toggle('ct-full', !!panel)
     this.drawer.classList.toggle('ct-sheet', !!panel)
+    if (!panel && this.gallery) {
+      this.gallery.destroy()
+      this.gallery = null
+      this.el.classList.remove('brInspect')
+    }
     if (this.sheet) {
       const offset = switched ? 0 : this.drawer.querySelector('.ct-body')?.scrollTop || 0
       this.drawer.innerHTML =
         panel || (this.sheet === 'heads' ? headsCard(s) : workCard(s, c, canUndoFit(s, this.fitChange)))
       if (panel) {
         this.drawer.querySelector('.ct-body').scrollTop = offset
+        if (this.gallery || this.sheet === 'bell') syncGallery(this)
         this.invalidate()
         return
       }
@@ -291,6 +301,7 @@ export class Depot {
     this.world?.destroy()
     this.world = null
     this.failed = true
+    if (this.gallery) syncGallery(this)
     this.el.classList.add('st-still')
     this.el.querySelector('[data-ui="st-camera"]').hidden = true
     this.photo = false
@@ -322,6 +333,12 @@ export class Depot {
         world.frameDispatch(this.sheet === 'work' || this.sheet === 'heads' ? this.drawer : null)
         this.frameDispatch = false
       }
+      if (this.gallery) {
+        world.exhibit(this.gallery, dt)
+        if (world.low) this.due = t + 80
+        return
+      }
+      if (this.sheet === 'bell') return
       world.draw(dt)
       // On CPU-backed WebGL a cinema frame can take seconds. After each
       // input, paint once and wake for the end of a greeting or a new input.
@@ -387,7 +404,7 @@ export class Depot {
     if (this.leaving) return id === 'skip' && this.finish()
     const { s } = this
     if (this.photo && id !== 'camera' && id !== 'reset') return photoAction(this, id)
-    if (tideAction(this, id) || atDesk(this, id)) return
+    if (bellAction(this, id) || tideAction(this, id) || atDesk(this, id)) return
     if (/^choose\d+$/.test(id)) return this.choose(Number(id.slice(6)))
     if (/^head\d+$/.test(id)) {
       const k = Number(id.slice(4))
@@ -514,6 +531,8 @@ export class Depot {
       level: this.s.cars[0].lv,
       tempest: this.s.tempest,
       tide: this.s.tide,
+      bell: this.s.bell,
+      exhibit: this.gallery?.index,
       coins: this.s.coins,
       head: motor(this.s),
       guide: this.el.dataset.guide,
@@ -522,6 +541,7 @@ export class Depot {
   }
   destroy() {
     this.abort.abort()
+    this.gallery?.destroy()
     this.world?.destroy()
     this.world = null
     clearTimeout(this.timer)

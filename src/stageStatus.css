@@ -69,6 +69,11 @@
 #game.fleet #hud .fHealth .fGauge > span {
   gap: 4px;
 }
+/* Below 35% the dial becomes red in all three liveries. Its numbers and
+   stage marker must stay readable, including on the defeat screen. */
+#game.fleet #hud .fHealth.fLow :is(.fLoc, #fLv, #fBest, #fHP) {
+  color: #fff;
+}
 #game.fleet #hud .fHealth[data-march='retry'] #fLv {
   background: #ffde85;
   color: #663000;

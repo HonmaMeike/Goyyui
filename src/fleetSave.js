@@ -1,3 +1,4 @@
+import { bellDefaults, validBell } from './bell/catalog.js'
 import { validStage } from './fleetRoutes.js'
 import { infinityDefaults, upgradeInfinity, validInfinity } from './infinity/catalog.js'
 import { tideDefaults, validTide } from './tide/catalog.js'
@@ -44,7 +45,8 @@ const exact = (v, keys) =>
   keys.every((k) => Object.hasOwn(v, k))
 const keys = Object.keys(newFleet(1))
 // Formats 15 and 16 have identical keys but different patrol semantics.
-const v16 = keys.filter((k) => k !== 'infinity')
+const v18 = keys.filter((k) => k !== 'bell')
+const v16 = v18.filter((k) => k !== 'infinity')
 const v14 = v16.filter((k) => k !== 'tide')
 const v13 = v14.filter((k) => k !== 'works')
 const oldNetwork = Object.keys(networkDefaults(1)).filter((k) => !Object.hasOwn(expressDefaults(), k))
@@ -121,9 +123,14 @@ function extendCatalog(s, format) {
   }
 }
 export function migrateFleet(raw) {
-  if (raw?.format >= 18) return raw
+  if (raw?.format >= 19) return raw
+  const s = raw?.format === 18 ? raw : toFate(raw)
+  if (s?.format !== 18 || !exact(s, v18)) return raw
+  return { ...s, format: 19, bell: bellDefaults() }
+}
+function toFate(raw) {
   if (raw?.format === 17) {
-    if (!exact(raw, keys) || !validInfinity(raw, exact, whole, true)) return raw
+    if (!exact(raw, v18) || !validInfinity(raw, exact, whole, true)) return raw
     return { ...raw, format: 18, infinity: upgradeInfinity(raw.infinity) }
   }
   const s = raw?.format === 16 ? raw : toAdvance(raw)
@@ -250,7 +257,7 @@ export function validFleet(s) {
 function validate(s, legacy) {
   if (
     !exact(s, legacy ? v16 : keys) ||
-    s.format !== (legacy ? 12 : 18) ||
+    s.format !== (legacy ? 12 : 19) ||
     typeof s.auto !== 'boolean' ||
     ![1, 2].includes(s.speed)
   )
@@ -406,7 +413,7 @@ function validate(s, legacy) {
     validNetwork(s, exact, whole) &&
     validWorks(s, exact, whole) &&
     validTide(s, exact, whole) &&
-    (legacy || validInfinity(s, exact, whole)) &&
+    (legacy || (validInfinity(s, exact, whole) && validBell(s, exact, whole))) &&
     railHonours.every((g) => !s.claimed.includes(g.id) || g.metric(s) >= g.target) &&
     validLine(s, exact, whole) &&
     validStorm(s, exact, whole) &&
@@ -451,13 +458,13 @@ export class FleetSlot extends SaveSlot {
     if (result.value) {
       const { run } = result.value
       result.sourceFormat = run.data.format
-      result.migrated = run.data.format < 18
+      result.migrated = run.data.format < 19
       if (result.migrated) run.data = migrateFleet(run.data)
     }
     if (!result.value && typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE) {
       try {
         const x = JSON.parse(raw)
-        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 18) return { problem: 'newer' }
+        if (x?.game === 'rail.fleet' && x?.run?.data?.format > 19) return { problem: 'newer' }
       } catch {
         /* Handled by the shared decoder. */
       }

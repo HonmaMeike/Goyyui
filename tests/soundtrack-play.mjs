@@ -33,7 +33,7 @@ try {
   await wait('!s.sound.playing && s.sound.mix.music===0')
   await set('music', 56)
   await set('effects', 38)
-  await playing('titan')
+  await playing('leviathan')
   await select('#sheet [data-ui="sound"]')
   await wait('!s.sound.playing && !s.sound.on')
   await ui('track-duel')

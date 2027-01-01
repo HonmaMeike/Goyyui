@@ -141,6 +141,8 @@ const overlays = [
   'coach.css',
   'infinity/style.css',
   'infinity/fate.css',
+  'bell/pass.css',
+  'bell/battle.css',
 ]
 await bundle('Rail.html', 'main.js', 'page.html', [
   'palette.css',

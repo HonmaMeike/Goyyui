@@ -26,13 +26,14 @@ test('a stock crew on the railway farms, upgrades and clears its first defeat wi
   beginLine(s)
   const crew = structuredClone(s.cars.slice(1))
   const rare = structuredClone([s.lab, s.gear.gun, s.gear.car, s.draws, s.copies])
-  for (let i = 1; i < 7; i++) {
+  for (let i = 1; i < 5; i++) {
     const r = fight(s)
     assert(r.win && !r.purchase)
   }
   assert.equal(s.cars[0].lv, 1)
-  assert(!fight(s).win)
-  assert.equal(s.stage, 6)
+  const titan = fight(s)
+  assert(!titan.win && titan.stage === 5)
+  assert.equal(s.stage, 4)
   assert.equal(s.pilot.retryIn, 3)
   for (const n of [2, 1, 0]) {
     const r = fight(s)
@@ -44,8 +45,8 @@ test('a stock crew on the railway farms, upgrades and clears its first defeat wi
   assert.equal(s.cars[0].lv, 3)
   assert.equal(s.gear.levels.guard[0], 2)
   assert(fight(s).win)
-  assert.equal(s.best, 7)
-  assert.equal(s.stage, 8)
+  assert.equal(s.best, 5)
+  assert.equal(s.stage, 6)
   assert(!s.pilot.on)
   assert.deepEqual(s.cars.slice(1), crew)
   assert.deepEqual([s.lab, s.gear.gun, s.gear.car, s.draws, s.copies], rare)
@@ -110,7 +111,8 @@ test('legacy recovery is narrowly scoped and never re-enables closed orders', ()
   assert(!next.pilot.on)
   assert.equal(next.pilot.priority, 'off')
   assert.equal(s.pilot.retryIn, 0)
-  const { infinity, ...old } = s
+  const { infinity, bell, ...old } = s
+  assert(!validFleet(migrateFleet({ ...old, format: 16, bell })))
   assert.deepEqual(migrateFleet({ ...old, format: 15 }), next)
   // Format 16 already supports stopped patrols. Do not reinterpret these orders.
   assert.deepEqual(migrateFleet({ ...old, format: 16 }), s)

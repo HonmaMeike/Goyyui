@@ -55,6 +55,12 @@ function disorient(b, e, delay) {
   if (b.game) {
     if (e.windup > 0) b.game.cancelHeavy(e)
     e.attack = (e.attack || 0) + delay
+  } else if (e.bellHeart) {
+    const g = b.bell.boss
+    if (g.attack) {
+      g.attack.left += delay
+      g.attack.duration += delay
+    } else g.next += delay
   } else if (e.eclipse) {
     const g=b.eclipse
     if (g.attack) {
@@ -130,7 +136,7 @@ export function callSupport(b) {
   if (main) {
     if (extra === 3) main.slow = Math.max(main.slow, 4)
     if (extra === 4)
-      main.embers.push({ time: 2, rate: b.kit.dps * 0.22, ...(b.infinity && { person: id }) })
+      main.embers.push({ time: 2, rate: b.kit.dps * 0.22, ...((b.infinity || b.bell) && { person: id }) })
     if (extra === 6) main.exposed = Math.max(main.exposed, 4)
     if (extra === 7) disorient(b, main, 1.5)
     if (extra === 8)

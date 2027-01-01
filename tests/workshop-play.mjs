@@ -184,15 +184,67 @@ try {
   assert(Math.abs((await state()).garageAngle - start) < 1e-6)
   const { box, drag } = dragControls(p, touch)
   const center = await box('[data-orbit]')
-  await drag(center, { x: center.x + 60, y: center.y })
-  assert((await state()).garageAngle > start, 'drag the model in the garage')
-  await cmd('look')
-  await wait('s.preview===null')
+  // Each drag must be followed by one real tap. Rotation alone is not
+  // enough to synchronize a new finger with the previous pointer release.
+  for (let turn = 0; turn < (touch ? 3 : 1); turn++) {
+    if (turn) {
+      await cmd('look')
+      await wait('s.preview!==null')
+    }
+    const angle = (await state()).garageAngle
+    const gesture = touch && (await p.evaluateHandle(() => {
+      const controller = new AbortController()
+      const events = []
+      for (const event of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click']) {
+        document.addEventListener(
+          event,
+          (e) => {
+            const element = e.target.closest?.('[data-f],[data-orbit]')
+            events.push([event, element?.dataset.f ?? element?.className, Math.round(performance.now())])
+          },
+          { passive: true, capture: true, signal: controller.signal },
+        )
+      }
+      return { events, controller }
+    }))
+    try {
+      await drag(center, { x: center.x + 60, y: center.y })
+      assert((await state()).garageAngle > angle, 'drag the model in the garage')
+      if (touch) {
+        await p.waitForFunction(({ events }) => events.some(([name]) => name === 'touchend'), gesture)
+        if (!turn) await shot('turned')
+        const button = p.locator('[data-f="look"]:visible')
+        assert.equal(await button.getAttribute('aria-pressed'), 'true')
+        const { x, y } = await box('[data-f="look"]:visible')
+        assert(await button.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), [x, y]))
+        await p.touchscreen.tap(x, y)
+      } else await cmd('look')
+      await wait('s.preview===null')
+      if (touch) {
+        const clicks = await gesture.evaluate(({ events }) =>
+          events.filter(([name, target]) => name === 'click' && target === 'look'),
+        )
+        assert.equal(clicks.length, 1, 'exactly one toggle after the gesture')
+      }
+    } catch (err) {
+      if (touch) {
+        console.error('Garage gesture', browser.version(), 'turn', turn + 1)
+        for (const row of await gesture.evaluate(({ events }) => events)) console.error(row.join(' '))
+      }
+      throw err
+    } finally {
+      if (touch) {
+        await gesture.evaluate(({ controller }) => controller.abort())
+        await gesture.dispose()
+      }
+    }
+  }
   assert.deepEqual((await profile()).cars, before.cars)
   await cmd('rigOrder')
   await shot('order')
   await drag(await box('[data-unit="guard"] .rigHandle'), await box('[data-unit="cargo"]'))
   await wait('s.profile.cars[1].id==="cargo"')
+  if (touch) await settle()
   await select('[data-car="guard"][data-f="rigMove"][data-id="-1"]')
   assert.deepEqual((await profile()).cars, before.cars, 'restoring the order retains crew and equipment')
   await cmd('close')

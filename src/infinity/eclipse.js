@@ -9,10 +9,14 @@ export const attacks = {
   mines: ['磁暴雷阵', '破坏装甲，使抢修冷却延长', 3.2, 80],
   nova: ['超新星', '重创全车，优先用主炮打断', 3.6, 126],
 }
+// A long duel used to be a permanent interruption loop. Telegraph a
+// quicker follow-up at cast time. A last-moment shot buys the full reprieve.
+export const pursuitAt = 32
+export const counterWindow = 0.85
 export function arrive(b) {
   const gate = Math.max(1, Math.floor(b.plan.wave / 5))
   const boss = bossId(b.plan.boss)
-  const base = 1800 + 700 * gate ** 2.55 + Math.max(0, gate - 5) ** 4 * 500
+  const base = 2200 + 1250 * gate ** 2.6 + Math.max(0, gate - 1) ** 4 * 5350
   // Keep early duels readable for a veteran train. Cap all three terms
   // so better equipment still matters. Draft bonuses never raise the floor.
   const trained = Math.min(6000, b.kit.dps) * Math.min(2.8, b.kit.elite * Math.sqrt(b.kit.shatter))
@@ -75,14 +79,16 @@ export function arrive(b) {
 export function counter(b) {
   const g = b.eclipse
   if (!g?.attack || g.dead) return
-  const { type } = g.attack
+  const { type, left, rush } = g.attack
+  const perfect = rush && left <= counterWindow
+  g.precise = perfect
   g.attack = null
   g.e.mark = false
-  g.stun = 2.2
+  g.stun = rush && !perfect ? 1.5 : 2.2
   g.e.exposed = Math.max(g.e.exposed, 3.6)
-  g.next = g.age + 5.2
+  g.next = g.age + (rush && !perfect ? 1.85 : 5.2)
   b.raiseShield()
-  b.notify('eclipseStop', { type })
+  b.notify('eclipseStop', { type, perfect })
 }
 export function stepEclipse(b, dt) {
   const g = b.eclipse,
@@ -110,7 +116,7 @@ export function stepEclipse(b, dt) {
         ? 'nova'
         : ['beam', 'mines', 'nova'][(g.gate - 1 + g.turn) % 3]
     const duration = attacks[type][2] * (g.phase > 1 ? 0.84 : 1)
-    g.attack = { type, duration, left: duration }
+    g.attack = { type, duration, left: duration, rush: g.age >= pursuitAt }
     g.turn++
     e.mark = true
     b.notify('eclipseAim', { type })
@@ -125,7 +131,7 @@ export function stepEclipse(b, dt) {
   if (type === 'beam') for (const c of b.cannons.values()) c.reload += 0.82
   if (type === 'mines') b.cool.repair += 3
   const force = (1 + (g.gate - 1) ** 1.6 * 0.83) * (1 + (g.phase - 1) * 0.24)
-  const damage = attacks[type][3] * force * (1 + Math.max(0, g.age - 32) * 0.12)
+  const damage = attacks[type][3] * force * (1 + Math.max(0, g.age - pursuitAt) * 0.12)
   if (branch) branchFire(b, type, damage)
   b.notify('eclipseFire', { type })
   b.suffer(e, damage)

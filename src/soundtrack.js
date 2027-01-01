@@ -8,9 +8,16 @@ export const tracks = [
   ['hunt', '钢铁追猎', '追猎战', 'shot'],
   ['duel', '并轨追逐', '并轨排位', 'award'],
   ['titan', '熔炉之心', '世界 BOSS', 'flame'],
+  ['harbor', '潮汐灯站', '鸣钟归航', 'lamp'],
+  ['leviathan', '第十三次心跳', '噬钟者', 'bell'],
 ]
 export function themeFor(current) {
   if (!current) return 'title'
+  if (current.bell) {
+    if (current.phase === 'lost' || (current.phase === 'guide' && current.from === 'lost')) return 'night'
+    if (current.phase === 'result' || current.phase === 'details') return 'title'
+    return current.battle?.bell?.boss ? 'leviathan' : 'harbor'
+  }
   if (current.infinity) {
     if (current.phase === 'draft') return 'night'
     if (current.phase === 'result') return current.a.last.lost ? 'night' : 'title'

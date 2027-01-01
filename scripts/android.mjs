@@ -270,8 +270,13 @@ try {
   for (const type of ['RewardedAds', 'RewardedProvider', 'AdMobProvider', 'AdRevenue']) {
     assert.equal(dex.includes('Lio/github/honmameike/lasttrain/' + type + ';'), mode !== 'off')
   }
-  const html = execFileSync('unzip', ['-p', file(name), 'assets/Rail.html'], { maxBuffer: 96 * 1024 * 1024 })
-  assert(html.equals(readFileSync(input)))
+  // Bound decompression by this build's known asset size. New offline
+  // releases can exceed the old constant even with every byte intact.
+  const expectedGame = readFileSync(input)
+  const html = execFileSync('unzip', ['-p', file(name), 'assets/Rail.html'], {
+    maxBuffer: expectedGame.byteLength + 1,
+  })
+  assert(html.equals(expectedGame), 'The packaged offline game differs from dist/Rail.html')
   assert(!html.includes('ca-app-pub-') && !html.includes('com.google.android.gms.ads'))
   const digest = createHash('sha256')
     .update(readFileSync(file(name)))

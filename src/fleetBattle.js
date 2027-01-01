@@ -82,7 +82,16 @@ export const monsters = {
 export const operations = { pulse: '车头主炮', repair: '紧急抢修' }
 export function difficulty(n) {
   const d = n - 1
-  return 1 + 0.195 * d + 0.016 * d * d
+  // Leave the three training stops intact. The extra slope is capped so
+  // repeated circuits still follow the original quadratic progression.
+  const grade = 1 + Math.min(2.1, 0.04 * Math.max(0, d - 2))
+  return (1 + 0.195 * d + 0.016 * d * d) * grade
+}
+// The first chapter ends at a titan even on a retry at a lower stop.
+// Let the armour ease off on the way back to a safe patrol.
+function leaderArmor(stage, special, leader) {
+  if (special === 'titan') return 1 + Math.min(2, Math.max(0, stage - 3))
+  return leader && stage >= 5 ? 1.1 : 1
 }
 // Waves are reproducible after a reload and identical in tests and 3D combat.
 export function wave(n, region = zone(n), leg = null) {
@@ -321,6 +330,7 @@ export class Expedition {
         (warden ? 790 : wing ? 78 : special === 'hive' ? 315 : special === 'titan' ? 555 : m.life) *
           difficulty(this.stage) *
           (escort ? 0.34 : anvil || warden || wing ? 1 : 0.82) *
+          leaderArmor(this.stage, special, anvil) *
           (this.leg?.risk ? 1.28 : 1) *
           (this.ride && anvil && this.s.line.beacon ? 1.25 : 1),
       )
@@ -391,6 +401,7 @@ export class Expedition {
     if (e.id === this.focus) value *= 1.22
     if (e.tide) value = tideHit(this, e, value, kind)
     if (e.breaker) value = hitBreaker(this, value, kind)
+    if (e.bellHeart) value = this.coreDamage(value)
     if (e.giant !== undefined) value = hitGiant(this, value, kind)
     if (value <= 0) return 0
     const actual = Math.min(e.hp, value)
@@ -458,7 +469,8 @@ export class Expedition {
         (this.ride && this.s.line.forks[1] === 1 ? 0.7 : 1)
       if (interrupted) parry(this)
     } else {
-      if (this.hp >= this.kit.hp && !this.tide?.acid && !this.tide?.blocked && !this.eclipse?.heat) return false
+      if (this.hp >= this.kit.hp && !this.tide?.acid && !this.tide?.blocked && !this.eclipse?.heat)
+        return false
       clearAcid(this)
       this.hp = Math.min(this.kit.hp, this.hp + this.kit.hp * 0.36)
       linkHeal(this, true)
@@ -488,7 +500,7 @@ export class Expedition {
       if (e.hp <= 0) return
     }
     if (e.tide) return moveSwarm(this, e, dt)
-    if (e.breaker || e.eclipse) return
+    if (e.breaker || e.eclipse || e.bellHeart) return
     if (e.giant !== undefined) return stepGiant(this, e, dt)
     if (this.drive.freeze > 0) return
     const air = airborne(e),

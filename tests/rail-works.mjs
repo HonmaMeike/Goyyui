@@ -276,6 +276,7 @@ test('old profiles migrate exactly once, including active routes, without allowi
   const file = JSON.parse(archiveFleet(s)),
     old = file.run.data
   old.format = 13
+  delete old.bell
   delete old.infinity
   delete old.tide
   delete old.works
@@ -295,7 +296,7 @@ test('old profiles migrate exactly once, including active routes, without allowi
   old.network.bridges = 0
   assert.equal(slot.parse(JSON.stringify(file)).problem, 'bad')
   delete old.network.bridges
-  old.format = 19
+  old.format = 20
   assert.equal(slot.parse(JSON.stringify(file)).problem, 'newer')
 })
 test('reject impossible station levels, unbuilt bridges, disabled production and fabricated unclaimed stock', () => {

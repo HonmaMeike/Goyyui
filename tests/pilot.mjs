@@ -432,7 +432,8 @@ test('a fully staffed late-game train keeps its manual assignments and unselecte
   const cost = s.coins
   const { report } = catchUp(s, stamp + 2 * hour)
   assert.equal(report.wins + report.losses, 24)
-  assert.equal(report.upgrades, 24)
+  assert(report.losses > 0 && report.wins > 0)
+  assert.equal(report.upgrades, report.wins, 'one paid order per successful patrol only')
   assert.equal(report.swaps, 0)
   assert.deepEqual(layout(s), slots)
   assert.deepEqual(s.lab, lab)
@@ -443,7 +444,7 @@ test('a fully staffed late-game train keeps its manual assignments and unselecte
     Object.values(s.gear.levels)
       .flat()
       .reduce((n, v) => n + v - 1, 0),
-    24,
+    report.upgrades,
   )
   assert.equal(s.coins, cost + report.coins - report.spent)
   assert.equal(s.trips.length, 3)

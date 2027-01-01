@@ -1,3 +1,4 @@
+import { bellDefaults } from './bell/catalog.js'
 import { infinityDefaults } from './infinity/catalog.js'
 import { tideDefaults } from './tide/catalog.js'
 import { worksDefaults, workShift } from './railWorks.js'
@@ -56,7 +57,8 @@ export function journeyDefaults() {
 export function newFleet(now = Date.now()) {
   const cars = [createCar('engine', 12), createCar('guard', 1, 4), createCar('cargo', 0)]
   return {
-    format: 18,
+    format: 19,
+    bell: bellDefaults(),
     infinity: infinityDefaults(),
     tide: tideDefaults(),
     works: worksDefaults(),

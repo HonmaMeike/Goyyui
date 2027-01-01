@@ -2,8 +2,17 @@
 // earned vouchers, observes the first-new rule and goes through the real pity.
 import assert from 'node:assert/strict'
 import { upgrade } from '../src/fleetState.js'
+import { commitUpgrade, quoteUpgrade } from '../src/quickUpgrade.js'
 import { availableGear, gearOdds, gearStars, focusGear, supply, partCost, promote } from '../src/fleetGear.js'
 
+// Spend only the currency already in the wallet. This is the same confirmed
+// one-tap purchase as the depot, without any rolls or grants.
+export function outfitForDeparture(s) {
+  const before = s.coins
+  assert(commitUpgrade(s, quoteUpgrade(s, { scope: 'all' })))
+  assert(s.coins >= 0 && s.coins < before)
+  return s
+}
 export function rollCard(s, kind, id) {
   if (!availableGear(s, kind, id)) return false
   focusGear(s, kind, id)

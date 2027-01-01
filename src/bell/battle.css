@@ -1,0 +1,1250 @@
+#game.homecoming #hud {
+  font-size: clamp(14px, 1.84vmin, 21px);
+  isolation: isolate;
+}
+.brRoot,
+.brLive,
+.brLayer,
+.brBoard {
+  position: absolute;
+  inset: 0;
+}
+.brRoot {
+  --br-edge: max(1.64vw, env(safe-area-inset-left), env(safe-area-inset-right), 10px);
+  --br-top: max(1.5vh, env(safe-area-inset-top), 9px);
+  --br-foot: max(2.26vh, env(safe-area-inset-bottom), 12px);
+  --br-safe: clamp(48px, 8vh, 72px);
+  --br-high: clamp(77px, 12vh, 142px);
+  --br-arm: clamp(56px, 8.2vmin, 87px);
+  --br-panel: linear-gradient(114deg, #34142bee, #542a37e6 64%, #622139e6);
+  color: #fff2df;
+  font-variant-numeric: tabular-nums;
+}
+.brRoot * {
+  box-sizing: border-box;
+}
+#game.homecoming .brRoot [hidden] {
+  display: none !important;
+}
+#game.homecoming .brRoot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  color: inherit;
+  font: inherit;
+  font-weight: 850;
+  text-shadow: none;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  border: none;
+  line-height: 1.25;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#game.homecoming .brRoot button:not(:disabled):hover {
+  filter: brightness(1.15);
+}
+#game.homecoming .brRoot button:not(:disabled):active {
+  filter: brightness(0.84);
+}
+#game.homecoming .brRoot button:focus-visible {
+  outline: 3px solid #ffcb55;
+  outline-offset: 2px;
+}
+#game.homecoming .brRoot button:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.brRoot button kbd {
+  font-family: inherit;
+  font-weight: 650;
+  font-size: 0.76em;
+}
+.brBoard .fFocus {
+  position: absolute;
+  inset: calc(var(--br-top) + var(--br-safe)) 0 calc(var(--br-foot) + var(--br-high));
+  pointer-events: none;
+}
+.brBoard .fSceneInput {
+  pointer-events: auto;
+}
+.brBoard::before,
+.brBoard::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24%;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(180deg, #30112996, transparent);
+}
+.brBoard::after {
+  bottom: 0;
+  transform: rotate(180deg);
+}
+.brTop,
+.brFoot,
+.brStrip {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  left: var(--br-edge);
+  right: var(--br-edge);
+}
+.brTop {
+  top: var(--br-top);
+  height: var(--br-safe);
+  gap: 1em;
+}
+.brWay,
+.brObjective,
+.brHP {
+  background: var(--br-panel);
+  box-shadow:
+    0 2px 9px #4413214a,
+    inset 0 1px #ffe6ba4a;
+  border-radius: 1em 0.36em 1em 0.36em;
+  line-height: 1.25;
+}
+.brWay {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 0.88em;
+  min-width: 0;
+  padding-right: 1.65em;
+}
+.brWay small {
+  font-size: 0.78em;
+  color: #fed6a3;
+}
+.brNum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  height: 100%;
+  padding: 0 0.53em;
+  color: #4b192b;
+  font: 950 1.67em/1 var(--br-title);
+  border-radius: 0.54em 0.13em 0.64em 0.12em;
+  background: linear-gradient(138deg, #fff5b8, #ffb75a);
+  box-shadow: 1px 0 #fff5d07a;
+}
+.brNum small {
+  color: #602035;
+  font-size: 0.49em;
+  font-weight: 700;
+}
+.brWay b {
+  display: block;
+  font-size: 1.19em;
+  font-weight: 960;
+  letter-spacing: 0.08em;
+}
+.brObjective {
+  min-width: 0;
+  flex: 1;
+  max-width: 36vw;
+  padding: 0.56em 1.14em 0.7em;
+  align-self: center;
+}
+.brObjective > div,
+.brHP > div {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.brObjective > div {
+  justify-content: space-between;
+  gap: 0.65em;
+}
+.brObjective span,
+.brHP > div span {
+  font-size: 0.91em;
+  color: #ffdd99;
+  font-weight: 750;
+}
+.brObjective b {
+  white-space: nowrap;
+}
+.brMeter {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  margin-top: 0.33em;
+  height: 0.52em;
+  border-radius: 5px;
+  background: #281223;
+  box-shadow: 0 1px #ffe7bf5c;
+}
+.brMeter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(92deg, #ff7339, #ffe171);
+  border-radius: inherit;
+  box-shadow: inset 0 1px #fff8ae99;
+}
+[data-leg='5'] .brMeter:not(.brHP .brMeter) i {
+  background: linear-gradient(95deg, #ee2a69, #ff8568);
+}
+.brTools,
+.brArms,
+.brPower {
+  display: flex;
+  align-items: center;
+  gap: 0.58em;
+}
+#game.homecoming .brTools .brControl,
+#game.homecoming .brLens .cameraTools button {
+  background: var(--br-panel);
+  border: var(--br-rim);
+  border-radius: 50px;
+  min-width: 3.05em;
+  height: 3.05em;
+  padding: 0 0.6em;
+  box-shadow: 0 2px 5px #31102b33;
+  color: #fff0d3;
+}
+#game.homecoming .brTools .brControl[aria-pressed='true'],
+#game.homecoming .brLens .cameraTools button[aria-pressed='true'] {
+  color: #532130;
+  background: linear-gradient(140deg, #fff1b4, #ffb54e);
+  border-color: #ffdd80;
+}
+.brStrip {
+  top: calc(var(--br-top) + var(--br-safe) + 7px);
+  gap: 1em;
+}
+.brChain,
+.brCargo,
+.brPop {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: #fff5d7;
+  text-shadow: 0 1px 3px #3a1736;
+  padding: 0.3em 0.7em;
+  border-radius: 0.32em;
+  background: #34132cc9;
+  min-height: 29px;
+  font-size: 0.89em;
+}
+.brChain small,
+.brCargo small {
+  color: #ffc469;
+  font-size: 0.93em;
+}
+.brLens {
+  position: absolute;
+  top: 45%;
+  left: var(--br-edge);
+  transform: translateY(-50%);
+}
+#game.homecoming .brLens .cameraTools {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 0.54em;
+  pointer-events: none;
+}
+#game.homecoming .brLens .cameraTools button {
+  width: auto;
+  min-height: 0;
+  font-size: 0.88em;
+}
+.brRadio,
+.brPop,
+.brSail,
+.brPrompt {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.brRadio {
+  top: calc(var(--br-top) + var(--br-safe) + 0.78em);
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 37px;
+  line-height: 1.27;
+  padding: 0.12em 1.2em 0.12em 0.2em;
+  background: linear-gradient(90deg, #4b1c35ed, #682640ec);
+  border-radius: 32px;
+  box-shadow: 0 2px 10px #41163235;
+  color: #ffefd3;
+  width: max-content;
+  max-width: 49%;
+}
+.brRadio .fArt,
+.brHero .fArt,
+.brScores .fArt {
+  flex: none;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  width: 2.55em;
+  height: auto;
+  border-radius: 50%;
+  background: #ffcf77;
+  border: 1px solid #f9ca87;
+}
+.brRoot .fArt,
+.brReview .fArt {
+  --crop: 24%;
+}
+.brRoot .fArt .fPrint,
+.brReview .fArt .fPrint {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1/2;
+  position: absolute;
+  inset: var(--crop) 0 auto;
+  transform: translateY(calc(-1 * var(--crop)));
+}
+.brPop {
+  bottom: calc(var(--br-foot) + 1.11em);
+  font-weight: 850;
+  letter-spacing: 0.09em;
+  font-size: 1em;
+  background: linear-gradient(105deg, #491935e3, #9a3036ea);
+  color: #ffdf8b;
+  padding: 0.51em 0.82em;
+  border-radius: 2em;
+}
+.brSail {
+  top: 23%;
+  min-width: min(360px, 66vw);
+  text-align: center;
+  display: grid;
+  gap: 0.15em;
+  padding: 0.65em 1.4em;
+  background: linear-gradient(90deg, transparent, #421934d4 25% 75%, transparent);
+  text-shadow: 0 2px 7px #521627;
+}
+.brSail small {
+  font-weight: 800;
+  letter-spacing: 0.17em;
+  color: var(--br-warm);
+}
+.brSail b {
+  font: 950 clamp(25px, 4.7vh, 60px)/1.3 var(--br-title);
+  letter-spacing: 0.15em;
+}
+.brFoot {
+  /* Only the actual controls own touches. The empty center can overlap
+     the cable and horn buttons on a short landscape viewport. */
+  pointer-events: none;
+  bottom: var(--br-foot);
+  gap: 0.64em;
+  align-items: end;
+}
+.brHP {
+  padding: 0.52em 1em 0.66em;
+  width: clamp(190px, 22vw, 328px);
+  flex: none;
+}
+.brHP > div span {
+  margin-left: auto;
+}
+.brHP b {
+  font-size: 1.09em;
+}
+.brHP small {
+  display: block;
+  margin-top: 0.42em;
+  font-size: 0.86em;
+  color: #ffe0b3;
+}
+.brHP .brMeter i {
+  background: linear-gradient(90deg, #ff8046, #f8d159);
+}
+.brHP[data-low='true'] .brMeter i {
+  background: #ff485d;
+}
+.brArms {
+  align-items: end;
+}
+#game.homecoming .brArms .brSkill {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: auto auto;
+  gap: 0;
+  min-width: 0;
+  border-radius: 20%;
+  padding: 0 0.12em;
+  align-self: end;
+  background: none;
+  color: #fff4dc;
+}
+.brSkill i {
+  width: var(--br-arm);
+  height: var(--br-arm);
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 50%;
+  border: 2px solid #ffdd9d;
+  background: radial-gradient(circle at 35% 22%, #a95236, #481d33 66%);
+  box-shadow:
+    inset 0 -5px 0 #360e2573,
+    0 2px 9px #46152a85;
+}
+.brSkill i > svg {
+  width: 72%;
+  height: 72%;
+}
+.brSkill[data-br='awaken'] i {
+  background: radial-gradient(circle at 50% 22%, #fff9a5, #ff8247 66%);
+  box-shadow:
+    0 0 17px #ffc75f97,
+    inset 0 -5px #85313445;
+}
+.brSkill[data-br='pulse'] i {
+  width: calc(var(--br-arm) * 1.24);
+  height: calc(var(--br-arm) * 1.24);
+  background: radial-gradient(circle at 42% 37%, #ff9737, #e94427 64%, #812137);
+  border-color: #fff9aa;
+}
+.brSkill:disabled i {
+  border-color: #e9c5b2;
+  background: linear-gradient(137deg, #66354a, #321731);
+}
+.brSkill:disabled i svg {
+  opacity: 0.63;
+}
+.brSkill i small {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #30112694;
+  border-radius: 50%;
+  color: white;
+  font-style: normal;
+  font-size: 1.03em;
+  font-weight: 950;
+  text-shadow: 0 1px 3px #241328;
+}
+.brSkill > span {
+  background: #371228ed;
+  border-radius: 9px;
+  position: relative;
+  padding: 0.19em 0.58em;
+  font-size: 0.92em;
+  margin-top: -0.48em;
+  color: #ffedc8;
+}
+.brSkill kbd {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  background: #ffdd92;
+  color: #421c27;
+  border-radius: 4px;
+  min-width: 1.45em;
+  line-height: 1.45;
+}
+.brPrompt {
+  bottom: calc(var(--br-foot) + var(--br-high) + 0.48em);
+  width: max-content;
+  max-width: 96%;
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+}
+.brPrompt > small {
+  display: block;
+  font-weight: 850;
+  font-size: 0.91em;
+  padding: 0.36em 1.16em;
+  background: #3a152ddf;
+  color: #ffecab;
+  border-radius: 2em;
+  line-height: 1.26;
+}
+.brPrompt > div {
+  display: flex;
+  gap: 0.55em;
+  max-width: 100%;
+}
+#game.homecoming .brPrompt button {
+  border-radius: 14px 5px 14px 5px;
+  padding: 0.46em 1em;
+  min-height: 44px;
+  background: linear-gradient(140deg, #fff3b9, #ffae51);
+  border: 1px solid #fff3af;
+  box-shadow:
+    0 3px 0 #a74432,
+    0 5px 12px #40173055;
+  gap: 0.6em;
+  color: #471a2c;
+}
+#game.homecoming .brPrompt button.brSafe,
+#game.homecoming .brPrompt [data-br='gun'],
+#game.homecoming .brAlert button:not([data-lit='true']):not([data-known='true']) {
+  background: linear-gradient(140deg, #84414e, #411934);
+  color: #fff6dd;
+}
+.brPrompt button kbd {
+  border: 1px solid;
+  border-radius: 0.25em;
+  padding: 0.05em 0.28em;
+  opacity: 0.75;
+}
+.brPrompt button b {
+  text-align: left;
+}
+#game.homecoming #hud .brPrompt button small {
+  display: block;
+  color: inherit;
+  opacity: 1;
+  margin-top: 0.11em;
+  font-size: 0.8em;
+}
+#game.homecoming .brAlert button[data-wrong='true'] {
+  color: #ff9d9f;
+  border-color: #ef4444;
+}
+#game.homecoming .brAlert button[data-lit='true'] {
+  box-shadow:
+    0 0 25px #ffb640,
+    0 3px #9a422f;
+}
+.brAlert > small {
+  color: #ffedcc;
+  background: #97213be8;
+}
+.brNotice {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffebcb;
+  max-width: 92%;
+  padding: 0.45em 1em;
+  border-radius: 0.45em;
+  background: #8b1631;
+  font-weight: 850;
+}
+.brLayer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  pointer-events: auto;
+  touch-action: pan-y;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #2b102e99;
+  padding: var(--br-top) var(--br-edge) var(--br-foot);
+}
+.brLayer :is(h2, h3, p, ol) {
+  padding: 0;
+  margin: 0;
+}
+.brRoot[data-phase]:not([data-phase='run']) .brLive .brBoard > :not(.fFocus) {
+  visibility: hidden;
+}
+.brLayer[data-state='passing'] {
+  background: linear-gradient(0deg, #280e2bd9, transparent 62%);
+  align-items: end;
+}
+.brPassing {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.62em;
+  padding: 1.2em;
+  max-width: min(93vw, 630px);
+  background: linear-gradient(127deg, #381529e6, #6a2c40e3);
+  box-shadow: inset 0 1px #ffe9b286;
+  border-radius: 1.3em 0.45em;
+}
+.brPassing > small,
+.brSheet > small {
+  font-weight: 800;
+  color: var(--br-warm);
+  letter-spacing: 0.1em;
+}
+.brPassing p,
+.brSheet p {
+  line-height: 1.62;
+  letter-spacing: 0.025em;
+}
+.brPassing > div {
+  display: flex;
+  gap: 1em;
+}
+.brRoot .brLayer h2 {
+  font-weight: 950;
+  font-size: clamp(24px, 3.82vmin, 44px);
+  line-height: 1.26;
+  color: #fff0c5;
+}
+.brSheet {
+  width: min(100%, 540px);
+  display: grid;
+  gap: 1.12em;
+  font-size: 1em;
+  align-content: start;
+  padding: clamp(16px, 3.32vmin, 40px);
+  border: 1px solid #ffb16975;
+  border-radius: 1.5em 0.49em 1.5em 0.49em;
+  background: var(--br-panel);
+  background-color: #421832;
+  box-shadow: 0 18px 54px #39102477;
+}
+.brSheet .brSteps {
+  margin: 0.65em 0;
+}
+.brBrief {
+  background: #34132b91;
+  border-radius: 0.65em;
+  padding: 0.86em 1em;
+  color: #ffdfbc;
+}
+.brBrief b {
+  display: block;
+  margin-bottom: 0.3em;
+  color: #ffcc80;
+}
+#game.homecoming .brLayer .brLink,
+#game.homecoming .brLayer .brMinor {
+  padding: 0.68em 0.95em;
+  min-height: 41px;
+  font-size: 0.97em;
+  border-radius: 0.64em;
+  box-shadow: inset 0 1px #ffdda036;
+  color: #ffe3a4;
+  background: #ffce6030;
+}
+#game.homecoming .brLayer button.brAction {
+  color: #351622;
+  background: linear-gradient(152deg, #fff6b4 0%, #ffcf66 28%, #ffac3f 73%, #ff7e47 100%);
+  min-height: clamp(46px, 7.56vh, 72px);
+  font-size: 1.19em;
+  font-weight: 950;
+  letter-spacing: 0.09em;
+  border: 1px solid #ffcf7a;
+  border-radius: 0.69em 0.17em 0.69em 0.17em;
+  box-shadow:
+    inset 0 2px #fff6bb9e,
+    0 4px 0 #ad4c32,
+    0 5px 12px #88312130;
+  padding: 6px 1.4em;
+  gap: 0.44em;
+}
+.brSheet .brAction,
+.brReceipt .brAction {
+  flex: 1;
+}
+.brStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+}
+.brStats span {
+  display: grid;
+  line-height: 1.46;
+  gap: 0.22em;
+}
+.brStats b {
+  font-size: 1.28em;
+}
+.brStats small {
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+.brRoot .brLayer[data-state='result'] {
+  padding: 0;
+  background: var(--br-milk);
+  align-items: stretch;
+  justify-items: stretch;
+}
+.brReceipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1.54fr) minmax(355px, 1fr);
+  color: var(--br-ink);
+  text-shadow: none;
+}
+.brReceipt .brMemory {
+  background-position: 76% 50%;
+  gap: 0.75em;
+}
+.brReceipt .brMemory h2 {
+  font-size: clamp(38px, 6vw, 96px);
+}
+.brReceipt .brMemory h2 small {
+  font-size: 0.51em;
+}
+.brReceipt .brMemory p {
+  font-size: 1.15em;
+  font-weight: 820;
+}
+.brReceipt > section {
+  align-self: center;
+  min-width: 0;
+  display: grid;
+  gap: clamp(15px, 3.6vh, 33px);
+  padding: var(--br-top) max(3.4vw, var(--br-r)) max(var(--br-foot), 22px) 3.4vw;
+}
+#game.homecoming .brReceipt .brLink,
+#game.homecoming .brReceipt .brMinor {
+  background: #56213414;
+  color: var(--br-ink);
+  font-weight: 860;
+  font-size: 0.94em;
+}
+.brRoot .brReceipt > section h2 {
+  color: var(--br-ink);
+}
+body #game.homecoming #hud .brReceipt > section small {
+  color: #863e2a;
+  opacity: 1;
+}
+.brReceipt .brStats {
+  padding: 0.72em 0;
+  border-block: 1px dashed #a055385c;
+}
+.brReceipt .brStats b {
+  font-size: 1.2em;
+}
+.brReceipt .brStats span:nth-child(3) {
+  text-align: right;
+}
+.brReceipt .brStats span:nth-child(2) {
+  text-align: center;
+}
+.brHero,
+.brThanks,
+.brTimer {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.76em;
+  font-weight: 800;
+}
+.brHero .fArt {
+  width: 3.93em;
+}
+.brHero > div {
+  display: grid;
+}
+.brHero b {
+  font-size: 1.25em;
+}
+.brHero > b {
+  margin-left: auto;
+}
+.brHero > b small {
+  font-size: 0.68em;
+}
+.brThanks svg {
+  flex: none;
+}
+.brTimer {
+  justify-content: space-between;
+}
+.brRewards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1.5em;
+}
+.brRewards > small {
+  font-weight: 750;
+  font-size: 0.92em;
+}
+.brReceipt .brLoot {
+  font-size: 1.37em;
+  justify-content: flex-start;
+  gap: 1.25em;
+}
+.brReceipt .brLoot svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+.brScores {
+  display: grid;
+  gap: 0.63em;
+}
+.brScores > div {
+  display: flex;
+  gap: 0.64em;
+  align-items: center;
+}
+.brScores b {
+  min-width: 3.5em;
+}
+.brScores div > i {
+  display: block;
+  flex: 1;
+  margin: 0;
+  height: 0.46em;
+  border-radius: 0.6em;
+  background: #ffffff1a;
+  overflow: hidden;
+}
+.brScores div > i > em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f67547, #ffd96d);
+}
+.brScores > div > span {
+  min-width: 4em;
+  text-align: right;
+}
+@media (pointer: coarse), (max-width: 780px) {
+  #game.homecoming .brRoot button kbd {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .brRoot {
+    --br-arm: 54px;
+  }
+  .brPop {
+    bottom: calc(var(--br-foot) + 1.56em);
+    font-size: 0.86em;
+    max-width: 34%;
+    letter-spacing: 0;
+  }
+  .brArms {
+    gap: 0.34em;
+  }
+}
+@media (max-width: 740px), (orientation: portrait) {
+  .brRoot {
+    --br-safe: 87px;
+    --br-high: clamp(115px, 17vh, 168px);
+    --br-arm: clamp(48px, 12vw, 78px);
+  }
+  .brTop {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4em;
+  }
+  .brWay {
+    justify-self: stretch;
+    gap: 0.7em;
+    height: 43px;
+    padding-right: 0.5em;
+  }
+  .brWay > div:last-child {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .brWay b {
+    font-size: 1.11em;
+    white-space: nowrap;
+  }
+  .brNum {
+    padding-inline: 0.47em;
+  }
+  .brObjective {
+    position: relative;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    font-size: 0.91em;
+    padding: 0.4em 0.86em 0.58em;
+  }
+  .brObjective .brMeter {
+    height: 0.39em;
+  }
+  .brTools {
+    gap: 0.34em;
+  }
+  #game.homecoming .brTools .brControl {
+    height: 40px;
+    min-width: 40px;
+    padding: 0 0.59em;
+  }
+  .brStrip {
+    top: calc(var(--br-top) + var(--br-safe) + 6px);
+  }
+  .brRadio {
+    top: calc(var(--br-top) + var(--br-safe) + 3.26em);
+    font-size: 0.9em;
+    max-width: 94%;
+    padding-right: 1em;
+  }
+  .brLens {
+    left: var(--br-edge);
+    top: 40%;
+  }
+  #game.homecoming .brLens .cameraTools button {
+    font-size: 0.89em;
+    width: 35px;
+    min-width: 35px;
+    height: 35px;
+    padding: 0;
+  }
+  #game.homecoming .brLens .cameraTools span {
+    display: none;
+  }
+  .brPop {
+    max-width: none;
+    bottom: calc(var(--br-foot) + var(--br-high) - 0.81em);
+    font-size: 0.87em;
+    padding: 0.34em 0.76em;
+  }
+  .brFoot {
+    flex-wrap: wrap;
+    gap: 0.62em;
+  }
+  .brHP {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0.48em 0.73em;
+    gap: 0.54em;
+  }
+  .brHP > div {
+    flex: none;
+    gap: 0.36em;
+  }
+  .brHP small {
+    display: none;
+  }
+  .brHP .brMeter {
+    margin: 0;
+    flex: 1;
+  }
+  .brHP b {
+    font-size: 1em;
+  }
+  .brArms {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 0.8em;
+    width: 100%;
+  }
+  .brPrompt {
+    bottom: calc(var(--br-foot) + var(--br-high) + 2.1em);
+    font-size: 0.97em;
+  }
+  #game.homecoming .brPrompt button {
+    padding: 0.44em 0.84em;
+    gap: 0.5em;
+  }
+  .brPrompt > div {
+    gap: 0.47em;
+  }
+  .brReceipt {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(263px, 1fr) auto;
+  }
+  .brReceipt > section {
+    padding: 3vh max(6vw, var(--br-r)) max(3vh, var(--br-foot)) max(6vw, var(--br-l));
+    gap: clamp(11px, 2.25vh, 27px);
+  }
+  .brReceipt .brMemory {
+    background-position: 76% 47%;
+    padding: 26px 6vw;
+    gap: 0.3em;
+  }
+  .brReceipt .brMemory > span {
+    font-size: 0.93em;
+  }
+  .brReceipt .brMemory p {
+    font-size: 1.03em;
+  }
+  .brReceipt .brLoot {
+    font-size: 1.03em;
+  }
+  #game.homecoming .brLayer button.brAction {
+    font-size: 1.08em;
+  }
+  .brRoot .brSheet {
+    max-width: 100%;
+  }
+}
+@media (max-width: 385px) and (orientation: portrait) {
+  #game.homecoming #hud {
+    font-size: 13px;
+  }
+  .brWay {
+    gap: 0.48em;
+  }
+  .brNum small {
+    display: none;
+  }
+  .brTools {
+    gap: 0.26em;
+  }
+  #game.homecoming .brTools .brControl {
+    height: 36px;
+    min-width: 36px;
+  }
+  .brArms {
+    gap: 0.48em;
+  }
+  .brRoot {
+    --br-high: 121px;
+  }
+  .brRoot .brPrompt {
+    font-size: 0.91em;
+  }
+  .brReceipt .brStats b {
+    font-size: 1.05em;
+  }
+  .brReceipt > section {
+    padding-inline: 4vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 568px) {
+  #game.homecoming #hud {
+    font-size: clamp(12px, 2.96vh, 14px);
+  }
+  .brRoot {
+    --br-safe: 38px;
+    --br-top: max(5px, env(safe-area-inset-top));
+    --br-foot: max(6px, env(safe-area-inset-bottom));
+    --br-high: 61px;
+    --br-arm: clamp(36px, 10.86vh, 51px);
+  }
+  .brTop {
+    height: var(--br-safe);
+    gap: 0.66em;
+    display: flex;
+  }
+  .brWay {
+    height: 100%;
+    padding-right: 0.74em;
+    gap: 0.65em;
+  }
+  .brWay b {
+    font-size: 1.07em;
+  }
+  .brNum {
+    font-size: 1.42em;
+  }
+  .brObjective {
+    max-width: 40vw;
+    padding: 0.39em 0.76em 0.58em;
+    font-size: 0.97em;
+  }
+  .brObjective .brMeter {
+    height: 0.4em;
+  }
+  #game.homecoming .brTools .brControl {
+    height: 34px;
+    min-width: 34px;
+    font-size: 0.96em;
+  }
+  .brStrip {
+    top: calc(var(--br-top) + var(--br-safe) + 4px);
+  }
+  .brStrip > div {
+    padding: 0.25em 0.59em;
+    min-height: 23px;
+  }
+  .brRadio {
+    top: calc(var(--br-top) + var(--br-safe) + 4px);
+    font-size: 0.96em;
+    min-height: 26px;
+    max-width: 52%;
+  }
+  .brRadio .fArt {
+    width: 2.14em;
+  }
+  .brFoot {
+    display: flex;
+    gap: 0.45em;
+    flex-wrap: nowrap;
+  }
+  .brHP {
+    display: block;
+    width: clamp(140px, 21vw, 210px);
+    padding: 0.52em 0.8em;
+  }
+  .brHP > div {
+    gap: 0.42em;
+  }
+  .brHP > div svg {
+    width: 18px;
+    height: 18px;
+  }
+  .brHP .brMeter {
+    margin-top: 0.31em;
+  }
+  .brHP small {
+    display: none;
+  }
+  .brPower,
+  .brPop {
+    bottom: calc(var(--br-foot) + 1.1em);
+    font-size: 0.91em;
+    letter-spacing: 0.03em;
+    max-width: 25%;
+    white-space: nowrap;
+    padding: 0.28em 0.6em;
+  }
+  .brArms {
+    justify-content: end;
+    width: auto;
+    gap: 0.41em;
+    flex: none;
+  }
+  .brLens {
+    top: 49%;
+  }
+  #game.homecoming .brLens .cameraTools button {
+    height: 32px;
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+  }
+  #game.homecoming .brLens .cameraTools span {
+    display: none;
+  }
+  .brPrompt {
+    bottom: calc(var(--br-foot) + var(--br-high) - 0.42em);
+    font-size: 0.98em;
+    gap: 0.32em;
+  }
+  #game.homecoming .brPrompt button {
+    min-height: 35px;
+    padding: 0.4em 0.8em;
+    gap: 0.44em;
+  }
+  .brPrompt button svg {
+    width: 21px;
+    height: 21px;
+  }
+  .brPrompt > small {
+    font-size: 0.94em;
+    padding: 0.33em 0.94em;
+  }
+  .brSheet {
+    width: min(100%, 542px);
+    gap: 0.66em;
+  }
+  .brRoot .brLayer h2 {
+    font-size: 1.67em;
+  }
+  .brPassing {
+    gap: 0.4em;
+  }
+  .brReceipt {
+    grid-template-rows: auto;
+    grid-template-columns: 1fr minmax(285px, 0.96fr);
+  }
+  .brReceipt > section {
+    padding: var(--br-top) var(--br-r) max(var(--br-foot), 11px) var(--br-l);
+    gap: clamp(6px, 1.56vh, 17px);
+  }
+  .brReceipt .brMemory {
+    padding: 1.28em max(1.4em, var(--br-l));
+    gap: 0.56em;
+  }
+  .brReceipt .brMemory h2 {
+    font-size: 2.9em;
+  }
+  .brReceipt .brStats {
+    padding: 0.34em 0;
+  }
+  .brReceipt .brStats b {
+    font-size: 1.1em;
+  }
+  .brReceipt .brLoot {
+    font-size: 1.09em;
+  }
+  .brHero .fArt {
+    width: 3.4em;
+  }
+  #game.homecoming .brLayer :is(.brMinor, .brLink) {
+    min-height: 32px;
+    padding: 0.37em 0.62em;
+  }
+  #game.homecoming .brLayer button.brAction {
+    min-height: 37px;
+    font-size: 1.09em;
+  }
+}
+@media (orientation: landscape) and (max-width: 536px) {
+  .brWay {
+    padding: 0;
+    width: 91px;
+    justify-content: center;
+  }
+  .brNum,
+  .brWay small,
+  .brPop,
+  .brSkill > span {
+    display: none;
+  }
+  .brObjective {
+    max-width: none;
+  }
+  .brObjective b {
+    font-size: 0.91em;
+  }
+  .brTop {
+    gap: 0.37em;
+  }
+  .brRoot {
+    --br-arm: 36px;
+    --br-high: 46px;
+  }
+  .brArms {
+    gap: 2px;
+  }
+  .brHP {
+    width: 30vw;
+  }
+  .brHP > div span {
+    display: none;
+  }
+  .brReceipt {
+    grid-template-columns: 1fr;
+    grid-template-rows: 200px auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brSail,
+  .brReceipt .brMemory p,
+  .brPassing {
+    animation: brArrive 0.44s both;
+  }
+  .brSheet {
+    animation: brReveal 0.21s both;
+  }
+  @keyframes brArrive {
+    from {
+      opacity: 0;
+      translate: 0 9px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes brReveal {
+    from {
+      opacity: 0.46;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
