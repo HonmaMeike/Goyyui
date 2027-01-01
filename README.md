@@ -605,6 +605,7 @@
 
 ### 2.0.0 验证记录
 
+- [从 1.9.0 游戏内更新的四张实拍](docs/ANDROID.md#游戏内更新实测)　·　[Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/53113862690)　·　[Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/53113865705)　·　[公开下载与官网试玩复测](https://github.com/HonmaMeike/Goyyui/actions/runs/53114308376)。模拟器通过系统安装器确认更新。站点和 15 个附件按公开地址下载校验。
 - [断网覆盖安装、重启续战和旧港实拍](docs/ANDROID.md#游戏内更新实测)　·　[安卓 15 / 16 与三款浏览器的实测](https://github.com/HonmaMeike/Goyyui/actions/runs/53109639082)。从 ZIP 解压后用 Chromium、Firefox 和 WebKit 直接打开，安卓端另测并装预览。
 - [普通线路、旧港、狂潮、钢铁追猎和无尽的对照数据](docs/BALANCE.md)。16 种开局各跑 24 趟。关闭自动升级的原装车最远过第 7 站，用开局装备券配装、升级后最远过第 13 至 17 站。
 - 8 台机车轮换两条供电路线和三种救援策略，48 趟航程保存再读取 240 次。尚未完成的无尽战局保持原样。旧港接回 2,240 人，战报和实际到账数额一致。

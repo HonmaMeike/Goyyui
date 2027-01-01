@@ -44,6 +44,16 @@
 
 ### 1.9.0 升至 2.0.0「鸣钟归航」
 
+**从游戏里更新**　[Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/53113862690)　·　[Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/53113865705)
+
+两台模拟器都从 GitHub 安装了 1.9.0 正式版，在无尽第 1 波中途保存。回到车站点「检查更新」，下载 2.0.0。显示「安装包已校验」后允许这个来源安装应用，回游戏点「安装更新」，最后在安卓系统窗口确认。安装后的 APK 与[正式版 SHA-256](https://github.com/HonmaMeike/Goyyui/releases/download/v2.0.0/Last-Train-2.0.0-Android.apk.sha256) 一致。
+
+重启后保留了第 2 关和自动推关设置。从第 1 波继续，把「天火坠击」和「熔核点火」融合成「灭世陨星」。在命运岔道再次重启，选择极寒冻土、看战报并撤离。接着回站，跑完旧港五程。以下四张来自 Android 16 模拟器，英文系统里的「Update」对应中文系统里的「更新」。
+
+| 下载完成 | 系统确认 | 续战时选择战术 | 旧港归航 |
+| :---: | :---: | :---: | :---: |
+| [![游戏内下载后校验安装包](preview/bell-live-02-verified.png)](preview/bell-live-02-verified.png) | [![系统确认更新](preview/bell-live-04-confirm.png)](preview/bell-live-04-confirm.png) | [![从旧进度继续，选中「熔核点火」可融合出「灭世陨星」](preview/bell-live-15-fusion.png)](preview/bell-live-15-fusion.png) | [![首次旧港归航](preview/bell-live-38-receipt.png)](preview/bell-live-38-receipt.png) |
+
 **正式版断网覆盖安装**　[Android 15](https://github.com/HonmaMeike/Goyyui/actions/runs/53109639082/job/164460478004)　·　[Android 16](https://github.com/HonmaMeike/Goyyui/actions/runs/53109639082/job/164460478334)　·　[并装预览版](https://github.com/HonmaMeike/Goyyui/actions/runs/53109639082/job/164460478175)
 
 两台模拟器先安装 GitHub 正式发行的 1.9.0，选第 2 关、自动推关，在「万怪无尽」第 1 波中途保存。用同签名 2.0.0 正式包断网覆盖安装，确认重启后保留选关和自动推关设置，能续战、融合、选择岔道、看战报并撤离。站台相机能分别保存 PNG 和 WebP。
