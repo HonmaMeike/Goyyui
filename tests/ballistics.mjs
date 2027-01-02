@@ -290,8 +290,8 @@ test('repeated 62-gun volleys stay within a fixed geometry budget at both detail
       fx.draw(camera)
       assert(fx.shots.length <= 52)
       checkBuffers(fx)
-      // Five solid/sprite batches and one instanced transient light field.
-      assert.equal(world.children.length, 6)
+      // Five solid/sprite batches, the pixel strike atlas and one instanced light field.
+      assert.equal(world.children.length, 7)
       const field = fx.info().lightField
       assert.equal(field.overflow, 0)
       assert(field.visible <= 64)
@@ -403,7 +403,7 @@ test('Zhaoge keeps her full solar silhouette through a 62-gun volley and a scree
     }
     assert.equal(feathers, 14)
     assert.equal(red, 8)
-    assert.equal(scene.children.length, 6)
+    assert.equal(scene.children.length, 7)
   }
   fx.destroy()
   assert.equal(scene.children.length, 0)
@@ -434,7 +434,7 @@ test('incoming strikes do not sweep away warnings, allocate meshes or run after 
       assert.equal(fx.info().lightField.visible > 0, !quiet)
       checkBuffers(fx)
       assert(fx.field.data.array.every(Number.isFinite))
-      assert.equal(scene.children.length, 6)
+      assert.equal(scene.children.length, 7)
       assert(fx.strikes.length <= 3)
     }
     fx.advance(0.9)

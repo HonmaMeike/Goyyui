@@ -4,6 +4,7 @@ import { drawSupport } from './supportFx.js'
 import { Radiance } from './radiance.js'
 import { flight, blast } from './ballistics.js'
 import { weapons } from './fleetCatalog.js'
+import { PixelStrike } from './pixelStrike.js'
 
 const V = () => new T.Vector3()
 const zAxis = new T.Vector3(0, 0, 1),
@@ -101,7 +102,8 @@ export class WeaponFx {
       blending: T.AdditiveBlending,
       depthWrite: false,
     })
-    this.batches = [this.shard, this.body, this.hoop, this.light, this.bolt]
+    this.pixel = new PixelStrike(scene)
+    this.batches = [this.shard, this.body, this.hoop, this.light, this.bolt, this.pixel.mesh]
   }
   destroy() {
     // All five batches belong to this effect pass. Detach them before
@@ -109,7 +111,9 @@ export class WeaponFx {
     this.clear()
     this.field.destroy()
     this.light.material.map.dispose()
+    this.pixel.destroy()
     for (const batch of this.batches) {
+      if (batch === this.pixel.mesh) continue
       batch.removeFromParent()
       batch.dispose()
       batch.geometry.dispose()
@@ -120,6 +124,7 @@ export class WeaponFx {
     this.field.clear()
     this.shots.length = 0
     this.strikes.length = 0
+    this.pixel.clear()
     for (const m of this.batches) m.count = 0
   }
   fire(gun, start, enemies, paint, mod = 0, bonus = 0, route = 0, tier = 0, mouths) {
@@ -287,6 +292,8 @@ export class WeaponFx {
       }
     }
     this.extraFx?.(this, camera)
+    if (!this.reduced) for (const s of this.shots) this.pixel.shot(s, this.busy || this.lite)
+    this.pixel.finish()
     this.field.finish()
     for (const m of this.batches) {
       m.visible = !!m.count
