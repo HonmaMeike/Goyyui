@@ -198,7 +198,10 @@ export class StormFx {
         )
       }
     }
-    if (this.cast) celestial(g, this.cast.k, this.age, this.tip, this.target, home, light)
+    if (this.cast) {
+      celestial(g, this.cast.k, this.age, this.tip, this.target, home, light)
+      if (!g.reduced) g.pixel.ultimate(this.cast.k, this.age, home, this.target)
+    }
     if (!lean) {
       if (b.drive.mirror > 0) g.field.plate(5, home, warm, 3.77, 3.77, 0.63, 0.59, b.time * 0.05)
       for (const { from: i, color } of this.links) {
