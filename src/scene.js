@@ -393,13 +393,13 @@ export class View {
     this.camera.lookAt(x + ax, y + ay, z)
     this.camera.updateMatrixWorld()
   }
-  project(x, y, z) {
+  project(x, y, z, out) {
     proj.set(x, y, z).project(this.camera)
-    return {
-      x: ((proj.x + 1) * this.w) / 2,
-      y: ((1 - proj.y) * this.h) / 2,
-      visible: proj.z < 1 && proj.z > -1,
-    }
+    const p = out || {}
+    p.x = ((proj.x + 1) * this.w) / 2
+    p.y = ((1 - proj.y) * this.h) / 2
+    p.visible = proj.z < 1 && proj.z > -1
+    return p
   }
   stamp(el, x, y, z, visible = true) {
     if (!el) return

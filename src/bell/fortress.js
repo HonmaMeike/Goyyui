@@ -34,6 +34,19 @@ export function defend(b, dt) {
   }
 }
 const first = (e, f) => f.hp - e.hp
+const live = []
+const picked = []
+function gather(enemies, extra) {
+  live.length = 0
+  for (const e of enemies) if (e.hp > 0 && (!extra || extra(e))) live.push(e)
+  return live
+}
+function take(list, n) {
+  picked.length = 0
+  const end = Math.min(n, list.length)
+  for (let i = 0; i < end; i++) picked.push(list[i])
+  return picked
+}
 // Transformations reuse the existing awakening, its single capacitor and
 // signature strike. Combat effects after the strike are exclusive to this sea.
 export function stepForm(b) {
@@ -45,10 +58,11 @@ export function stepForm(b) {
   if (k === 0) d.rapid = Math.max(d.rapid, 0.16)
   if (k === 1) d.mirror = Math.max(d.mirror, 0.16)
   if (age < 0.9 || age < g.formNext || sealedHeart(g.boss)) return
-  const live = b.enemies.filter((e) => e.hp > 0)
+  const pack = gather(b.enemies)
   const hit = (e, p, kind = 'awaken') => b.hurt(e, b.kit.dps * p, kind, { person: b.s.cars[0].work })
-  let targets = []
-  if (!live.length && k !== 6) return
+  let targets = picked
+  picked.length = 0
+  if (!pack.length && k !== 6) return
   g.formNext = age + (k === 5 ? 1.25 : 2.2)
   switch (k) {
     case 0:
@@ -58,14 +72,14 @@ export function stepForm(b) {
       b.shield = Math.max(b.shield, b.kit.hp * 0.12)
       break
     case 2:
-      targets = live.sort(first).slice(0, 4)
+      targets = take(pack.sort(first), 4)
       for (const e of targets) {
         e.exposed = 2.4
         hit(e, 0.39, 'rail')
       }
       break
     case 3:
-      targets = live.slice(0, 14)
+      targets = take(pack, 14)
       for (const e of targets) {
         const shatter = e.slow > 0
         e.slow = 2.7
@@ -73,13 +87,14 @@ export function stepForm(b) {
       }
       break
     case 4:
-      targets = live.slice(0, 18)
+      targets = take(pack, 18)
       for (const e of targets) e.embers.push({ time: 2, rate: b.kit.dps * 0.16, person: b.s.cars[0].work })
       break
     case 5:
-      targets = live
-        .sort((e, f) => Number(f.kind === 'wingbeast') - Number(e.kind === 'wingbeast'))
-        .slice(0, 6)
+      targets = take(
+        pack.sort((e, f) => Number(f.kind === 'wingbeast') - Number(e.kind === 'wingbeast')),
+        6,
+      )
       for (const e of targets) hit(e, 0.22, 'swarm')
       break
     case 6:
@@ -87,18 +102,20 @@ export function stepForm(b) {
       b.hp = Math.min(b.kit.hp, b.hp + b.kit.hp * 0.054)
       break
     case 7:
-      targets = live.sort(first).slice(0, 1)
+      targets = take(pack.sort(first), 1)
       targets[0].exposed = 2.8
       hit(targets[0], 0.84, 'orbit')
       break
   }
-  b.notify('bellForm', { k, targets })
+  b.notify('bellForm', { k, targets: targets.slice() })
 }
 export function shore(b, dt) {
   const g = b.bell
   g.gunFlash = Math.max(0, g.gunFlash - dt * 1.5)
   if (g.leg < 4 || b.time < g.shoreAt || sealedHeart(g.boss)) return
-  const targets = b.enemies.filter((e) => e.hp > 0 && e.age > 0.25).sort(first)
+  live.length = 0
+  for (const foe of b.enemies) if (foe.hp > 0 && foe.age > 0.25) live.push(foe)
+  const targets = live.sort(first)
   if (!targets.length) return
   const gun = g.route === 'gun'
   const e = targets[0]
@@ -121,5 +138,5 @@ export function shore(b, dt) {
       v.exposed = Math.max(v.exposed, 4)
     }
   }
-  b.notify('bellShore', { e, gun, targets })
+  b.notify('bellShore', { e, gun, targets: targets.slice() })
 }

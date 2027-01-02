@@ -217,11 +217,19 @@ export class BellRescue {
     const g = b.bell.boss
     if (g) {
       const points = this.points()
-      const nearest = points
-        .map((p, i) => ({ i, d: p.visible ? Math.hypot(x - p.x, y - p.y) : Infinity }))
-        .sort((a, b) => a.d - b.d)[0]
-      if (!nearest || nearest.d > Math.max(49, Math.min(this.view.w, this.view.h) * 0.124)) return
-      if (g.mask) return this.command('echo' + nearest.i)
+      let nearest = -1,
+        best = Infinity
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i]
+        if (!p.visible) continue
+        const d = Math.hypot(x - p.x, y - p.y)
+        if (d < best) {
+          best = d
+          nearest = i
+        }
+      }
+      if (nearest < 0 || best > Math.max(49, Math.min(this.view.w, this.view.h) * 0.124)) return
+      if (g.mask) return this.command('echo' + nearest)
       b.target(g.e.id)
       this.say(b.focus === g.e.id ? '已集火 · 伤害 +22%' : '已取消集火', 1.4)
       return

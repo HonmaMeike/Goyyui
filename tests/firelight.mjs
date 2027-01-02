@@ -93,7 +93,7 @@ test('staggered volleys for every turret share the existing batches and leave no
     idle(fx)
     assert.equal(fx.info().lightField.visible, 0)
   }
-  assert.equal(children.length, 6)
+  assert.equal(children.length, 7)
   assert(children.every((mesh, i) => mesh === scene.children[i]))
   fx.destroy()
 })

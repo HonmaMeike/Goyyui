@@ -351,6 +351,7 @@ export class Wash {
     root.add(m)
   }
   push(x, z, size, y, u, v, strength, seed) {
+    if (this.count >= 192) return
     const a = this.data.array
     let j = this.count++ * 8
     a[j++] = x

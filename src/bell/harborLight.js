@@ -7,6 +7,17 @@ export const { smoothstep, clamp, lerp } = T.MathUtils
 export const pair = [-1, 1]
 export const tau = Math.PI * 2
 
+// Match the leviathan and morph rigs: lite scenery on power-save, the
+// fluent grade, or a phone-sized canvas. Tests that omit view size keep
+// the explicit eco flag as the only switch.
+export function sceneryLite(view) {
+  if (!view) return false
+  if (view.eco || view.powerSave || view.detail === 'lite' || view.grade?.level === 0) return true
+  const w = view.w,
+    h = view.h
+  return Number.isFinite(w) && Number.isFinite(h) && Math.min(w, h) <= 540
+}
+
 export function random(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
@@ -208,7 +219,10 @@ export class Yard extends Forge {
 export class Pools {
   count = 0
   constructor(root, ground = false, capacity = 256) {
-    const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry())
+    this.capacity = capacity
+    const plane = new T.PlaneGeometry()
+    const g = new T.InstancedBufferGeometry().copy(plane)
+    plane.dispose()
     this.data = new T.InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8)
     this.data.setUsage(T.DynamicDrawUsage)
     g.setAttribute('bulb', new T.InterleavedBufferAttribute(this.data, 4, 0))
@@ -257,6 +271,7 @@ export class Pools {
     root.add(this.mesh)
   }
   add(x, y, z, size, opacity, r = 1, g = 0.32, b = 0.045) {
+    if (this.count >= this.capacity) return
     const a = this.data.array
     let j = this.count++ * 8
     a[j++] = x

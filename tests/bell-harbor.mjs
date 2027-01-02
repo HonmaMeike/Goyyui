@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { Harbor, harborCamera } from '../src/bell/harbor.js'
+import { sceneryLite } from '../src/bell/harborLight.js'
 
 function rig(n = 4, eco = false, still = false) {
   const scene = new T.Scene()
@@ -239,5 +240,20 @@ test('the final twenty wait for the whistle and the reverse camera reveals the g
   h.sync(battle, 1 / 60)
   assert(facade.visible)
   assert(people.instanceMatrix.array[14] > -4)
+  h.destroy()
+})
+
+test('phone-sized canvases keep the harbour on the lite scenery path', () => {
+  assert.equal(sceneryLite({ eco: false, w: 1280, h: 720 }), false)
+  assert.equal(sceneryLite({ eco: false, w: 390, h: 844 }), true)
+  assert.equal(sceneryLite({ eco: false, detail: 'lite', w: 1280, h: 720 }), true)
+  const { world, view, frame, bell, battle } = rig(4, false)
+  view.w = 390
+  view.h = 844
+  const h = new Harbor(world)
+  Object.assign(bell, { age: 0.77 })
+  frame(390, 844)
+  h.sync(battle, 0)
+  assert.equal(h.lite, true)
   h.destroy()
 })

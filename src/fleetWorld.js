@@ -516,8 +516,11 @@ export class FleetWorld {
       v = this.view
     // Crowd instances have their own pools. A large all-crowd wave never
     // needs an additional id set or a lookup in the ordinary model pool.
-    const ids = this.active.size ? new Set() : null
-    if (ids) for (const e of b.enemies) if (ordinaryFoe(e)) ids.add(e.id)
+    const ids = this.active.size ? (this.foeIds ??= new Set()) : null
+    if (ids) {
+      ids.clear()
+      for (const e of b.enemies) if (ordinaryFoe(e)) ids.add(e.id)
+    }
     for (const [id, model] of this.active)
       if (!ids?.has(id)) {
         model.root.visible = false
