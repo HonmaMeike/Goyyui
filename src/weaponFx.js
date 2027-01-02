@@ -292,7 +292,12 @@ export class WeaponFx {
       }
     }
     this.extraFx?.(this, camera)
-    if (!this.reduced) for (const s of this.shots) this.pixel.shot(s, this.busy || this.lite)
+    if (!this.reduced) {
+      for (const s of this.shots) this.pixel.shot(s, this.busy || this.lite)
+      for (const event of this.field.events) this.pixel.skill(event, this.busy || this.lite)
+      this.pixel.cannon(this.field)
+    }
+    this.field.salvo = null
     this.pixel.finish()
     this.field.finish()
     for (const m of this.batches) {

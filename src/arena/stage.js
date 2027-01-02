@@ -35,7 +35,7 @@ export class ArenaStage {
       view.ordnance.extraFx = (g) => {
         const cast = match.drive.cast,
           origin = this.deck[0].cars[0]
-        if (cast)
+        if (cast) {
           celestial(
             g,
             cast.k,
@@ -45,6 +45,8 @@ export class ArenaStage {
             origin.spot,
             g.reduced || view.preferences?.sparks === false,
           )
+          if (!g.reduced) g.pixel.ultimate(cast.k, cast.age, origin.spot, this.core)
+        }
       }
     this.ships(0)
   }

@@ -365,6 +365,7 @@ export class Radiance {
     this.power = 0
     this.events.length = 0
     this.count = 0
+    this.salvo = null
     this.finish()
   }
   destroy() {
@@ -378,6 +379,9 @@ export class Radiance {
   cannon(shot, g, p, q, u, v, origin, allies) {
     const { k, age } = shot,
       c = g.beam
+    this.salvo = { k, age, wind: g.wind, travel: g.travel }
+    ;(this.salvoFrom ??= new T.Vector3()).copy(p)
+    ;(this.salvoTo ??= new T.Vector3()).copy(q)
     const charge = clamp(age / g.wind),
       launch = age - g.wind,
       impact = launch - g.travel

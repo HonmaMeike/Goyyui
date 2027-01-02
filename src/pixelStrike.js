@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { atlasHeight, atlasPng, atlasWidth, clips } from './pixelStrikeAtlas.js'
+import { contact } from './supportFx.js'
 
 const gunClips = {
   burst: ['muzzle', 'hit'],
@@ -64,10 +65,31 @@ function frameOf(clip, age) {
   return data.frames[i]
 }
 
+const skillClips = [
+  ['charge', 'swarm', 6.8, 10.4],
+  ['ward', 'ward', 8.2, 9.6],
+  ['mend', 'mend', 7.6, 10.2],
+  ['nova', 'nova', 8.4, 11.2],
+  ['bolt', 'bolt', 7.8, 11.6],
+  ['overclock', 'overclock', 7.6, 9.4],
+  ['lance', 'lance', 7.4, 12.4],
+  ['quake', 'quake', 8.0, 11.0],
+]
+const awakenClips = [
+  ['lance', 13.6],
+  ['ward', 12.4],
+  ['bolt', 13.2],
+  ['nova', 12.8],
+  ['inferno', 13.4],
+  ['swarm', 12.2],
+  ['sun', 12.6],
+  ['salvo', 13.8],
+]
+
 export class PixelStrike {
   count = 0
   ready = false
-  constructor(scene, capacity = 160) {
+  constructor(scene, capacity = 240) {
     this.capacity = capacity
     const geometry = new T.InstancedBufferGeometry()
     const plane = new T.PlaneGeometry(1, 1)
@@ -82,6 +104,8 @@ export class PixelStrike {
       new T.ShaderMaterial({
         transparent: true,
         depthWrite: false,
+        depthTest: false,
+        blending: T.AdditiveBlending,
         uniforms: {
           map: { value: null },
           atlas: { value: new T.Vector2(atlasWidth, atlasHeight) },
@@ -142,6 +166,40 @@ export class PixelStrike {
     this.mesh.setMatrixAt(this.count, this.matrix)
     this.uv.setXYZW(this.count, frame[0], frame[1], frame[2], frame[3])
     this.count++
+  }
+  stamp(p, size, frame, lift = 0) {
+    if (!frame) return
+    this.put(p.x, p.y + lift, p.z, size, size * (frame[3] / frame[2]), frame)
+  }
+  skill(event, sparse) {
+    const spec = skillClips[event.style]
+    if (!spec) return
+    const [cast, hit, castSize, hitSize] = spec
+    this.stamp(event.source, castSize, frameOf(cast, event.age), 0.35)
+    const defense = event.style === 1 || event.style === 2 || event.style === 5
+    const points = defense ? event.centers : event.targets
+    const n = sparse ? Math.min(3, points.length) : points.length
+    for (let i = 0; i < n; i++) {
+      const age = defense ? event.age : event.age - contact(event, i)
+      if (age < 0) continue
+      this.stamp(points[i], hitSize, frameOf(hit, age), defense ? 0.2 : 0.45)
+    }
+  }
+  cannon(field) {
+    const shot = field.salvo
+    if (!shot) return
+    const launch = shot.age - shot.wind
+    const impact = launch - shot.travel
+    if (launch < 0) this.stamp(field.salvoFrom, 7.2 + shot.age * 2.4, frameOf('charge', shot.age), 0.35)
+    else if (impact < 0) this.stamp(field.salvoFrom, 8.4, frameOf('salvo', launch), 0.25)
+    if (impact >= 0) this.stamp(field.salvoTo, 13.6, frameOf('salvo', impact), 0.55)
+  }
+  ultimate(k, age, home, target) {
+    const spec = awakenClips[k]
+    if (!spec) return
+    const [clip, size] = spec
+    this.stamp(home, size * 0.62, frameOf(clip, age), 0.55)
+    if (target) this.stamp(target, size, frameOf(clip, Math.max(0, age - 0.28)), 0.7)
   }
   shot(s, sparse) {
     const pair = gunClips[s.gun]

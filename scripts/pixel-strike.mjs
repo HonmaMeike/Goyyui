@@ -1,4 +1,5 @@
-// Bake a compact pixelfx atlas for turret muzzle flashes and hit bursts.
+// Bake a compact pixelfx atlas for turret shots, passenger skills,
+// main-cannon salvos and locomotive awakenings.
 // Usage: PIXELFX=/tmp/pixelfx node scripts/pixel-strike.mjs
 import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const lib = process.env.PIXELFX || '/tmp/pixelfx'
+const ember = ['#1a0a0e', '#3d1012', '#701a14', '#a8301a', '#e0561e', '#ff8a2a', '#ffc46a', '#fff8d6']
 const clips = [
   ['muzzle', 'projectiles/muzzle-pistol', 10],
   ['heavy', 'projectiles/muzzle-shotgun', 10],
@@ -23,13 +25,24 @@ const clips = [
   ['disc', 'projectiles/energy-disc', 10],
   ['void', 'shadow/dark-explosion', 12],
   ['smite', 'holy/smite', 12],
+  ['swarm', 'arcane/mana-burst', 12, { max: 128, span: 1.35 }],
+  ['ward', 'scifi/force-field', 12, { max: 128, span: 1.2 }],
+  ['mend', 'holy/heal-aoe', 12, { max: 144, span: 1.4 }],
+  ['nova', 'ice/frost-nova', 14, { max: 144, span: 1.45 }],
+  ['bolt', 'lightning/lightning-strike', 12, { max: 144, span: 1.2 }],
+  ['overclock', 'lightning/charge-up', 12, { max: 128, span: 1.15, opts: { palette: ember } }],
+  ['lance', 'holy/holy-pillar', 14, { max: 144, span: 1.5 }],
+  ['quake', 'scifi/emp-blast', 12, { max: 128, span: 1.35 }],
+  ['salvo', 'explosions/plasma-explosion', 12, { max: 144, span: 1.1 }],
+  ['charge', 'arcane/spell-charge', 8, { max: 112, span: 0.7 }],
+  ['inferno', 'fire/fire-ring', 12, { max: 144, span: 1.4 }],
+  ['sun', 'holy/sunburst', 8, { max: 112, span: 1.2 }],
 ]
 
-function render(id) {
-  const run = spawnSync('node', ['tools/render.mjs', id, '--sheet', '--no-actor'], {
-    cwd: lib,
-    encoding: 'utf8',
-  })
+function render(id, opts) {
+  const args = ['tools/render.mjs', id, '--sheet', '--no-actor']
+  if (opts) args.push('--opts', JSON.stringify(opts))
+  const run = spawnSync('node', args, { cwd: lib, encoding: 'utf8' })
   if (run.status) throw new Error(run.stderr || run.stdout || 'render failed ' + id)
 }
 
@@ -43,17 +56,23 @@ packed = []
 images = []
 for clip in spec:
     sheet = Image.open(clip['png']).convert('RGBA')
-    fw, fh = clip['fw'], clip['fh']
-    cols = clip['cols']
     frames = []
-    for i in range(clip['take']):
+    for i in clip['picks']:
+        fw, fh = clip['fw'], clip['fh']
+        sx = (i % clip['cols']) * fw
+        sy = (i // clip['cols']) * fh
+        im = sheet.crop((sx, sy, sx + fw, sy + fh))
+        limit = clip.get('max') or 0
+        if limit and max(fw, fh) > limit:
+            scale = limit / max(fw, fh)
+            fw = max(1, round(fw * scale))
+            fh = max(1, round(fh * scale))
+            im = im.resize((fw, fh), Image.NEAREST)
         if x + fw > atlas_w:
             x = 0
             y += row_h
             row_h = 0
-        sx = (i % cols) * fw
-        sy = (i // cols) * fh
-        packed.append((sheet.crop((sx, sy, sx + fw, sy + fh)), x, y))
+        packed.append((im, x, y))
         frames.append([x, y, fw, fh])
         x += fw
         row_h = max(row_h, fh)
@@ -67,19 +86,25 @@ json.dump({'width': atlas_w, 'height': atlas_h, 'clips': images}, sys.stdout)
 `
 
 const prepared = []
-for (const [id, effect, take] of clips) {
-  render(effect)
+for (const [id, effect, take, extra = {}] of clips) {
+  render(effect, extra.opts)
   const dir = resolve(lib, 'records', effect)
   const meta = JSON.parse(await readFile(resolve(dir, effect.split('/')[1] + '.json'), 'utf8'))
   const info = meta.meta?.pixelfx || meta.pixelfx
+  const total = info.frames
+  const count = Math.min(take, total)
+  const picks = extra.span
+    ? Array.from({ length: count }, (_, i) => Math.round((i * (total - 1)) / Math.max(1, count - 1)))
+    : Array.from({ length: count }, (_, i) => i)
   prepared.push({
     id,
     png: resolve(dir, effect.split('/')[1] + '.png'),
     fw: info.frameSize[0],
     fh: info.frameSize[1],
     cols: info.columns,
-    fps: info.fps,
-    take: Math.min(take, info.frames),
+    fps: extra.span ? count / extra.span : info.fps,
+    picks,
+    max: extra.max || 0,
   })
 }
 
